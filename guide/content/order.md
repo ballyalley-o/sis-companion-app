@@ -1,0 +1,46 @@
+# Rig and customer orders
+
+For warehouse staff managing dispatches from QLD or NSW. Orders are separate from supplier purchase orders and equipment loans.
+
+## Create an order
+
+1. Open **Orders**, then **New order**.
+2. Choose **Legion Drilling rig** or **Customer**. The form changes: rig orders have an optional rig number; customer orders require the customer name.
+3. Enter the representative, optional order number and dispatch warehouse.
+4. Choose **Customer collection** or **Delivery**. Delivery requires an address. Record the freight handler if applicable.
+5. Add products and quantities. Review available stock; a shortage is highlighted **NEEDS PO**.
+6. Enter pallet/stillage counts and notes. Total items is calculated from quantities, with product-line count shown separately.
+7. Select **Review & create order**.
+
+Manifest IDs are assigned automatically, starting at **0014** and increasing across warehouses. Printing or revisiting an order does not issue another ID. Failed or cancelled attempts may leave gaps.
+
+## If stock is short
+
+The app asks whether to create the order as **Waiting for stock**. Confirm to keep the order, or cancel to return to the form without creating it.
+
+**Waiting orders deduct and reserve no stock.** The whole order must be available before any quantities are committed. Available stock can be used by other orders while this order waits.
+
+Arrange the purchase outside this module and [receive the missing stock](../receiving/). Then open the order and select **Allocate received stock**. The app checks every line again and deducts the complete order only when it can be fulfilled. NEEDS PO does not send a supplier purchase order.
+
+## Track and dispatch
+
+Use the Orders list to search for a manifest, order number, customer, representative or rig. Filter by warehouse and status; use Next/Previous for more orders.
+
+- **Waiting for stock:** no stock is allocated; receive shortages, then allocate the full order.
+- **Ready:** all stock is allocated and deducted from available inventory.
+- **On hold:** stock is fully allocated, but dispatch is paused.
+- **Dispatched / Collected:** goods have left or been collected. Stock is not deducted again.
+- **Completed:** the dispatch process is closed.
+- **Cancelled:** the order is closed and any pre-dispatch allocations are restored.
+
+## Print the manifest
+
+Open an order and select **Print manifest / PDF**. Use the browser's Save as PDF option or the device's print sheet.
+
+The manifest includes the automatic ID, representative, customer/rig, dispatch details, items and allocated bins, pallet/stillage totals, notes and receipt-signature space. Waiting/processing and cancelled manifests display a prominent **not for dispatch** warning. Print only the allocated quantities for physical dispatch.
+
+## Cancel or recover
+
+Before collection/dispatch, **Cancel order & return allocations** restores deducted stock to its original bins once. Cancelling a waiting order with no allocation does not change stock. After collection/dispatch, cancellation is blocked; arrange a reviewed goods-return process instead.
+
+If processing was interrupted, retry the pending operation from that order. Do not create a duplicate. If the app reports a retained operation lock after a server crash, contact an administrator: recovery requires the API to be stopped first.

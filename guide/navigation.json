@@ -12,6 +12,12 @@
     "description": "Request an account and understand the two access gates."
   },
   {
+    "slug": "order",
+    "title": "Rig & customer orders",
+    "group": "Warehouse tasks",
+    "description": "Create dispatch orders, handle stock shortages and print manifests."
+  },
+  {
     "slug": "stock-request",
     "title": "Request stock",
     "group": "Stock & purchasing",

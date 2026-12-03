@@ -4,7 +4,7 @@ For warehouse managers and administrators.
 
 ## Find the order
 
-1. Open Orders or More, then Zoho purchase orders.
+1. Open More or Home, then Purchase orders (supplier/Zoho orders). The Orders tab is for rig/customer dispatches.
 2. Enter or scan the purchase-order number or supplier reference.
 3. Confirm the supplier, reference, and ordered items before counting.
 
@@ -25,3 +25,7 @@ Purchase-order receiving records local SIS stock and history. It does not update
 ## Complete the related request
 
 If the order replenishes a stock request, receive into its requested bins and return to that original request for approval. Receipt entry alone does not fulfil the driller's request.
+
+## Internal stock receiving
+
+In internal inventory mode, supplier/Zoho PO lookup is disabled. Use **More > Receive stock**, record the supplier/docket reference, and choose a put-away bin for every item. To fulfill a [rig or customer order](../order/), return to it after receiving and select **Allocate received stock**; waiting orders are not fulfilled automatically.
