@@ -30,7 +30,7 @@ Drillers submit take or return requests. Managers review requests within their a
 4. SIS creates an internal purchase draft with reference `PUR-<stock request number>`, changes the request to **Awaiting purchase**, records the action in history, and creates an in-app notification for the requester.
 5. An authorised person creates, approves, and sends the actual PO in Zoho outside SIS.
 6. Enter its number or reference in **Zoho PO reference** and select **Link Zoho PO**. The existing read-only lookup checks product quantities. Demo and cancelled orders cannot be linked.
-7. Receive the delivery through **Orders**, putting stock into the requested bins.
+7. Receive the delivery through **Purchase orders** (or **Receive stock** in internal mode), putting stock into the requested bins.
 8. Return to the original request and approve it after replenishment. Requests awaiting purchase require a linked Zoho PO and sufficient stock in their selected bins.
 
 Example: **10 requested − 6 available across the warehouse = 4 to purchase**. If enough stock exists in another bin, arrange that stock in the requested bins instead of purchasing more.
@@ -205,3 +205,139 @@ The account view separates fields with additional spacing and uses a status chip
 **Administrator 2** (`administrator_2`) has operational access across both warehouses, but cannot manage users, grant roles, or configure Zoho. It is intentionally different from Administrator. An Administrator can create or assign this role in **Users & roles**.
 
 Administrator access changes return a replacement token for the current session when editing the current account. Another administrator must downgrade or deactivate your own administrator account. Administrators can explicitly set other accounts Active or Inactive through **Manage account**, with access changes invalidating that user's existing sessions.
+
+## Mobile account, rig and warehouse access
+
+The iOS and Android app uses the same account, rig, pallet and warehouse APIs as the web app. Home provides **My account**, **Rig accounts** and **Warehouse map** shortcuts; these destinations also remain in **More**. Staff have an **Orders** tab on supported iOS native tabs as well as the existing Android/web tabs. Drillers reach their own stock requests and assigned rig through the same permission checks.
+
+- **My account:** edit your name, choose or take a profile photo, view role/status/warehouse, open your assigned rig and update your password. Select **Save profile** after changing the name or picture. Email and member-since remain read-only; access changes require an administrator.
+- **Rig accounts:** view crew, base area, senior drilling manager, Operations pallets, current/upcoming trips, equipment loans, stock requests and history. Warehouse staff can manage permitted rig/pallet records. **View rack location** opens the warehouse map at the pallet bin.
+- **Warehouse map:** search stock/equipment, select a location and open the detailed rack view with its location radar. Swipe the rack horizontally to inspect other bays. Safe-area padding keeps the last controls above the phone home indicator.
+
+For Expo Go, start the API first, then run `npx expo start --go` from `frontend/` using Expo Go for SDK 58. Set `EXPO_PUBLIC_BACKEND_URL` in `frontend/.env.local` to an API URL the phone can reach (your Mac's LAN address with port 8000 on the same Wi-Fi, or the deployed HTTPS API). `localhost` on a phone points to the phone. Restart Metro after changing environment values. Existing production/native installations require an updated build or configured compatible update; editing this checkout does not publish an App Store release.
+
+Camera/photo permissions, keyboard behaviour and gestures require acceptance testing on a real phone. Native permission-description changes apply to a new standalone build; Expo Go controls its own permission prompts.
+
+## Internal inventory and Microsoft Lists export
+
+`INVENTORY_PROVIDER=internal` is now the default. MongoDB remains the app's database and is authoritative for product metadata, stock by bin, movements, equipment, signed loans and rig allocations. For a small hosted trial, keep the existing MongoDB Atlas database; local Docker uses its persistent `mongo-data` volume. Do not delete that volume to restart the app. Photo storage continues to use the configured local volume or private S3/R2 bucket.
+
+Internal mode does not contact Zoho: inventory adjustments return an internal movement reference; OAuth, sync/import and integration routes are blocked. Existing live credentials are retained but unused. Actual Zoho purchase orders are unavailable, rather than replaced with demo POs. Shortage drafts can still be recorded internally; arrange purchasing outside SIS, receive the goods into the requested bins, then approve the original request. This is not a supplier-facing purchase order system.
+
+### Maintain stock
+
+1. Open **Stock > Add product**, enter a unique SKU, name, description, unit and reorder level, then create the product.
+2. Choose the warehouse and active bin. Enter the total quantity physically in that bin and a reason, then select **Update bin stock**. This records a quantity correction, not an incoming delivery.
+3. Open any existing product and select **Edit product / bin stock** to edit its catalogue details or correct a selected bin's quantity. SKU remains stable.
+4. For deliveries, use **More > Receive stock**. Each line retains its receiving bin. For stock issues/returns, retain the normal request/approval workflow.
+5. **View bin on map**, product location buttons and warehouse search all use the same saved bin IDs and quantities. Use existing transfer operations when stock physically moves between bins rather than changing only a label.
+
+Only operational staff can maintain stock. Regional managers are restricted to their assigned warehouse. Quantity corrections compare the quantity reviewed with the current stored value; a stale submission returns a conflict instead of overwriting a newer change. Corrections record movements and an audit reason. Multi-record workflows retain the existing application's audit/compensation design; this change does not introduce MongoDB transactions.
+
+### Export Excel
+
+Open **More > Export Excel workbook** (also available from Stock), select the warehouse scope, then **Export .xlsx**. Desktop/web downloads a file; iOS/Android opens the native share sheet so you can save it to Files/OneDrive. Native sharing requires the updated dependencies; restart Expo after installing them. Only operational staff can export; regional scope is enforced on the server.
+
+The workbook contains named tables on separate sheets:
+
+- **SIS Equipment Register:** stable Kit ID/Title, equipment ID, details, serial, home warehouse/bin and photo storage reference.
+- **SIS Equipment Loan Tracker:** one current row per active equipment unit, current holder/rig, due date, status and last person handed the kit.
+- **SIS Equipment Handover Log:** separate sign-out and return events, stable event/loan IDs, condition, notes, photo references and whether the collector signed.
+- **Stock**, **Product** and **Stock Movement:** catalogue, saved quantities/locations and change history.
+
+Equipment Register headings match the supplied schema below. Loan Tracker and Handover Log headings remain provisional until supplied. In Lists, **New list > From Excel** imports the selected named table to a new/staging list; it does not upsert an existing list, recreate Lookup/Person fields, upload attachments or provide ongoing synchronisation. Map stable Kit/Equipment/Loan IDs explicitly when reconciling with existing lists. Match existing Choice labels before copying rows.
+
+Statuses reflect records the app actually captures: Available, Signed out, Overdue and Needs inspection, with Returned events/history. Reserved/In transit can be selected as registry labels; reservation and inter-warehouse transfer workflows still need separate implementation. Home-bin values describe the storage location, not a loaned unit's physical presence. Pictures and drawn signatures stay private in SIS; workbook references are not public file URLs and do not include authentication tokens. A signature-presence flag is not a copy of the signature.
+
+Exports are limited to 5,000 records per source/table for Lists staging; larger exports fail explicitly rather than silently truncate. Warehouse-scoped exports still include the shared product catalogue. Workbooks contain staff data and are not a database backup. Keep database and object-storage backups separately.
+
+To deliberately restore Zoho integration, configure `INVENTORY_PROVIDER=zoho`, a valid persistent `ZOHO_TOKEN_KEY`, and reviewed Zoho settings, then restart the backend. Direct stock correction UI/API is disabled in Zoho mode. This is an operational change: reconcile stock authority before enabling it.
+
+### Equipment Registry columns and choices
+
+The **SIS Equipment Register** Excel table now has these columns, in order: **Kit id**, **Home base**, **Serial no.**, **Equipment type**, **Make/model**, **Equipment name**, **Status**, **Attachments (pictures)**, **Created by**, **Storage location**.
+
+Open an equipment record and select **Edit equipment** as an administrator. You can edit its name/serial, combined make/model, type, home warehouse, active storage bin and registry status. **Add a choice** lets administrators add an Equipment type or Status option without changing code. Choices are persisted, reused and compared without case sensitivity. Existing categories remain available. Kit IDs stay stable and QR links retain their identity.
+
+Only **Available** is loanable. Custom statuses (for example, Awaiting repair), Reserved, In transit, Retired and Needs inspection make equipment unavailable. A status label by itself does not allocate a holder, reserve a job, move physical stock or confirm a transfer. Signed out and Overdue are derived from active loans and cannot be manually assigned. Active loans prevent editing the loan status, home base or home bin; return the kit first. A return resets registry status to Available or Needs inspection under the existing condition rules. The explicit Mark available action releases an inspection/custom hold.
+
+New equipment records capture the creating user's name and ID. Existing records without a stored creator export a blank rather than inventing one. **Created by** exports text; it cannot populate SharePoint's read-only Created By system field through Excel import. Use a separate source-created-by text column when reconciling. **Attachments (pictures)** contains the private equipment photo reference, not a file attachment. Excel import cannot create Lists attachments: upload the pictures separately or implement an authorised attachment migration. The stored bin ID links registry edits to the warehouse locator; moving a home base requires choosing a valid bin in that warehouse or explicitly leaving it unassigned.
+
+### Delete a catalogue entry
+
+Administrators have a **Delete product** button on product details and **Delete equipment** on equipment details, with an explicit confirmation sheet on web and native mobile. Day-to-day deletion removes the entry from the active catalogue while preserving its history and unique SKU/Kit ID. It is separate from a permanent start-over reset. Product stock must be zero everywhere, and open requests/upcoming trip allocations must be resolved first. Equipment must have no active loan. Stored photos are retained; this does not purge the object-storage bucket. Archived products cannot be selected for new requests or receiving and are omitted from active catalogue/search/bin views and catalogue exports.
+
+### One-off permanent deployed catalogue reset
+
+The operator-only tool `backend/maintenance/reset_catalogue.py` is dry-run by default. It refuses local targets, verifies the database host/name against explicit confirmation arguments, matches a database fingerprint reported by the deployed API, requires the new write guard to be deployed, and uses MongoDB transactions with majority acknowledgement. It does not expose a mass-delete API endpoint. Failures leave the maintenance guard active rather than reopening writes after a partial investigation state.
+
+Store the deployed **MONGO_URL** and **DB_NAME** in the ignored `.env.deployed-reset` file; never commit it or paste credentials into chat. Run the preview from the repository root:
+
+```sh
+python backend/maintenance/reset_catalogue.py --env-file .env.deployed-reset
+```
+
+After checking the target and counts, the authorised operator applies with `--apply --confirm-host <exact-displayed-host> --confirm-db <exact-displayed-database>`. The default API origin is `https://sis-companion-app.onrender.com`; supply `--api-origin` if the backend is hosted elsewhere. Run during a maintenance window with no users or background import jobs writing. The API write guard drains new mutations, but requests already in flight require a quiet maintenance window.
+
+The permanent reset clears products, equipment, stock quantities, equipment loans, movements, stock requests, receipts, reorders, counts, discrepancies, rig kits, pallet allocations and receiving locks. Users, rigs, warehouses, bins, account requests, option choices, file records and object-storage files remain. Trip bookings remain, but their product lines and issued-request links are cleared with a history note. Related catalogue notifications are removed. Existing audits remain and a reset audit is appended.
+
+Affected data is backed up privately under ignored `.maintenance-backup/` before deletion (directory mode 700, files 600). Backups contain staff/loan data; protect and remove them under your retention policy. User password collections and provider settings are not included in this scoped backup. This is not a full database/object-storage backup.
+
+A persistent `system_settings.catalogue_seed` flag prevents cleared products and equipment from being re-created by the legacy demo seeder after restart, even if local `SEED_DEMO_DATA` is still enabled. For production keep `SEED_DEMO_DATA=false`. Do not clear users, rigs or warehouse/bin definitions to reset the catalogue.
+
+## Microsoft sign-in and administrator email
+
+Administrators can change their own SIS email through **My account > Change my email**, with current-password confirmation and session revocation. Member-since and role remain unchanged. This is a separate endpoint from the ordinary profile editor.
+
+Microsoft single-tenant OIDC sign-in uses authorization code + PKCE and explicit account linking. Approved users first log in with their SIS password and connect their Microsoft work account in **My account**. No account or admin role is created by matching a Microsoft email address. Configure `MICROSOFT_TENANT_ID` and `MICROSOFT_CLIENT_ID` in the backend, register the exact web/native redirect URIs, then restart/redeploy the backend. No client secret is used. OAuth is disabled until configuration exists; the phone OAuth flow requires a development/release build rather than Expo Go.
+
+See [Microsoft sign-in setup and testing](documentation/microsoft-sign-in.md) for the Entra registration steps, local/deployed redirects, account-link flow, email editing, native requirements, operating limits and troubleshooting. Real tenant login/consent and physical-device verification remain required; automated tests use generated RSA keys and an isolated database.
+
+## Rig and customer Orders
+
+The **Orders** tab is now the dispatch-order workspace for Legion Drilling rigs and customers. The earlier supplier/Zoho receiving screen is preserved separately under **Purchase orders** in More and on Home. This is an internal dispatch/manifest module, not supplier PO creation, customer invoicing or an equipment-loan workflow.
+
+### Create an order
+
+1. Add products and stock through the existing internal inventory controls; no new demo stock is seeded by this feature.
+2. Open **Orders > New order** and select **Internal** or **Customer**. Rig orders use Legion Drilling as the company and show an optional rig number. Customer orders require a customer name and clear the hidden rig field.
+3. Enter the representative, optional order reference, warehouse, dispatch type, optional freight handler and notes. Delivery requires an address; customer collection hides/clears the address. Regional staff are restricted to their assigned warehouse.
+4. Add product lines and quantities. The form shows available stock and highlights shortages with **NEEDS PO**. Review on the server rechecks active bins in the selected warehouse.
+5. Enter pallet and stillage counts. **Total items** is the sum of ordered units; the number of product/SKU lines is shown separately. Pallet/stillage counts are packing totals, not automatic rack-pallet allocations.
+6. Select **Review & create order**. If stock is short, the confirmation explicitly offers creating it as **Waiting for stock**, or cancelling without creating it.
+
+**Full-order deduction policy:** a waiting order deducts and reserves **nothing**, even if some lines are available. Once every item is available, the complete order is allocated and stock deducted. If another operation consumes stock during allocation, any tentative deductions are returned and the order remains waiting (if confirmed) or creation is aborted. Existing waiting orders do not have priority or hold inventory: availability is checked again when fulfilled. NEEDS PO identifies the actual current shortage, not every unallocated unit. It does not create or send a PO.
+
+Use **Allocate received stock** after receiving the missing items. It allocates the **whole** order only when all outstanding lines are available. A retry of the same submission/operation does not deduct twice. A successful new allocation action gets a new operation reference. Stock figures are available quantities; physical counts must not accidentally count already-allocated dispatch stock as free stock.
+
+### Track, print and cancel
+
+- Search/filter the paginated Orders list by manifest, reference, customer, rig, warehouse or status. Orders are visible to operational staff; customer/driller self-service access is not included.
+- The shared manifest counter starts at **0014**, then increments across warehouses. IDs are assigned on the server and are unique. Cancelled/failed attempts can leave gaps; identifiers are never reset or reused automatically.
+- Fully allocated orders become **Ready**, or **On hold** if chosen during creation. Stock-short orders remain **Waiting for stock**. Ready orders can be marked **Dispatched** (delivery) or **Collected** (customer collection), then **Completed**. Changing status and printing do not deduct stock again.
+- **Print manifest / PDF** opens the browser print dialog (Save as PDF where available), or the native device's print sheet. The A4 manifest includes the recipient/representative, optional order number, freight/address, quantities/bin allocations, pallet/stillage totals, notes and receipt-signature space. Waiting/processing and cancelled orders carry a prominent non-dispatch warning.
+- Cancel before collection/dispatch to restore allocated quantities to the original bins exactly once. A waiting order with no allocation changes no stock. After dispatch, cancellation is blocked; use a reviewed physical return workflow if goods actually come back.
+- An interrupted operation is shown for review. Use **Retry interrupted operation**, not a duplicate new order. Individual product deletion is blocked while active dispatch orders reference the product.
+
+### Stock integrity and recovery limits
+
+MongoDB stock updates use conditional per-bin atomic increments with durable per-order operation journals. The implementation supports the existing standalone local Mongo container and does not claim a multi-document transaction across bins. Partial work can temporarily appear in-process; it is not a ready dispatch until every line is allocated. A failed full-order allocation is journalled through a rollback phase so retry cannot re-allocate while a rollback is incomplete. Stock movements use deterministic IDs; retries/cancellation do not duplicate the same debit or return.
+
+Each order has an exclusive database lock. Normal errors release it and leave a recoverable pending operation. A hard process crash can retain a lock intentionally: there is no unsafe automatic lease takeover that could let two workers fulfill the same order. Stop **all** API workers before operator recovery. For local Docker, a reviewed recovery can use:
+
+```sh
+docker compose stop api
+# Replace placeholders with the affected order ID and the exact DB_NAME.
+docker compose run --rm --no-deps api python maintenance/recover_order.py --order-id <order-id> --confirm-db <DB_NAME> --api-stopped
+docker compose up -d --no-deps api
+```
+
+Do not use this command while any backend worker is processing orders. For hosted deployments, coordinate a maintenance window and use the equivalent environment-aware operator process. The recovery is limited to one exact order. It does not reset stock/catalogue records. Manifest counters survive catalogue resets to prevent reusing previously issued references.
+
+Verification covers isolated Mongo databases for concurrent creation, overselling, idempotent retries, full-order waiting, replenishment, cancellation, interrupted allocation/rollback and monotonic manifest numbering. These tests create only generated `test_sis_order_*` databases and remove those test databases afterward; they do not add products/orders to the real local catalogue. Real printer/device and live hosted checks remain acceptance work.
+
+### Dispatch manifest formats
+
+Choose Customer collection, SIS delivery or Freight when creating an order. The order detail page’s Print manifest / PDF button uses the matching format on web and mobile. Supply the collection/dispatch date, contact number, vehicle registration and pickup warehouse address when known. Freight also supports the carrier and consignment/connote number. Packing includes pallets, stillages, boxes/cartons and other packages, with a separate total package count.
+
+Manifests print on white A4 landscape pages, with the same order manifest ID on every reprint. Collection has released-by/collected-by signatures, SIS delivery has delivered-by/received-by signatures, and freight has sender/carrier signatures. Weight, volume, dangerous goods and unrecorded transport details remain blank for checking and handwritten completion. Signatures are handwritten on these manifests. Waiting and cancelled orders remain clearly marked; printing never allocates or deducts stock.

@@ -1,3 +1,5 @@
+import { DeleteCatalogue } from "component/delete-catalogue"
+import { isStaff, useAuth } from "state/auth"
 import { PATH } from 'route/path'
 import { ScrollView, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
@@ -16,6 +18,8 @@ export default function ProductDetail() {
   const { id, wh } = useLocalSearchParams<{ id: string; wh?: string }>()
   const q = useApi<any>(`/products/${id}`)
   const mv = useApi<any[]>(`/movements?product_id=${id}${wh ? `&warehouse_id=${wh}` : ""}`)
+  const { user } = useAuth()
+  const mode = useApi<{ provider: string }>("/inventory-mode")
   const p = q.data
 
   return (
@@ -26,7 +30,8 @@ export default function ProductDetail() {
           <Card style={{ gap: spacing.sm }}>
             <H3>{p.name}</H3>
             <Body>{p.description}</Body>
-            <Label>Reorder at {p.reorder_level} {p.unit} · Zoho item {p.zoho_item_id || "—"}</Label>
+            <Label>Reorder at {p.reorder_level} {p.unit}</Label>
+            {isStaff(user) && mode.data?.provider === "internal" && <Button title="Edit product / bin stock" variant="secondary" onPress={() => router.push({ pathname: PATH.STOCK_EDIT, params: { id: p.id, wh: wh || "QLD" } })} />}
             <Row style={{ marginTop: spacing.sm }}>
               {["QLD", "NSW"].map((w) => (
                 <Card key={w} style={{ flex: 1, backgroundColor: colors.surfaceTertiary }}>
@@ -56,6 +61,7 @@ export default function ProductDetail() {
               </Row>
             </Card>
           ))}
+          {user?.role === "admin" && mode.data?.provider === "internal" && <DeleteCatalogue kind="product" id={p.id} name={p.name} onDeleted={() => router.replace(PATH.TAB_STOCK)} />}
           <Label>Movement history</Label>
           <Button testID="product-full-history" title="Full stock history" icon="timeline-text-outline" variant="ghost" onPress={() => router.push({ pathname: PATH.HISTORY, params: { product_id: p.id } })} />
           <Card>

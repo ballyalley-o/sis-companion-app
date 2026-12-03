@@ -9,6 +9,8 @@ import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 
+from inventory_mode import INTERNAL
+
 import requests
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -22,7 +24,7 @@ SCOPES = ("ZohoInventory.items.READ,ZohoInventory.settings.READ,"
           "ZohoInventory.inventoryadjustments.READ,ZohoInventory.inventoryadjustments.CREATE,"
           "ZohoInventory.purchaseorders.READ")
 
-_fernet = Fernet(os.environ["ZOHO_TOKEN_KEY"].encode())
+_fernet = Fernet(Fernet.generate_key() if INTERNAL else os.environ["ZOHO_TOKEN_KEY"].encode())
 _token = {"value": None, "exp": 0.0, "key": None}
 
 
@@ -48,7 +50,7 @@ def urls(s):
 
 
 def is_live(s: dict) -> bool:
-    return s.get("mode") == "live" and bool(s.get("refresh_token"))
+    return not INTERNAL and s.get("mode") == "live" and bool(s.get("refresh_token"))
 
 
 def auth_url(s: dict, state: str) -> str:
@@ -59,6 +61,8 @@ def auth_url(s: dict, state: str) -> str:
 
 
 def exchange_code(s: dict, code: str, accounts_server: str = "") -> dict:
+    if INTERNAL:
+        raise ZohoError("Zoho network access is disabled in internal mode")
     accounts = accounts_server or urls(s)[0]
     r = requests.post(f"{accounts}/oauth/v2/token", data={
         "code": code, "client_id": s["client_id"], "client_secret": dec(s.get("client_secret", "")),
@@ -72,6 +76,8 @@ def exchange_code(s: dict, code: str, accounts_server: str = "") -> dict:
 
 
 def _access_token(s: dict) -> str:
+    if INTERNAL:
+        raise ZohoError("Zoho network access is disabled in internal mode")
     key = s.get("refresh_token")
     if _token["value"] and _token["key"] == key and time.time() < _token["exp"]:
         return _token["value"]
@@ -86,6 +92,8 @@ def _access_token(s: dict) -> str:
 
 
 def call(s: dict, method: str, path: str, params=None, json=None, with_org: bool = True) -> dict:
+    if INTERNAL:
+        raise ZohoError("Zoho network access is disabled in internal mode")
     """Authenticated request with retry/backoff on 429/5xx."""
     p = {**(params or {}), **({"organization_id": s.get("organization_id", "")} if with_org else {})}
     last = None

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ScrollView, View } from "react-native"
+import { ScrollView, View, useWindowDimensions } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useQueryClient } from "@tanstack/react-query"
@@ -13,6 +13,7 @@ import { spacing, useTheme } from "design/theme"
 export default function RigAccount() {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { user } = useAuth()
   const router = useRouter()
@@ -63,15 +64,15 @@ export default function RigAccount() {
     <Header title={d?.rig.number || "Rig account"} subtitle={d?.rig.warehouse_id || "Configure warehouse assignment"} />
     {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={q.error.message} onRetry={q.refetch} /> : d && <>
       <ChipRow testIDPrefix="rig-account-tab" value={tab} onChange={setTab} options={[{ value: "overview", label: "Overview" }, { value: "pallet", label: "Pallets" }, { value: "trip", label: "Trips" }, { value: "loan", label: "Equipment" }, { value: "request", label: "Requests" }, { value: "history", label: "History" }]} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl, width: "100%", maxWidth: 1160, alignSelf: "center" }}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl, width: "100%", maxWidth: 1160, alignSelf: "center" }}>
         {tab === "overview" && <>
           <Card style={{ gap: spacing.md }}><H3>Rig details</H3><Label>Base area</Label><Body>{d.rig.base_area || "Not recorded"}</Body><Label>Senior drilling manager</Label><Body>{d.supervisor?.name || "Not assigned"}</Body>
             {staff && <Button title="Manage rig details" variant="secondary" onPress={() => setEdit(true)} />}
           </Card>
           <Row style={{ flexWrap: "wrap" }}>
-            <Card style={{ flex: 1, minWidth: 140 }}><H3>{d.pallets.filter((p: any) => p.status === "stored").length} pallets</H3><Body>Stored in Operations</Body></Card>
-            <Card style={{ flex: 1, minWidth: 140 }}><H3>{d.upcoming.length} trips</H3><Body>Current & upcoming</Body></Card>
-            <Card style={{ flex: 1, minWidth: 140 }}><H3>{d.loans.filter((l: any) => l.status === "out").length} loans</H3><Body>Equipment signed out</Body></Card>
+            <Card style={{ flex: 1, minWidth: width < 380 ? "100%" : 140 }}><H3>{d.pallets.filter((p: any) => p.status === "stored").length} pallets</H3><Body>Stored in Operations</Body></Card>
+            <Card style={{ flex: 1, minWidth: width < 380 ? "100%" : 140 }}><H3>{d.upcoming.length} trips</H3><Body>Current & upcoming</Body></Card>
+            <Card style={{ flex: 1, minWidth: width < 380 ? "100%" : 140 }}><H3>{d.loans.filter((l: any) => l.status === "out").length} loans</H3><Body>Equipment signed out</Body></Card>
           </Row>
           <Card style={{ gap: spacing.sm }}><H3>Crew</H3>{d.crew.length ? d.crew.map((member: any) => <View key={member.id}><Body>{member.name}</Body><Label>{roleLabel(member.role)}</Label></View>) : empty("No crew assigned. An administrator can assign users to this rig.")}</Card>
           <Body>Activity below shows up to 100 recent records per category. Pallet records describe physical allocations and do not change inventory quantities.</Body>

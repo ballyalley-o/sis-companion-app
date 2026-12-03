@@ -3,13 +3,14 @@ import { api, loadToken, setToken, setUnauthorizedHandler } from "lib/api"
 import { queryClient } from "state/query-client"
 
 export type Role = "driller" | "manager" | "senior_drilling_manager" | "general_manager" | "administrator_2" | "admin"
-export type User = { id: string; email: string; name: string; role: Role; warehouse_id: string | null; active?: boolean; rig_id?: string | null; photo_path?: string | null; created_at?: string | null }
+export type User = { id: string; email: string; name: string; role: Role; warehouse_id: string | null; active?: boolean; rig_id?: string | null; photo_path?: string | null; created_at?: string | null; microsoft_linked?: boolean }
 
 type Ctx = {
     user: User | null
     ready: boolean
     login: (email: string, password: string) => Promise<void>
     loginWithGoogle: (credential: string) => Promise<void>
+    loginWithMicrosoft: (challengeId: string, idToken: string) => Promise<void>
     logout: () => Promise<void>
     refreshUser: () => Promise<void>
 }
@@ -55,9 +56,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(res.user)
     }, [])
 
+    const loginWithMicrosoft = useCallback(async (challengeId: string, idToken: string) => {
+        const res = await api<{ access_token: string; user: User }>("/auth/microsoft", { method: "POST", body: { challenge_id: challengeId, id_token: idToken } })
+        queryClient.clear()
+        await setToken(res.access_token)
+        setUser(res.user)
+    }, [])
+
     const refreshUser = useCallback(async () => { setUser(await api<User>("/auth/me")) }, [])
 
-    return <AuthContext.Provider value={{ user, ready, login, loginWithGoogle, logout, refreshUser }}>{children}</AuthContext.Provider>
+    return <AuthContext.Provider value={{ user, ready, login, loginWithGoogle, loginWithMicrosoft, logout, refreshUser }}>{children}</AuthContext.Provider>
 }
 
 export const useAuth = () => useContext(AuthContext)

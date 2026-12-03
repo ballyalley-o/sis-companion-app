@@ -8,6 +8,7 @@ Your guide to requesting stock, finding a bin, receiving an order, and tracking 
 - [Request or return stock](../stock-request/)
 - [Find an item on the warehouse map](../warehouse-map/)
 - [Collect or return equipment](../equipment/)
+- [Create a rig or customer order](../order/)
 - [Receive a purchase order](../receiving/)
 
 ## Choose your role

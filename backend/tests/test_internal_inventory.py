@@ -1,0 +1,91 @@
+"""Isolated internal-inventory tests; no real database, stock or external API."""
+import io
+import os
+import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from openpyxl import load_workbook
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from internal_inventory import register_inventory_routes
+from inventory_workbook import build_workbook
+from account_policy import role_allowed
+from test_account_api import Collection
+
+AT = "2026-12-02T12:00:00+00:00"
+
+class InternalTest(unittest.TestCase):
+    def setUp(self):
+        self.user = {"id": "u", "name": "Staff", "role": "manager", "warehouse_id": "QLD"}
+        self.db = SimpleNamespace(**{key: Collection() for key in ("products", "bins", "stock", "movements", "equipment", "equipment_loans")})
+        self.db.products.rows = [{"id": "p", "sku": "SKU", "name": "Product", "unit": "ea", "reorder_level": 1}]
+        self.db.bins.rows = [{"id": "b", "code": "SEC1-L1-B1", "warehouse_id": "QLD", "active": True}]
+        self.db.stock.rows = [{"id": "s", "product_id": "p", "bin_id": "b", "warehouse_id": "QLD", "qty": 5}]
+        self.audit = AsyncMock()
+        app = FastAPI()
+        router = APIRouter(prefix="/api")
+        async def current_user(): return self.user
+        def roles(*allowed):
+            async def check(user=Depends(current_user)):
+                if not role_allowed(user["role"], allowed): raise HTTPException(403)
+                return user
+            return check
+        def scope(user, wh):
+            if user["role"] == "manager":
+                if wh and wh != user["warehouse_id"]: raise HTTPException(403)
+                return user["warehouse_id"]
+            return wh
+        def ensure(user, wh): scope(user, wh)
+        register_inventory_routes(router, self.db, current_user, roles, scope, ensure, self.audit, lambda: AT, lambda: "new-id")
+        app.include_router(router)
+        self.client = TestClient(app)
+    def stock(self, **change):
+        return self.client.put('/api/products/p/stock', json={"warehouse_id": "QLD", "bin_id": "b", "expected_quantity": 5, "quantity": 8, "reason": "Physical count", **change})
+    def test_stock_correction_preserves_bin_and_records_delta(self):
+        self.assertEqual(self.stock().status_code, 200)
+        self.assertEqual(self.db.stock.rows[0]["qty"], 8)
+        self.assertEqual(self.db.movements.rows[0]["delta"], 3)
+        self.assertEqual(self.db.movements.rows[0]["bin_code"], "SEC1-L1-B1")
+        self.assertEqual(self.stock().status_code, 409)
+        self.assertEqual(len(self.db.movements.rows), 1)
+    def test_insufficient_access_and_wrong_bin(self):
+        self.assertEqual(self.stock(warehouse_id="NSW").status_code, 403)
+        self.assertEqual(self.stock(bin_id="missing").status_code, 400)
+        self.user["role"] = "driller"
+        self.assertEqual(self.stock().status_code, 403)
+        self.assertEqual(self.client.get('/api/export/workbook').status_code, 403)
+    def test_validation_and_no_change(self):
+        self.assertEqual(self.stock(quantity=-1).status_code, 422)
+        self.assertEqual(self.stock(reason=" ").status_code, 422)
+        self.assertEqual(self.stock(quantity=5).status_code, 200)
+        self.assertEqual(len(self.db.movements.rows), 0)
+    def test_edit_metadata_not_quantities(self):
+        self.assertEqual(self.client.patch('/api/products/p', json={"name": "New", "unit": "box", "reorder_level": 2}).status_code, 200)
+        self.assertEqual(self.db.products.rows[0]["name"], "New")
+        self.assertEqual(self.db.stock.rows[0]["qty"], 5)
+        self.assertEqual(self.client.patch('/api/products/p', json={"name": "  ", "unit": "ea", "reorder_level": 1}).status_code, 422)
+    def test_scoped_download(self):
+        self.db.equipment.rows = [{"id": "e", "code": "KIT1", "name": "Kit", "warehouse_id": "QLD", "status": "available"}, {"id": "other", "code": "KIT2", "name": "Other", "warehouse_id": "NSW"}]
+        response = self.client.get('/api/export/workbook')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['cache-control'], 'no-store')
+        book = load_workbook(io.BytesIO(response.content))
+        self.assertEqual(book['SIS Equipment Register'].max_row, 2)
+        self.assertEqual(book['SIS Equipment Register']['A2'].value, 'KIT1')
+        self.assertEqual(len(book['SIS Equipment Register'].tables), 1)
+        self.assertEqual(self.client.get('/api/export/workbook?warehouse_id=NSW').status_code, 403)
+    def test_workbook_overdue_history_and_formula_safety(self):
+        eq = [{"id": "e", "code": "=CMD()", "name": "Satellite kit", "warehouse_id": "QLD", "status": "checked_out", "current_loan_id": "l"}]
+        loan = [{"id": "l", "equipment_id": "e", "status": "out", "checkout_at": "2026-11-01", "due_at": "2026-11-02", "driller_name": "Person", "collector_signature": [[1, 2]], "checkout_photos": ["private/path.jpg"]}]
+        book = load_workbook(io.BytesIO(build_workbook(eq, loan, [], [], [], [], AT)))
+        self.assertEqual(book['SIS Equipment Register']['A2'].data_type, 's')
+        self.assertEqual(book['SIS Equipment Loan Tracker']['D2'].value, 'Overdue')
+        self.assertEqual(book['SIS Equipment Handover Log']['N2'].value, True)
+        self.assertEqual(book['SIS Equipment Handover Log']['M2'].value, 'private/path.jpg')
+    def test_return_creates_second_event(self):
+        loan = [{"id": "l", "equipment_id": "e", "checkout_at": "2026-11-01", "return_at": "2026-11-03", "status": "returned"}]
+        book = load_workbook(io.BytesIO(build_workbook([], loan, [], [], [], [], AT)))
+        self.assertEqual(book['SIS Equipment Handover Log'].max_row, 3)
+        self.assertEqual(book['SIS Equipment Handover Log']['E3'].value, 'Return')
+
+if __name__ == '__main__': unittest.main()

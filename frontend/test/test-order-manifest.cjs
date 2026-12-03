@@ -1,0 +1,61 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+const ts = require('typescript')
+const compile = file => ts.transpileModule(fs.readFileSync(path.join(__dirname, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+const types = {}
+vm.runInNewContext(compile('../src/lib/type/order.ts'), { exports: types })
+const exportsObject = {}
+const platform = { OS: 'web' }
+let opened = 0
+let printed = 0
+let output = ''
+vm.runInNewContext(compile('../src/lib/tool/order-manifest.ts'), {
+  exports: exportsObject,
+  require: name => {
+    if (name === 'react-native') return { Platform: platform }
+    if (name === 'lib/type/order') return types
+    if (name === 'expo-print') return { printAsync: async ({ html }) => { output = html; printed++ } }
+    throw new Error('Unexpected dependency: ' + name)
+  },
+  window: { open: () => { opened++; return { document: { open() {}, write: html => { output = html }, close() {} }, focus() {}, print: () => printed++ } } },
+})
+const order = {
+  id: 'o', manifest_id: '0014', recipient_type: 'customer', warehouse_id: 'QLD', order_number: '<script>bad()</script>', representative_name: 'Collector', dispatch_type: 'delivery', freight_handler: 'Carrier', rig_number: '', customer_name: 'Customer & Co', delivery_address: '<img src=x onerror=bad()>', status: 'waiting_for_stock', pallet_count: 2, stillage_count: 1, total_item: 10, item_line_count: 1, total_pallet_stillage: 3, notes: 'Handle <carefully>', items: [{ product_id: 'p', sku: 'SKU', name: 'Item', unit: 'ea', qty: 10, available_qty: 6, short_qty: 4, allocated_qty: 0, remaining_qty: 10, needs_po: true }], allocations: [], created_at: '2026-12-03T00:00:00Z', created_by: 'Warehouse', history: [],
+}
+async function main() {
+  const before = JSON.stringify(order)
+  const html = exportsObject.manifestHtml(order)
+  assert.ok(html.includes('0014'))
+  assert.ok(html.includes('NOT READY'))
+  assert.ok(html.includes('NEEDS PO: 4'))
+  assert.ok(html.includes('&lt;script&gt;'))
+  assert.ok(html.includes('&lt;img'))
+  assert.ok(!html.includes('<script>'))
+  assert.ok(!html.includes('<img src=x'))
+  for (const [dispatch_type, title, signature] of [
+    ['freight', 'Pickup &amp; delivery manifest', 'carrier / driver'],
+    ['collection', 'Customer collection manifest', 'Collected by — customer'],
+    ['delivery', 'Customer delivery manifest', 'Received by — customer'],
+  ]) {
+    const template = exportsObject.manifestHtml({ ...order, dispatch_type, box_count: 3, other_package_count: 1, other_package_description: 'Crate', connote_number: 'CN-42', vehicle_registration: 'ABC-123' })
+    assert.ok(template.includes(title), dispatch_type + ' title')
+    assert.ok(template.includes(signature), dispatch_type + ' signature')
+    assert.ok(template.includes('ABC-123'))
+    assert.ok(template.includes('Total packages:</b> 7'))
+    if (dispatch_type === 'freight') assert.ok(template.includes('CN-42'))
+  }
+  const job = exportsObject.printOrderManifest(order)
+  assert.equal(opened, 1, 'print window must open immediately from the click')
+  await job
+  assert.equal(printed, 1)
+  assert.equal(JSON.stringify(order), before, 'printing must not mutate or allocate stock')
+  platform.OS = 'ios'
+  await exportsObject.printOrderManifest(order)
+  assert.equal(printed, 2)
+  assert.ok(output.includes('0014'))
+  assert.ok(exportsObject.manifestHtml({ ...order, status: 'cancelled' }).includes('CANCELLED — NOT FOR DISPATCH'))
+  console.log('Manifest escaping, shortage watermark, totals, web popup timing and native print passed; printing does not change stock.')
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

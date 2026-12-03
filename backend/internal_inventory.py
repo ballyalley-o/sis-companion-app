@@ -1,0 +1,93 @@
+"""Internal stock maintenance and scoped Excel export routes."""
+from typing import Literal
+from fastapi import Depends, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel, Field, ConfigDict
+from pymongo.errors import DuplicateKeyError
+from inventory_mode import INTERNAL, PROVIDER
+from inventory_workbook import build_workbook
+
+class StockIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    warehouse_id: Literal["QLD", "NSW"]
+    bin_id: str
+    quantity: int = Field(ge=0, le=100000000)
+    expected_quantity: int = Field(ge=0)
+    reason: str = Field(min_length=3, max_length=500)
+
+class ProductEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(max_length=2000, default="")
+    unit: str = Field(min_length=1, max_length=30)
+    reorder_level: int = Field(ge=0)
+
+
+def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_access, audit, iso, nid):
+    @api.get("/inventory-mode")
+    async def mode(user=Depends(current_user)):
+        return {"provider": PROVIDER, "database": "mongodb", "zoho_enabled": not INTERNAL}
+
+    @api.patch("/products/{pid}")
+    async def edit_product(pid: str, body: ProductEdit, user=Depends(roles("admin", "manager"))):
+        if not INTERNAL:
+            raise HTTPException(409, "Product editing is available in internal inventory mode")
+        if not await db.products.find_one({"id": pid, "archived": {"$ne": True}}):
+            raise HTTPException(404, "Product not found")
+        await db.products.update_one({"id": pid}, {"$set": body.model_dump()})
+        await audit(user, "product.update", "product", pid, {"fields": list(body.model_dump())})
+        return {"ok": True}
+
+    @api.put("/products/{pid}/stock")
+    async def update_stock(pid: str, body: StockIn, user=Depends(roles("admin", "manager"))):
+        if not INTERNAL:
+            raise HTTPException(409, "Direct stock editing is available in internal mode only")
+        ensure_wh_access(user, body.warehouse_id)
+        if not body.reason.strip():
+            raise HTTPException(422, "Enter the reason for this correction")
+        product = await db.products.find_one({"id": pid, "archived": {"$ne": True}})
+        location = await db.bins.find_one({"id": body.bin_id, "warehouse_id": body.warehouse_id, "active": True})
+        if not product or not location:
+            raise HTTPException(400, "Choose an existing product and active bin in this warehouse")
+        key = {"product_id": pid, "bin_id": body.bin_id, "warehouse_id": body.warehouse_id}
+        old = await db.stock.find_one(key)
+        if (old or {}).get("qty", 0) != body.expected_quantity:
+            raise HTTPException(409, "Stock changed; refresh and review the quantity")
+        if body.quantity == body.expected_quantity:
+            return {"ok": True, "quantity": body.quantity, "changed": False}
+        if old:
+            result = await db.stock.update_one({**key, "qty": body.expected_quantity}, {"$set": {"qty": body.quantity}})
+            if not result.modified_count:
+                raise HTTPException(409, "Stock changed; refresh and retry")
+        else:
+            try:
+                await db.stock.insert_one({**key, "id": nid(), "qty": body.quantity})
+            except DuplicateKeyError:
+                raise HTTPException(409, "Stock changed; refresh and retry")
+        movement = {"id": nid(), "at": iso(), "type": "internal_correction", **key, "bin_code": location["code"], "sku": product["sku"], "product_name": product["name"], "delta": body.quantity - body.expected_quantity, "ref": {"type": "stock_correction"}, "user_name": user["name"], "note": body.reason.strip()}
+        await db.movements.insert_one(movement)
+        await audit(user, "stock.correct", "product", pid, {"bin_id": body.bin_id, "before": body.expected_quantity, "after": body.quantity, "reason": body.reason.strip()})
+        return {"ok": True, "quantity": body.quantity, "changed": True}
+
+    @api.get("/export/workbook")
+    async def export_workbook(warehouse_id: Literal["QLD", "NSW"] | None = None, user=Depends(roles("admin", "manager"))):
+        wh = scope_wh(user, warehouse_id)
+        query = {"warehouse_id": wh} if wh else {}
+        async def rows(collection, filt):
+            data = await collection.find(filt, {"_id": 0}).to_list(5001)
+            if len(data) > 5000:
+                raise HTTPException(413, "Export exceeds 5,000 records; choose a single warehouse or use a managed migration")
+            return data
+        equipment = await rows(db.equipment, query)
+        loans = await rows(db.equipment_loans, query)
+        loans.sort(key=lambda l: l.get("checkout_at", ""), reverse=True)
+        stock = await rows(db.stock, query)
+        bins = await rows(db.bins, query)
+        products = await rows(db.products, {"archived": {"$ne": True}})
+        movements = await rows(db.movements, query)
+        try:
+            content = build_workbook(equipment, loans, products, stock, bins, movements, iso())
+        except ValueError as exc:
+            raise HTTPException(413, str(exc))
+        await audit(user, "workbook.export", "export", nid(), {"warehouse_id": wh, "equipment_count": len(equipment), "loan_count": len(loans)})
+        return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": 'attachment; filename="sis-companion-export.xlsx"', "Cache-Control": "no-store"})

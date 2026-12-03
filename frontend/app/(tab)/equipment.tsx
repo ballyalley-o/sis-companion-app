@@ -61,7 +61,7 @@ export default function Equipment() {
                     <Body style={{ fontSize: 13 }}>{e.current_loan.driller_name} · {e.current_loan.rig_number} · due {fmtDate(e.current_loan.due_at)}</Body>
                   )}
                 </View>
-                <StatusPill status={e.overdue ? "overdue" : e.status} />
+                <StatusPill status={e.overdue ? "overdue" : e.status} label={e.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e.registry_status} />
               </Row>
             </Card>
           )}

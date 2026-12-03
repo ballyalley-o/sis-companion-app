@@ -23,6 +23,8 @@ export default function RequestDetail() {
   const q = useApi<any>(`/requests/${id}`)
   const d = useDecision()
   const r = q.data
+  const mode = useApi<{ provider: string }>("/inventory-mode")
+  const internal = mode.data?.provider === "internal"
   const [purchaseBusy, setPurchaseBusy] = useState(false)
   const [reference, setReference] = useState("")
   const purchase = async (link = false) => {
@@ -89,12 +91,12 @@ export default function RequestDetail() {
               ))}
               {r.purchase && <>
                 <Mono>{r.purchase.number}</Mono>
-                <Body>This SIS purchase draft has not been sent to a supplier. Create and approve the PO in Zoho, then link its reference below.</Body>
+                <Body>{internal ? "This internal purchase draft has not been sent to a supplier. Arrange the purchase, receive stock into the requested bin, then return here to approve the request." : "This SIS purchase draft has not been sent to a supplier. Create and approve the PO in Zoho, then link its reference below."}</Body>
                 {r.purchase.zoho_number && <Body>Zoho PO: {r.purchase.zoho_number}</Body>}
                 <Body>Receive the delivery into the requested bins, then approve the original request. No partial issue is recorded.</Body>
               </>}
               {isStaff(user) && r.status === "pending" && !r.purchase && <Button title="Request purchase" icon="cart-plus" loading={purchaseBusy} onPress={() => purchase()} />}
-              {isStaff(user) && r.status === "awaiting_purchase" && !r.purchase?.zoho_id && <>
+              {!internal && isStaff(user) && r.status === "awaiting_purchase" && !r.purchase?.zoho_id && <>
                 <Field label="Zoho PO reference" value={reference} onChangeText={setReference} placeholder="PO number or reference" />
                 <Button title="Link Zoho PO" loading={purchaseBusy} disabled={reference.trim().length < 2} onPress={() => purchase(true)} />
               </>}
@@ -102,9 +104,9 @@ export default function RequestDetail() {
           )}
           {r.zoho_txn_id && (
             <Card testID="request-zoho-txn">
-              <Label>Zoho inventory adjustment</Label>
+              <Label>{r.zoho_mode === "internal" ? "Internal inventory movement" : "Zoho inventory adjustment"}</Label>
               <Mono>{r.zoho_txn_id}</Mono>
-              <Label>{r.zoho_mode === "mock" ? "Simulated (mock mode)" : "Posted to Zoho"}</Label>
+              <Label>{r.zoho_mode === "internal" ? "Recorded in SIS only" : r.zoho_mode === "mock" ? "Simulated (mock mode)" : "Posted to Zoho"}</Label>
             </Card>
           )}
           <Card style={{ gap: spacing.sm }}>

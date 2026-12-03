@@ -79,7 +79,7 @@ export default function Receive() {
         warehouse_id: wh, supplier, reference, notes, client_ref: clientRef.current, reorder_id: p.reorder_id || null,
         items: lines.map((l) => ({ product_id: l.product_id, bin_id: l.bin_id, qty: l.qty })) } })
       qc.invalidateQueries()
-      toast(`${r.number} received · Zoho ${r.zoho_txn_id}`)
+      toast(r.zoho_mode === "internal" ? `${r.number} received into SIS inventory` : `${r.number} received · Zoho ${r.zoho_txn_id}`)
       router.back()
     } catch (e: any) {
       toast(e.message, "error")

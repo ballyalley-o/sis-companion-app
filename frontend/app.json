@@ -11,11 +11,12 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.emergent.drillstockroom.lgzu43",
       "infoPlist": {
-        "NSCameraUsageDescription": "Scan bin QR codes and photograph equipment condition",
-        "NSPhotoLibraryUsageDescription": "Attach equipment condition photos from your library"
+        "NSCameraUsageDescription": "Scan bin QR codes and take equipment or profile photos",
+        "NSPhotoLibraryUsageDescription": "Choose equipment or profile photos from your library"
       }
     },
     "android": {
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./asset/image/adaptive-icon.png",
         "backgroundColor": "#1C2228"
@@ -59,14 +60,14 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan bin QR codes and photograph equipment condition"
+          "cameraPermission": "Scan bin QR codes and take equipment or profile photos"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Attach equipment condition photos from your library",
-          "cameraPermission": "Photograph equipment condition"
+          "photosPermission": "Choose equipment or profile photos from your library",
+          "cameraPermission": "Take equipment or profile photos"
         }
       ]
     ],
