@@ -69,7 +69,7 @@ export default function NewOrder() {
   return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title="New order" subtitle="Rig / customer dispatch" />
     {!isStaff(user) ? <Body>Warehouse staff access is required.</Body> : <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl, width: "100%", maxWidth: 1160, alignSelf: "center" }}>
       <Card style={{ gap: spacing.lg }}><H3>Order details</H3>
-        <Label>Order for</Label><ChipRow testIDPrefix="order-recipient" value={recipient} onChange={value => { setRecipient(value); setCustomer(""); setRig("") }} options={[{ value: "rig", label: "Legion Drilling rig" }, { value: "customer", label: "Customer" }]} />
+        <Label>Order for</Label><ChipRow testIDPrefix="order-recipient" value={recipient} onChange={value => { setRecipient(value); setCustomer(""); setRig("") }} options={[{ value: "rig", label: "Internal rig" }, { value: "customer", label: "Customer" }]} />
         {!isRegionalManager(user) && <><Label>Dispatch warehouse</Label><ChipRow testIDPrefix="order-create-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setLines([]) }} options={["QLD", "NSW"].map(value => ({ value, label: value }))} /></>}
         <Field label="Order no. (optional)" value={orderNumber} onChangeText={setOrderNumber} maxLength={100} />
         {recipient === "rig" ? <Field label="Rig no. (optional)" value={rig} onChangeText={setRig} maxLength={80} autoCapitalize="characters" /> : <Field label="Customer name" value={customer} onChangeText={setCustomer} maxLength={200} />}
