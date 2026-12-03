@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from equipment_registry import register_equipment_registry
 from inventory_workbook import build_workbook
+from equipment_schema import HEADER
 from test_account_api import Collection, matches
 
 class EditableCollection(Collection):
@@ -68,16 +69,29 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.edit(registry_status='Signed out', home_bin_id=None).status_code, 409)
         self.assertEqual(self.edit(registry_status='Signed out').status_code, 200)
         self.assertEqual(self.db.equipment.rows[0]['status'], 'checked_out')
+    def test_lifecycle_status_and_extended_registry_fields(self):
+        result = self.edit(asset_status='Inactive', legion_id='LGN304', registration_number='455UMN', storage_location_text='Carpark 2', last_serviced='2026-12-02')
+        self.assertEqual(result.status_code, 200)
+        kit = self.db.equipment.rows[0]
+        self.assertEqual(kit['status'], 'maintenance')
+        self.assertEqual(kit['registry_status'], 'Available')
+        self.assertEqual(kit['legion_id'], 'LGN304')
+        self.assertEqual(kit['registration_number'], '455UMN')
+        self.assertEqual(self.edit(asset_status='Active').status_code, 200)
+        self.assertEqual(kit['status'], 'available')
+        self.assertEqual(kit['legion_id'], 'LGN304', 'Older clients must not clear extended fields they did not submit')
+        self.assertEqual(self.edit(last_serviced='2026-02-31').status_code, 422)
     def test_registry_workbook_schema_and_values(self):
         self.db.equipment.rows[0].update(serial_number='SERIAL', make_model='Maker / Model', registry_status='Needs inspection', status='maintenance', photo_path='private/photo.jpg', created_by='Creator')
         data = build_workbook(self.db.equipment.rows, [], [], [], self.db.bins.rows, [], '2026-12-02')
         sheet = load_workbook(io.BytesIO(data))['SIS Equipment Register']
-        self.assertEqual([c.value for c in sheet[1]], ['Kit id', 'Home base', 'Serial no.', 'Equipment type', 'Make/model', 'Equipment name', 'Status', 'Attachments (pictures)', 'Created by', 'Storage location'])
-        self.assertEqual([c.value for c in sheet[2]], ['KIT1', 'QLD', 'SERIAL', 'Legacy type', 'Maker / Model', 'Kit', 'Needs inspection', 'private/photo.jpg', 'Creator', 'SEC1-L1-B1'])
+        self.assertEqual([c.value for c in sheet[1]], HEADER)
+        self.assertEqual([c.value for c in sheet[2]], ['KIT1', None, 'QLD', 'SERIAL', 'Legacy type', 'Maker / Model', 'Kit', 'Active', 'SEC1-L1-B1', None, 1, None])
     def test_loan_status_overrides_stale_registry_label(self):
         self.db.equipment.rows[0].update(status='checked_out', current_loan_id='l', registry_status='Available')
         loan = {'id': 'l', 'equipment_id': 'e', 'status': 'out', 'due_at': '2026-01-01'}
         book = load_workbook(io.BytesIO(build_workbook(self.db.equipment.rows, [loan], [], [], [], [], '2026-12-02')))
-        self.assertEqual(book['SIS Equipment Register']['G2'].value, 'Overdue')
+        self.assertEqual(book['SIS Equipment Register']['H2'].value, 'Active')
+        self.assertEqual(book['SIS Equipment Loan Tracker']['B2'].value, 'Overdue')
 
 if __name__ == '__main__': unittest.main()

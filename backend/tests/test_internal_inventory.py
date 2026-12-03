@@ -3,7 +3,7 @@ import io
 import os
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from openpyxl import load_workbook
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -16,6 +16,12 @@ AT = "2026-12-02T12:00:00+00:00"
 
 class InternalTest(unittest.TestCase):
     def setUp(self):
+        linked = patch('internal_inventory.EquipmentHandover.list', new=AsyncMock(return_value={'items': [], 'total': 0}))
+        recent = patch('internal_inventory.latest_loans', new=AsyncMock(return_value={}))
+        linked.start()
+        recent.start()
+        self.addCleanup(linked.stop)
+        self.addCleanup(recent.stop)
         self.user = {"id": "u", "name": "Staff", "role": "manager", "warehouse_id": "QLD"}
         self.db = SimpleNamespace(**{key: Collection() for key in ("products", "bins", "stock", "movements", "equipment", "equipment_loans")})
         self.db.products.rows = [{"id": "p", "sku": "SKU", "name": "Product", "unit": "ea", "reorder_level": 1}]
@@ -74,18 +80,25 @@ class InternalTest(unittest.TestCase):
         self.assertEqual(book['SIS Equipment Register']['A2'].value, 'KIT1')
         self.assertEqual(len(book['SIS Equipment Register'].tables), 1)
         self.assertEqual(self.client.get('/api/export/workbook?warehouse_id=NSW').status_code, 403)
+    def test_export_accepts_unknown_collection_dates(self):
+        self.db.equipment_loans.rows = [
+            {'id': 'import1', 'equipment_id': 'e', 'warehouse_id': 'QLD', 'checkout_at': None, 'confirmed_at': '2026-11-07', 'status': 'out'},
+            {'id': 'import2', 'equipment_id': 'e', 'warehouse_id': 'QLD', 'checkout_at': None, 'confirmed_at': '2026-11-10', 'status': 'out'},
+        ]
+        self.assertEqual(self.client.get('/api/export/workbook').status_code, 200)
+
     def test_workbook_overdue_history_and_formula_safety(self):
         eq = [{"id": "e", "code": "=CMD()", "name": "Satellite kit", "warehouse_id": "QLD", "status": "checked_out", "current_loan_id": "l"}]
         loan = [{"id": "l", "equipment_id": "e", "status": "out", "checkout_at": "2026-11-01", "due_at": "2026-11-02", "driller_name": "Person", "collector_signature": [[1, 2]], "checkout_photos": ["private/path.jpg"]}]
         book = load_workbook(io.BytesIO(build_workbook(eq, loan, [], [], [], [], AT)))
         self.assertEqual(book['SIS Equipment Register']['A2'].data_type, 's')
-        self.assertEqual(book['SIS Equipment Loan Tracker']['D2'].value, 'Overdue')
-        self.assertEqual(book['SIS Equipment Handover Log']['N2'].value, True)
-        self.assertEqual(book['SIS Equipment Handover Log']['M2'].value, 'private/path.jpg')
+        self.assertEqual(book['SIS Equipment Loan Tracker']['B2'].value, 'Overdue')
+        self.assertEqual(book['SIS Equipment Handover Log'].max_column, 15)
+        self.assertEqual(book['SIS Equipment Handover Log']['N2'].value, 'private/path.jpg')
     def test_return_creates_second_event(self):
         loan = [{"id": "l", "equipment_id": "e", "checkout_at": "2026-11-01", "return_at": "2026-11-03", "status": "returned"}]
         book = load_workbook(io.BytesIO(build_workbook([], loan, [], [], [], [], AT)))
         self.assertEqual(book['SIS Equipment Handover Log'].max_row, 3)
-        self.assertEqual(book['SIS Equipment Handover Log']['E3'].value, 'Return')
+        self.assertEqual(book['SIS Equipment Handover Log']['C3'].value, 'Return')
 
 if __name__ == '__main__': unittest.main()
