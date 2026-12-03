@@ -90,6 +90,9 @@ async def seed(db):
             "id": nid(), "email": email, "password_hash": hp(pw), "name": name, "role": role,
             "warehouse_id": wh, "active": True, "created_at": now.isoformat()}}, upsert=True)
 
+    if await db.system_settings.find_one({"_id": "catalogue_seed", "disabled": True}):
+        return
+
     if await db.products.count_documents({}) == 0:
         prods = [{"id": nid(), "sku": s, "name": n, "description": d, "unit": u, "reorder_level": r,
                   "zoho_item_id": f"ZI-{s}"} for s, n, d, u, r in PRODUCTS]

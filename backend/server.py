@@ -1,6 +1,13 @@
+import hashlib
 import logging
 from account_policy import REGIONAL_ROLES, role_allowed, session_current
+from order_api import register_order_routes
+from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
+from catalogue_delete import register_delete_routes
+from equipment_registry import register_equipment_registry
+from internal_inventory import register_inventory_routes
+from inventory_mode import INTERNAL, PROVIDER
 from purchase_shortage import purchase_shortage
 import os
 import uuid
@@ -53,7 +60,7 @@ if APP_ENV == "production" and "*" in CORS_ORIGINS:
 if len(JWT_SECRET) < 32:
     raise RuntimeError("JWT_SECRET must contain at least 32 characters")
 
-app = FastAPI(title="DrillStock Pro API")
+app = FastAPI(title="SIS Companion API")
 api = APIRouter(prefix="/api")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("drillstock")
@@ -80,7 +87,7 @@ def make_token(user):
 
 
 def public_user(u):
-    return {k: u.get(k) for k in ("id", "email", "name", "role", "warehouse_id", "active", "rig_id", "photo_path", "created_at")}
+    return {**{k: u.get(k) for k in ("id", "email", "name", "role", "warehouse_id", "active", "rig_id", "photo_path", "created_at")}, "microsoft_linked": bool(u.get("microsoft_key"))}
 
 
 async def current_user(request: Request):
@@ -198,7 +205,7 @@ async def warehouse_totals(warehouse_id=None):
 
 async def low_stock_list(warehouse_id=None):
     totals = await warehouse_totals(warehouse_id)
-    prods = {p["id"]: p for p in await db.products.find({}, NOPROJ).to_list(5000)}
+    prods = {p["id"]: p for p in await db.products.find({"archived": {"$ne": True}}, NOPROJ).to_list(5000)}
     whs = [warehouse_id] if warehouse_id else [w["id"] for w in await db.warehouses.find({}, NOPROJ).to_list(50)]
     out = []
     for pid, p in prods.items():
@@ -225,6 +232,8 @@ async def zoho_settings():
 
 async def zoho_adjust(user, reason, warehouse_id, lines, ref):
     """lines: [{product_id, sku, delta}]; returns txn result, logs sync."""
+    if INTERNAL:
+        return {"txn_id": f"INTERNAL-{nid()}", "mode": "internal"}
     settings = await zoho_settings()
     wh = await db.warehouses.find_one({"id": warehouse_id}, NOPROJ)
     prods = {p["id"]: p for p in await db.products.find({"id": {"$in": [ln["product_id"] for ln in lines]}}, NOPROJ).to_list(500)}
@@ -252,7 +261,7 @@ async def apply_stock(warehouse_id, bin_id, product_id, delta, *, mtype, ref, us
     else:
         await db.stock.update_one({"warehouse_id": warehouse_id, "bin_id": bin_id, "product_id": product_id},
                                   {"$inc": {"qty": delta}, "$setOnInsert": {"id": nid()}}, upsert=True)
-    p = await db.products.find_one({"id": product_id}, NOPROJ)
+    p = await db.products.find_one({"id": product_id, "archived": {"$ne": True}}, NOPROJ)
     b = await db.bins.find_one({"id": bin_id}, NOPROJ)
     await db.movements.insert_one({"id": nid(), "at": iso(), "type": mtype, "warehouse_id": warehouse_id, "bin_id": bin_id,
                                    "bin_code": b["code"] if b else None, "product_id": product_id, "sku": p["sku"], "product_name": p["name"],
@@ -377,10 +386,10 @@ async def product_with_stock(p, warehouse_id=None):
 @api.get("/products")
 async def list_products(q: str = "", warehouse_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id) if user["role"] in REGIONAL_ROLES else warehouse_id
-    filt = {}
+    filt = {"archived": {"$ne": True}}
     if q.strip():
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
-        filt = {"$or": [{"sku": rx}, {"name": rx}, {"description": rx}]}
+        filt["$or"] = [{"sku": rx}, {"name": rx}, {"description": rx}]
     prods = await db.products.find(filt, NOPROJ).sort("sku", 1).to_list(200)
     return [await product_with_stock(p, wh) for p in prods]
 
@@ -395,7 +404,7 @@ async def suggest_products(q: str, warehouse_id: Optional[str] = None, user=Depe
     toks = [t for t in re.findall(r"[a-z0-9]+", q.lower()) if t]
     if not toks:
         return {"corrected": None, "items": []}
-    prods = await db.products.find({}, NOPROJ).to_list(5000)
+    prods = await db.products.find({"archived": {"$ne": True}}, NOPROJ).to_list(5000)
     vocab = set()
     for p in prods:
         vocab |= _vocab(p)
@@ -433,35 +442,40 @@ async def common_products(warehouse_id: Optional[str] = None, rig: Optional[str]
     ids = [r["_id"] for r in rows]
     uses = {r["_id"]: r["uses"] for r in rows}
     if len(ids) < 6:
-        for p in await db.products.find({"id": {"$nin": ids}}, NOPROJ).sort("sku", 1).to_list(6 - len(ids)):
+        for p in await db.products.find({"id": {"$nin": ids}, "archived": {"$ne": True}}, NOPROJ).sort("sku", 1).to_list(6 - len(ids)):
             ids.append(p["id"])
-    prods = {p["id"]: p for p in await db.products.find({"id": {"$in": ids}}, NOPROJ).to_list(50)}
+    prods = {p["id"]: p for p in await db.products.find({"id": {"$in": ids}, "archived": {"$ne": True}}, NOPROJ).to_list(50)}
     return [{**(await product_with_stock(prods[i], wh)), "uses": uses.get(i, 0)} for i in ids if i in prods]
 
 
 @api.get("/products/{pid}")
 async def get_product(pid: str, user=Depends(current_user)):
-    p = await db.products.find_one({"id": pid}, NOPROJ)
+    p = await db.products.find_one({"id": pid, "archived": {"$ne": True}}, NOPROJ)
     if not p:
         raise HTTPException(404, "Product not found")
     return await product_with_stock(p)
 
 
 class ProductIn(BaseModel):
-    sku: str
-    name: str
-    description: str = ""
-    unit: str = "ea"
+    sku: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(max_length=2000, default="")
+    unit: str = Field(min_length=1, max_length=30, default="ea")
     reorder_level: int = Field(ge=0, default=0)
     zoho_item_id: str = ""
 
 
 @api.post("/products")
 async def create_product(body: ProductIn, user=Depends(roles("admin", "manager"))):
+    if not body.sku.strip() or not body.name.strip() or not body.unit.strip():
+        raise HTTPException(422, "SKU, name and unit cannot be blank")
     if await db.products.find_one({"sku": body.sku.strip().upper()}):
         raise HTTPException(409, "SKU already exists")
     doc = {"id": nid(), **body.model_dump(), "sku": body.sku.strip().upper()}
-    await db.products.insert_one(dict(doc))
+    try:
+        await db.products.insert_one(dict(doc))
+    except DuplicateKeyError:
+        raise HTTPException(409, "SKU already exists")
     await audit(user, "product.create", "product", doc["id"], {"sku": doc["sku"]})
     return doc
 
@@ -545,7 +559,7 @@ async def get_bin(bid: str, user=Depends(current_user)):
     if not b:
         raise HTTPException(404, "Bin not found")
     rows = await db.stock.find({"bin_id": b["id"]}, NOPROJ).to_list(1000)
-    prods = {p["id"]: p for p in await db.products.find({"id": {"$in": [r["product_id"] for r in rows]}}, NOPROJ).to_list(1000)}
+    prods = {p["id"]: p for p in await db.products.find({"id": {"$in": [r["product_id"] for r in rows]}, "archived": {"$ne": True}}, NOPROJ).to_list(1000)}
     items = [{"product_id": r["product_id"], "sku": prods[r["product_id"]]["sku"], "name": prods[r["product_id"]]["name"],
               "description": prods[r["product_id"]]["description"], "unit": prods[r["product_id"]]["unit"], "qty": r["qty"]}
              for r in rows if r["product_id"] in prods]
@@ -599,7 +613,7 @@ async def resolve_scan(payload: str, warehouse_id: Optional[str] = None, user=De
     e = await db.equipment.find_one({"code": code, "archived": {"$ne": True}}, NOPROJ)
     if e:
         return {"type": "equipment", "id": e["id"], "code": e["code"]}
-    p = await db.products.find_one({"sku": code}, NOPROJ)
+    p = await db.products.find_one({"sku": code, "archived": {"$ne": True}}, NOPROJ)
     if p:
         return {"type": "product", "id": p["id"], "code": p["sku"]}
     raise HTTPException(404, f"No bin, equipment or SKU matches '{code}'")
@@ -632,7 +646,7 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
         raise HTTPException(422, "Combine repeated product and bin lines")
     items = []
     for it in body.items:
-        p = await db.products.find_one({"id": it.product_id}, NOPROJ)
+        p = await db.products.find_one({"id": it.product_id, "archived": {"$ne": True}}, NOPROJ)
         b = await db.bins.find_one({"id": it.bin_id, "warehouse_id": body.warehouse_id}, NOPROJ)
         if not p or not b:
             raise HTTPException(400, "Invalid product or bin for this warehouse")
@@ -745,7 +759,7 @@ async def approve_request(rid: str, body: DecisionIn, user=Depends(roles("manage
     if not r:
         raise HTTPException(404, "Request not found")
     ensure_wh_access(user, r["warehouse_id"])
-    if r["status"] == "awaiting_purchase" and not r.get("purchase", {}).get("zoho_id"):
+    if not INTERNAL and r["status"] == "awaiting_purchase" and not r.get("purchase", {}).get("zoho_id"):
         raise HTTPException(409, "Link the approved Zoho PO before fulfilling this purchase request")
     if r["status"] not in ("pending", "awaiting_purchase"):
         raise HTTPException(409, f"Request is already {r['status']}")
@@ -834,7 +848,7 @@ async def create_receipt(body: ReceiptIn, user=Depends(roles("manager", "admin")
         return existing
     items = []
     for it in body.items:
-        p = await db.products.find_one({"id": it.product_id}, NOPROJ)
+        p = await db.products.find_one({"id": it.product_id, "archived": {"$ne": True}}, NOPROJ)
         b = await db.bins.find_one({"id": it.bin_id, "warehouse_id": body.warehouse_id, "active": True}, NOPROJ)
         if not p or not b:
             raise HTTPException(400, "Invalid product or bin for this warehouse")
@@ -889,6 +903,8 @@ def _demo_purchase_order():
 
 
 async def _raw_purchase_orders():
+    if INTERNAL:
+        return [], "internal"
     settings = await zoho_settings()
     if not zoho.is_live(settings):
         if APP_ENV == "development":
@@ -901,6 +917,8 @@ async def _raw_purchase_orders():
 
 
 async def _purchase_order_detail(order_id: str):
+    if INTERNAL:
+        raise HTTPException(409, "Zoho purchase orders are disabled in internal mode; receive stock directly")
     if order_id == "PO-DEMO-10452-ID" and APP_ENV == "development":
         return _demo_purchase_order(), "mock"
     settings = await live_settings()
@@ -1055,7 +1073,7 @@ async def _receive_purchase_order_locked(order_id, body, user):
             raise HTTPException(400, f"{line['sku'] or line['name']} is not linked to a local stock item")
         if received.qty > line["remaining_qty"]:
             raise HTTPException(409, f"{line['sku']}: only {line['remaining_qty']} outstanding")
-        product = await db.products.find_one({"id": received.product_id}, NOPROJ)
+        product = await db.products.find_one({"id": received.product_id, "archived": {"$ne": True}}, NOPROJ)
         bin_doc = await db.bins.find_one({"id": received.bin_id, "warehouse_id": body.warehouse_id, "active": True}, NOPROJ)
         if not product or not bin_doc:
             raise HTTPException(400, "Choose a valid product and active bin in this warehouse")
@@ -1117,7 +1135,7 @@ async def kit_doc(body: KitIn, user):
         raise HTTPException(400, "Unknown rig number")
     items = []
     for it in body.items:
-        p = await db.products.find_one({"id": it.product_id}, NOPROJ)
+        p = await db.products.find_one({"id": it.product_id, "archived": {"$ne": True}}, NOPROJ)
         if not p:
             raise HTTPException(400, "Unknown product in kit")
         items.append({"product_id": p["id"], "sku": p["sku"], "name": p["name"], "unit": p["unit"], "qty": it.qty})
@@ -1227,7 +1245,7 @@ async def enrich_trip(t):
 async def trip_items(body_items):
     out = []
     for it in body_items:
-        p = await db.products.find_one({"id": it.product_id}, NOPROJ)
+        p = await db.products.find_one({"id": it.product_id, "archived": {"$ne": True}}, NOPROJ)
         if not p:
             raise HTTPException(400, "Unknown product")
         out.append({"product_id": p["id"], "sku": p["sku"], "name": p["name"], "unit": p["unit"], "qty": it.qty})
@@ -1458,7 +1476,7 @@ async def reorder_status(oid: str, body: ReorderStatusIn, user=Depends(roles("ma
 # ---------------------------------------------------------------- stock trace (full history of one product)
 @api.get("/products/{pid}/trace")
 async def product_trace(pid: str, warehouse_id: Optional[str] = None, user=Depends(current_user)):
-    p = await db.products.find_one({"id": pid}, NOPROJ)
+    p = await db.products.find_one({"id": pid, "archived": {"$ne": True}}, NOPROJ)
     if not p:
         raise HTTPException(404, "Product not found")
     wh = scope_wh(user, warehouse_id)
@@ -1498,7 +1516,7 @@ async def create_count(body: CountIn, user=Depends(roles("manager", "admin"))):
             raise HTTPException(400, "Select at least one bin for a cycle count")
         filt["bin_id"] = {"$in": body.bin_ids}
     rows = await db.stock.find(filt, NOPROJ).to_list(10000)
-    prods = {p["id"]: p for p in await db.products.find({}, NOPROJ).to_list(5000)}
+    prods = {p["id"]: p for p in await db.products.find({"archived": {"$ne": True}}, NOPROJ).to_list(5000)}
     bins = {b["id"]: b for b in await db.bins.find({"warehouse_id": body.warehouse_id}, NOPROJ).to_list(5000)}
     lines = [{"id": nid(), "product_id": r["product_id"], "sku": prods[r["product_id"]]["sku"], "name": prods[r["product_id"]]["name"],
               "bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "expected": r["qty"], "counted": None}
@@ -1581,7 +1599,7 @@ async def complete_count(cid: str, user=Depends(roles("manager", "admin"))):
         raise
     for a in adj:
         await db.stock.update_one({"product_id": a["product_id"], "bin_id": a["bin_id"]}, {"$set": {"qty": a["counted"]}, "$setOnInsert": {"id": nid(), "warehouse_id": c["warehouse_id"]}}, upsert=True)
-        p = await db.products.find_one({"id": a["product_id"]}, NOPROJ)
+        p = await db.products.find_one({"id": a["product_id"], "archived": {"$ne": True}}, NOPROJ)
         await db.movements.insert_one({"id": nid(), "at": iso(), "type": "count_adjust", "warehouse_id": c["warehouse_id"], "bin_id": a["bin_id"],
                                        "bin_code": a["bin_code"], "product_id": a["product_id"], "sku": p["sku"], "product_name": p["name"],
                                        "delta": a["delta"], "ref": {"type": "count", "id": cid, "number": c["number"]}, "user_name": user["name"]})
@@ -1637,7 +1655,7 @@ async def dashboard(warehouse_id: Optional[str] = None, user=Depends(current_use
     zs = await zoho_settings()
     return {"pending_requests": pending, "low_stock_count": len(low), "low_stock": low[:5], "equipment_out": out,
             "equipment_available": avail, "equipment_overdue": overdue, "my_equipment_out": my_out, "open_counts": open_counts,
-            "recent_movements": recent, "zoho_connected": bool(zs.get("connected")), "zoho_mode": "live" if zoho.is_live(zs) else "mock"}
+            "recent_movements": recent, "zoho_connected": bool(zs.get("connected")), "zoho_mode": "internal" if INTERNAL else "live" if zoho.is_live(zs) else "mock"}
 
 
 # ---------------------------------------------------------------- notifications
@@ -1711,7 +1729,7 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     if await db.equipment.find_one({"code": code}):
         raise HTTPException(409, "Equipment ID already exists")
     doc = {"id": nid(), "code": code, "name": body.name, "category": body.category, "warehouse_id": body.warehouse_id,
-           "status": "available", "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
+           "status": "available", "registry_status": "Available", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
            "serial_number": (body.serial_number or "").strip() or None}
     await db.equipment.insert_one(dict(doc))
     await audit(user, "equipment.create", "equipment", doc["id"], {"code": code})
@@ -1725,7 +1743,8 @@ async def get_equipment(eid: str, user=Depends(current_user)):
         raise HTTPException(404, "Equipment not found")
     hist = await db.equipment_loans.find({"equipment_id": eid}, NOPROJ).sort("checkout_at", -1).to_list(200)
     loan = next((h for h in hist if h["id"] == e.get("current_loan_id")), None)
-    return {**e, "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
+    location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
+    return {**e, "storage_location": (location or {}).get("code"), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
 
 
 class EquipmentDetailsIn(BaseModel):
@@ -1837,7 +1856,7 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     if not loan:
         raise HTTPException(409, "Loan already closed")
     new_status = "maintenance" if body.condition == "damaged" else "available"
-    await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "current_loan_id": None}})
+    await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if new_status == "maintenance" else "Available", "current_loan_id": None}})
     await audit(user, "equipment.return", "equipment", eid, {"code": e["code"], "condition": body.condition})
     if body.condition == "damaged":
         await notify(f"{e['code']} returned damaged", f"{e['name']} returned by {loan['driller_name']}: {body.notes or 'no notes'}",
@@ -1847,7 +1866,7 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
 
 @api.post("/equipment/{eid}/available")
 async def mark_available(eid: str, user=Depends(roles("admin", "manager"))):
-    e = await db.equipment.find_one_and_update({"id": eid, "status": "maintenance"}, {"$set": {"status": "available"}})
+    e = await db.equipment.find_one_and_update({"id": eid, "status": "maintenance"}, {"$set": {"status": "available", "registry_status": "Available"}})
     if not e:
         raise HTTPException(409, "Equipment is not in maintenance")
     await audit(user, "equipment.available", "equipment", eid, {})
@@ -2139,7 +2158,13 @@ async def health_live():
 @api.get("/health/ready")
 async def health_ready():
     await db.command("ping")
-    return {"ok": True, "database": "ready"}
+    return {"ok": True, "database": "ready", "catalogue_reset_guard": 1}
+
+
+@api.get("/maintenance-target")
+async def maintenance_target():
+    host = urlparse(os.environ["MONGO_URL"]).hostname
+    return {"fingerprint": hashlib.sha256(f"{host}/{os.environ['DB_NAME']}".encode()).hexdigest()}
 
 
 @app.get("/join", response_class=HTMLResponse, include_in_schema=False)
@@ -2184,6 +2209,21 @@ async def submit_join_request(request: Request):
 
 
 register_account_routes(api, db, current_user, roles, public_user, audit, make_token, iso, nid)
+register_microsoft_routes(api, db, current_user, public_user, make_token, audit, iso)
+register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso)
+register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_access, audit, iso, nid)
+register_equipment_registry(api, db, current_user, roles, audit, iso, nid)
+register_delete_routes(api, db, roles, audit, iso)
+
+@app.middleware("http")
+async def integration_guard(request: Request, call_next):
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path != "/api/auth/login":
+        if await db.system_settings.find_one({"_id": "catalogue_reset", "active": True}):
+            return Response('{"detail":"Catalogue maintenance is in progress. Please retry later."}', status_code=503, media_type="application/json", headers={"Retry-After": "60"})
+    if INTERNAL and request.url.path.startswith("/api/zoho"):
+        return Response('{"detail":"Zoho is disabled while INVENTORY_PROVIDER=internal"}', status_code=409, media_type="application/json")
+    return await call_next(request)
+
 
 app.include_router(api)
 app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=CORS_ORIGINS,
@@ -2193,12 +2233,19 @@ app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=CORS_O
 
 @app.on_event("startup")
 async def startup():
+    await db.orders.create_index("id", unique=True)
+    await db.orders.create_index("request_key", unique=True)
+    await db.orders.create_index("manifest_id", unique=True, sparse=True)
+    await db.orders.create_index([("warehouse_id", 1), ("status", 1), ("created_at", -1)])
+    await db.products.create_index("sku", unique=True)
     await db.users.create_index("rig_id")
     await db.pallet_allocations.create_index("id", unique=True)
     await db.pallet_allocations.create_index([("rig_id", 1), ("updated_at", -1)])
     for collection in (db.trips, db.stock_requests, db.equipment_loans, db.movements):
         await collection.create_index([("warehouse_id", 1), ("rig_number", 1)])
     await db.users.create_index("email", unique=True)
+    await db.users.create_index("microsoft_key", unique=True, sparse=True)
+    await db.microsoft_challenges.create_index("expires_at", expireAfterSeconds=0)
     await db.movements.create_index("id", unique=True)
     await db.audit_logs.create_index("id", unique=True)
     await db.stock_requests.create_index("client_ref", unique=True)

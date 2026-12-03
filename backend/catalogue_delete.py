@@ -1,0 +1,37 @@
+"""Remove individual catalogue entries without discarding transaction evidence."""
+from fastapi import Depends, HTTPException
+from inventory_mode import INTERNAL
+
+
+def register_delete_routes(api, db, roles, audit, iso):
+    @api.delete("/products/{pid}")
+    async def delete_product(pid: str, user=Depends(roles("admin"))):
+        if not INTERNAL:
+            raise HTTPException(409, "Catalogue deletion is available in internal mode only")
+        product = await db.products.find_one({"id": pid, "archived": {"$ne": True}})
+        if not product:
+            raise HTTPException(404, "Product not found")
+        if await db.stock.find_one({"product_id": pid, "qty": {"$gt": 0}}):
+            raise HTTPException(409, "Record the removal or correction of remaining stock in every bin before deleting this product")
+        if await db.stock_requests.find_one({"items.product_id": pid, "status": {"$in": ["pending", "awaiting_purchase", "processing"]}}):
+            raise HTTPException(409, "Resolve this product's open stock requests before deleting it")
+        if await db.orders.find_one({"items.product_id": pid, "status": {"$in": ["processing", "ready", "on_hold", "waiting_for_stock"]}}):
+            raise HTTPException(409, "Complete or cancel this product's active dispatch orders before deleting it")
+        if await db.trips.find_one({"items.product_id": pid, "status": {"$in": ["pending", "approved", "prepared"]}}):
+            raise HTTPException(409, "Remove this product from upcoming trip allocations before deleting it")
+        await db.products.update_one({"id": pid}, {"$set": {"archived": True, "deleted_at": iso(), "deleted_by": user["id"]}})
+        await audit(user, "product.delete", "product", pid, {"sku": product["sku"], "history_preserved": True})
+        return {"ok": True, "history_preserved": True}
+
+    @api.delete("/equipment/{eid}")
+    async def delete_equipment(eid: str, user=Depends(roles("admin"))):
+        equipment = await db.equipment.find_one({"id": eid, "archived": {"$ne": True}})
+        if not equipment:
+            raise HTTPException(404, "Equipment not found")
+        if equipment.get("current_loan_id") or equipment.get("status") == "checked_out":
+            raise HTTPException(409, "Return the equipment before deleting it")
+        result = await db.equipment.update_one({"id": eid, "status": {"$ne": "checked_out"}, "current_loan_id": None}, {"$set": {"archived": True, "deleted_at": iso(), "deleted_by": user["id"]}})
+        if not result.matched_count:
+            raise HTTPException(409, "Equipment changed; refresh before deleting")
+        await audit(user, "equipment.delete", "equipment", eid, {"code": equipment["code"], "history_preserved": True})
+        return {"ok": True, "history_preserved": True}
