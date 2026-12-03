@@ -21,7 +21,7 @@ from pymongo import MongoClient
 from pymongo.write_concern import WriteConcern
 
 CLEAR_COLLECTION = (
-    "products", "equipment", "stock", "equipment_loans", "movements",
+    "products", "equipment", "stock", "equipment_loans", "equipment_handovers", "equipment_record_numbers", "movements",
     "stock_requests", "receipts", "reorders", "counts", "discrepancies",
     "rig_kits", "pallet_allocations", "purchase_order_receiving_locks", "orders", "order_locks",
 )
