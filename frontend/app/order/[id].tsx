@@ -35,10 +35,15 @@ export default function OrderDetail() {
   return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title={`Manifest ${order?.manifest_id || "pending"}`} subtitle={order?.order_number ? `Order no. ${order.order_number}` : "Rig / customer order"} />
     {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={q.error.message} onRetry={q.refetch} /> : order && <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl, gap: spacing.lg, width: "100%", maxWidth: 1160, alignSelf: "center" }}>
       <Card style={{ gap: spacing.md }}><Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}><H3>{order.customer_name}{order.rig_number ? ` · ${order.rig_number}` : ""}</H3><StatusPill status={order.status} label={orderStatus(order)} /></Row>
-        <Body>{order.representative_name} · {order.warehouse_id}</Body><Label>{order.dispatch_type === "collection" ? "Customer collection" : "Delivery"}</Label>
-        {order.dispatch_type === "delivery" && <Body>{order.delivery_address}</Body>}
+        <Body>{order.representative_name} · {order.warehouse_id}</Body><Label>{order.dispatch_type === "collection" ? "Customer collection" : order.dispatch_type === "freight" ? "Freight" : "SIS delivery"}</Label>
+        {order.dispatch_type !== "collection" && <Body>{order.delivery_address}</Body>}
         <Body>Freight handler: {order.freight_handler || "Not recorded"}</Body>
         <Body>Created {fmtDate(order.created_at)} by {order.created_by}</Body>
+        {order.dispatch_date && <Body>Collection / dispatch date: {order.dispatch_date}</Body>}
+        {order.contact_number && <Body>Contact: {order.contact_number}</Body>}
+        {order.vehicle_registration && <Body>Vehicle: {order.vehicle_registration}</Body>}
+        {order.connote_number && <Body>Connote: {order.connote_number}</Body>}
+        {order.pickup_address && <Body>Pickup: {order.pickup_address}</Body>}
         <Row style={{ flexWrap: "wrap" }}><Button title="Print manifest / PDF" icon="printer" disabled={!order.manifest_id} onPress={() => { void printOrderManifest(order).catch(error => toast(error.message || "Could not print", "error")) }} /><Button title="Refresh" variant="ghost" onPress={() => { void q.refetch() }} /></Row>
       </Card>
       {(order.status === "processing" || order.attention_required || order.pending_operation) && <Card style={{ gap: spacing.md, borderColor: colors.warning }}><H3>Processing needs review</H3><Body>Stock operations are recorded per bin so retries do not deduct the same allocation twice. Retry this order rather than creating a duplicate. If an interrupted server left its lock in place, an administrator must recover it with the API stopped.</Body><Button title="Retry interrupted operation" loading={busy} onPress={() => action("retry")} /></Card>}

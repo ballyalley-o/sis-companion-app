@@ -34,6 +34,18 @@ async function main() {
   assert.ok(html.includes('&lt;img'))
   assert.ok(!html.includes('<script>'))
   assert.ok(!html.includes('<img src=x'))
+  for (const [dispatch_type, title, signature] of [
+    ['freight', 'Pickup &amp; delivery manifest', 'carrier / driver'],
+    ['collection', 'Customer collection manifest', 'Collected by — customer'],
+    ['delivery', 'Customer delivery manifest', 'Received by — customer'],
+  ]) {
+    const template = exportsObject.manifestHtml({ ...order, dispatch_type, box_count: 3, other_package_count: 1, other_package_description: 'Crate', connote_number: 'CN-42', vehicle_registration: 'ABC-123' })
+    assert.ok(template.includes(title), dispatch_type + ' title')
+    assert.ok(template.includes(signature), dispatch_type + ' signature')
+    assert.ok(template.includes('ABC-123'))
+    assert.ok(template.includes('Total packages:</b> 7'))
+    if (dispatch_type === 'freight') assert.ok(template.includes('CN-42'))
+  }
   const job = exportsObject.printOrderManifest(order)
   assert.equal(opened, 1, 'print window must open immediately from the click')
   await job

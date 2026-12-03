@@ -29,6 +29,7 @@ export default function NewOrder() {
   const [customer, setCustomer]             = useState("")
   const [rig, setRig]                       = useState("")
   const [dispatch, setDispatch]             = useState("collection")
+  const [manifest, setManifest] = useState<Record<string, string>>({})
   const [freight, setFreight]               = useState("")
   const [address, setAddress]               = useState("")
   const [status, setStatus]                 = useState("ready")
@@ -58,7 +59,7 @@ export default function NewOrder() {
   const review = async () => {
     if (!lines.length || lines.some(line => !/^\d+$/.test(line.qty) || Number(line.qty) < 1) || !/^\d+$/.test(pallet) || !/^\d+$/.test(stillage)) return toast("Add items with whole quantities and valid pallet/stillage totals", "error")
     setBusy(true)
-    const body = { recipient_type: recipient, warehouse_id: warehouse, order_number: orderNumber, representative_name: representative, customer_name: recipient === "rig" ? "Legion Drilling" : customer, rig_number: recipient === "rig" ? rig : "", dispatch_type: dispatch, freight_handler: freight, delivery_address: dispatch === "delivery" ? address : "", status, pallet_count: Number(pallet), stillage_count: Number(stillage), notes, items: lines.map(line => ({ product_id: line.product.id, qty: Number(line.qty) })) }
+    const body = { ...manifest, box_count: Number(manifest.box_count || 0), other_package_count: Number(manifest.other_package_count || 0), recipient_type: recipient, warehouse_id: warehouse, order_number: orderNumber, representative_name: representative, customer_name: recipient === "rig" ? "Legion Drilling" : customer, rig_number: recipient === "rig" ? rig : "", dispatch_type: dispatch, freight_handler: freight, delivery_address: dispatch !== "collection" ? address : "", status, pallet_count: Number(pallet), stillage_count: Number(stillage), notes, items: lines.map(line => ({ product_id: line.product.id, qty: Number(line.qty) })) }
     try {
       const preview = await api<OrderPreview>("/orders/preview", { method: "POST", body })
       if (preview.needs_po) setConfirmation({ preview, body })
@@ -74,9 +75,16 @@ export default function NewOrder() {
         <Field label="Order no. (optional)" value={orderNumber} onChangeText={setOrderNumber} maxLength={100} />
         {recipient === "rig" ? <Field label="Rig no. (optional)" value={rig} onChangeText={setRig} maxLength={80} autoCapitalize="characters" /> : <Field label="Customer name" value={customer} onChangeText={setCustomer} maxLength={200} />}
         <Field label={recipient === "rig" ? "Rig representative" : "Customer representative"} value={representative} onChangeText={setRepresentative} maxLength={160} />
-        <Label>Dispatch type</Label><ChipRow testIDPrefix="order-dispatch" value={dispatch} onChange={setDispatch} options={[{ value: "collection", label: "Customer collection" }, { value: "delivery", label: "Delivery" }]} />
+        <Label>Dispatch type</Label><ChipRow testIDPrefix="order-dispatch" value={dispatch} onChange={setDispatch} options={[{ value: "collection", label: "Customer collection" }, { value: "delivery", label: "SIS delivery" }, { value: "freight", label: "Freight" }]} />
+        {([
+          ["dispatch_date", "Collection / dispatch date (YYYY-MM-DD)"], ["contact_number", "Contact number"],
+          ["vehicle_registration", "Vehicle registration"], ["connote_number", "Consignment / connote number"],
+          ["pickup_address", "Pickup warehouse address"], ["box_count", "Boxes / cartons"],
+          ["other_package_count", "Other package count"], ["other_package_description", "Other package description"],
+        ] as const).map(([key, label]) => <Field key={key} label={label} value={manifest[key] || ""} onChangeText={value => setManifest(current => ({ ...current, [key]: value }))} />)}
+
         <Field label="Freight handler (optional)" value={freight} onChangeText={setFreight} maxLength={160} />
-        {dispatch === "delivery" && <Field label="Delivery address" value={address} onChangeText={setAddress} multiline maxLength={1000} />}
+        {dispatch !== "collection" && <Field label="Delivery address" value={address} onChangeText={setAddress} multiline maxLength={1000} />}
         <Label>Status when fully stocked</Label><ChipRow testIDPrefix="order-initial-status" value={status} onChange={setStatus} options={[{ value: "ready", label: "Ready" }, { value: "on_hold", label: "On hold" }]} />
         <Body>Short orders require your confirmation and become Waiting for stock. The manifest ID is assigned automatically from 0014.</Body>
       </Card>
@@ -99,7 +107,7 @@ export default function NewOrder() {
       <Card style={{ gap: spacing.md }}><H3>Manifest totals</H3><Body>Total items: {lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0)} units across {lines.length} product lines</Body>
         <Field label="Pallets" value={pallet} onChangeText={setPallet} keyboardType="number-pad" /><Field label="Stillages" value={stillage} onChangeText={setStillage} keyboardType="number-pad" /><Body>Total pallet/stillage: {(Number(pallet) || 0) + (Number(stillage) || 0)}</Body>
         <Field label="Notes" value={notes} onChangeText={setNotes} multiline maxLength={4000} />
-        <Button title="Review & create order" icon="clipboard-check-outline" loading={busy} disabled={!lines.length || !representative.trim() || (recipient === "customer" && !customer.trim()) || (dispatch === "delivery" && !address.trim())} onPress={review} />
+        <Button title="Review & create order" icon="clipboard-check-outline" loading={busy} disabled={!lines.length || !representative.trim() || (recipient === "customer" && !customer.trim()) || (dispatch !== "collection" && !address.trim())} onPress={review} />
       </Card>
     </ScrollView>}
     <Sheet visible={Boolean(confirmation)} onClose={() => { if (!busy) setConfirmation(null) }}><H3>Some items NEED PO</H3><StatusPill status="waiting_for_stock" label="Waiting for stock" />
