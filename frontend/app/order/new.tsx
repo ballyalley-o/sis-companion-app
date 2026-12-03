@@ -1,47 +1,47 @@
-import { useRef, useState } from "react"
-import { ScrollView, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useRouter } from "expo-router"
-import { useQueryClient } from "@tanstack/react-query"
-import { api, uid } from "lib/api"
-import { useApi } from "lib/hook"
-import { isRegionalManager, isStaff, useAuth } from "state/auth"
-import { Order, OrderPreview } from "lib/type/order"
-import { PATH } from "route/path"
+import { useRef, useState }                                                                                             from "react"
+import { ScrollView, View }                                                                                             from "react-native"
+import { useSafeAreaInsets }                                                                                            from "react-native-safe-area-context"
+import { useRouter }                                                                                                    from "expo-router"
+import { useQueryClient }                                                                                               from "@tanstack/react-query"
+import { isRegionalManager, isStaff, useAuth }                                                                          from "state/auth"
+import { PATH }                                                                                                         from "route/path"
+import { api, uid }                                                                                                     from "lib/api"
+import { useApi }                                                                                                       from "lib/hook"
+import { Order, OrderPreview }                                                                                          from "lib/type/order"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Label, Loading, Row, Sheet, StatusPill, useToast } from "component/ui"
-import { spacing, useTheme } from "design/theme"
+import { spacing, useTheme }                                                                                            from "design/theme"
 
 type Product = { id: string; sku: string; name: string; unit: string; totals: Record<string, number> }
 type Line = { product: Product; qty: string }
 
 export default function NewOrder() {
-  const { colors } = useTheme()
-  const { user } = useAuth()
-  const router = useRouter()
-  const insets = useSafeAreaInsets()
-  const query = useQueryClient()
-  const toast = useToast()
-  const reference = useRef(uid())
-  const [recipient, setRecipient] = useState("rig")
-  const [warehouse, setWarehouse] = useState(user?.warehouse_id || "QLD")
-  const [orderNumber, setOrderNumber] = useState("")
+  const { colors }                          = useTheme()
+  const { user }                            = useAuth()
+  const router                              = useRouter()
+  const insets                              = useSafeAreaInsets()
+  const query                               = useQueryClient()
+  const toast                               = useToast()
+  const reference                           = useRef(uid())
+  const [recipient, setRecipient]           = useState("rig")
+  const [warehouse, setWarehouse]           = useState(user?.warehouse_id || "QLD")
+  const [orderNumber, setOrderNumber]       = useState("")
   const [representative, setRepresentative] = useState("")
-  const [customer, setCustomer] = useState("")
-  const [rig, setRig] = useState("")
-  const [dispatch, setDispatch] = useState("collection")
-  const [freight, setFreight] = useState("")
-  const [address, setAddress] = useState("")
-  const [status, setStatus] = useState("ready")
-  const [pallet, setPallet] = useState("0")
-  const [stillage, setStillage] = useState("0")
-  const [notes, setNotes] = useState("")
-  const [search, setSearch] = useState("")
-  const [lines, setLines] = useState<Line[]>([])
-  const [busy, setBusy] = useState(false)
-  const [confirmation, setConfirmation] = useState<{ preview: OrderPreview; body: Record<string, unknown> } | null>(null)
-  const products = useApi<Product[]>(isStaff(user) ? `/products?warehouse_id=${warehouse}&q=${encodeURIComponent(search)}` : null)
-  const productQty = (line: Line) => products.data?.find(p => p.id === line.product.id)?.totals[warehouse] ?? line.product.totals[warehouse] ?? 0
-  const create = async (body: Record<string, unknown>, allow: boolean) => {
+  const [customer, setCustomer]             = useState("")
+  const [rig, setRig]                       = useState("")
+  const [dispatch, setDispatch]             = useState("collection")
+  const [freight, setFreight]               = useState("")
+  const [address, setAddress]               = useState("")
+  const [status, setStatus]                 = useState("ready")
+  const [pallet, setPallet]                 = useState("0")
+  const [stillage, setStillage]             = useState("0")
+  const [notes, setNotes]                   = useState("")
+  const [search, setSearch]                 = useState("")
+  const [lines, setLines]                   = useState<Line[]>([])
+  const [busy, setBusy]                     = useState(false)
+  const [confirmation, setConfirmation]     = useState<{ preview: OrderPreview; body: Record<string, unknown> } | null>(null)
+  const products                            = useApi<Product[]>(isStaff(user) ? `/products?warehouse_id=${warehouse}&q=${encodeURIComponent(search)}` : null)
+  const productQty                          = (line: Line) => products.data?.find(p => p.id === line.product.id)?.totals[warehouse] ?? line.product.totals[warehouse] ?? 0
+  const create                              = async (body: Record<string, unknown>, allow: boolean) => {
     setBusy(true)
     try {
       const order = await api<Order>("/orders", { method: "POST", body: { ...body, client_ref: reference.current, allow_waiting_stock: allow } })
