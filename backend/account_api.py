@@ -35,6 +35,27 @@ class PasswordIn(BaseModel):
         return value
 
 
+class EmailIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=3, max_length=254)
+    current_password: str = Field(min_length=1, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def email_address(cls, value):
+        value = value.strip().lower()
+        if not re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}", value) or ".." in value or value.startswith(".") or ".@" in value:
+            raise ValueError("Enter a valid email address")
+        return value
+
+    @field_validator("current_password")
+    @classmethod
+    def password_bytes(cls, value):
+        if len(value.encode()) > 72:
+            raise ValueError("Password must be at most 72 UTF-8 bytes")
+        return value
+
+
 class AssignmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rig_id: Optional[str] = None
@@ -114,6 +135,23 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
             raise HTTPException(409, "Account changed; sign in again before retrying")
         fresh = await db.users.find_one({"id": user["id"]}, NOPROJ)
         await audit(user, "account.password", "user", user["id"], {})
+        return {"access_token": make_token(fresh), "user": public_user(fresh)}
+
+    @api.post("/account/email")
+    async def change_email(body: EmailIn, user=Depends(roles("admin"))):
+        old_hash = user.get("password_hash")
+        if not old_hash or not bcrypt.checkpw(body.current_password.encode(), old_hash.encode()):
+            raise HTTPException(400, "Current password is incorrect or password sign-in is not configured")
+        if body.email == user.get("email"):
+            raise HTTPException(422, "Enter a different email address")
+        try:
+            result = await db.users.update_one({"id": user["id"], "role": "admin", "active": True, "email": user["email"], "password_hash": old_hash}, {"$set": {"email": body.email}, "$inc": {"token_version": 1}})
+        except DuplicateKeyError:
+            raise HTTPException(409, "That email address is already in use")
+        if not result.modified_count:
+            raise HTTPException(409, "Account changed; sign in again before retrying")
+        fresh = await db.users.find_one({"id": user["id"]}, NOPROJ)
+        await audit(user, "account.email", "user", user["id"], {"previous_email": user["email"], "email": body.email})
         return {"access_token": make_token(fresh), "user": public_user(fresh)}
 
     @api.patch("/users/{uid}/assignment")
