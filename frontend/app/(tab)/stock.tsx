@@ -1,4 +1,4 @@
-import { isRegionalManager } from "state/auth"
+import { isRegionalManager, isStaff } from "state/auth"
 import { PATH } from 'route/path'
 import { useEffect, useState } from "react"
 import { FlatList, RefreshControl, TextInput, View } from "react-native"
@@ -8,7 +8,7 @@ import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import { usesNativeTab } from "config/navigation"
 import { CommonItems, DidYouMean } from "component/suggest"
-import { Body, Card, ChipRow, EmptyState, ErrorState, H1, Icon, IconButton, Label, Loading, Mono, Row, StatusPill } from "component/ui"
+import { Body, Button, Card, ChipRow, EmptyState, ErrorState, H1, Icon, IconButton, Label, Loading, Mono, Row, StatusPill } from "component/ui"
 import { fonts, makeStyles, radius, spacing, useTheme } from "design/theme"
 
 const useStyles = makeStyles((c) => ({
@@ -34,6 +34,7 @@ export default function Stock() {
   }, [text])
   const effWh = isRegionalManager(user) ? user.warehouse_id! : wh
   const res = useApi<any[]>(`/products?warehouse_id=${effWh}&q=${encodeURIComponent(q)}`)
+  const mode = useApi<{ provider: string }>("/inventory-mode")
   const bottomChrome = usesNativeTab ? insets.bottom : 0
 
   return (
@@ -43,6 +44,10 @@ export default function Stock() {
           <H1>Stock</H1>
           <IconButton testID="stock-scan-button" icon="qrcode-scan" onPress={() => router.push(PATH.SCAN)} />
         </Row>
+        {isStaff(user) && mode.data?.provider === "internal" && <Row style={{ paddingHorizontal: spacing.lg, flexWrap: "wrap" }}>
+          <Button title="Add product" icon="plus" variant="secondary" onPress={() => router.push({ pathname: PATH.STOCK_EDIT, params: { wh: effWh } })} />
+          <Button title="Export Excel" icon="file-excel" variant="ghost" onPress={() => router.push(PATH.EXPORT)} />
+        </Row>}
         <View style={s.search}>
           <Icon name="magnify" size={24} color={colors.muted} />
           <TextInput testID="stock-search-input" style={s.input} value={text} onChangeText={setText} placeholder="Search SKU, name or description" placeholderTextColor={colors.muted} autoCapitalize="characters" returnKeyType="search" />

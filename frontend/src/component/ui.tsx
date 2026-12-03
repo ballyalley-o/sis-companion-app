@@ -108,6 +108,11 @@ export function Card({ children, style, onPress, testID }: { children: React.Rea
 const STATUS: Record<string, { key: keyof ThemeColors; on: keyof ThemeColors; icon: IconName; label?: string }> = {
   pending    : { key: "warning", on: "onWarning", icon: "clock-outline" },
   awaiting_purchase: { key: "warning", on: "onWarning", icon: "cart-outline", label: "Awaiting purchase" },
+  waiting_for_stock: { key: "warning", on: "onWarning", icon: "clock-outline", label: "Waiting for stock" },
+  ready: { key: "success", on: "onSuccess", icon: "check", label: "Ready" },
+  on_hold: { key: "warning", on: "onWarning", icon: "pause", label: "On hold" },
+  dispatched: { key: "info", on: "onInfo", icon: "truck-check", label: "Dispatched" },
+  aborted: { key: "error", on: "onError", icon: "close", label: "Creation cancelled" },
   processing : { key: "info", on: "onInfo", icon: "sync" },
   approved   : { key: "success", on: "onSuccess", icon: "check-bold" },
   rejected   : { key: "error", on: "onError", icon: "close-thick" },
@@ -128,6 +133,7 @@ const STATUS: Record<string, { key: keyof ThemeColors; on: keyof ThemeColors; ic
   fair       : { key: "warning", on: "onWarning", icon: "alert" },
   damaged    : { key: "error", on: "onError", icon: "hammer-wrench" },
   low        : { key: "error", on: "onError", icon: "arrow-down-bold-box" },
+  internal   : { key: "success", on: "onSuccess", icon: "database", label: "Internal inventory" },
   mock       : { key: "brandTertiary", on: "onBrandTertiary", icon: "test-tube", label: "Mock mode" },
   live       : { key: "success", on: "onSuccess", icon: "cloud-check", label: "Live" },
 }

@@ -120,6 +120,10 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Icon sf="wrench.and.screwdriver.fill" />
           <NativeTabs.Trigger.Label>Equipment</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
+        {user.role !== "driller" && <NativeTabs.Trigger name="orders">
+          <NativeTabs.Trigger.Icon sf="list.clipboard.fill" />
+          <NativeTabs.Trigger.Label>Orders</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>}
         <NativeTabs.Trigger name="more">
           <NativeTabs.Trigger.Icon sf="line.3.horizontal" />
           <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>

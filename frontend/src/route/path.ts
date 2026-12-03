@@ -1,4 +1,7 @@
 export const PATH = {
+    MICROSOFT_CALLBACK : "/auth/microsoft",
+    EXPORT          : "/export",
+    STOCK_EDIT      : "/stock-edit",
     ACCOUNT         : "/account",
     ACCOUNT_PASSWORD: "/account/password",
     RIG_ACCOUNT     : "/rig-account",
@@ -15,6 +18,9 @@ export const PATH = {
     LOGIN           : '/login',
     MANIFEST_JSON   : '/manifest.json',
     NOTIFICATION   : '/notifications',
+    ORDER_NEW      : "/order/new",
+    ORDER_DETAIL   : "/order/[id]",
+    PURCHASE_ORDER : "/purchase-order",
     ORDER          : '/orders',
     PRODUCT_DETAIL  : '/product/[id]',
     RECEIVE         : '/receive',

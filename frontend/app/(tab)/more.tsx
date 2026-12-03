@@ -1,4 +1,5 @@
 import { GLOBAL } from "config/global.config"
+import { useApi } from "lib/hook"
 import { VersionInfo } from "component/version-info"
 import { PATH } from 'route/path'
 import { Linking, Pressable, ScrollView, View } from "react-native"
@@ -11,6 +12,8 @@ import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
 type Item = { icon: IconName; label: string; sub: string; href: Href; roles: string[]; id: string }
 const ITEMS: Item[] = [
+  { id: "order", icon: "clipboard-list-outline", label: "Orders", sub: "Rig/customer dispatches & manifests", href: PATH.TAB_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
+  { id: "export", icon: "file-excel", label: "Export Excel workbook", sub: "Stock, equipment & Microsoft Lists tables", href: PATH.EXPORT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "account", icon: "account-circle-outline", label: "My account", sub: "Profile, password & assigned rig", href: PATH.ACCOUNT, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "rig-account", icon: "truck-outline", label: "Rig accounts", sub: "Crew, pallets, trips & equipment", href: PATH.RIG_ACCOUNT, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "warehouse-map", icon: "map-marker", label: "Warehouse map", sub: "Floor plan and product bin locations", href: PATH.WAREHOUSE_MAP, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
@@ -20,7 +23,7 @@ const ITEMS: Item[] = [
   { id: "requests", icon: "gavel", label: "Stock requests", sub: "Approve / reject or track yours", href: PATH.REQUEST, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "new-request", icon: "clipboard-plus-outline", label: "New stock request", sub: "Take or return stock", href: PATH.REQUEST_NEW, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "receive", icon: "truck-check", label: "Receive stock", sub: "Goods in from suppliers into bins", href: PATH.RECEIVE, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
-  { id: "orders", icon: "clipboard-list-outline", label: "Zoho purchase orders", sub: "Scan order references and receive arrivals", href: PATH.ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
+  { id: "purchase-order", icon: "clipboard-list-outline", label: "Zoho purchase orders", sub: "Scan order references and receive arrivals", href: PATH.PURCHASE_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "kits", icon: "package-variant-plus", label: "Rig kits", sub: "Standard item kits per rig", href: PATH.KIT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "notifications", icon: "bell-outline", label: "Notifications", sub: "Approvals, low stock, damage", href: PATH.NOTIFICATION, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "counts", icon: "clipboard-check-outline", label: "Stocktake & cycle counts", sub: "Count bins, post variances", href: PATH.COUNT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
@@ -44,6 +47,7 @@ export default function More() {
   const router = useRouter()
   const { user, logout } = useAuth()
   const toast = useToast()
+  const mode = useApi<{ provider: string }>("/inventory-mode")
   const documentationUrl = GLOBAL.DOCUMENTATION_URL
   const helpEnabled = Boolean(documentationUrl && (/^https:\/\//i.test(documentationUrl) || /^http:\/\/(localhost|127\.0\.0\.1):8090\//i.test(documentationUrl)))
   const bottomChrome = usesNativeTab ? insets.bottom : 0
@@ -56,10 +60,10 @@ export default function More() {
           <Body>{user?.email}</Body>
           <Label>{roleLabel(user?.role)}{user?.warehouse_id ? ` · ${user.warehouse_id}` : ""}</Label>
         </View>
-        {ITEMS.filter((i) => i.roles.includes(user?.role || "")).map((i) => (
+        {ITEMS.filter((i) => i.roles.includes(user?.role || "") && (i.id !== "zoho" || mode.data?.provider === "zoho")).map((i) => (
           <Pressable key={i.id} testID={`more-${i.id}`} onPress={() => router.push(i.href)} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}>
             <View style={s.iconBox}><Icon name={i.icon} size={26} color={colors.brandPrimary} /></View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Body style={{ color: colors.onSurface, fontWeight: "800", fontSize: 16 }}>{i.label}</Body>
               <Body style={{ color: colors.muted, fontSize: 13 }}>{i.sub}</Body>
             </View>

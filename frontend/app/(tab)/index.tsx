@@ -58,7 +58,7 @@ export default function Home() {
         refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={q.isRefetching} onRefresh={() => { q.refetch(); unread.refetch() }} />}>
         <View style={[s.header, { paddingTop: insets.top + spacing.sm }]}>
           <View style={s.topRow}>
-            <StatusPill status={d?.zoho_mode || "mock"} label={d?.zoho_mode === "live" ? "Zoho live" : "Zoho mock"} testID="dashboard-zoho-status" />
+            <StatusPill status={d?.zoho_mode || "mock"} label={d?.zoho_mode === "internal" ? "Internal inventory" : d?.zoho_mode === "live" ? "Zoho live" : "Zoho mock"} testID="dashboard-zoho-status" />
             <IconButton testID="dashboard-notifications-button" icon="bell" badge={unread.data?.count} onPress={() => router.push(PATH.NOTIFICATION)} />
           </View>
           <View style={s.heading}>
@@ -76,13 +76,17 @@ export default function Home() {
           <Tile desktop={desktop} testID="quick-scan-bin" icon="qrcode-scan" label="Scan bin" primary onPress={() => router.push(PATH.SCAN)} />
           <Tile desktop={desktop} testID="quick-search-stock" icon="magnify" label="Search stock" onPress={() => router.push(PATH.TAB_STOCK)} />
           <Tile desktop={desktop} testID="quick-equipment" icon="tools" label="Equipment" onPress={() => router.push(PATH.TAB_EQUIPMENT)} />
-          {staff && <Tile desktop={desktop} testID="quick-purchase-orders" icon="clipboard-list-outline" label="Purchase orders" onPress={() => router.push(PATH.TAB_ORDER)} />}
+          {staff && <Tile desktop={desktop} testID="quick-order" icon="clipboard-list-outline" label="Orders" onPress={() => router.push(PATH.TAB_ORDER)} />}
+          {staff && <Tile desktop={desktop} testID="quick-purchase-orders" icon="clipboard-list-outline" label="Purchase orders" onPress={() => router.push(PATH.PURCHASE_ORDER)} />}
           {staff ? (
             <Tile desktop={desktop} testID="quick-counts" icon="clipboard-check-outline" label="Counts" onPress={() => router.push(PATH.COUNT)} />
           ) : (
             <Tile desktop={desktop} testID="quick-my-requests" icon="clipboard-list-outline" label="My requests" onPress={() => router.push(PATH.REQUEST)} />
           )}
           <Tile desktop={desktop} testID="quick-trips" icon="calendar-month" label="Trips" onPress={() => router.push(PATH.TRIP)} />
+          <Tile desktop={desktop} testID="quick-warehouse-map" icon="map-marker" label="Warehouse map" onPress={() => router.push(PATH.WAREHOUSE_MAP)} />
+          <Tile desktop={desktop} testID="quick-rig-account" icon="truck-outline" label="Rig accounts" onPress={() => router.push(PATH.RIG_ACCOUNT)} />
+          <Tile desktop={desktop} testID="quick-account" icon="account-circle-outline" label="My account" onPress={() => router.push(PATH.ACCOUNT)} />
           <Tile desktop={desktop} testID="quick-history" icon="timeline-text-outline" label="Stock history" onPress={() => router.push(PATH.HISTORY)} />
         </View>
 

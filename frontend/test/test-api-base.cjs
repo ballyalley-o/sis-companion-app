@@ -22,7 +22,7 @@ async function main() {
       require: name => {
         if (name === 'config/global.config') return config
         if (name === 'react-native') return { Platform: { OS: 'web' } }
-        if (name === 'util/storage') return { storage: {} }
+        if (name === 'util/storage') return { storage: { secureSet: async () => {} } }
         throw new Error('Unexpected dependency: ' + name)
       },
       fetch: async (url, options) => {
@@ -35,7 +35,12 @@ async function main() {
     assert.equal(requests[0].url, expected + '/auth/login')
     assert.equal(requests[0].options.method, 'POST')
     assert.equal(requests[0].options.headers['Content-Type'], 'application/json')
+    await exports.setToken('test-export-token')
+    await exports.workbookResponse('NSW')
+    assert.equal(requests[1].url, expected + '/export/workbook?warehouse_id=NSW')
+    assert.equal(requests[1].options.headers.Authorization, 'Bearer test-export-token')
+    assert.equal(requests[1].url.includes('test-export-token'), false)
   }
-  console.log('Login requests use the correct API URL for missing, blank and explicit backend origins.')
+  console.log('Login and workbook requests use the correct API origin; export credentials stay in headers, not URLs.')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
