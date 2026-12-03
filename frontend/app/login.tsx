@@ -1,3 +1,4 @@
+import { MicrosoftSignIn } from "component/microsoft-sign-in"
 import { VersionInfo } from "component/version-info"
 import { useEffect, useState }                                     from "react"
 import { GLOBAL }                                                  from 'config/global.config'
@@ -135,6 +136,7 @@ export default function Login() {
             </Pressable>
           </View>
           <Button testID="login-submit-button" title="Sign in" icon="login" large={!desktop} loading={busy} onPress={submit} />
+          <MicrosoftSignIn />
           {joinUrl && (
             <View style={{ gap: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
               <Button
