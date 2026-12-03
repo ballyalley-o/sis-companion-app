@@ -1,5 +1,6 @@
 """Portable, token-free Excel tables for Microsoft Lists staging imports."""
 from io import BytesIO
+from equipment_schema import HEADER, TRACKER_HEADER, HANDOVER_HEADER, registry_values, tracker_values, handover_values
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -15,9 +16,11 @@ def loan_status(loan, at):
 def equipment_status(item, loan, at):
     if item.get("status") == "checked_out":
         return loan_status(loan, at) if loan else "Signed out"
+    if item.get("asset_status", "Active") != "Active":
+        return item["asset_status"]
     return item.get("registry_status") or STATUS.get(item.get("status"), item.get("status", ""))
 
-def build_workbook(equipment, loans, products, stock, bins, movements, at):
+def build_workbook(equipment, loans, products, stock, bins, movements, at, trackers=None, handovers=None):
     book = Workbook()
     book.remove(book.active)
     by_bin = {b["id"]: b for b in bins}
@@ -56,26 +59,23 @@ def build_workbook(equipment, loans, products, stock, bins, movements, at):
         t = Table(displayName=name, ref=f"A1:{get_column_letter(len(header))}{sheet.max_row}")
         t.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
         sheet.add_table(t)
-    table("SIS Equipment Register", ["Kit id", "Home base", "Serial no.", "Equipment type", "Make/model", "Equipment name", "Status", "Attachments (pictures)", "Created by", "Storage location"], [
-        [e["code"], e.get("warehouse_id", ""), e.get("serial_number", ""), e.get("equipment_type") or e.get("category", ""), e.get("make_model") or " / ".join(str(value) for value in [e.get("make"), e.get("model")] if value), e["name"], equipment_status(e, by_loan.get(e.get("current_loan_id")), at), e.get("photo_path", ""), e.get("created_by", ""), by_bin.get(e.get("home_bin_id"), {}).get("code", "")] for e in equipment if not e.get("archived")])
-    table("SIS Equipment Loan Tracker", ["Title", "Equipment ID", "Equipment name", "Status", "Warehouse", "Storage bin", "Current holder", "Rig", "Collected at", "Due at", "Last handed to", "Loan ID", "Updated snapshot at"], [
-        [e["code"], e["id"], e["name"], equipment_status(e, by_loan.get(e.get("current_loan_id")), at), e.get("warehouse_id", ""), by_bin.get(e.get("home_bin_id"), {}).get("code", ""),
-         (by_loan.get(e.get("current_loan_id")) or {}).get("driller_name", ""), (by_loan.get(e.get("current_loan_id")) or {}).get("rig_number", ""),
-         (by_loan.get(e.get("current_loan_id")) or {}).get("checkout_at", ""), (by_loan.get(e.get("current_loan_id")) or {}).get("due_at", ""),
-         next((l.get("driller_name", "") for l in loans if l.get("equipment_id") == e["id"]), ""), e.get("current_loan_id") or "", at] for e in equipment if not e.get("archived")])
-    events = []
-    for l in loans:
-        e = by_equipment.get(l["equipment_id"], {})
-        for action, date, condition, notes, photos in [("Sign out", l.get("checkout_at"), l.get("checkout_condition"), l.get("checkout_notes"), l.get("checkout_photos", [])), ("Return", l.get("return_at"), l.get("return_condition"), l.get("return_notes"), l.get("return_photos", []))]:
-            if date:
-                events.append([f"{l['id']}:{action}", e.get("code", l.get("equipment_code", "")), l["equipment_id"], l["id"], action, date, l.get("warehouse_id", ""), l.get("driller_name", ""), l.get("rig_number", ""), l.get("due_at", ""), condition, notes, photos, bool(l.get("collector_signature")) if action == "Sign out" else False])
-    table("SIS Equipment Handover Log", ["Title", "Kit ID", "Equipment ID", "Loan ID", "Action", "Date and time", "Warehouse", "Handed to or returned by", "Rig", "Due at", "Condition", "Notes", "Photo reference", "Collector signed"], events)
+    table("SIS Equipment Register", HEADER, [registry_values(e, by_bin) for e in equipment if not e.get("archived")])
+    # Callers with database access supply the linked read model. Standalone
+    # migrations/tests can still build a workbook from plain equipment/loan lists.
+    if trackers is None or handovers is None:
+        from equipment_handover import native_event, tracker_row
+        if trackers is None:
+            trackers = [{**e, **tracker_row(e, next((l for l in loans if l.get("equipment_id") == e["id"]), None), at)} for e in equipment if not e.get("archived") and (e.get("loan_tracker") or any(l.get("equipment_id") == e["id"] for l in loans))]
+        if handovers is None:
+            handovers = [event for loan in loans for returned in (False, True) if (event := native_event(loan, returned))]
+    table("SIS Equipment Loan Tracker", TRACKER_HEADER, [tracker_values(row) for row in trackers])
+    table("SIS Equipment Handover Log", HANDOVER_HEADER, [handover_values(row) for row in handovers])
     table("Stock", ["Title", "Product ID", "Name", "Description", "Unit", "Reorder level", "Warehouse", "Bin ID", "Bin location", "Quantity"], [
         [by_product.get(s["product_id"], {}).get("sku", ""), s["product_id"], by_product.get(s["product_id"], {}).get("name", ""), by_product.get(s["product_id"], {}).get("description", ""), by_product.get(s["product_id"], {}).get("unit", ""), by_product.get(s["product_id"], {}).get("reorder_level", 0), s["warehouse_id"], s["bin_id"], by_bin.get(s["bin_id"], {}).get("code", ""), s["qty"]] for s in stock if s["product_id"] in by_product])
     table("Product", ["Title", "Product ID", "Name", "Description", "Unit", "Reorder level"], [[p["sku"], p["id"], p["name"], p.get("description", ""), p.get("unit", ""), p.get("reorder_level", 0)] for p in products])
     table("Stock Movement", ["Title", "Date and time", "SKU", "Product name", "Warehouse", "Bin location", "Quantity change", "Type", "Recorded by", "Reason"], [[m["id"], m.get("at"), m.get("sku"), m.get("product_name"), m.get("warehouse_id"), m.get("bin_code"), m.get("delta"), m.get("type"), m.get("user_name"), m.get("note")] for m in movements])
     guide = book.create_sheet("Read me")
-    for line in ["SIS Companion export", f"Generated at {at} (UTC)", "Each data sheet is a named Excel table. Select the appropriate table in Microsoft Lists > New list > From Excel.", "This file creates staging lists; it does not update existing lists or recreate Lookup/Person columns automatically.", "Kit id is the stable equipment code in the Equipment Register. Other tables retain Title, Equipment ID and Loan ID for relationships.", "Equipment Register headings match the supplied schema. Loan Tracker and Handover Log headings remain provisional.", "Attachments (pictures) contains private photo storage references, not Microsoft Lists attachments. Upload pictures separately; photo files and signature drawings are not embedded.", "Created by is exported as text, not SharePoint system metadata. Historical equipment without a recorded creator leaves this blank.", "Custom registry statuses are non-loanable until set to Available. Signed out/Overdue are derived from the active loan.", "Collector signed records presence of a saved signature, not the signature itself. Return signatures are not captured by the current workflow.", "Storage bin is the home bin; a signed-out kit is with its holder/rig. It is not physically at the home bin.", "Reserved and In transit can be registry labels. They do not create a reservation, transfer record or receipt confirmation.", "Keep this workbook private: it contains staff names and equipment activity."]:
+    for line in ["SIS Companion export", f"Generated at {at} (UTC)", "Each data sheet is a named Excel table. Select the appropriate table in Microsoft Lists > New list > From Excel.", "This file creates staging lists; it does not update existing lists or recreate Lookup/Person columns automatically.", "Kit id is the stable equipment code in the Equipment Register. The tracker links each Kit ID to its latest Record no. (RN) in the handover log.", "Equipment Register uses the 12 supplied CSV headings. Active/Inactive is lifecycle status; loan availability is in the Loan Tracker. Loan Tracker and Handover Log use the supplied 9 and 15 column headings.", "Attachments is the reported CSV count (or at least one when a photo is stored in the app). CSV counts do not import photo files. Photo files and signature drawings are not embedded.", "Created by remains app audit metadata and is not a column in the supplied registry CSV schema.", "Custom registry statuses are non-loanable until set to Available. Signed out/Overdue are derived from the active loan.", "Collector signatures, when supplied, are visible in app handover details; drawings are not embedded in these supplied CSV/Excel schemas. Return signatures are not captured by the current workflow.", "Storage bin is the home bin; a signed-out kit is with its holder/rig. It is not physically at the home bin.", "Reserved and In transit can be registry labels. They do not create a reservation, transfer record or receipt confirmation.", "Keep this workbook private: it contains staff names and equipment activity."]:
         guide.append([line])
     guide.column_dimensions["A"].width = 110
     for row in guide:

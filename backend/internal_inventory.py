@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field, ConfigDict
 from pymongo.errors import DuplicateKeyError
 from inventory_mode import INTERNAL, PROVIDER
 from inventory_workbook import build_workbook
+from equipment_handover import EquipmentHandover, tracker_row
+from equipment_link_csv import latest_loans
 
 class StockIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -80,13 +82,18 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
             return data
         equipment = await rows(db.equipment, query)
         loans = await rows(db.equipment_loans, query)
-        loans.sort(key=lambda l: l.get("checkout_at", ""), reverse=True)
+        loans.sort(key=lambda l: l.get("checkout_at") or l.get("confirmed_at") or "", reverse=True)
         stock = await rows(db.stock, query)
         bins = await rows(db.bins, query)
         products = await rows(db.products, {"archived": {"$ne": True}})
         movements = await rows(db.movements, query)
         try:
-            content = build_workbook(equipment, loans, products, stock, bins, movements, iso())
+            linked = await EquipmentHandover(db).list(wh, size=5001)
+            if linked["total"] > 5000:
+                raise HTTPException(413, "Too many handover records; choose a warehouse")
+            recent = await latest_loans(db, [e["id"] for e in equipment])
+            trackers = [{**e, **tracker_row(e, recent.get(e["id"]), iso())} for e in equipment if e.get("loan_tracker") or e["id"] in recent]
+            content = build_workbook(equipment, loans, products, stock, bins, movements, iso(), trackers=trackers, handovers=linked["items"])
         except ValueError as exc:
             raise HTTPException(413, str(exc))
         await audit(user, "workbook.export", "export", nid(), {"warehouse_id": wh, "equipment_count": len(equipment), "loan_count": len(loans)})
