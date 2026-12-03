@@ -30,7 +30,7 @@ export default function Password() {
     finally { setBusy(false) }
   }
   return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title="Update password" />
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl, width: "100%", maxWidth: 620, alignSelf: "center" }}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl, width: "100%", maxWidth: 620, alignSelf: "center" }}>
       <Card style={{ gap: spacing.lg }}>
         <Body>Use at least 12 characters, up to 72 UTF-8 bytes. Updating your password signs out your other sessions.</Body>
         <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" />
