@@ -33,6 +33,14 @@ class ValidationTest(unittest.TestCase):
         with self.assertRaises(ValidationError): OrderIn(**draft(dispatch_type='delivery'))
         customer=OrderIn(**draft(recipient_type='customer',customer_name='Customer',rig_number='hidden',dispatch_type='delivery',delivery_address='Address'))
         self.assertEqual(customer.rig_number,'')
+    def test_manifest_fields(self):
+        with self.assertRaises(ValidationError): OrderIn(**draft(dispatch_type='freight'))
+        with self.assertRaises(ValidationError): OrderIn(**draft(dispatch_date='2026-02-30'))
+        with self.assertRaises(ValidationError): OrderIn(**draft(box_count=-1))
+        manifest = OrderIn(**draft(dispatch_type='freight', delivery_address='Destination', dispatch_date='2026-12-03', connote_number='CN-42', box_count=2))
+        self.assertEqual(manifest.model_dump()['dispatch_date'], '2026-12-03')
+        self.assertEqual(manifest.connote_number, 'CN-42')
+        self.assertEqual(manifest.box_count, 2)
     def test_quantities_duplicates_and_client_totals(self):
         with self.assertRaises(ValidationError): OrderIn(**draft(items=[{'product_id':'p1','qty':0}]))
         with self.assertRaises(ValidationError): OrderIn(**draft(items=[{'product_id':'p1','qty':1},{'product_id':'p1','qty':1}]))

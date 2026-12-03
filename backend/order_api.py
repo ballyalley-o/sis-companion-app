@@ -6,7 +6,7 @@ journalled and resumable, not presented as a multi-document transaction.
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
 from types import SimpleNamespace
 import uuid
@@ -30,7 +30,15 @@ class OrderIn(BaseModel):
     warehouse_id: Literal["QLD", "NSW"]
     order_number: str = Field(default="", max_length=100)
     representative_name: str = Field(min_length=1, max_length=160)
-    dispatch_type: Literal["collection", "delivery"]
+    dispatch_type: Literal["collection", "delivery", "freight"]
+    dispatch_date: str = Field(default="", max_length=10)
+    contact_number: str = Field(default="", max_length=80)
+    vehicle_registration: str = Field(default="", max_length=80)
+    connote_number: str = Field(default="", max_length=160)
+    pickup_address: str = Field(default="", max_length=1000)
+    box_count: int = Field(default=0, ge=0, le=10000)
+    other_package_count: int = Field(default=0, ge=0, le=10000)
+    other_package_description: str = Field(default="", max_length=200)
     freight_handler: str = Field(default="", max_length=160)
     rig_number: str = Field(default="", max_length=80)
     customer_name: str = Field(default="", max_length=200)
@@ -42,6 +50,8 @@ class OrderIn(BaseModel):
     items: list[OrderLineIn] = Field(min_length=1, max_length=100)
     @model_validator(mode="after")
     def recipient(self):
+        if self.dispatch_date:
+            date.fromisoformat(self.dispatch_date)
         if self.recipient_type == "customer":
             if not self.customer_name:
                 raise ValueError("Enter the customer name")
@@ -49,7 +59,7 @@ class OrderIn(BaseModel):
         else:
             self.customer_name = "Legion Drilling"
             self.rig_number = self.rig_number.upper()
-        if self.dispatch_type == "delivery" and not self.delivery_address:
+        if self.dispatch_type in {"delivery", "freight"} and not self.delivery_address:
             raise ValueError("Enter the delivery address")
         if self.dispatch_type == "collection":
             self.delivery_address = ""
