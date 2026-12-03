@@ -335,3 +335,9 @@ docker compose up -d --no-deps api
 Do not use this command while any backend worker is processing orders. For hosted deployments, coordinate a maintenance window and use the equivalent environment-aware operator process. The recovery is limited to one exact order. It does not reset stock/catalogue records. Manifest counters survive catalogue resets to prevent reusing previously issued references.
 
 Verification covers isolated Mongo databases for concurrent creation, overselling, idempotent retries, full-order waiting, replenishment, cancellation, interrupted allocation/rollback and monotonic manifest numbering. These tests create only generated `test_sis_order_*` databases and remove those test databases afterward; they do not add products/orders to the real local catalogue. Real printer/device and live hosted checks remain acceptance work.
+
+### Dispatch manifest formats
+
+Choose Customer collection, SIS delivery or Freight when creating an order. The order detail page’s Print manifest / PDF button uses the matching format on web and mobile. Supply the collection/dispatch date, contact number, vehicle registration and pickup warehouse address when known. Freight also supports the carrier and consignment/connote number. Packing includes pallets, stillages, boxes/cartons and other packages, with a separate total package count.
+
+Manifests print on white A4 landscape pages, with the same order manifest ID on every reprint. Collection has released-by/collected-by signatures, SIS delivery has delivered-by/received-by signatures, and freight has sender/carrier signatures. Weight, volume, dangerous goods and unrecorded transport details remain blank for checking and handwritten completion. Signatures are handwritten on these manifests. Waiting and cancelled orders remain clearly marked; printing never allocates or deducts stock.
