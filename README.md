@@ -300,7 +300,7 @@ The **Orders** tab is now the dispatch-order workspace for Legion Drilling rigs 
 ### Create an order
 
 1. Add products and stock through the existing internal inventory controls; no new demo stock is seeded by this feature.
-2. Open **Orders > New order** and select **Legion Drilling rig** or **Customer**. Rig orders use Legion Drilling as the company and show an optional rig number. Customer orders require a customer name and clear the hidden rig field.
+2. Open **Orders > New order** and select **Internal** or **Customer**. Rig orders use Legion Drilling as the company and show an optional rig number. Customer orders require a customer name and clear the hidden rig field.
 3. Enter the representative, optional order reference, warehouse, dispatch type, optional freight handler and notes. Delivery requires an address; customer collection hides/clears the address. Regional staff are restricted to their assigned warehouse.
 4. Add product lines and quantities. The form shows available stock and highlights shortages with **NEEDS PO**. Review on the server rechecks active bins in the selected warehouse.
 5. Enter pallet and stillage counts. **Total items** is the sum of ordered units; the number of product/SKU lines is shown separately. Pallet/stillage counts are packing totals, not automatic rack-pallet allocations.
