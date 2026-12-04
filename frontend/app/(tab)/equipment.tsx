@@ -1,6 +1,7 @@
-import { isRegionalManager } from "state/auth"
+import { EquipmentWorkspace } from "component/equipment-workspace"
+import { isStaff, isRegionalManager } from "state/auth"
 import { PATH } from 'route/path'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { FlatList, RefreshControl, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -18,14 +19,19 @@ const useStyles = makeStyles((c) => ({
 }))
 
 export default function Equipment() {
+  const params = useLocalSearchParams<{ filter?: F }>()
+  const { user } = useAuth()
+  if (isStaff(user)) return <EquipmentWorkspace key={params.filter || "all"} initialFilter={params.filter || "all"} />
+  return <EquipmentList key={params.filter || "all"} initialFilter={params.filter || "all"} />
+}
+
+function EquipmentList({ initialFilter }: { initialFilter: F }) {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const router = useRouter()
-  const params = useLocalSearchParams<{ filter?: F }>()
   const { user } = useAuth()
-  const [f, setF] = useState<F>(params.filter || "all")
-  useEffect(() => { if (params.filter) setF(params.filter) }, [params.filter])
+  const [f, setF] = useState<F>(initialFilter)
   const res = useApi<any[]>(`/equipment${f !== "all" ? `?status=${f}` : ""}`)
   const bottomChrome = usesNativeTab ? insets.bottom : 0
 
@@ -61,7 +67,7 @@ export default function Equipment() {
                     <Body style={{ fontSize: 13 }}>{e.current_loan.driller_name} · {e.current_loan.rig_number} · due {fmtDate(e.current_loan.due_at)}</Body>
                   )}
                 </View>
-                <StatusPill status={e.overdue ? "overdue" : e.status} label={e.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e.registry_status} />
+                <StatusPill status={e.overdue ? "overdue" : e.status} label={e.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e.display_status || e.registry_status} />
               </Row>
             </Card>
           )}
