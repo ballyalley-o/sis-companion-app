@@ -1,0 +1,159 @@
+import { EquipmentLinkedImport } from "component/equipment-linked-import"
+import { recordDate } from "lib/type/equipment-handover"
+import { EquipmentCsvImport } from "component/equipment-csv-import"
+import { exportRegistryCsv } from "lib/tool/equipment-csv"
+import { useState } from "react"
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { Image } from "expo-image"
+import { useRouter } from "expo-router"
+import { useQueryClient } from "@tanstack/react-query"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { PATH } from "route/path"
+import { isRegionalManager, useAuth } from "state/auth"
+import { api, fileUrl } from "lib/api"
+import { useApi } from "lib/hook"
+import { Body, Button, Card, ChipRow, EmptyState, ErrorState, Field, H1, H3, Label, Loading, Row, Sheet, StatusPill, useToast } from "component/ui"
+import { spacing, useTheme } from "design/theme"
+
+type ViewKind = "registry" | "loan" | "handover"
+type RecordRow = {
+  id: string; code?: string; name?: string; serial_number?: string; equipment_type?: string; category?: string; make_model?: string
+  legion_id?: string; registration_number?: string; asset_status?: string; last_serviced?: string; csv_attachment_count?: number
+  warehouse_id: string; storage_location?: string; display_status?: string; photo_path?: string; created_by?: string; status?: string
+  current_loan?: { driller_name: string; rig_number: string; checkout_at: string; due_at: string }; last_holder?: string
+  equipment_id?: string; equipment_code?: string; equipment_name?: string; loan_id?: string; action?: string; at?: string; condition?: string
+  tracker_status?: string; current_holder?: string; last_confirmed_location?: string; due_back?: string; missing_items?: string
+  latest_record_number?: string; latest_handover_id?: string; last_confirmed_at?: string
+  record_number?: string; event_time?: string; handed_over_by?: string; received_by?: string; destination?: string; accessory_check?: string; missing_items_damage?: string; photo_reference?: string
+  driller_name?: string; rig_number?: string; due_at?: string; notes?: string; photos?: string[]; collector_signed?: boolean; recorded_by?: string
+}
+type Result = { items: RecordRow[]; total: number; page: number; has_more: boolean }
+type Column = { label: string; value: (row: RecordRow) => string | undefined }
+const columns: Record<ViewKind, Column[]> = {
+  registry: [
+    { label: "Kit ID", value: r => r.code },
+    { label: "Legion ID", value: r => r.legion_id },
+    { label: "Home Base", value: r => r.warehouse_id },
+    { label: "Serial no.", value: r => r.serial_number },
+    { label: "Equipment Type", value: r => r.equipment_type || r.category },
+    { label: "Make / Model", value: r => r.make_model },
+    { label: "Equipment Name", value: r => r.name },
+    { label: "Status", value: r => r.asset_status || "Active" },
+    { label: "Storage Location", value: r => r.storage_location },
+    { label: "Registration no.", value: r => r.registration_number },
+    { label: "Attachments", value: r => `${Math.max(r.csv_attachment_count || 0, r.photo_path ? 1 : 0)}${r.photo_path ? " · photo available" : r.csv_attachment_count ? " reported in CSV · upload files separately" : ""}` },
+    { label: "Last Serviced", value: r => r.last_serviced },
+  ],
+  loan: [
+    { label: "Kit ID", value: r => r.code }, { label: "Status", value: r => r.tracker_status },
+    { label: "Current holder", value: r => r.current_holder }, { label: "Last confirmed location", value: r => r.last_confirmed_location },
+    { label: "Due back", value: r => recordDate(r.due_back) }, { label: "Condition", value: r => r.condition },
+    { label: "Missing items", value: r => r.missing_items }, { label: "Latest Record no. (RN)", value: r => r.latest_record_number },
+    { label: "Last confirmed at", value: r => recordDate(r.last_confirmed_at) },
+  ],
+  handover: [
+    { label: "Record no. (RN)", value: r => r.record_number }, { label: "Kit ID", value: r => r.equipment_code },
+    { label: "Action", value: r => r.action }, { label: "Event time", value: r => recordDate(r.event_time) },
+    { label: "Handed over by", value: r => r.handed_over_by }, { label: "Received by", value: r => r.received_by },
+    { label: "Rig no.", value: r => r.rig_number }, { label: "Destination", value: r => r.destination },
+    { label: "Warehouse", value: r => r.warehouse_id }, { label: "Due back", value: r => recordDate(r.due_back) },
+    { label: "Condition", value: r => r.condition }, { label: "Accessory check", value: r => r.accessory_check },
+    { label: "Missing items or damage", value: r => r.missing_items_damage }, { label: "Photo reference", value: r => r.photo_reference },
+    { label: "Notes", value: r => r.notes },
+  ],
+}
+const tone = (value?: string) => ({ Active: "available", Inactive: "cancelled", Available: "available", Reserved: "on_hold", "Signed out": "checked_out", Overdue: "overdue", "In transit": "dispatched", "Needs inspection": "maintenance", Retired: "cancelled" }[value || ""] || "on_hold")
+
+export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: string }) {
+  const { colors } = useTheme()
+  const { user } = useAuth()
+  const insets = useSafeAreaInsets()
+  const desktop = useWindowDimensions().width >= 1000
+  const router = useRouter()
+  const toast = useToast()
+  const query = useQueryClient()
+  const [view, setView] = useState<ViewKind>(initialFilter === "all" ? "registry" : "loan")
+  const [warehouse, setWarehouse] = useState(isRegionalManager(user) ? user.warehouse_id || "QLD" : "")
+  const [search, setSearch] = useState("")
+  const [page, setPage] = useState(1)
+  const [filter, setFilter] = useState(initialFilter)
+  const [creating, setCreating] = useState(false)
+  const [draft, setDraft] = useState<Record<string, string>>({ warehouse_id: user?.warehouse_id || "QLD" })
+  const [busy, setBusy] = useState(false)
+  const [newType, setNewType] = useState("")
+  const data = useApi<Result>(`/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&page=${page}&status=${encodeURIComponent(filter)}`)
+  const bins = useApi<{ id: string; code: string }[]>(creating ? `/bins?warehouse_id=${draft.warehouse_id}` : null)
+  const options = useApi<{ type: string[]; asset_status: string[] }>(creating ? "/equipment-option" : null)
+  const title = { registry: "SIS Equipment Register", loan: "SIS Equipment Loan Tracker", handover: "SIS Equipment Handover Log" }[view]
+  const changeView = (value: ViewKind) => { setView(value); setPage(1) }
+  const open = (row: RecordRow) => router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: row.equipment_id || row.id, ...(row.loan_id ? { loan_id: row.loan_id } : {}) } })
+  const openRecord = (row: RecordRow) => router.push({ pathname: PATH.EQUIPMENT_HANDOVER, params: { id: row.latest_record_number || row.record_number || row.latest_handover_id || row.id } })
+  const cell = (row: RecordRow, column: Column) => ((column.label === "Latest Record no. (RN)" && row.latest_handover_id) || column.label === "Record no. (RN)") ? <Pressable accessibilityRole="link" accessibilityLabel={`Open handover RN ${column.value(row) || "legacy"}`} onPress={() => openRecord(row)}><Body style={{ color: colors.brandPrimary, fontWeight: "700" }}>{column.value(row) || "Legacy record"}</Body></Pressable> : (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? <Pressable accessibilityRole="link" accessibilityLabel={`Open ${row.code || row.equipment_code}`} onPress={() => open(row)}><Body style={{ color: colors.brandPrimary, fontWeight: "700" }}>{column.value(row)}</Body></Pressable> : column.label === "Status" ? <StatusPill status={tone(view === "registry" ? row.asset_status || "Active" : row.tracker_status || row.display_status)} label={view === "registry" ? row.asset_status || "Active" : row.tracker_status || row.display_status} /> : column.label === "Attachments" ? <View style={{ gap: spacing.sm }}>{row.photo_path && <Image source={{ uri: fileUrl(row.photo_path) }} accessibilityLabel={row.name} style={{ width: 76, height: 76 }} contentFit="contain" />}<Body style={{ fontSize: 13 }}>{column.value(row)}</Body></View> : <Body style={{ fontSize: 13 }}>{column.value(row) || "—"}</Body>
+  const actions = (row: RecordRow) => <View style={{ gap: spacing.sm }}>
+    <Button title={view === "handover" ? "View history & evidence" : "Open kit"} variant="secondary" onPress={() => view === "handover" ? openRecord(row) : open(row)} />
+    {view !== "handover" && row.status === "available" && <Button title="Sign out" onPress={() => router.push({ pathname: PATH.EQUIPMENT_ACTION, params: { id: row.id, mode: "checkout" } })} />}
+    {view !== "handover" && row.status === "checked_out" && <Button title="Return kit" onPress={() => router.push({ pathname: PATH.EQUIPMENT_ACTION, params: { id: row.id, mode: "return" } })} />}
+  </View>
+  const save = async () => {
+    if (busy || !draft.code?.trim() || !draft.name?.trim() || !draft.category) return
+    setBusy(true)
+    try {
+      const result = await api<{ id: string }>("/equipment", { method: "POST", body: { legion_id: draft.legion_id || "", registration_number: draft.registration_number || "", storage_location_text: draft.storage_location_text || "", last_serviced: draft.last_serviced || "", asset_status: draft.asset_status || "Active", code: draft.code.trim(), name: draft.name.trim(), serial_number: draft.serial_number || "", category: draft.category, make_model: draft.make_model || "", warehouse_id: draft.warehouse_id, home_bin_id: draft.home_bin_id || null } })
+      await query.invalidateQueries()
+      setCreating(false)
+      setDraft({ warehouse_id: user?.warehouse_id || "QLD" })
+      toast("Kit added to Equipment Register")
+      router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: result.id } })
+    } catch (error) { toast(error instanceof Error ? error.message : "Could not add kit", "error") }
+    finally { setBusy(false) }
+  }
+  return <View style={{ flex: 1, backgroundColor: colors.surface }} testID="equipment-workspace">
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: insets.top + spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + 90 }}>
+      <Row style={{ justifyContent: "space-between", flexWrap: "wrap", gap: spacing.md }}><View style={{ flex: 1, minWidth: 220, gap: spacing.sm }}><H1>Equipment</H1><Body>Register the kit → sign it out → record its return. No QR scan required.</Body></View>
+        <Button title="Add equipment" icon="plus" onPress={() => setCreating(true)} /><Button title="Export Excel" icon="file-excel" variant="secondary" onPress={() => router.push(PATH.EXPORT)} />
+        <Button title="Scan QR" icon="qrcode-scan" variant="ghost" onPress={() => router.push(PATH.SCAN)} />
+      </Row>
+      <ChipRow testIDPrefix="equipment-view" value={view} onChange={changeView} options={[{ label: "Equipment Register", value: "registry" }, { label: "Equipment Loan Tracker", value: "loan" }, { label: "Equipment Handover Log", value: "handover" }]} />
+      <View style={{ flexDirection: desktop ? "row" : "column", gap: spacing.md }}>
+        <View style={{ flex: 1 }}><Field label="Find equipment" placeholder="Kit ID, equipment name or serial no. (log: kit, holder or rig)" value={search} onChangeText={value => { setSearch(value); setPage(1) }} maxLength={200} /></View>
+        <ChipRow testIDPrefix="equipment-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setPage(1) }} options={(isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["", "QLD", "NSW"]).map(value => ({ value, label: value || "All warehouses" }))} />
+      </View>
+      {view !== "handover" && <ChipRow testIDPrefix="equipment-record-filter" value={filter} onChange={value => { setFilter(value); setPage(1) }} options={[{ label: "All", value: "all" }, { label: "Available", value: "available" }, { label: "Signed out", value: "out" }, { label: "Overdue", value: "overdue" }, { label: "With me", value: "mine" }]} />}
+      <Row style={{ flexWrap: "wrap", gap: spacing.md }}>
+        {user?.role === "admin" && (view === "registry" ? <EquipmentCsvImport /> : <EquipmentLinkedImport />)}
+        <Button title="Export CSV" icon="download" variant="secondary" onPress={async () => {
+          try { await exportRegistryCsv(warehouse || undefined, view) }
+          catch (error) { toast(error instanceof Error ? error.message : "Could not export CSV", "error") }
+        }} />
+      </Row>
+      <H3>{title}</H3><Body>{view === "registry" ? "The same 12 fields as your Microsoft Lists registry. Active/Inactive is separate from loan status. Attachment counts from CSV do not include the photo files." : view === "loan" ? "Kit ID links to the register. Latest Record no. (RN) opens the exact handover record. Registry Active/Inactive remains separate from loan availability." : "Every RN belongs to a registered kit. Confirmed tracking, sign-outs and returns retain their original action and evidence. Click an RN to inspect its details."}</Body>
+      <Row style={{ justifyContent: "space-between" }}><Label>{data.data?.total ?? 0} {view === "handover" ? "events" : "kits"}</Label><Button title="Refresh" variant="ghost" onPress={() => { void data.refetch() }} /></Row>
+      {data.isLoading ? <Loading /> : data.isError ? <ErrorState message={data.error.message} onRetry={data.refetch} /> : !data.data?.items.length ? <EmptyState icon="toolbox-outline" title={search ? "No matching records" : view === "handover" ? "No handovers recorded" : view === "loan" ? "No tracking records yet" : "No equipment registered"} text={view === "handover" ? "Sign out a kit or record a return to create a log entry." : "Add your equipment to get started."} /> : desktop ? <ScrollView horizontal>
+        <View><Row style={{ backgroundColor: colors.surfaceTertiary, alignItems: "stretch", gap: 0 }}>{columns[view].map(column => <View key={column.label} style={{ width: (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? 250 : 180, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}><Label>{column.label}</Label></View>)}<View style={{ width: 190, padding: spacing.md }}><Label>Actions</Label></View></Row>
+          {data.data.items.map(row => <Row key={row.id} testID={`equipment-record-${row.id}`} style={{ alignItems: "stretch", gap: 0, backgroundColor: colors.surfaceSecondary }}>{columns[view].map(column => <View key={column.label} style={{ width: (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? 250 : 180, padding: spacing.md, borderWidth: 1, borderColor: colors.border, justifyContent: "center", alignItems: "flex-start" }}>{cell(row, column)}</View>)}<View style={{ width: 190, padding: spacing.md }}>{actions(row)}</View></Row>)}
+        </View>
+      </ScrollView> : <View style={{ gap: spacing.md }}>{data.data.items.map(row => <Card key={row.id} testID={`equipment-record-${row.id}`} style={{ gap: spacing.md }}>{columns[view].map(column => <View key={column.label} style={{ gap: 5, alignItems: "flex-start" }}><Label>{column.label}</Label>{cell(row, column)}</View>)}{view === "registry" && row.photo_path && <Image source={{ uri: fileUrl(row.photo_path) }} style={{ width: 100, height: 100 }} contentFit="contain" />}{actions(row)}</Card>)}</View>}
+      <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}><Button title="Previous" variant="secondary" disabled={page === 1 || data.isLoading} onPress={() => setPage(value => value - 1)} /><Body>Page {page}</Body><Button title="Next" variant="secondary" disabled={!data.data?.has_more || data.isLoading} onPress={() => setPage(value => value + 1)} /></Row>
+      <Body>Excel export contains all three tables for Microsoft Lists staging imports. It does not sync to Microsoft Lists automatically.</Body>
+    </ScrollView>
+    <Sheet visible={creating} onClose={() => { if (!busy) setCreating(false) }}>
+      <View style={{ gap: spacing.lg }}>
+        <H3>Add equipment to register</H3>
+        {([['code', 'Kit ID'], ['name', 'Equipment name'], ['legion_id', 'Legion ID'], ['serial_number', 'Serial no.'], ['make_model', 'Make / Model'], ['registration_number', 'Registration no.'], ['last_serviced', 'Last Serviced (YYYY-MM-DD)']] as const).map(([key, label]) => <Field key={key} label={label} value={draft[key] || ""} maxLength={key === "code" || key === "serial_number" ? 100 : 160} onChangeText={value => setDraft(current => ({ ...current, [key]: value }))} />)}
+        <Label>Equipment type</Label>{options.isError ? <ErrorState message={options.error.message} onRetry={options.refetch} /> : <ChipRow testIDPrefix="equipment-create-type" value={draft.category || ""} onChange={category => setDraft(current => ({ ...current, category }))} options={(options.data?.type || []).map(value => ({ value, label: value }))} />}
+        {user?.role === "admin" && <><Field label="New equipment type (optional)" value={newType} onChangeText={setNewType} maxLength={80} /><Button title="Add type" variant="secondary" disabled={!newType.trim() || busy} onPress={async () => {
+          setBusy(true)
+          try { const result = await api<{ name: string }>("/equipment-option/type", { method: "POST", body: { name: newType.trim() } }); await options.refetch(); setDraft(current => ({ ...current, category: result.name })); setNewType("") }
+          catch (error) { toast(error instanceof Error ? error.message : "Could not add type", "error") }
+          finally { setBusy(false) }
+        }} /></>}
+        <Label>Equipment status</Label><ChipRow testIDPrefix="equipment-create-asset-status" value={draft.asset_status || "Active"} onChange={asset_status => setDraft(current => ({ ...current, asset_status }))} options={(options.data?.asset_status || ["Active", "Inactive"]).map(value => ({ value, label: value }))} />
+        <Label>Home base</Label><ChipRow testIDPrefix="equipment-create-warehouse" value={draft.warehouse_id} onChange={warehouse_id => setDraft(current => ({ ...current, warehouse_id, home_bin_id: "" }))} options={(isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["QLD", "NSW"]).map(value => ({ value, label: value }))} />
+        <Label>Storage location</Label>{bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : <ChipRow testIDPrefix="equipment-create-bin" value={draft.home_bin_id || ""} onChange={home_bin_id => setDraft(current => ({ ...current, home_bin_id }))} options={[{ value: "", label: "Not assigned" }, ...(bins.data || []).map(bin => ({ value: bin.id, label: bin.code }))]} />}
+        <Field label="Other storage location (if no rack bin)" value={draft.storage_location_text || ""} onChangeText={storage_location_text => setDraft(current => ({ ...current, storage_location_text }))} editable={!draft.home_bin_id} maxLength={200} placeholder="Carpark 2, Storeroom, Yard…" />
+        <Body>Active kits start as Available. Inactive kits cannot be loaned. After saving, open the kit to upload/capture a photo or edit its status. Signed out and Overdue are set by loan activity.</Body>
+        <Button title="Create equipment" loading={busy} disabled={!draft.code?.trim() || !draft.name?.trim() || !draft.category} onPress={save} />
+      </View>
+    </Sheet>
+  </View>
+}

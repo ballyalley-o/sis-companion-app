@@ -10,6 +10,7 @@ export const PATH = {
     BIN_DETAIL      : '/bin/[id]',
     COUNT          : '/counts',
     COUNT_DETAIL   : '/counts/[id]',
+    EQUIPMENT_HANDOVER: "/equipment/handover/[id]",
     EQUIPMENT_ACTION: '/equipment/action',
     EQUIPMENT_DETAIL: '/equipment/[id]',
     HISTORY         : '/history',

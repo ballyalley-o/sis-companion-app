@@ -19,8 +19,8 @@ export default function WorkbookExport() {
         <H3>Microsoft Lists workbook</H3>
         <Body>Equipment Register, Equipment Loan Tracker, Equipment Handover Log, stock by bin, product catalogue and stock movements. Each sheet contains a named Excel table.</Body>
         <ChipRow testIDPrefix="export-warehouse" value={warehouse} onChange={setWarehouse} options={(isRegionalManager(user) ? [user?.warehouse_id || "QLD"] : ["", "QLD", "NSW"]).map(value => ({ value, label: value || "All warehouses" }))} />
-        <Body>Imports create staging lists. They do not automatically update existing Lists, Lookup fields, people fields, photos or signatures. Equipment Register headings match your supplied columns; Loan Tracker and Handover Log headings remain provisional.</Body>
-        <Body>Photo storage references and signature-presence indicators are included; private photo files and signature drawings stay in the app. Keep exported staff data private.</Body>
+        <Body>Imports create staging lists. They do not automatically update existing Lists, Lookup fields, people fields, photos or signatures. Equipment Register uses your 12 registry CSV columns; Loan Tracker and Handover Log use your 9 and 15 supplied columns, including Kit ID and linked RN.</Body>
+        <Body>The registry includes reported attachment counts; photo files are not imported by CSV. Handover photo references are included; private photos and drawn signatures stay in the app. Keep exported staff data private.</Body>
         <Button title="Export .xlsx" icon="file-excel" loading={busy} onPress={async () => {
           setBusy(true)
           try { await exportWorkbook(warehouse || undefined); toast("Workbook download or share dialog opened") }

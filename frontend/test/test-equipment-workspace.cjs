@@ -1,0 +1,114 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+const ts = require('typescript')
+const React = require('react')
+let state = []
+let cursor = 0
+let width = 1200
+let user = { id: 'a', name: 'Admin', role: 'admin', warehouse_id: 'QLD' }
+const push = []
+const request = []
+let refreshed = 0
+let recordUrl = ''
+const kit = { id: 'e1', code: 'KIT-1', name: 'Satellite kit', warehouse_id: 'QLD', serial_number: 'SERIAL', equipment_type: 'Satellite communications', status: 'available', display_status: 'Available', storage_location: 'SEC1-L1-B1', photo_path: 'photo.jpg' }
+const event = { id: 'loan1:Sign out', equipment_id: 'e1', equipment_code: 'KIT-1', equipment_name: 'Satellite kit', warehouse_id: 'QLD', loan_id: 'loan1', action: 'Sign out', collector_signed: true, photos: ['condition.jpg'] }
+const UI = new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
+const PATH = { EQUIPMENT_DETAIL: '/equipment/[id]', EQUIPMENT_ACTION: '/equipment/action', EQUIPMENT_HANDOVER: '/equipment/handover/[id]', EXPORT: '/export', SCAN: '/scan' }
+const exported = {}
+const source = fs.readFileSync(path.join(__dirname, '../src/component/equipment-workspace.tsx'), 'utf8')
+vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
+  exports: exported,
+  require: name => {
+    if (name === 'component/equipment-linked-import') return { EquipmentLinkedImport: 'EquipmentLinkedImport' }
+    if (name === 'lib/type/equipment-handover') return { recordDate: value => value || '—' }
+    if (name === 'component/equipment-csv-import') return { EquipmentCsvImport: 'EquipmentCsvImport' }
+    if (name === 'lib/tool/equipment-csv') return { exportRegistryCsv: async () => {} }
+    if (name === 'react/jsx-runtime') return require(name)
+    if (name === 'react') return { useState: initial => {
+      const i = cursor++
+      if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial
+      return [state[i], value => { state[i] = typeof value === 'function' ? value(state[i]) : value }]
+    } }
+    if (name === 'react-native') return { View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width }) }
+    if (name === 'expo-image') return { Image: 'Image' }
+    if (name === 'expo-router') return { useRouter: () => ({ push: value => push.push(value) }) }
+    if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => { refreshed++ } }) }
+    if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ top: 0, bottom: 34 }) }
+    if (name === 'route/path') return { PATH }
+    if (name === 'state/auth') return { useAuth: () => ({ user }), isRegionalManager: actor => ['manager', 'senior_drilling_manager'].includes(actor.role) }
+    if (name === 'lib/api') return { fileUrl: value => 'private://' + value, api: async (url, options) => { request.push({ url, ...options }); return { id: 'created' } } }
+    if (name === 'lib/hook') return { fmtDate: value => value || '—', useApi: url => {
+      let data
+      if (url?.startsWith('/equipment-record')) {
+        recordUrl = url
+        data = { items: [url.includes('view=handover') ? event : url.includes('view=loan') ? { ...kit, status: 'checked_out', tracker_status: 'Signed out', latest_record_number: '0001', latest_handover_id: 'event1', current_holder: 'Rig 05' } : kit], total: 51, page: 1, has_more: true }
+      } else if (url?.startsWith('/bins')) data = [{ id: 'b1', code: 'SEC1-L1-B1' }]
+      else if (url) data = { type: ['Satellite communications'] }
+      return { data, refetch: async () => {}, isLoading: false, isError: false }
+    } }
+    if (name === 'component/ui') return UI
+    if (name === 'design/theme') return { spacing: { sm: 8, md: 12, lg: 20 }, useTheme: () => ({ colors: {} }) }
+    throw Error('Unexpected dependency ' + name)
+  },
+})
+function render(props = {}) { cursor = 0; return exported.EquipmentWorkspace(props) }
+function all(tree) {
+  if (Array.isArray(tree)) return tree.flatMap(all)
+  if (!React.isValidElement(tree)) return []
+  return [tree, ...all(tree.props.children)]
+}
+function find(tree, type, predicate) {
+  const element = all(tree).find(node => node.type === type && predicate(node.props))
+  assert.ok(element, 'Missing ' + type)
+  return element.props
+}
+async function main() {
+  let tree = render()
+  assert.ok(all(tree).some(node => node.props.testID === 'equipment-record-e1'))
+  find(tree, 'Button', props => props.title === 'Sign out').onPress()
+  assert.equal(push.at(-1).params.mode, 'checkout')
+  assert.equal(push.at(-1).params.id, 'e1')
+  find(tree, 'Pressable', props => props.accessibilityRole === 'link').onPress()
+  assert.equal(push.at(-1).pathname, PATH.EQUIPMENT_DETAIL)
+  width = 390
+  tree = render()
+  assert.ok(all(tree).some(node => node.type === 'Card' && node.props.testID === 'equipment-record-e1'), 'Mobile must show equipment cards')
+  find(tree, 'ChipRow', props => props.testIDPrefix === 'equipment-view').onChange('loan')
+  tree = render()
+  find(tree, 'Pressable', props => props.accessibilityLabel === 'Open handover RN 0001').onPress()
+  assert.equal(push.at(-1).pathname, PATH.EQUIPMENT_HANDOVER)
+  assert.equal(push.at(-1).params.id, '0001', 'Tracker RN must open its exact handover')
+  find(tree, 'ChipRow', props => props.testIDPrefix === 'equipment-view').onChange('handover')
+  tree = render()
+  find(tree, 'Button', props => props.title === 'View history & evidence').onPress()
+  assert.equal(push.at(-1).pathname, PATH.EQUIPMENT_HANDOVER, 'Log must open the exact handover record')
+  assert.equal(push.at(-1).params.id, 'loan1:Sign out')
+  find(tree, 'Button', props => props.title === 'Next').onPress()
+  render()
+  assert.ok(recordUrl.includes('page=2'))
+  find(tree, 'Button', props => props.title === 'Export Excel').onPress()
+  assert.equal(push.at(-1), PATH.EXPORT)
+  find(tree, 'Button', props => props.title === 'Add equipment').onPress()
+  tree = render()
+  find(tree, 'Field', props => props.label === 'Kit ID').onChangeText('NEW-KIT')
+  find(tree, 'Field', props => props.label === 'Equipment name').onChangeText('New satellite kit')
+  find(tree, 'Field', props => props.label === 'Serial no.').onChangeText('SERIAL-NEW')
+  find(tree, 'ChipRow', props => props.testIDPrefix === 'equipment-create-type').onChange('Satellite communications')
+  tree = render()
+  await find(tree, 'Button', props => props.title === 'Create equipment').onPress()
+  assert.equal(request.at(-1).url, '/equipment')
+  assert.equal(request.at(-1).body.serial_number, 'SERIAL-NEW')
+  assert.equal(request.at(-1).body.code, 'NEW-KIT')
+  assert.equal(refreshed, 1)
+  assert.equal(push.at(-1).params.id, 'created')
+  state = []; user = { role: 'senior_drilling_manager', warehouse_id: 'NSW' }
+  tree = render({ initialFilter: 'overdue' })
+  const warehouse = find(tree, 'ChipRow', props => props.testIDPrefix === 'equipment-warehouse')
+  assert.equal(warehouse.options.length, 1)
+  assert.equal(warehouse.options[0].value, 'NSW')
+  assert.ok(recordUrl.includes('status=overdue') && recordUrl.includes('view=loan'))
+  console.log('Equipment desktop/mobile views, manual actions, exact loan evidence, pagination, export and kit creation passed.')
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api, fileUrl, uploadPhoto } from "lib/api"
 import { EquipmentSignature } from "component/equipment-signature"
 import { isStaff, useAuth } from "state/auth"
+import { recordDate } from "lib/type/equipment-handover"
 import { fmtDate, useApi } from "lib/hook"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H2, H3, Header, Label, Loading, Mono, Row, StatusPill, useToast } from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
@@ -45,8 +46,8 @@ export default function EquipmentDetail() {
   const toast = useToast()
   const qc = useQueryClient()
   const { user } = useAuth()
-  const { id } = useLocalSearchParams<{ id: string }>()
-  const q = useApi<any>(`/equipment/${id}`)
+  const { id, loan_id } = useLocalSearchParams<{ id: string; loan_id?: string }>()
+  const q = useApi<any>(`/equipment/${id}${loan_id ? `?loan_id=${encodeURIComponent(loan_id)}` : ""}`)
   const qr = useApi<any>(q.data ? `/qr?payload=${encodeURIComponent(q.data.code)}` : null)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -54,6 +55,7 @@ export default function EquipmentDetail() {
   const [serialNumber, setSerialNumber] = useState("")
   const [equipmentType, setEquipmentType] = useState("")
   const [makeModel, setMakeModel] = useState("")
+  const [registry, setRegistry] = useState<Record<string, string>>({})
   const [homeBase, setHomeBase] = useState("QLD")
   const [storageBin, setStorageBin] = useState("")
   const [registryStatus, setRegistryStatus] = useState("Available")
@@ -61,7 +63,7 @@ export default function EquipmentDetail() {
   const [newOption, setNewOption] = useState("")
   const [optionKind, setOptionKind] = useState("type")
   const [optionBusy, setOptionBusy] = useState(false)
-  const options = useApi<{ type: string[]; status: string[] }>("/equipment-option")
+  const options = useApi<{ type: string[]; status: string[]; asset_status: string[] }>("/equipment-option")
   const bins = useApi<any[]>(editing ? `/bins?warehouse_id=${homeBase}` : null)
   const [savingDetails, setSavingDetails] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
@@ -70,7 +72,7 @@ export default function EquipmentDetail() {
   const camera = useRef<CameraView>(null)
   const e = q.data
   const loan = e?.current_loan
-  const displayedStatus = e?.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e?.registry_status
+  const displayedStatus = e?.display_status || (e?.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e?.registry_status)
   const addOption = async () => {
     if (!newOption.trim() || optionBusy) return
     setOptionBusy(true)
@@ -78,6 +80,7 @@ export default function EquipmentDetail() {
       const result = await api<{ name: string }>(`/equipment-option/${optionKind}`, { method: "POST", body: { name: newOption.trim() } })
       await options.refetch()
       if (optionKind === "type") setEquipmentType(result.name)
+      else if (optionKind === "asset_status") setRegistry(current => ({ ...current, asset_status: result.name }))
       else setRegistryStatus(result.name)
       setNewOption("")
       toast("Option added")
@@ -97,7 +100,7 @@ export default function EquipmentDetail() {
     try {
       await api(`/equipment/${id}/registry`, {
         method: "PATCH",
-        body: { name: name.trim(), serial_number: serialNumber.trim(), equipment_type: equipmentType, make_model: makeModel.trim(), warehouse_id: homeBase, home_bin_id: storageBin || null, registry_status: registryStatus },
+        body: { ...registry, name: name.trim(), serial_number: serialNumber.trim(), equipment_type: equipmentType, make_model: makeModel.trim(), warehouse_id: homeBase, home_bin_id: storageBin || null, registry_status: registryStatus },
       })
       await qc.invalidateQueries()
       setEditing(false)
@@ -197,6 +200,11 @@ export default function EquipmentDetail() {
               <View style={{ flex: 1, gap: 4 }}>
                 <H2>{e.name}</H2>
                 <Label>{e.category} · {e.warehouse_id}</Label>
+                <Body>Legion ID: {e.legion_id || "Not recorded"}</Body>
+                <Body>Registration no.: {e.registration_number || "Not recorded"}</Body>
+                <Body>Last Serviced: {e.last_serviced || "Not recorded"}</Body>
+                <Body>CSV attachment count: {e.csv_attachment_count ?? 0}{e.csv_attachment_count && !e.photo_path ? " — photo files were not included in the CSV" : ""}</Body>
+                <StatusPill status={(e.asset_status || "Active") === "Active" ? "available" : "cancelled"} label={e.asset_status || "Active"} />
                 <Body>Serial number: {e.serial_number || "Not recorded"}</Body>
                 <Body>Make/model: {e.make_model || [e.make, e.model].filter(Boolean).join(" / ") || "Not recorded"}</Body>
                 <Body>Created by: {e.created_by || "Not recorded"}</Body>
@@ -221,25 +229,29 @@ export default function EquipmentDetail() {
             )}
             {canEdit && (editing ? (
               <View style={{ gap: spacing.sm }}>
+                {([['legion_id', 'Legion ID'], ['registration_number', 'Registration no.'], ['last_serviced', 'Last Serviced (YYYY-MM-DD)']] as const).map(([key, label]) => <Field key={key} label={label} value={registry[key] || ""} onChangeText={value => setRegistry(current => ({ ...current, [key]: value }))} maxLength={key === "last_serviced" ? 10 : 100} />)}
+                <Label>Equipment status</Label>
+                {loan ? <Body>{registry.asset_status || "Active"} — return the kit before changing equipment status.</Body> : <ChipRow testIDPrefix="registry-asset-status" value={registry.asset_status || "Active"} onChange={asset_status => setRegistry(current => ({ ...current, asset_status }))} options={(options.data?.asset_status || ["Active", "Inactive"]).map(value => ({ value, label: value }))} />}
                 <Field label="Equipment name" value={name} onChangeText={setName} maxLength={160} />
                 <Field label="Serial number" value={serialNumber} onChangeText={setSerialNumber} maxLength={100} />
                 <Field label="Make/model" value={makeModel} onChangeText={setMakeModel} maxLength={160} />
                 <Label>Equipment type</Label>
                 {options.isError ? <ErrorState message={options.error.message} onRetry={options.refetch} /> : <ChipRow testIDPrefix="registry-type" value={equipmentType} onChange={setEquipmentType} options={(options.data?.type || []).map(value => ({ value, label: value }))} />}
-                <Label>Status</Label>
+                <Label>Loan availability</Label>
                 {loan ? <Body>{displayedStatus} — return the kit before changing status or home location.</Body> : <ChipRow testIDPrefix="registry-status" value={registryStatus} onChange={setRegistryStatus} options={(options.data?.status || []).filter(value => !["Signed out", "Overdue"].includes(value)).map(value => ({ value, label: value }))} />}
                 <Label>Home base</Label>
                 {loan ? <Body>{homeBase}</Body> : <ChipRow testIDPrefix="registry-home" value={homeBase} onChange={value => { setHomeBase(value); setStorageBin("") }} options={["QLD", "NSW"].map(value => ({ value, label: value }))} />}
                 {!loan && <>
                   <Field label="Find storage location" value={binSearch} onChangeText={setBinSearch} placeholder="SEC1-L1-B1" />
                   {bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : <ChipRow testIDPrefix="registry-bin" value={storageBin} onChange={setStorageBin} options={[{ value: "", label: "Not assigned" }, ...(bins.data || []).filter(b => b.id === storageBin || b.code.toLowerCase().includes(binSearch.toLowerCase())).slice(0, 30).map(b => ({ value: b.id, label: b.code }))]} />}
-                  <Body>Search to narrow locations; showing up to 30 matches.</Body>
+                  <Field label="Other storage location (if no rack bin)" editable={!storageBin} value={registry.storage_location_text || ""} onChangeText={storage_location_text => setRegistry(current => ({ ...current, storage_location_text }))} maxLength={200} placeholder="Carpark 2, Storeroom, Yard…" />
+                  <Body>Search to narrow locations; showing up to 30 matches. Free-text locations are preserved without guessing map coordinates.</Body>
                 </>}
                 <Label>Add a choice</Label>
-                <ChipRow testIDPrefix="registry-option-kind" value={optionKind} onChange={setOptionKind} options={[{ value: "type", label: "Equipment type" }, { value: "status", label: "Status" }]} />
+                <ChipRow testIDPrefix="registry-option-kind" value={optionKind} onChange={setOptionKind} options={[{ value: "type", label: "Equipment type" }, { value: "status", label: "Loan availability" }, { value: "asset_status", label: "Equipment status" }]} />
                 <Field label="New option" value={newOption} onChangeText={setNewOption} maxLength={80} />
                 <Button title="Add option" variant="secondary" loading={optionBusy} disabled={!newOption.trim()} onPress={addOption} />
-                <Body>Only Available can be loaned. Other registry statuses hold the kit out of service. Signed out and Overdue are automatic.</Body>
+                <Body>Only Active equipment with Available loan status can be loaned. Other statuses hold the kit out of service. Signed out and Overdue are automatic.</Body>
                 <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
                   <Button title="Save details" loading={savingDetails} disabled={!name.trim() || !equipmentType || optionBusy} onPress={saveDetails} />
                   <Button title="Cancel" variant="ghost" disabled={savingDetails} onPress={() => setEditing(false)} />
@@ -247,13 +259,14 @@ export default function EquipmentDetail() {
               </View>
             ) : (
               <Button title="Edit equipment" icon="pencil" variant="ghost" onPress={() => {
+                setRegistry({ legion_id: e.legion_id || "", registration_number: e.registration_number || "", storage_location_text: e.storage_location_text || "", last_serviced: e.last_serviced || "", asset_status: e.asset_status || "Active" })
                 setName(e.name)
                 setSerialNumber(e.serial_number || "")
                 setEquipmentType(e.equipment_type || e.category || "")
                 setMakeModel(e.make_model || [e.make, e.model].filter(Boolean).join(" / "))
                 setHomeBase(e.warehouse_id)
                 setStorageBin(e.home_bin_id || "")
-                setRegistryStatus(displayedStatus || (e.status === "available" ? "Available" : "Needs inspection"))
+                setRegistryStatus(loan ? displayedStatus : e.registry_status || (e.status === "available" ? "Available" : "Needs inspection"))
                 setBinSearch("")
                 setEditing(true)
               }} />
@@ -267,10 +280,10 @@ export default function EquipmentDetail() {
 
           {loan && (
             <Card style={{ gap: spacing.sm, borderColor: e.overdue ? colors.error : colors.warning, borderWidth: 2 }} testID="equipment-current-loan">
-              <Label>Currently signed out</Label>
+              <Label>{loan.tracking_import ? "Recorded with rig — imported tracking" : "Currently signed out"}</Label>
               <H3>{loan.driller_name} · {loan.rig_number}</H3>
               <Body>Out {fmtDate(loan.checkout_at)} · due {fmtDate(loan.due_at)}</Body>
-              <Row><Label>Condition out</Label><StatusPill status={loan.checkout_condition} /></Row>
+              {loan.tracking_import ? <Body>Last confirmed condition: {loan.confirmed_condition || "Not checked"}. Original collection time and signature were not supplied.</Body> : <Row><Label>Condition out</Label><StatusPill status={loan.checkout_condition || "cancelled"} label={loan.checkout_condition ? undefined : "Not recorded"} /></Row>}
               {!!loan.checkout_notes && <Body>{loan.checkout_notes}</Body>}
               <Photos paths={loan.checkout_photos} />
               {loan.collector_signature && <EquipmentSignature value={loan.collector_signature} />}
@@ -283,23 +296,29 @@ export default function EquipmentDetail() {
           {e.status === "checked_out" && (
             <Button testID="equipment-return-button" large title="Sign back in" icon="keyboard-return" variant="success" onPress={() => router.push({ pathname: PATH.EQUIPMENT_ACTION, params: { id: e.id, mode: "return" } })} />
           )}
-          {e.status === "maintenance" && (
+          {e.status === "maintenance" && (e.asset_status || "Active") === "Active" && (
             <Card style={{ gap: spacing.md }}>
-              <Body>Returned damaged — in maintenance until a manager clears it.</Body>
+              <Body>This kit is held out of service. Check its condition and records before making it available.</Body>
               {isStaff(user) && <Button testID="equipment-mark-available" title="Mark available" icon="wrench-check" onPress={markAvailable} />}
             </Card>
           )}
 
-          <H3>Borrowing history</H3>
+          <H3>Handover Log</H3>
+          {(e.handovers || []).map((record: any) => <Card key={record.id} style={{ gap: spacing.sm }}>
+            <Label>RN {record.record_number || "Legacy"} · {record.action}</Label><Body>{recordDate(record.event_time)} · {record.handed_over_by || "—"} → {record.received_by || "—"}</Body>
+            <Button title="Open handover record" variant="secondary" onPress={() => router.push({ pathname: PATH.EQUIPMENT_HANDOVER, params: { id: record.record_number || record.id } })} />
+          </Card>)}
+          <H3>Loan history</H3>
           {e.history.length === 0 && <Body>No borrowing history yet.</Body>}
           {e.history.map((h: any) => (
-            <Card key={h.id} testID={`equipment-history-${h.id}`} style={{ gap: spacing.xs }}>
+            <Card key={h.id} testID={`equipment-history-${h.id}`} style={{ gap: spacing.xs, ...(h.id === loan_id ? { borderColor: colors.brandPrimary, borderWidth: 2 } : {}) }}>
+              {h.id === loan_id && <Label>Selected handover record</Label>}
               <Row style={{ justifyContent: "space-between" }}>
                 <Mono>{h.driller_name}</Mono>
                 <StatusPill status={h.status === "out" && h.due_at < new Date().toISOString() ? "overdue" : h.status} />
               </Row>
               <Body>Rig {h.rig_number}</Body>
-              <Row><Label>Out {fmtDate(h.checkout_at)}</Label><StatusPill status={h.checkout_condition} /></Row>
+              {h.tracking_import ? <Body>Imported confirmed tracking · collection date/signature not supplied</Body> : <Row><Label>Out {fmtDate(h.checkout_at)}</Label><StatusPill status={h.checkout_condition || "cancelled"} label={h.checkout_condition ? undefined : "Not recorded"} /></Row>}
               {h.return_at && <Row><Label>In {fmtDate(h.return_at)}</Label><StatusPill status={h.return_condition} /></Row>}
               {!!h.return_notes && <Body>{h.return_notes}</Body>}
               <Photos paths={[...(h.checkout_photos || []), ...(h.return_photos || [])]} />
