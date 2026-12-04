@@ -1,10 +1,23 @@
-# Equipment sign-out and return
+# Equipment Register, Loan Tracker and Handover Log
+
+## Three linked views
+
+Warehouse staff can switch between the three views on the Equipment page. Tables scroll sideways on desktop; mobile shows the same records as cards. Filter by warehouse, search for a kit and open its name for full details. QR scanning is optional.
+
+- **Equipment Register:** one row per kit, using the same 12 columns as your Microsoft Lists CSV: Kit ID, Legion ID, Home Base, Serial no., Equipment Type, Make / Model, Equipment Name, Status, Storage Location, Registration no., Attachments and Last Serviced. Active/Inactive is separate from loan status. Use Add equipment to register a unit, then upload or capture its photo. Administrators can edit registry details and add equipment-type/status choices.
+- **Equipment Loan Tracker:** one row per tracked kit with your 9 columns, including current holder, confirmed location, condition and Latest Record no. (RN). Select Sign out or Return kit directly from the row. A home bin is not the current physical location of a signed-out kit.
+- **Equipment Handover Log:** your 15 columns, including RN, Kit ID, action, sender/receiver, destination, checks and evidence. New sign-outs and returns appear automatically after saving. Each event keeps its date, person, rig, condition, notes, photo references and signature presence. Select View history & evidence to inspect the corresponding loan. Return signatures are not captured by the current flow.
+
+Do not enter the same handover into three separate forms. Register a kit once; sign out and return actions maintain the other views. Overdue is derived from the active due date. Reserved/In transit registry labels do not create a transfer or reservation workflow.
+
+Use Export Excel for the three named tables suitable for Microsoft Lists staging imports. This is a snapshot export, not automatic Microsoft Lists synchronization. Photos and signature drawings remain private in the app; the workbook contains references/presence indicators.
+
 
 ## Sign out a unit
 
 1. Open Equipment and select the correct unit using its equipment code, name, photo, and serial details.
 2. Confirm it is available, then select Sign out.
-3. Choose the receiving driller and rig, and set the expected return period.
+3. Enter the actual receiving person and rig, or choose an existing driller/rig, and set the expected return period.
 4. Record condition and notes; attach clear condition photos where needed.
 5. Have the collector draw their signature before confirming.
 6. Review the current loan and due date after saving.
@@ -29,3 +42,35 @@ Review overdue equipment and contact its recorded holder. Confirm the current ri
 Administrators can edit the equipment name and serial and add or replace a photo. Authorised warehouse staff can add a missing photo within their warehouse. Capture or upload a clear image of the correct unit.
 
 Loan history retains collection and return records. Older loans may show no signature if they were created before signature capture was implemented.
+
+## Import your registry CSV
+
+1. Open **Equipment > Equipment Register > Import CSV** as an administrator.
+2. Select the CSV exported from your Microsoft Lists registry.
+3. Review the new kits, skipped Kit IDs and any row errors. Fix errors in the file and choose it again before importing.
+4. Confirm **Import new equipment**. Existing kits are skipped; the import never overwrites loans, history or photos.
+5. Review the result, then upload/capture any equipment photos separately. Attachments in the CSV is only a count; the image files are not included.
+
+The supplied registry has Active and Inactive lifecycle statuses. Only Active equipment with Available loan availability can be signed out. Inactive kits remain in the register without creating fictional loans. Types and equipment-status values in imported rows become available as choices.
+
+Use **Export CSV** for the same 12-column format, scoped to the selected warehouse, or **Export Excel** for all three register/tracker/log tables. Re-importing the same CSV skips existing Kit IDs. If a batch is interrupted, choose the same file again to safely add the remaining kits. CSV is not automatic Microsoft Lists synchronization.
+
+Legion ID, registration no., free-text storage location and Last Serviced can also be maintained in the equipment form. Use YYYY-MM-DD for service dates (CSV import also accepts DD/MM/YYYY). Locations such as Carpark 2, GPC07 or Storeroom are preserved; a rack marker only appears when the location matches an active bin in that warehouse. Blank service dates remain unknown, not a claim that the equipment has never been serviced.
+
+## Follow the linked records
+
+- **Kit ID** in the tracker or log opens that Equipment Register record.
+- **Latest Record no. (RN)** in the tracker opens the exact linked handover. The link must belong to the same kit.
+- **Record no. (RN)** in the log opens the complete historical event and its evidence, with a link back to the registered equipment.
+
+Do not fill out all three lists separately. Register the unit once, then use Sign out and Return kit; those actions create a numbered event and refresh the current tracker. Imported Confirmed track entries remain tracking confirmations, not signed collections. Missing collection times, due dates, photos and signatures are not invented.
+
+## Import the tracker and log together
+
+1. Select **Import linked CSVs** from Equipment Loan Tracker or Equipment Handover Log.
+2. Choose the two Microsoft Lists CSV exports.
+3. Select **Preview links**. Every Kit ID must already exist in the register; every latest RN must refer to a handover for that same kit.
+4. Resolve any tracker/return disagreement, then preview again. Confirmed returns with a TBD or unchecked condition stay Needs inspection until checked.
+5. Confirm the import and review the resulting links. Repeat imports retain existing history; older files cannot replace newer app handovers.
+
+Your exports use month/day dates (MM/DD/YYYY). The app preserves date-only events without fabricating a time. Source location JSON is kept but shown as a readable place name. CSV/Excel exports retain the 12 registry, 9 tracker and 15 log columns, including the RN references. Photos/signatures still remain in the app rather than inside CSV files.

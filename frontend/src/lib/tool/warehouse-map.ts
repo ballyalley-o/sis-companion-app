@@ -29,3 +29,11 @@ export function rackOffset(code: string, viewport: number) {
     const binsWidth = baysOnLevel(target.section, target.level) * 64 - 4
     return Math.max(0, 73 + (rowWidth - binsWidth) / 2 + (target.bay - 0.5) * 64 - viewport / 2)
 }
+
+// Unknown/unregistered positions keep a neutral treatment rather than claiming empty.
+export function binEmphasis(bin?: { content_count?: number; sku_count?: number }, selected = false) {
+    if (selected) return { opacity: 1, occupied: Boolean(bin && (bin.content_count ?? bin.sku_count ?? 0) > 0) }
+    if (!bin) return { opacity: 0.6, occupied: false }
+    const occupied = (bin.content_count ?? bin.sku_count ?? 0) > 0
+    return { opacity: occupied ? 1 : 0.32, occupied }
+}

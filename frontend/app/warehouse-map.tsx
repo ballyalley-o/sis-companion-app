@@ -9,12 +9,12 @@ import { useApi }                                                               
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Mono } from "component/ui"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useTheme }                                                                               from "design/theme"
-import { baysOnLevel, locateBin, mapSections, rackOffset }                                        from "lib/tool/warehouse-map"
+import { baysOnLevel, binEmphasis, locateBin, mapSections, rackOffset }                                        from "lib/tool/warehouse-map"
 import { formatText }                                                                             from "util/format/format-text"
 
 function Radar({ small = false }: { small?: boolean }) {
   const { colors } = useTheme()
-  const progress = useRef(new Animated.Value(0)).current
+  const [progress] = useState(() => new Animated.Value(0))
   useEffect(() => {
     let loop: Animated.CompositeAnimation | undefined, disposed = false
     const update = (reduce: boolean) => {
@@ -44,6 +44,12 @@ function AreaChip({ area, color, compact = false }: { area: string; color: strin
 }
 
 export default function WarehouseMap() {
+  const params = useLocalSearchParams<{ product_id?: string; equipment_id?: string; wh?: string; bin_id?: string }>()
+  const { user } = useAuth()
+  return <WarehouseMapContent key={JSON.stringify([params.product_id, params.equipment_id, params.wh, params.bin_id, user?.warehouse_id])} />
+}
+
+function WarehouseMapContent() {
   const params                        = useLocalSearchParams<{ product_id?: string; equipment_id?: string; wh?: string; bin_id?: string }>()
   const { user, ready }               = useAuth()
   const router                        = useRouter()
@@ -61,10 +67,6 @@ export default function WarehouseMap() {
   const pageScroll                    = useRef<ScrollViewInstance>(null)
   const rackPosition                  = useRef({ column: 0, rack: 0 })
   useEffect(() => { const timer = setTimeout(() => setDebounced(search.trim()), 250); return () => clearTimeout(timer) }, [search])
-  useEffect(() => {
-    setPick(params.equipment_id ? { kind: "equipment", id: params.equipment_id } : params.product_id ? { kind: "product", id: params.product_id } : null)
-    setChosen(params.bin_id); setWh(params.wh || user?.warehouse_id || "QLD")
-  }, [params.product_id, params.equipment_id, params.bin_id, params.wh, user?.warehouse_id])
   const active = ready && !!user
   const products = useApi<any[]>(active ? `/products?warehouse_id=${encodeURIComponent(wh)}&q=${encodeURIComponent(debounced)}` : null)
   const equipment = useApi<any[]>(active ? `/equipment?warehouse_id=${encodeURIComponent(wh)}` : null)
@@ -77,7 +79,7 @@ export default function WarehouseMap() {
   const selected = locations.find(l => l.bin_id === chosen) || locations[0] || (selectedBin ? { bin_id: selectedBin.id, bin_code: selectedBin.code } : undefined)
   const target = locateBin(selected?.bin_code)
   const section = target?.section || mapSections.find(s => s.code === sectionCode)!
-  const away = pick?.kind === "equipment" && item?.status !== "available"
+  const away = pick?.kind === "equipment" && (item?.status === "checked_out" || item?.registry_status === "In transit")
   const phrase = debounced.toLowerCase()
   const results = [
     ...(products.data || []).map(p => ({ kind: "product" as const, item: p, code: p.sku })),
@@ -125,7 +127,7 @@ export default function WarehouseMap() {
               onChangeText={setSearch}
               autoCapitalize='none'
             />
-            <Label>{debounced ? 'Search results' : 'Try the map test items'}</Label>
+            <Label>{debounced ? 'Search results' : 'Stock and equipment'}</Label>
             {(products.isLoading || equipment.isLoading) && <Loading />}
             {products.isError && <ErrorState message={(products.error as Error).message} onRetry={products.refetch} />}
             {equipment.isError && <ErrorState message={(equipment.error as Error).message} onRetry={equipment.refetch} />}
@@ -139,7 +141,7 @@ export default function WarehouseMap() {
                           ?.map((l: any) => l.bin_code)
                           .filter(Boolean)
                           .join(' · ')
-                      : eHome?.code
+                      : eHome?.code || result.item.storage_location_text
                   const highlighted = pick?.id === result.item.id && pick?.kind === result.kind
                   return (
                     <Card
@@ -197,7 +199,7 @@ export default function WarehouseMap() {
                       onChange={setChosen}
                     />
                   )}
-                  <Mono testID='map-location-code'>{selected?.bin_code || 'No storage bin assigned'}</Mono>
+                  <Mono testID='map-location-code'>{selected?.bin_code || item.storage_location_text || 'No storage bin assigned'}</Mono>
                   {target ? (
                     <Body testID='map-location-description'>
                       {target.section.area} → {AISLES[target.section.code]} → {target.section.code} → Level {target.level} → Bay {target.bay}
@@ -250,6 +252,7 @@ export default function WarehouseMap() {
                 </View>
               ))}
             </View>
+            <Body style={{ fontSize: 12 }}>Filled bins are highlighted · Empty bins are faded · Unregistered positions are neutral · Radar shows your selected location.</Body>
             {target && <Body style={{ fontSize: 12 }}>Tap the radar section to jump to {target.code} in the detailed rack view.</Body>}
             <View
               testID='warehouse-map-canvas'
@@ -333,15 +336,18 @@ export default function WarehouseMap() {
                     <View style={{ flex: 1, flexDirection: s.code === 'SEC2' ? 'column' : 'row', gap: 3 * scale }}>
                       {Array.from({ length: s.bays }, (_, index) => {
                         const marked = hit && s.code !== 'SEC4' && target?.bay === index + 1
+                        const bayBins = bins.data?.filter(b => locateBin(b.code)?.section.code === s.code && locateBin(b.code)?.bay === index + 1)
+                        const emphasis = binEmphasis(bayBins?.length ? { content_count: bayBins.reduce((sum, b) => sum + (b.content_count ?? b.sku_count ?? 0), 0) } : undefined, Boolean(marked))
                         return (
                           <View
                             key={index}
                             testID={`map-bay-${s.code}-${index + 1}`}
                             style={{
                               flex: 1,
+                              opacity: emphasis.opacity,
                               borderWidth: marked ? 2 : 1,
-                              borderColor: marked ? colors.error : colors.borderStrong,
-                              backgroundColor: marked ? colors.brandTertiary : colors.surfaceSecondary,
+                              borderColor: marked ? colors.error : emphasis.occupied ? s.color : colors.borderStrong,
+                              backgroundColor: marked || emphasis.occupied ? colors.brandTertiary : colors.surfaceSecondary,
                               alignItems: 'center',
                               justifyContent: 'center',
                             }}
@@ -398,27 +404,34 @@ export default function WarehouseMap() {
                             const bay = index + 1,
                               hit = target?.level === level && target?.bay === bay && target?.section.code === section.code
                             const code = `${section.code}-L${level}-B${bay}`
+                            const bin = bins.data?.find(b => locateBin(b.code)?.code === code)
+                            const emphasis = binEmphasis(bin, hit)
                             return (
-                              <View
+                              <Pressable
                                 key={code}
                                 testID={`rack-bin-${code}`}
-                                accessibilityLabel={`${code}${hit ? ', selected location' : ''}`}
+                                accessibilityRole='button'
+                                disabled={!bin}
+                                onPress={() => bin && router.push({ pathname: PATH.BIN_DETAIL, params: { id: bin.id, view: '1' } })}
+                                accessibilityLabel={`${code}, ${!bin ? 'unregistered position' : emphasis.occupied ? 'contains items' : 'empty'}${hit ? ', selected location' : ''}`}
                                 style={{
+                                  opacity: emphasis.opacity,
                                   width: 60,
                                   minHeight: 96,
-                                  borderWidth: hit ? 2 : 1,
+                                  borderWidth: hit || emphasis.occupied ? 2 : 1,
                                   borderColor: hit ? colors.error : section.color,
-                                  backgroundColor: hit ? colors.brandTertiary : colors.surfaceTertiary,
+                                  backgroundColor: hit || emphasis.occupied ? colors.brandTertiary : colors.surfaceTertiary,
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                   borderRadius: 4,
                                 }}
                               >
-                                {hit ? <Radar /> : <Icon name='package-variant-closed' size={20} color={colors.muted} />}
+                                {hit ? <Radar /> : <Icon name={emphasis.occupied ? 'package-variant-closed' : 'package-variant'} size={20} color={emphasis.occupied ? colors.brandPrimary : colors.muted} />}
                                 <Text style={{ color: colors.onSurface, fontSize: 11, fontWeight: hit ? '800' : '500' }}>
                                   L{level} · B{bay}
                                 </Text>
-                              </View>
+                                {emphasis.occupied && <Text style={{ color: colors.onSurface, fontSize: 9 }}>{bin?.content_count ?? bin?.sku_count} contents</Text>}
+                              </Pressable>
                             )
                           })}
                         </View>
@@ -438,7 +451,7 @@ export default function WarehouseMap() {
             <Label>Reference plan · not to scale</Label>
             <Body style={{ fontSize: 12 }}>
               Aisle labels follow your drawings. Confirm warehouse assignment and bay-number direction on site. Radar indicates a recorded storage
-              location, not live indoor tracking. Map test items are sample records.
+              location, not live indoor tracking. Occupancy reflects recorded stock, stored equipment and rig pallets.
             </Body>
           </View>
         </View>

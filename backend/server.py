@@ -5,9 +5,15 @@ from order_api import register_order_routes
 from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
 from catalogue_delete import register_delete_routes
-from equipment_registry import register_equipment_registry
+from equipment_registry import RegistryField, register_equipment_registry
+from equipment_record import register_equipment_record
+from equipment_csv import register_equipment_csv
+from equipment_link_csv import register_equipment_link_csv
+from equipment_handover import EquipmentHandover, next_record_number
+from bin_content import bin_content_counts, stored_equipment_query
 from internal_inventory import register_inventory_routes
 from inventory_mode import INTERNAL, PROVIDER
+from inventory_workbook import equipment_status
 from purchase_shortage import purchase_shortage
 import os
 import uuid
@@ -484,10 +490,8 @@ async def create_product(body: ProductIn, user=Depends(roles("admin", "manager")
 async def list_bins(warehouse_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
     bins = await db.bins.find({"active": True, **({"warehouse_id": wh} if wh else {})}, NOPROJ).sort("code", 1).to_list(2000)
-    counts = {}
-    for r in await db.stock.find({"bin_id": {"$in": [b["id"] for b in bins]}, "qty": {"$gt": 0}}, NOPROJ).to_list(10000):
-        counts[r["bin_id"]] = counts.get(r["bin_id"], 0) + 1
-    return [{**b, "sku_count": counts.get(b["id"], 0), "qr_payload": bin_qr_payload(b)} for b in bins]
+    counts = await bin_content_counts(db, bins)
+    return [{**b, **counts[b["id"]], "qr_payload": bin_qr_payload(b)} for b in bins]
 
 
 class BinIn(BaseModel):
@@ -562,8 +566,10 @@ async def get_bin(bid: str, user=Depends(current_user)):
     prods = {p["id"]: p for p in await db.products.find({"id": {"$in": [r["product_id"] for r in rows]}, "archived": {"$ne": True}}, NOPROJ).to_list(1000)}
     items = [{"product_id": r["product_id"], "sku": prods[r["product_id"]]["sku"], "name": prods[r["product_id"]]["name"],
               "description": prods[r["product_id"]]["description"], "unit": prods[r["product_id"]]["unit"], "qty": r["qty"]}
-             for r in rows if r["product_id"] in prods]
-    return {**b, "title": bin_title(b), "items": sorted(items, key=lambda x: x["sku"]), "qr_payload": bin_qr_payload(b)}
+             for r in rows if r["product_id"] in prods and r["qty"] > 0]
+    equipment = await db.equipment.find(stored_equipment_query([b["id"]]), {"_id": 0, "id": 1, "code": 1, "name": 1, "serial_number": 1}).to_list(1000)
+    pallets = await db.pallet_allocations.find({"bin_id": b["id"], "status": "stored"}, NOPROJ).to_list(1000)
+    return {**b, "equipment": equipment, "pallets": pallets, "title": bin_title(b), "items": sorted(items, key=lambda x: x["sku"]), "qr_payload": bin_qr_payload(b)}
 
 
 def qr_data_uri(payload: str) -> str:
@@ -1697,6 +1703,7 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
     nowi = iso()
     for e in eqs:
         loan = loans.get(e.get("current_loan_id"))
+        e["display_status"] = equipment_status(e, loan, nowi)
         e["current_loan"] = loan
         e["overdue"] = bool(loan and loan.get("due_at") and loan["due_at"] < nowi)
         if status == "available" and e["status"] != "available":
@@ -1711,12 +1718,13 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
     return out
 
 
-class EquipmentIn(BaseModel):
-    code: str
+class EquipmentIn(RegistryField):
+    code: str = Field(min_length=1, max_length=100)
     serial_number: Optional[str] = Field(default=None, max_length=100)
-    name: str
-    category: str = ""
-    warehouse_id: str
+    name: str = Field(min_length=1, max_length=160)
+    category: str = Field(default="", max_length=80)
+    make_model: str = Field(default="", max_length=160)
+    warehouse_id: Literal["QLD", "NSW"]
     home_bin_id: Optional[str] = None
 
 
@@ -1726,25 +1734,36 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
     code = body.code.strip().upper()
+    if not code or not body.name.strip():
+        raise HTTPException(422, "Enter the Kit ID and equipment name")
     if await db.equipment.find_one({"code": code}):
         raise HTTPException(409, "Equipment ID already exists")
-    doc = {"id": nid(), "code": code, "name": body.name, "category": body.category, "warehouse_id": body.warehouse_id,
-           "status": "available", "registry_status": "Available", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
+    doc = {**body.model_dump(include={"legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status"}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
+           "status": "available" if body.asset_status == "Active" else "maintenance", "registry_status": "Available", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
            "serial_number": (body.serial_number or "").strip() or None}
-    await db.equipment.insert_one(dict(doc))
+    try:
+        await db.equipment.insert_one(dict(doc))
+    except DuplicateKeyError:
+        raise HTTPException(409, "Equipment ID already exists")
     await audit(user, "equipment.create", "equipment", doc["id"], {"code": code})
     return doc
 
 
 @api.get("/equipment/{eid}")
-async def get_equipment(eid: str, user=Depends(current_user)):
+async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(current_user)):
     e = await db.equipment.find_one({"id": eid}, NOPROJ)
     if not e:
         raise HTTPException(404, "Equipment not found")
     hist = await db.equipment_loans.find({"equipment_id": eid}, NOPROJ).sort("checkout_at", -1).to_list(200)
+    ensure_wh_access(user, e["warehouse_id"])
+    if loan_id:
+        selected_loan = next((h for h in hist if h["id"] == loan_id), None) or await db.equipment_loans.find_one({"id": loan_id, "equipment_id": eid}, NOPROJ)
+        if selected_loan:
+            hist = [selected_loan, *(h for h in hist if h["id"] != loan_id)]
     loan = next((h for h in hist if h["id"] == e.get("current_loan_id")), None)
     location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
-    return {**e, "storage_location": (location or {}).get("code"), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
+    handovers = await EquipmentHandover(db).list(equipment_id=eid, warehouse=scope_wh(user, None), size=100)
+    return {**e, "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
 
 
 class EquipmentDetailsIn(BaseModel):
@@ -1805,12 +1824,17 @@ SignatureStroke = Annotated[list[SignaturePoint], Field(min_length=1, max_length
 
 class CheckoutIn(BaseModel):
     collector_signature: list[SignatureStroke] = Field(min_length=1, max_length=32)
-    driller_name: str
-    rig_number: str
+    driller_name: str = Field(min_length=1, max_length=160)
+    rig_number: str = Field(min_length=1, max_length=80)
     condition: Condition
     notes: str = ""
     photos: List[str] = []
     due_days: int = Field(ge=1, le=90, default=7)
+    handed_over_by: str = Field(default="", max_length=160)
+    received_by: str = Field(default="", max_length=160)
+    destination: str = Field(default="", max_length=1000)
+    accessory_check: str = Field(default="Not checked", max_length=500)
+    missing_items_damage: str = Field(default="Not checked", max_length=2000)
 
 
     @field_validator("collector_signature")
@@ -1824,7 +1848,12 @@ class CheckoutIn(BaseModel):
 @api.post("/equipment/{eid}/checkout")
 async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     loan_id = nid()
-    e = await db.equipment.find_one_and_update({"id": eid, "status": "available", "archived": {"$ne": True}},
+    candidate = await db.equipment.find_one({"id": eid, "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}})
+    if not candidate:
+        raise HTTPException(409, "Equipment is not available")
+    ensure_wh_access(user, candidate["warehouse_id"])
+    rn = await next_record_number(db, f"{loan_id}:Sign out", eid)
+    e = await db.equipment.find_one_and_update({"id": eid, "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
                                                {"$set": {"status": "checked_out", "current_loan_id": loan_id}})
     if not e:
         raise HTTPException(409, "Equipment is not available")
@@ -1833,13 +1862,18 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
             "checkout_at": iso(), "due_at": (now() + timedelta(days=body.due_days)).isoformat(),
             "checkout_condition": body.condition, "checkout_notes": body.notes, "checkout_photos": body.photos,
             "return_at": None, "return_condition": None, "return_notes": None, "return_photos": [], "status": "out",
-            "checked_out_by": user["name"], "collector_signature": body.collector_signature}
+            "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_accessory_check": body.accessory_check, "checkout_missing_items_damage": body.missing_items_damage}
     await db.equipment_loans.insert_one(dict(loan))
     await audit(user, "equipment.checkout", "equipment", eid, {"code": e["code"], "rig": body.rig_number})
     return loan
 
 
 class ReturnIn(BaseModel):
+    handed_over_by: str = Field(default="", max_length=160)
+    received_by: str = Field(default="", max_length=160)
+    destination: str = Field(default="", max_length=1000)
+    accessory_check: str = Field(default="Not checked", max_length=500)
+    missing_items_damage: str = Field(default="Not checked", max_length=2000)
     condition: Condition
     notes: str = ""
     photos: List[str] = []
@@ -1850,13 +1884,15 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     e = await db.equipment.find_one({"id": eid, "status": "checked_out"}, NOPROJ)
     if not e:
         raise HTTPException(409, "Equipment is not checked out")
+    ensure_wh_access(user, e["warehouse_id"])
+    rn = await next_record_number(db, f"{e['current_loan_id']}:Return", eid)
     loan = await db.equipment_loans.find_one_and_update({"id": e["current_loan_id"], "status": "out"}, {"$set": {
         "status": "returned", "return_at": iso(), "return_condition": body.condition, "return_notes": body.notes,
-        "return_photos": body.photos, "returned_by": user["name"]}})
+        "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_accessory_check": body.accessory_check, "return_missing_items_damage": body.missing_items_damage}})
     if not loan:
         raise HTTPException(409, "Loan already closed")
-    new_status = "maintenance" if body.condition == "damaged" else "available"
-    await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if new_status == "maintenance" else "Available", "current_loan_id": None}})
+    new_status = "maintenance" if body.condition == "damaged" or e.get("asset_status", "Active") != "Active" else "available"
+    await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if body.condition == "damaged" else "Available", "current_loan_id": None}})
     await audit(user, "equipment.return", "equipment", eid, {"code": e["code"], "condition": body.condition})
     if body.condition == "damaged":
         await notify(f"{e['code']} returned damaged", f"{e['name']} returned by {loan['driller_name']}: {body.notes or 'no notes'}",
@@ -1866,9 +1902,15 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
 
 @api.post("/equipment/{eid}/available")
 async def mark_available(eid: str, user=Depends(roles("admin", "manager"))):
-    e = await db.equipment.find_one_and_update({"id": eid, "status": "maintenance"}, {"$set": {"status": "available", "registry_status": "Available"}})
+    candidate = await db.equipment.find_one({"id": eid}, NOPROJ)
+    if not candidate:
+        raise HTTPException(404, "Equipment not found")
+    ensure_wh_access(user, candidate["warehouse_id"])
+    e = await db.equipment.find_one_and_update({"id": eid, "status": "maintenance", "asset_status": {"$in": [None, "Active"]}}, {"$set": {"status": "available", "registry_status": "Available"}})
     if not e:
         raise HTTPException(409, "Equipment is not in maintenance")
+    if e.get("loan_tracker"):
+        await db.equipment.update_one({"id": eid, "status": "available", "current_loan_id": None}, {"$set": {"loan_tracker.tracker_status": "Available", "loan_tracker.current_holder": "", "loan_tracker.last_confirmed_at": iso()}})
     await audit(user, "equipment.available", "equipment", eid, {})
     return {"ok": True}
 
@@ -2213,6 +2255,9 @@ register_microsoft_routes(api, db, current_user, public_user, make_token, audit,
 register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso)
 register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_access, audit, iso, nid)
 register_equipment_registry(api, db, current_user, roles, audit, iso, nid)
+register_equipment_record(api, db, roles, scope_wh, iso, current_user)
+register_equipment_csv(api, db, roles, scope_wh, audit, iso, nid)
+register_equipment_link_csv(api, db, roles, scope_wh, audit, iso)
 register_delete_routes(api, db, roles, audit, iso)
 
 @app.middleware("http")
@@ -2237,6 +2282,16 @@ async def startup():
     await db.orders.create_index("request_key", unique=True)
     await db.orders.create_index("manifest_id", unique=True, sparse=True)
     await db.orders.create_index([("warehouse_id", 1), ("status", 1), ("created_at", -1)])
+    await db.equipment_handovers.create_index("id", unique=True)
+    await db.equipment_handovers.create_index("record_number", unique=True)
+    await db.equipment_handovers.create_index([("warehouse_id", 1), ("equipment_id", 1), ("event_time", -1)])
+    await db.equipment_record_numbers.create_index("event_id", unique=True)
+    await db.equipment.create_index("code", unique=True)
+    await db.equipment.create_index([("warehouse_id", 1), ("code", 1)])
+    await db.equipment.create_index("home_bin_id")
+    await db.equipment_loans.create_index([("equipment_id", 1), ("checkout_at", -1)])
+    await db.equipment_loans.create_index([("warehouse_id", 1), ("status", 1), ("due_at", 1)])
+    await db.pallet_allocations.create_index([("bin_id", 1), ("status", 1)])
     await db.products.create_index("sku", unique=True)
     await db.users.create_index("rig_id")
     await db.pallet_allocations.create_index("id", unique=True)

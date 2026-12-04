@@ -69,7 +69,7 @@ export default function BinDetail() {
             </View>
             <Card style={{ flex: desktop ? 1 : undefined, width: desktop ? undefined : "100%", minWidth: 0, gap: spacing.md }}>
               <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}><H3>Bin contents</H3><Label>{b.items.length} {b.items.length === 1 ? "SKU" : "SKUs"}</Label></Row>
-              {b.items.length === 0 ? <EmptyState icon="package-variant" title="Bin is empty" /> : <>
+              {b.items.length === 0 && !b.equipment?.length && !b.pallets?.length ? <EmptyState icon="package-variant" title="Bin is empty" /> : <>
                 {desktop && <Row style={{ paddingVertical: spacing.sm }}><Label style={{ flex: 1 }}>Product / SKU</Label><Label>On hand</Label></Row>}
                 {b.items.map((it: any) => <View key={it.product_id} testID={`bin-item-${it.sku}`} style={{ gap: spacing.md, paddingVertical: spacing.lg, borderTopWidth: 1, borderColor: colors.divider }}>
                   <Row style={{ alignItems: "flex-start", gap: spacing.lg }}>
@@ -89,6 +89,14 @@ export default function BinDetail() {
                   </Row>}
                 </View>)}
               </>}
+              {(b.equipment || []).map((equipment: any) => <View key={equipment.id} style={{ gap: spacing.sm, paddingVertical: spacing.md, borderTopWidth: 1, borderColor: colors.divider }}>
+                <Label>Stored equipment</Label><Body>{equipment.code} · {equipment.name}</Body>
+                <Button title="Equipment details" variant="secondary" onPress={() => router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: equipment.id } })} />
+              </View>)}
+              {(b.pallets || []).map((pallet: any) => <View key={pallet.id} style={{ gap: spacing.sm, paddingVertical: spacing.md, borderTopWidth: 1, borderColor: colors.divider }}>
+                <Label>Stored rig pallet</Label><Body>{pallet.reference} · {pallet.description || "No description"}</Body>
+                <Button title="Rig account" variant="secondary" onPress={() => router.push({ pathname: PATH.RIG_DETAIL, params: { id: pallet.rig_id } })} />
+              </View>)}
             </Card>
           </View>
         </ScrollView>

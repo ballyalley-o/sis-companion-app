@@ -82,3 +82,13 @@ export async function workbookResponse(warehouse?: string): Promise<Response> {
     }
     return response
 }
+
+export async function equipmentCsvResponse(warehouse?: string, view: "registry" | "loan" | "handover" = "registry"): Promise<Response> {
+    const path = view === "registry" ? "/equipment-csv/export" : `/equipment-linked-csv/export/${view}`
+    const response = await fetch(`${BASE}${path}${warehouse ? `?warehouse_id=${encodeURIComponent(warehouse)}` : ""}`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(errMessage(data, response.status))
+    }
+    return response
+}

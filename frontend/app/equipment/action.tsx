@@ -42,6 +42,11 @@ export default function EquipmentAction() {
   const [driller, setDriller] = useState(user?.role === "driller" ? user.name : "")
   const [rig, setRig] = useState("")
   const [cond, setCond] = useState("good")
+  const [destination, setDestination] = useState("")
+  const [accessoryCheck, setAccessoryCheck] = useState("Not checked")
+  const [missingItems, setMissingItems] = useState("Not checked")
+  const [handoverFrom, setHandoverFrom] = useState<string | null>(null)
+  const [handoverTo, setHandoverTo] = useState<string | null>(null)
   const [notes, setNotes] = useState("")
   const [signature, setSignature] = useState<Signature>([])
   const [days, setDays] = useState("7")
@@ -82,9 +87,10 @@ export default function EquipmentAction() {
     try {
       const paths: string[] = []
       for (const ph of photos) paths.push(ph.path || (await uploadPhoto(ph.uri)))
+      const handover = { destination, accessory_check: accessoryCheck, missing_items_damage: missingItems, handed_over_by: handoverFrom ?? (checkout ? user?.name || "" : eq.data?.current_loan?.driller_name || ""), received_by: handoverTo ?? (checkout ? driller : user?.name || "") }
       const body = checkout
-        ? { collector_signature: signature, driller_name: driller, rig_number: rig, condition: cond, notes, photos: paths, due_days: Math.max(1, Math.min(90, parseInt(days, 10) || 7)) }
-        : { condition: cond, notes, photos: paths }
+        ? { ...handover, collector_signature: signature, driller_name: driller, rig_number: rig, condition: cond, notes, photos: paths, due_days: Math.max(1, Math.min(90, parseInt(days, 10) || 7)) }
+        : { ...handover, condition: cond, notes, photos: paths }
       await api(`/equipment/${id}/${checkout ? "checkout" : "return"}`, { method: "POST", body })
       qc.invalidateQueries()
       toast(checkout ? "Equipment signed out" : "Equipment signed back in")
@@ -106,11 +112,13 @@ export default function EquipmentAction() {
         {checkout ? (
           <>
             <View style={{ gap: spacing.sm }}>
-              <Label>Driller name</Label>
+              <Field testID="equipment-collector-name" label="Collector / receiving person" value={driller} onChangeText={name => { setDriller(name); setSignature([]) }} maxLength={160} />
+              <Label>Or select an existing driller</Label>
               <View style={{ marginHorizontal: -spacing.lg }}><ChipRow testIDPrefix="equip-driller" value={driller} onChange={(name) => { setDriller(name); setSignature([]) }} options={drillerOpts} /></View>
             </View>
             <View style={{ gap: spacing.sm }}>
-              <Label>Rig number</Label>
+              <Field testID="equipment-rig-reference" label="Rig number" value={rig} onChangeText={setRig} maxLength={80} />
+              <Label>Or select an existing rig</Label>
               <View style={{ marginHorizontal: -spacing.lg }}><ChipRow testIDPrefix="equip-rig" value={rig} onChange={setRig} options={(rigs.data || []).map((r) => ({ label: r.number, value: r.number }))} /></View>
             </View>
             <Field testID="equip-due-days-input" label="Expected return (days)" value={days} onChangeText={setDays} keyboardType="number-pad" />
@@ -119,10 +127,15 @@ export default function EquipmentAction() {
           <View style={{ gap: 4 }}>
             <Label>Signed out to</Label>
             <H3>{e.current_loan.driller_name} · {e.current_loan.rig_number}</H3>
-            <Body>Condition at checkout: {e.current_loan.checkout_condition}</Body>
+            <Body>{e.current_loan.tracking_import ? `Last confirmed condition: ${e.current_loan.confirmed_condition || "Not checked"} · original collection time/signature not supplied` : `Condition at checkout: ${e.current_loan.checkout_condition || "Not recorded"}`}</Body>
           </View>
         ) : null}
 
+        <Field label="Handed over by" value={handoverFrom ?? (checkout ? user?.name || "" : e?.current_loan?.driller_name || "")} onChangeText={setHandoverFrom} maxLength={160} />
+        {!checkout && <Field label="Received by" value={handoverTo ?? user?.name ?? ""} onChangeText={setHandoverTo} maxLength={160} />}
+        <Field label="Destination / confirmed location" value={destination} onChangeText={setDestination} maxLength={1000} />
+        <Field label="Accessory check" value={accessoryCheck} onChangeText={setAccessoryCheck} maxLength={500} />
+        <Field label="Missing items or damage" value={missingItems} onChangeText={setMissingItems} multiline maxLength={2000} />
         <View style={{ gap: spacing.sm }}>
           <Label>Condition {checkout ? "at checkout" : "on return"}</Label>
           <Row style={{ flexWrap: "wrap" }}>
