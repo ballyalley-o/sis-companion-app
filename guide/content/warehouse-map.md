@@ -30,3 +30,9 @@ Open Scan bin and scan the rack's QR. Review the bin identity and contents befor
 ## Location limitations
 
 The map shows recorded locations, not indoor GPS. Equipment's home bin is its storage location; a signed-out unit may be with a rig. Check loan status and holder before assuming it is physically in the warehouse.
+
+## Bin visibility and contents
+
+Occupied bins have a stronger outline and fill. Empty registered bins are faded; unregistered rack positions remain neutral. A selected radar stays fully visible even if its target is empty. In the floor overview a bay is highlighted when any of its levels contains recorded contents; the detailed elevation shows each level separately.
+
+Occupancy counts positive stock for active products, equipment stored at its home bin and stored rig pallets. Signed-out equipment, in-transit equipment, released pallets and zero stock do not fill a bin. Tap a registered bin in the elevation to inspect its stock, equipment and rig pallets. Counts refresh when the screen regains focus or after an equipment/stock action. These are recorded locations, not a physical sensor feed.
