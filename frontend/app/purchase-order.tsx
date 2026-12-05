@@ -1,3 +1,4 @@
+import { FeatureGate } from "component/feature-gate"
 import { isRegionalManager } from "state/auth"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native"
@@ -31,7 +32,7 @@ const useStyles = makeStyles((c) => ({
   count: { minWidth: 44, textAlign: "center", fontFamily: fonts.display, fontSize: 26, color: c.onSurface },
 }))
 
-export default function PurchaseOrder() {
+function PurchaseOrder() {
   const s = useStyles()
   const { colors } = useTheme()
   const { width } = useWindowDimensions()
@@ -275,4 +276,8 @@ export default function PurchaseOrder() {
       </ScrollView>
     </View>
   )
+}
+
+export default function FeatureScreen() {
+  return <FeatureGate feature="zoho_purchase_orders"><PurchaseOrder /></FeatureGate>
 }

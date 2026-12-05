@@ -1,3 +1,4 @@
+import { FeatureGate } from "component/feature-gate"
 import { FlatList, RefreshControl, View }                                                                from "react-native"
 import { useRouter }                                                                                     from "expo-router"
 import { useSafeAreaInsets }                                                                             from "react-native-safe-area-context"
@@ -8,7 +9,7 @@ import { makeStyles, spacing, useTheme }                                        
 
 const useStyles = makeStyles((c) => ({ root: { flex: 1, backgroundColor: c.surface } }))
 
-export default function Kits() {
+function Kits() {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -39,4 +40,8 @@ export default function Kits() {
       )}
     </View>
   )
+}
+
+export default function FeatureScreen() {
+  return <FeatureGate feature="rig_kits"><Kits /></FeatureGate>
 }
