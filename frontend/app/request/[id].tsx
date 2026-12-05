@@ -1,3 +1,4 @@
+import { useFeatures } from "lib/feature"
 import { useState } from "react"
 import { ScrollView, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
@@ -25,6 +26,7 @@ export default function RequestDetail() {
   const r = q.data
   const mode = useApi<{ provider: string }>("/inventory-mode")
   const internal = mode.data?.provider === "internal"
+  const features = useFeatures()
   const [purchaseBusy, setPurchaseBusy] = useState(false)
   const [reference, setReference] = useState("")
   const purchase = async (link = false) => {
@@ -96,7 +98,7 @@ export default function RequestDetail() {
                 <Body>Receive the delivery into the requested bins, then approve the original request. No partial issue is recorded.</Body>
               </>}
               {isStaff(user) && r.status === "pending" && !r.purchase && <Button title="Request purchase" icon="cart-plus" loading={purchaseBusy} onPress={() => purchase()} />}
-              {!internal && isStaff(user) && r.status === "awaiting_purchase" && !r.purchase?.zoho_id && <>
+              {!internal && features.enabled("zoho_purchase_orders") && isStaff(user) && r.status === "awaiting_purchase" && !r.purchase?.zoho_id && <>
                 <Field label="Zoho PO reference" value={reference} onChangeText={setReference} placeholder="PO number or reference" />
                 <Button title="Link Zoho PO" loading={purchaseBusy} disabled={reference.trim().length < 2} onPress={() => purchase(true)} />
               </>}
