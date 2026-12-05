@@ -1,3 +1,4 @@
+import { useFeatures, type Feature } from "lib/feature"
 import { GLOBAL } from "config/global.config"
 import { useApi } from "lib/hook"
 import { VersionInfo } from "component/version-info"
@@ -7,11 +8,12 @@ import { useRouter, Href } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { roleLabel, useAuth } from "state/auth"
 import { usesNativeTab } from "config/navigation"
-import { Body, Button, H1, H3, Icon, IconName, Label, useToast } from "component/ui"
+import { Body, Button, H1, H3, Icon, IconName, Label, Row, useToast } from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
-type Item = { icon: IconName; label: string; sub: string; href: Href; roles: string[]; id: string }
+type Item = { icon: IconName; label: string; sub: string; href: Href; roles: string[]; id: string; feature?: Feature }
 const ITEMS: Item[] = [
+  { id: "settings", icon: "cog-outline", label: "Settings", sub: "Appearance & administrator feature controls", href: PATH.SETTING, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "order", icon: "clipboard-list-outline", label: "Orders", sub: "Rig/customer dispatches & manifests", href: PATH.TAB_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "export", icon: "file-excel", label: "Export Excel workbook", sub: "Stock, equipment & Microsoft Lists tables", href: PATH.EXPORT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "account", icon: "account-circle-outline", label: "My account", sub: "Profile, password & assigned rig", href: PATH.ACCOUNT, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
@@ -23,10 +25,10 @@ const ITEMS: Item[] = [
   { id: "requests", icon: "gavel", label: "Stock requests", sub: "Approve / reject or track yours", href: PATH.REQUEST, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "new-request", icon: "clipboard-plus-outline", label: "New stock request", sub: "Take or return stock", href: PATH.REQUEST_NEW, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "receive", icon: "truck-check", label: "Receive stock", sub: "Goods in from suppliers into bins", href: PATH.RECEIVE, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
-  { id: "purchase-order", icon: "clipboard-list-outline", label: "Zoho purchase orders", sub: "Scan order references and receive arrivals", href: PATH.PURCHASE_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
-  { id: "kits", icon: "package-variant-plus", label: "Rig kits", sub: "Standard item kits per rig", href: PATH.KIT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
+  { id: "purchase-order", feature: "zoho_purchase_orders", icon: "clipboard-list-outline", label: "Zoho purchase orders", sub: "Scan order references and receive arrivals", href: PATH.PURCHASE_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
+  { id: "kits", feature: "rig_kits", icon: "package-variant-plus", label: "Rig kits", sub: "Standard item kits per rig", href: PATH.KIT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "notifications", icon: "bell-outline", label: "Notifications", sub: "Approvals, low stock, damage", href: PATH.NOTIFICATION, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
-  { id: "counts", icon: "clipboard-check-outline", label: "Stocktake & cycle counts", sub: "Count bins, post variances", href: PATH.COUNT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
+  { id: "counts", feature: "stocktake", icon: "clipboard-check-outline", label: "Stocktake & cycle counts", sub: "Count bins, post variances", href: PATH.COUNT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "bins", icon: "qrcode", label: "Bins & QR labels", sub: "Manage bins, print labels", href: PATH.BIN, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "reports", icon: "chart-box-outline", label: "Reports", sub: "Low stock, discrepancies, movements, audit", href: PATH.REPORT, roles: ["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "zoho", icon: "cloud-sync-outline", label: "Zoho integration", sub: "OAuth connection & settings", href: PATH.ZOHO, roles: ["admin"] },
@@ -35,8 +37,8 @@ const ITEMS: Item[] = [
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
-  item: { flexDirection: "row", alignItems: "center", gap: spacing.lg, minHeight: 72, paddingHorizontal: spacing.lg, backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border },
-  iconBox: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: c.brandTertiary, alignItems: "center", justifyContent: "center" },
+  item: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72, paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border },
+  iconBox: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   profile: { padding: spacing.lg, backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderLeftWidth: 4, borderLeftColor: c.brandPrimary, gap: 4 },
 }))
 
@@ -47,6 +49,7 @@ export default function More() {
   const router = useRouter()
   const { user, logout } = useAuth()
   const toast = useToast()
+  const features = useFeatures()
   const mode = useApi<{ provider: string }>("/inventory-mode")
   const documentationUrl = GLOBAL.DOCUMENTATION_URL
   const helpEnabled = Boolean(documentationUrl && (/^https:\/\//i.test(documentationUrl) || /^http:\/\/(localhost|127\.0\.0\.1):8090\//i.test(documentationUrl)))
@@ -54,26 +57,33 @@ export default function More() {
   return (
     <View style={s.root} testID="more-screen">
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: bottomChrome + spacing.xl }}>
-        <H1>More</H1>
+        <Row style={{ justifyContent: "space-between" }}><H1>More</H1></Row>
         <View style={s.profile}>
           <H3 testID="more-user-name">{user?.name}</H3>
           <Body>{user?.email}</Body>
           <Label>{roleLabel(user?.role)}{user?.warehouse_id ? ` · ${user.warehouse_id}` : ""}</Label>
         </View>
-        {ITEMS.filter((i) => i.roles.includes(user?.role || "") && (i.id !== "zoho" || mode.data?.provider === "zoho")).map((i) => (
-          <Pressable key={i.id} testID={`more-${i.id}`} onPress={() => router.push(i.href)} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}>
-            <View style={s.iconBox}><Icon name={i.icon} size={26} color={colors.brandPrimary} /></View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Body style={{ color: colors.onSurface, fontWeight: "800", fontSize: 16 }}>{i.label}</Body>
-              <Body style={{ color: colors.muted, fontSize: 13 }}>{i.sub}</Body>
-            </View>
-            <Icon name="chevron-right" size={28} color={colors.muted} />
-          </Pressable>
-        ))}
+        {[
+          { title: "Account & notifications", ids: ["notifications", "account", "rig-account", "users"] },
+          { title: "Orders & requests", ids: ["order", "new-request", "requests", "trips"] },
+          { title: "Warehouse tools", ids: ["warehouse-map", "bins", "receive", "counts", "kits", "history", "reports", "reorders", "export"] },
+          { title: "Settings & support", ids: ["settings", "zoho"] },
+        ].map(group => {
+          const items = group.ids.map(id => ITEMS.find(item => item.id === id)!).filter(item => item.roles.includes(user?.role || "") && (!item.feature || features.enabled(item.feature)) && (item.id !== "zoho" || mode.data?.provider === "zoho"))
+          if (!items.length) return null
+          return <View key={group.title} style={{ gap: spacing.md }}>
+            <H3>{group.title}</H3>
+            {items.map(i => <Pressable key={i.id} testID={`more-${i.id}`} accessibilityRole="button" onPress={() => router.push(i.href)} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}>
+              <View style={s.iconBox}><Icon name={i.icon} size={26} color={colors.onSurfaceSecondary} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}><Body style={{ color: colors.onSurface, fontWeight: "800", fontSize: 16 }}>{i.label}</Body><Body style={{ color: colors.muted, fontSize: 13 }}>{i.sub}</Body></View>
+              <Icon name="chevron-right" size={28} color={colors.muted} />
+            </Pressable>)}
+          </View>
+        })}
         {helpEnabled && <Pressable testID="more-help-centre" accessibilityRole="link" accessibilityLabel="Open staff help centre in browser" onPress={() => {
           if (documentationUrl) Linking.openURL(documentationUrl).catch(() => toast("Could not open the help centre", "error"))
         }} style={s.item}>
-          <View style={s.iconBox}><Icon name="book-open-page-variant-outline" size={26} color={colors.brandPrimary} /></View>
+          <View style={s.iconBox}><Icon name="book-open-page-variant-outline" size={26} color={colors.onSurfaceSecondary} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Body style={{ color: colors.onSurface, fontWeight: "800", fontSize: 16 }}>Help centre</Body>
             <Body style={{ color: colors.muted, fontSize: 13 }}>How-to guides & workflows · staff sign-in may be required</Body>

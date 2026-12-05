@@ -1,3 +1,4 @@
+import { AppearanceShortcut } from "component/appearance-shortcut"
 import { isRegionalManager, roleLabel } from "state/auth"
 import { PATH } from 'route/path'
 import { useState } from "react"
@@ -30,9 +31,9 @@ function Tile({ icon, label, onPress, primary, testID, desktop }: { icon: IconNa
   const s = useStyles()
   const { colors } = useTheme()
   return (
-    <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [s.tile, { width: desktop ? "31%" : "100%", flexBasis: desktop ? "31%" : "46%", flexGrow: 1, maxWidth: desktop ? "33%" : "100%", minWidth: 130 }, primary && { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary }, pressed && { transform: [{ scale: 0.97 }] }]}>
-      <Icon name={icon} size={36} color={primary ? colors.onBrandPrimary : colors.brandPrimary} />
-      <Body style={[s.tileText, primary && { color: colors.onBrandPrimary }]}>{label}</Body>
+    <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [s.tile, { width: desktop ? "31%" : "100%", flexBasis: desktop ? "31%" : "46%", flexGrow: 1, maxWidth: desktop ? "33%" : "100%", minWidth: 130 }, primary && { backgroundColor: colors.selection, borderColor: colors.borderStrong }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <Icon name={icon} size={36} color={primary ? colors.brandPrimary : colors.onSurfaceSecondary} />
+      <Body style={[s.tileText, primary && { color: colors.onSelection }]}>{label}</Body>
     </Pressable>
   )
 }
@@ -59,7 +60,7 @@ export default function Home() {
         <View style={[s.header, { paddingTop: insets.top + spacing.sm }]}>
           <View style={s.topRow}>
             <StatusPill status={d?.zoho_mode || "mock"} label={d?.zoho_mode === "internal" ? "Internal inventory" : d?.zoho_mode === "live" ? "Zoho live" : "Zoho mock"} testID="dashboard-zoho-status" />
-            <IconButton testID="dashboard-notifications-button" icon="bell" badge={unread.data?.count} onPress={() => router.push(PATH.NOTIFICATION)} />
+            <Row><AppearanceShortcut /><IconButton testID="dashboard-notifications-button" icon="bell" badge={unread.data?.count} onPress={() => router.push(PATH.NOTIFICATION)} /></Row>
           </View>
           <View style={s.heading}>
             <Label>{`${roleLabel(user?.role)}${isRegionalManager(user) ? ` · ${user.warehouse_id}` : ""}`}</Label>
@@ -77,17 +78,10 @@ export default function Home() {
           <Tile desktop={desktop} testID="quick-search-stock" icon="magnify" label="Search stock" onPress={() => router.push(PATH.TAB_STOCK)} />
           <Tile desktop={desktop} testID="quick-equipment" icon="tools" label="Equipment" onPress={() => router.push(PATH.TAB_EQUIPMENT)} />
           {staff && <Tile desktop={desktop} testID="quick-order" icon="clipboard-list-outline" label="Orders" onPress={() => router.push(PATH.TAB_ORDER)} />}
-          {staff && <Tile desktop={desktop} testID="quick-purchase-orders" icon="clipboard-list-outline" label="Purchase orders" onPress={() => router.push(PATH.PURCHASE_ORDER)} />}
-          {staff ? (
-            <Tile desktop={desktop} testID="quick-counts" icon="clipboard-check-outline" label="Counts" onPress={() => router.push(PATH.COUNT)} />
-          ) : (
-            <Tile desktop={desktop} testID="quick-my-requests" icon="clipboard-list-outline" label="My requests" onPress={() => router.push(PATH.REQUEST)} />
-          )}
+          <Tile desktop={desktop} testID="quick-new-stock-request" icon="clipboard-plus-outline" label="New stock request" onPress={() => router.push(PATH.REQUEST_NEW)} />
+          {!staff && <Tile desktop={desktop} testID="quick-my-requests" icon="clipboard-list-outline" label="My requests" onPress={() => router.push(PATH.REQUEST)} />}
           <Tile desktop={desktop} testID="quick-trips" icon="calendar-month" label="Trips" onPress={() => router.push(PATH.TRIP)} />
-          <Tile desktop={desktop} testID="quick-warehouse-map" icon="map-marker" label="Warehouse map" onPress={() => router.push(PATH.WAREHOUSE_MAP)} />
-          <Tile desktop={desktop} testID="quick-rig-account" icon="truck-outline" label="Rig accounts" onPress={() => router.push(PATH.RIG_ACCOUNT)} />
           <Tile desktop={desktop} testID="quick-account" icon="account-circle-outline" label="My account" onPress={() => router.push(PATH.ACCOUNT)} />
-          <Tile desktop={desktop} testID="quick-history" icon="timeline-text-outline" label="Stock history" onPress={() => router.push(PATH.HISTORY)} />
         </View>
 
         {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={(q.error as Error).message} onRetry={q.refetch} /> : d && (
