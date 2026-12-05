@@ -1,3 +1,4 @@
+from feature_setting import register_feature_setting, feature_response
 import hashlib
 import logging
 from account_policy import REGIONAL_ROLES, role_allowed, session_current
@@ -2263,9 +2264,13 @@ register_equipment_record(api, db, roles, scope_wh, iso, current_user)
 register_equipment_csv(api, db, roles, scope_wh, audit, iso, nid)
 register_equipment_link_csv(api, db, roles, scope_wh, audit, iso)
 register_delete_routes(api, db, roles, audit, iso)
+register_feature_setting(api, db, current_user, roles, audit, iso)
 
 @app.middleware("http")
 async def integration_guard(request: Request, call_next):
+    disabled = await feature_response(db, request, current_user)
+    if disabled is not None:
+        return disabled
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path != "/api/auth/login":
         if await db.system_settings.find_one({"_id": "catalogue_reset", "active": True}):
             return Response('{"detail":"Catalogue maintenance is in progress. Please retry later."}', status_code=503, media_type="application/json", headers={"Retry-After": "60"})
