@@ -1,84 +1,100 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { ScrollView, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useQueryClient } from "@tanstack/react-query"
-import { api } from "lib/api"
+import { api, uid } from "lib/api"
 import { useApi } from "lib/hook"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
 import { PATH } from "route/path"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Label, Loading, useToast } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
+type Draft = { sku: string; name: string; description: string; unit: string; reorder: string }
 export default function StockEdit() {
-  const { id, wh } = useLocalSearchParams<{ id?: string; wh?: string }>()
+  const params = useLocalSearchParams<{ id?: string; wh?: string }>()
+  return <StockForm key={`${params.id || "new"}:${params.wh || ""}`} id={params.id} wh={params.wh} />
+}
+function StockForm({ id, wh }: { id?: string; wh?: string }) {
   const { user } = useAuth()
   const { colors } = useTheme()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const toast = useToast()
-  const qc = useQueryClient()
+  const query = useQueryClient()
   const mode = useApi<{ provider: string }>("/inventory-mode")
   const product = useApi<any>(id ? `/products/${id}` : null)
-  const [warehouse, setWarehouse] = useState(user?.warehouse_id || wh || "QLD")
+  const [warehouse, setWarehouse] = useState(isRegionalManager(user) ? user.warehouse_id || "QLD" : wh || user?.warehouse_id || "QLD")
   const bins = useApi<any[]>(`/bins?warehouse_id=${warehouse}`)
-  const [sku, setSku] = useState("")
-  const [name, setName] = useState("")
-  const [description, setDescription] = useState("")
-  const [unit, setUnit] = useState("ea")
-  const [reorder, setReorder] = useState("0")
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const form = draft || { sku: product.data?.sku || "", name: product.data?.name || "", description: product.data?.description || "", unit: product.data?.unit || "ea", reorder: String(product.data?.reorder_level || 0) }
+  const change = (key: keyof Draft, value: string) => setDraft({ ...form, [key]: value })
   const [bin, setBin] = useState("")
   const [search, setSearch] = useState("")
-  const [quantity, setQuantity] = useState("0")
+  const [starting, setStarting] = useState("0")
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
-  useEffect(() => { if (product.data) { setSku(product.data.sku); setName(product.data.name); setDescription(product.data.description || ""); setUnit(product.data.unit); setReorder(String(product.data.reorder_level)) } }, [product.data])
-  const expected = product.data?.locations?.find((l: any) => l.bin_id === bin)?.qty || 0
-  useEffect(() => { setQuantity(String(expected)) }, [bin, expected])
+  const [reference] = useState(() => uid())
+  const expected = product.data?.locations?.find((location: any) => location.bin_id === bin)?.qty || 0
+  const [stockDraft, setStockDraft] = useState<{ bin: string; quantity: string; expected: number } | null>(null)
+  const quantity = stockDraft?.bin === bin ? stockDraft.quantity : String(expected)
+  const filtered = (bins.data || []).filter(b => (b.on_map || b.content_count > 0 || b.id === bin) && (!search || b.code.toLowerCase().includes(search.toLowerCase()) || b.id === bin))
   const saveProduct = async () => {
-    if (!name.trim() || !unit.trim() || !/^\d+$/.test(reorder)) return toast("Enter a name, unit and whole reorder quantity", "error")
+    if (!form.sku.trim() || !form.name.trim() || !form.unit.trim() || !/^\d+$/.test(form.reorder)) return toast("Enter SKU, name, unit and a whole reorder quantity", "error")
+    if (!id && (!/^\d+$/.test(starting) || Number(starting) > 100000000 || (Number(starting) > 0 && !bin))) return toast("Enter a whole starting quantity and choose its bin", "error")
     setBusy(true)
     try {
-      const body = { name: name.trim(), description, unit: unit.trim(), reorder_level: Number(reorder) }
-      const result = await api<any>(id ? `/products/${id}` : "/products", { method: id ? "PATCH" : "POST", body: id ? body : { ...body, sku: sku.trim().toUpperCase() } })
-      await qc.invalidateQueries()
+      const body = { name: form.name.trim(), description: form.description, unit: form.unit.trim(), reorder_level: Number(form.reorder) }
+      const result = await api<any>(id ? `/products/${id}` : "/products", { method: id ? "PATCH" : "POST", body: id ? body : { ...body, sku: form.sku.trim().toUpperCase(), client_ref: reference, opening_stock: { warehouse_id: warehouse, bin_id: bin || null, quantity: Number(starting) } } })
+      await query.invalidateQueries()
+      toast(id ? "Product updated" : `Product created with ${starting} ${form.unit} starting stock`)
       if (!id) router.replace({ pathname: PATH.STOCK_EDIT, params: { id: result.id, wh: warehouse } })
-      toast(id ? "Product updated" : "Product created. Choose a bin below to add stock.")
-    } catch (error) { toast(error instanceof Error ? error.message : "Could not save product", "error") }
+    } catch (error) { toast(error instanceof Error ? error.message : "Could not save product. Retry without changing the details.", "error") }
     finally { setBusy(false) }
   }
   const saveStock = async () => {
     if (!/^\d+$/.test(quantity) || reason.trim().length < 3 || !bin) return toast("Choose a bin, a whole quantity and a correction reason", "error")
     setBusy(true)
     try {
-      await api(`/products/${id}/stock`, { method: "PUT", body: { warehouse_id: warehouse, bin_id: bin, quantity: Number(quantity), expected_quantity: expected, reason: reason.trim() } })
-      await qc.invalidateQueries()
-      toast("Stock updated. The warehouse locator now uses this bin.")
+      await api(`/products/${id}/stock`, { method: "PUT", body: { warehouse_id: warehouse, bin_id: bin, quantity: Number(quantity), expected_quantity: stockDraft?.bin === bin ? stockDraft.expected : expected, reason: reason.trim() } })
+      await query.invalidateQueries()
+      setStockDraft(null)
       setReason("")
-    } catch (error) { toast(error instanceof Error ? error.message : "Could not update stock", "error") }
+      toast("Stock updated. The warehouse locator uses this bin.")
+    } catch (error) { toast(error instanceof Error ? error.message : "Could not update stock", "error"); void product.refetch() }
     finally { setBusy(false) }
   }
-  return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title={id ? "Edit stock" : "Add product"} />
+  const location = <>
+    {!isRegionalManager(user) && <ChipRow testIDPrefix="stock-edit-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setBin(""); setStockDraft(null) }} options={["QLD", "NSW"].map(value => ({ value, label: value }))} />}
+    <Field label="Find bin" value={search} onChangeText={setSearch} placeholder="SEC1-L1-B01" />
+    {bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : bins.isLoading ? <Loading /> : <ChipRow testIDPrefix="stock-edit-bin" value={bin} onChange={value => { setBin(value); setStockDraft(null) }} options={filtered.slice(0, 30).map(b => ({ value: b.id, label: `${b.code}${!b.on_map ? " · legacy location" : ""}` }))} />}
+    <Label>Published rack bins and existing occupied locations · showing up to 30 matches</Label>
+    <Button title="Set up or edit warehouse bins" variant="secondary" onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh: warehouse } })} />
+  </>
+  return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title={id ? "Edit stock" : "Add product & starting stock"} />
     {!isStaff(user) ? <Body>Warehouse staff access is required.</Body> : mode.isLoading || (id && product.isLoading) ? <Loading /> : mode.isError ? <ErrorState message={mode.error.message} onRetry={mode.refetch} /> : product.isError ? <ErrorState message={product.error.message} onRetry={product.refetch} /> : mode.data?.provider !== "internal" ? <Body>Internal stock editing is disabled while Zoho is enabled.</Body> : <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl, width: "100%", maxWidth: 900, alignSelf: "center" }}>
       <Card style={{ gap: spacing.md }}><H3>Product details</H3>
-        <Field label="SKU" value={sku} onChangeText={setSku} editable={!id} maxLength={80} autoCapitalize="characters" />
-        <Field label="Name" value={name} onChangeText={setName} maxLength={200} />
-        <Field label="Description" value={description} onChangeText={setDescription} multiline maxLength={2000} />
-        <Field label="Unit" value={unit} onChangeText={setUnit} maxLength={30} />
-        <Field label="Reorder level" value={reorder} onChangeText={setReorder} keyboardType="number-pad" />
-        <Button title={id ? "Save product" : "Create product"} onPress={saveProduct} loading={busy} disabled={!sku.trim() || !name.trim()} />
+        <Field label="SKU" value={form.sku} onChangeText={value => change("sku", value)} editable={!id} maxLength={80} autoCapitalize="characters" />
+        <Field label="Name" value={form.name} onChangeText={value => change("name", value)} maxLength={200} />
+        <Field label="Description" value={form.description} onChangeText={value => change("description", value)} multiline maxLength={2000} />
+        <Field label="Unit" value={form.unit} onChangeText={value => change("unit", value)} maxLength={30} />
+        <Field label="Reorder level" value={form.reorder} onChangeText={value => change("reorder", value)} keyboardType="number-pad" />
+        {id && <Button title="Save product" onPress={saveProduct} loading={busy} />}
       </Card>
-      {id && <Card style={{ gap: spacing.md }}><H3>Quantity & bin location</H3><Body>Enter the total quantity physically in the selected bin. Every change records a movement and reason. For new deliveries, use Receive stock.</Body>
-        {!isRegionalManager(user) && <ChipRow testIDPrefix="stock-edit-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setBin("") }} options={["QLD", "NSW"].map(value => ({ value, label: value }))} />}
-        <Field label="Find bin" value={search} onChangeText={setSearch} placeholder="SEC1-L1-B1" />
-        {bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : bins.isLoading ? <Loading /> : <ChipRow testIDPrefix="stock-edit-bin" value={bin} onChange={setBin} options={(bins.data || []).filter(b => !search || b.code.toLowerCase().includes(search.toLowerCase()) || b.id === bin).slice(0, 30).map(b => ({ value: b.id, label: b.code }))} />}
-        <Label>Search to narrow bins; showing up to 30 matches</Label>
-        <Body>Current recorded quantity: {expected} {unit}</Body>
-        <Field label="Total quantity in this bin" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />
-        <Field label="Reason for change" value={reason} onChangeText={setReason} maxLength={500} />
-        <Button title="Update bin stock" onPress={saveStock} disabled={busy || !bin || !reason.trim()} />
-        {bin && <Button title="View bin on map" variant="ghost" onPress={() => router.push({ pathname: PATH.WAREHOUSE_MAP, params: { product_id: id, bin_id: bin, wh: warehouse } })} />}
-      </Card>}
+      <Card style={{ gap: spacing.md }}><H3>{id ? "Quantity & bin location" : "Starting stock"}</H3>
+        <Body>{id ? "Enter the quantity physically in the selected bin. Changes record a movement and reason. For new deliveries, use Receive stock." : "Enter your current stock and its location now. Leave the quantity at zero if you do not have any yet."}</Body>
+        {location}
+        {id ? <>
+          <Body>Current recorded quantity: {expected} {form.unit}</Body>
+          <Field label="Total quantity in this bin" value={quantity} onChangeText={value => setStockDraft({ bin, expected: stockDraft?.bin === bin ? stockDraft.expected : expected, quantity: value })} keyboardType="number-pad" />
+          <Field label="Reason for change" value={reason} onChangeText={setReason} maxLength={500} />
+          <Button title="Update bin stock" onPress={saveStock} disabled={busy || !bin || !reason.trim()} />
+          {bin && <Button title="View bin on map" variant="ghost" onPress={() => router.push({ pathname: PATH.WAREHOUSE_MAP, params: { product_id: id, bin_id: bin, wh: warehouse } })} />}
+        </> : <>
+          <Field testID="starting-stock-input" label="Starting stock level" value={starting} onChangeText={setStarting} keyboardType="number-pad" />
+          <Button title="Create product & stock" onPress={saveProduct} loading={busy} disabled={!form.sku.trim() || !form.name.trim()} />
+        </>}
+      </Card>
     </ScrollView>}
   </View>
 }

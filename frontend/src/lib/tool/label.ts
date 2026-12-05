@@ -8,7 +8,7 @@ export const LABEL_RATIO = 100 / 30
 export const labelAccent = (code: string) => mapSections.find(section => section.code === splitCode(code)[0])?.color || LABEL.accent
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]!))
 
-export type LabelData = { code: string; title: string; data_uri: string }
+export type LabelData = { code: string; title: string; data_uri: string; color?: string }
 
 export function splitCode(code: string) {
     const i = code.indexOf("-")
@@ -20,7 +20,7 @@ export function labelsHtml(labels: LabelData[]) {
         const [head, rest] = splitCode(l.code)
         const titleSize = Math.min(45, 180 / (Math.max(l.title.length, 1) * 0.62))
         const codeSize = Math.min(19, 180 / (Math.max(l.code.length, 1) * 0.62))
-        return `<div class="l"><div class="t"><div class="n" style="font-size:${titleSize}pt">${escapeHtml(l.title)}</div><div class="c" style="font-size:${codeSize}pt"><span class="a" style="color:${labelAccent(l.code)}">${escapeHtml(head)}</span>${escapeHtml(rest)}</div></div><div class="q"><img alt="Bin QR code" src="${escapeHtml(l.data_uri)}"/></div></div>`
+        return `<div class="l"><div class="t"><div class="n" style="font-size:${titleSize}pt">${escapeHtml(l.title)}</div><div class="c" style="font-size:${codeSize}pt"><span class="a" style="color:${escapeHtml(l.color && /^#[a-fA-F0-9]{6}$/.test(l.color) ? l.color : labelAccent(l.code))}">${escapeHtml(head)}</span>${escapeHtml(rest)}</div></div><div class="q"><img alt="Bin QR code" src="${escapeHtml(l.data_uri)}"/></div></div>`
     }).join("")
     return `<html><head><meta charset="utf-8"/><style>
     @page { size: 100mm 30mm; margin: 0; }

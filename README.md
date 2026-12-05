@@ -367,3 +367,59 @@ Native sign-outs and returns allocate globally reserved, zero-padded RN values. 
 Administrators can select **Import linked CSVs** from the tracker or log, choose both exports and preview their relationships. Unmatched registry Kit IDs, cross-kit RN links, changed historical records, stale confirmations and live app loans block replacement. A Signed out tracker pointing to a Returned event needs an explicit human resolution. Confirmed returns with unchecked/TBD condition remain **Needs inspection**; the old source row is retained. Dates in these Microsoft exports use **MM/DD/YYYY**; timestamps are interpreted in Australia/Brisbane, and date-only events stay date-only. SharePoint location JSON is retained for export and displayed by its DisplayName.
 
 Confirmed track entries remain Confirmed track, never fabricated signed collections. A tracker that explicitly records a kit with a rig creates a marked legacy tracking loan with **unknown** original collection time/signature and no invented due date. Future actual returns get a new RN and supersede that imported snapshot. Blank photo references stay blank; CSV imports do not supply photographs or drawn signatures. Registry Active/Inactive stays separate from tracker availability.
+
+
+### Starting stock and warehouse layouts
+
+Create a product from **Stock → Add product**. Enter the starting quantity and
+select its warehouse/bin in the same form. A zero balance needs no bin. Positive
+starting stock records an opening-balance movement; retrying an interrupted save
+with unchanged details does not add the quantity twice. Existing products use the
+quantity/bin editor for counted balances, or **Receive stock** for deliveries.
+
+Open **Warehouse map → Edit warehouse layout** (also available from Bins and the
+stock editor). Each warehouse has an independent saved plan. Set section codes,
+area names, colours, horizontal/vertical placement and bay counts per level,
+bottom to top. For example `8, 8, 14, 14` describes four rack levels. Add sections
+and adjust their position and size in the preview before saving. Overlapping or
+out-of-bounds sections are rejected. New locations are created on publication.
+Bin codes follow `SEC1-L1-B01`; bays above nine retain their full number.
+
+Changing the drawing preserves bin IDs, stock, QR links and history. Old labels
+are retained as scan aliases when normalized. Removing sections/positions does
+not physically move stock or delete old locations: transfer their contents and
+archive the empty locations separately. Renaming a section creates new bin
+positions; it does not silently reassign stock from the old section. Rig pallet
+assignment recognises sections whose area is **Operations**.
+
+Layout changes use revision checks and store snapshots in
+`warehouse_layout_history`. If a process is killed during publication, stop all
+API workers before inspecting/clearing that warehouse's
+`warehouse_layout_locks` entry, then retry the save. Bin provisioning is
+repeatable, but is not a multi-document transaction. An unpublished warehouse
+shows a clearly labelled reference template until staff confirms its plan.
+
+
+### Vercel web deployment
+
+Import the repository into Vercel with **Root Directory = `frontend`** and
+**Framework Preset = Other**. The checked-in `frontend/vercel.json` sets the
+install command (`npm ci`), Expo web export command, and output directory
+(`dist`). Remove conflicting dashboard build overrides.
+
+The configuration forwards `/api/*` to the existing Render API before applying
+the single-page app fallback. Direct links such as `/login`, `/warehouse-map`
+and `/bin/<id>` load `index.html` so Expo Router can resolve the page. Static
+assets are served normally. Keep the Render destination updated if the API
+hostname changes.
+
+For production, set `EXPO_PUBLIC_BACKEND_URL` to
+`https://sis-companion-app.onrender.com` (no `/api` suffix) in Vercel's environment
+settings. This also enables public access-request links. Add the exact Vercel
+frontend origin to the Render backend's `CORS_ORIGINS`. Never put backend secrets
+in `EXPO_PUBLIC_*` variables. With no separate backend origin configured, browser
+API requests use the same-origin `/api/*` proxy above.
+
+Push the configuration to the connected deployment branch and redeploy. Verify
+both `/` and a direct `/login` request, plus a representative JS asset and
+`/api/health/ready`. A local export does not publish or update a Vercel deployment.

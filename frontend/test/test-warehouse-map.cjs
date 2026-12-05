@@ -30,3 +30,12 @@ assert.equal(binEmphasis({ content_count: 0 }, true).opacity, 1, 'Selected empty
 assert.equal(binEmphasis(undefined).opacity, 0.6, 'Unknown positions must not claim to be empty')
 assert.equal(binEmphasis({ content_count: 1, sku_count: 0 }).occupied, true, 'Stored equipment/pallets occupy bins without stock')
 console.log('Occupied, empty, unknown and selected bin emphasis passed.')
+
+assert.equal(helpers.binCode('SEC1', 1, 1), 'SEC1-L1-B01')
+assert.equal(locateBin('SEC1-L1-B1').code, 'SEC1-L1-B01')
+const custom = helpers.layoutSections({ sections: [{code: 'SEC9', area: 'Operations', bays_per_level: [2, 1, 3, 4, 5], x: 0, y: 0, width: 300, height: 100, color: '#123456'}] })
+assert.equal(locateBin('SEC9-L5-B05', custom).bay, 5)
+assert.equal(locateBin('SEC9-L2-B02', custom), null)
+assert.equal(locateBin('SEC1-L1-B01', custom), null)
+assert.ok(rackOffset('SEC9-L5-B05', 200, custom) > 0)
+console.log('Padded bin codes and independent custom section/level layouts passed.')

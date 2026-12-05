@@ -2,6 +2,8 @@ import hashlib
 import logging
 from account_policy import REGIONAL_ROLES, role_allowed, session_current
 from order_api import register_order_routes
+from warehouse_layout import register_warehouse_layout, read_layout, canonical_bin, layout_codes
+from product_creation import ProductIn, ProductCreation
 from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
 from catalogue_delete import register_delete_routes
@@ -462,41 +464,31 @@ async def get_product(pid: str, user=Depends(current_user)):
     return await product_with_stock(p)
 
 
-class ProductIn(BaseModel):
-    sku: str = Field(min_length=1, max_length=80)
-    name: str = Field(min_length=1, max_length=200)
-    description: str = Field(max_length=2000, default="")
-    unit: str = Field(min_length=1, max_length=30, default="ea")
-    reorder_level: int = Field(ge=0, default=0)
-    zoho_item_id: str = ""
-
-
 @api.post("/products")
 async def create_product(body: ProductIn, user=Depends(roles("admin", "manager"))):
-    if not body.sku.strip() or not body.name.strip() or not body.unit.strip():
-        raise HTTPException(422, "SKU, name and unit cannot be blank")
-    if await db.products.find_one({"sku": body.sku.strip().upper()}):
-        raise HTTPException(409, "SKU already exists")
-    doc = {"id": nid(), **body.model_dump(), "sku": body.sku.strip().upper()}
-    try:
-        await db.products.insert_one(dict(doc))
-    except DuplicateKeyError:
-        raise HTTPException(409, "SKU already exists")
-    await audit(user, "product.create", "product", doc["id"], {"sku": doc["sku"]})
-    return doc
+    return await ProductCreation(db, ensure_wh_access, audit, iso, nid).create(body, user)
 
 
 @api.get("/bins")
 async def list_bins(warehouse_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
-    bins = await db.bins.find({"active": True, **({"warehouse_id": wh} if wh else {})}, NOPROJ).sort("code", 1).to_list(2000)
+    bins = await db.bins.find({"active": True, **({"warehouse_id": wh} if wh else {})}, NOPROJ).sort("code", 1).to_list(5000)
     counts = await bin_content_counts(db, bins)
-    return [{**b, **counts[b["id"]], "qr_payload": bin_qr_payload(b)} for b in bins]
+    layouts = {warehouse: await read_layout(db, warehouse) for warehouse in {b["warehouse_id"] for b in bins}}
+    positions = {warehouse: layout_codes(layout["sections"]) for warehouse, layout in layouts.items()}
+    result = []
+    for b in bins:
+        try:
+            section = positions[b["warehouse_id"]].get(canonical_bin(b["code"]))
+        except ValueError:
+            section = None
+        result.append({**b, **counts[b["id"]], "on_map": bool(section), "area": (section or {}).get("area", ""), "section_color": (section or {}).get("color"), "qr_payload": bin_qr_payload(b)})
+    return result
 
 
 class BinIn(BaseModel):
-    code: str
-    warehouse_id: str
+    code: str = Field(min_length=1, max_length=80)
+    warehouse_id: Literal["QLD", "NSW"]
     zone: str = ""
     description: str = ""
     name: str = ""
@@ -520,7 +512,10 @@ def bin_qr_payload(b):
 @api.post("/bins")
 async def create_bin(body: BinIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
-    code = body.code.strip().upper()
+    try:
+        code = canonical_bin(body.code)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
     if await db.bins.find_one({"code": code, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(409, "Bin code already exists")
     doc = {"id": nid(), "code": code, "warehouse_id": body.warehouse_id, "zone": body.zone, "description": body.description,
@@ -536,8 +531,8 @@ async def archive_bin(bid: str, user=Depends(roles("admin", "manager"))):
     if not b:
         raise HTTPException(404, "Bin not found")
     ensure_wh_access(user, b["warehouse_id"])
-    if await db.stock.find_one({"bin_id": bid, "qty": {"$gt": 0}}):
-        raise HTTPException(400, "Bin still holds stock; move or count it to zero first")
+    if (await bin_content_counts(db, [b]))[bid]["content_count"]:
+        raise HTTPException(400, "Bin contains stock, stored equipment or pallets. Move its contents before archiving.")
     await db.bins.update_one({"id": bid}, {"$set": {"active": False}})
     await audit(user, "bin.archive", "bin", bid, {"code": b["code"]})
     return {"ok": True}
@@ -591,7 +586,11 @@ async def bin_labels(warehouse_id: Optional[str] = None, ids: str = "", user=Dep
     if ids:
         filt["id"] = {"$in": ids.split(",")}
     bins = await db.bins.find(filt, NOPROJ).sort("code", 1).to_list(500)
+    section_color = {}
+    for warehouse in {b["warehouse_id"] for b in bins}:
+        section_color[warehouse] = {s["code"]: s["color"] for s in (await read_layout(db, warehouse))["sections"]}
     return [{"id": b["id"], "code": b["code"], "title": bin_title(b), "warehouse_id": b["warehouse_id"], "zone": b.get("zone", ""),
+             "color": section_color[b["warehouse_id"]].get(b["code"].split("-")[0]),
              "description": b.get("description", ""), "data_uri": qr_data_uri(bin_qr_payload(b))} for b in bins]
 
 
@@ -608,6 +607,10 @@ async def resolve_scan(payload: str, warehouse_id: Optional[str] = None, user=De
                 return {"type": "bin", "id": b["id"], "code": b["code"]}
     code = raw.split(":", 1)[1] if ":" in raw else raw
     code = code.strip().upper()
+    try:
+        code = canonical_bin(code)
+    except ValueError:
+        pass
     wh = scope_wh(user, warehouse_id or user.get("warehouse_id"))
     matches = await db.bins.find({"$or": [{"code": code}, {"aliases": code}], "active": True,
                                   **({"warehouse_id": wh} if wh else {})}, NOPROJ).to_list(2)
@@ -2253,6 +2256,7 @@ async def submit_join_request(request: Request):
 register_account_routes(api, db, current_user, roles, public_user, audit, make_token, iso, nid)
 register_microsoft_routes(api, db, current_user, public_user, make_token, audit, iso)
 register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso)
+register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, audit, iso, nid)
 register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_access, audit, iso, nid)
 register_equipment_registry(api, db, current_user, roles, audit, iso, nid)
 register_equipment_record(api, db, roles, scope_wh, iso, current_user)
@@ -2293,6 +2297,7 @@ async def startup():
     await db.equipment_loans.create_index([("warehouse_id", 1), ("status", 1), ("due_at", 1)])
     await db.pallet_allocations.create_index([("bin_id", 1), ("status", 1)])
     await db.products.create_index("sku", unique=True)
+    await db.products.create_index("creation_ref", unique=True, sparse=True)
     await db.users.create_index("rig_id")
     await db.pallet_allocations.create_index("id", unique=True)
     await db.pallet_allocations.create_index([("rig_id", 1), ("updated_at", -1)])
