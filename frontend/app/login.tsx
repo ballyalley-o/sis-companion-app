@@ -10,7 +10,7 @@ import { useSafeAreaInsets }                                       from "react-n
 import { publicJoinUrl }                                           from "lib/api"
 import { PATH }                                                    from 'route/path'
 import { useAuth }                                                 from "state/auth"
-import { Body, Button, Field, H1, Icon, Label, Row, useToast }     from "component/ui"
+import { Body, Button, Field, H1, Label, Row, useToast }     from "component/ui"
 import { makeStyles, radius, spacing, useTheme }                   from "design/theme"
 
 
@@ -51,7 +51,6 @@ export default function Login() {
   const destination                      = returnTo?.startsWith("/bin/") && !returnTo.startsWith("//") ? returnTo : PATH.TAB
   const [email, setEmail]                = useState("")
   const [pw, setPw]                      = useState("")
-  const [show, setShow]                  = useState(false)
   const [busy, setBusy]                  = useState(false)
   const googleClientId                   = GLOBAL.GOOGLE_CLIENT_ID
 
@@ -127,12 +126,7 @@ export default function Login() {
         <View testID="login-form-panel" style={desktop ? s.desktopPanel : { alignItems: "center" }}>
         <View style={[s.form, desktop ? s.desktopForm : { width: "100%", maxWidth: 520 }]}>
           <Field testID="login-email-input" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@company.com" autoComplete="email" editable={!busy} />
-          <View>
-            <Field testID="login-password-input" label="Password" value={pw} onChangeText={setPw} secureTextEntry={!show} placeholder="Enter your password" autoComplete="current-password" editable={!busy} style={{ paddingRight: 64 }} onSubmitEditing={submit} />
-            <Pressable testID="login-toggle-password" accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"} onPress={() => setShow(!show)} style={{ position: "absolute", right: 8, bottom: 4, width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
-              <Icon name={show ? "eye-off" : "eye"} size={22} color={colors.muted} />
-            </Pressable>
-          </View>
+          <Field testID="login-password-input" passwordToggleTestID="login-toggle-password" label="Password" value={pw} onChangeText={setPw} secureTextEntry placeholder="Enter your password" autoComplete="current-password" editable={!busy} onSubmitEditing={submit} />
           <Button testID="login-submit-button" title="Sign in" icon="login" large={!desktop} loading={busy} onPress={submit} />
           <MicrosoftSignIn />
           {joinUrl && (

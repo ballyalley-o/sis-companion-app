@@ -1,5 +1,8 @@
 export type MapSection = {
     code: string
+    kind?: "rack" | "container" | "yard"
+    name?: string
+    size?: string
     area: string
     aisle?: string
     color: string
@@ -12,7 +15,7 @@ export type MapSection = {
     bays: number
     levels: number
 }
-export type WarehouseLayout = { warehouse_id: string; title: string; revision: number; configured: boolean; sections: (Omit<MapSection, "bays" | "levels" | "bays_per_level"> & { bays_per_level: number[] })[] }
+export type WarehouseLayout = { warehouse_id: string; title: string; revision: number; configured: boolean; container_presets?: string[]; sections: (Omit<MapSection, "bays" | "levels" | "bays_per_level"> & { bays_per_level: number[] })[] }
 // Offline/default template only. Published per-warehouse data drives the map.
 export const mapSections: MapSection[] = [
     { code: "SEC1", area: "Operations", aisle: "Main cross aisle", bays: 15, levels: 4, bays_per_level: [15, 15, 15, 15], color: "#d6343b", x: 30, y: 25, width: 1000, height: 140 },
@@ -23,24 +26,39 @@ export const mapSections: MapSection[] = [
 export function layoutSections(layout?: WarehouseLayout): MapSection[] {
     return layout ? layout.sections.map(section => ({ ...section, bays: Math.max(...(section.bays_per_level || [1])), levels: section.bays_per_level?.length || 1 })) : mapSections
 }
-export const binCode = (section: string, level: number, bay: number) => `${section}-L${level}-B${String(bay).padStart(2, "0")}`
+export function binCode(section: string | MapSection, level: number, bay: number) {
+    if (typeof section === "string") return `${section}-L${level}-B${String(bay).padStart(2, "0")}`
+    const kind = section.kind || "rack"
+    if (kind !== "rack" && section.levels === 1 && section.bays === 1) return section.code
+    if (kind === "yard") return `${section.code}-P${String(bay).padStart(2, "0")}`
+    return binCode(section.code, level, bay)
+}
+export const detailWidth = (section: MapSection) => Math.max(section.kind && section.kind !== "rack" ? 260 : 900, section.bays * 64 + 130)
 export function baysOnLevel(section: MapSection, level: number) {
     if (level < 1 || level > section.levels) return 0
     return section.bays_per_level?.[level - 1] ?? section.bays
 }
 export function locateBin(code?: string | null, sections: MapSection[] = mapSections) {
-    const match = /^\s*(SEC[1-9]\d*)-L([1-9]\d*)-B(0*[1-9]\d*)\s*$/i.exec(code || "")
-    if (!match) return null
-    const section = sections.find(s => s.code === match[1].toUpperCase())
-    if (!section) return null
-    const level = Number(match[2]), bay = Number(match[3])
-    if (level > section.levels || bay > baysOnLevel(section, level)) return null
-    return { section, level, bay, code: binCode(section.code, level, bay) }
+    const input = (code || "").trim().toUpperCase()
+    for (const section of sections) {
+        const kind = section.kind || "rack"
+        if (kind !== "rack" && section.levels === 1 && section.bays === 1) {
+            if (input === section.code) return { section, level: 1, bay: 1, code: input }
+            continue
+        }
+        const match = kind === "yard" ? /^(.+)-P(0*[1-9]\d*)$/.exec(input) : /^(.+)-L([1-9]\d*)-B(0*[1-9]\d*)$/.exec(input)
+        if (!match || match[1] !== section.code) continue
+        const level = kind === "yard" ? 1 : Number(match[2])
+        const bay = Number(match[kind === "yard" ? 2 : 3])
+        if (level > section.levels || bay > baysOnLevel(section, level)) return null
+        return { section, level, bay, code: binCode(section, level, bay) }
+    }
+    return null
 }
 export function rackOffset(code: string, viewport: number, sections: MapSection[] = mapSections) {
     const target = locateBin(code, sections)
     if (!target) return 0
-    const rowWidth = Math.max(900, target.section.bays * 64 + 130) - 131
+    const rowWidth = detailWidth(target.section) - 131
     const binsWidth = baysOnLevel(target.section, target.level) * 64 - 4
     return Math.max(0, 73 + (rowWidth - binsWidth) / 2 + (target.bay - 0.5) * 64 - viewport / 2)
 }
@@ -49,4 +67,13 @@ export function binEmphasis(bin?: { content_count?: number; sku_count?: number }
     if (!bin) return { opacity: 0.6, occupied: false }
     const occupied = (bin.content_count ?? bin.sku_count ?? 0) > 0
     return { opacity: occupied ? 1 : 0.32, occupied }
+}
+
+export function findLayoutSpace(sections: { x: number; y: number; width: number; height: number }[], width: number, height: number) {
+    for (let y = 25; y + height <= 735; y += 20) {
+        for (let x = 30; x + width <= 1060; x += 20) {
+            if (!sections.some(s => x < s.x + s.width && s.x < x + width && y < s.y + s.height && s.y < y + height)) return { x, y }
+        }
+    }
+    return null
 }

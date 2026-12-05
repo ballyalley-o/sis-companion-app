@@ -174,22 +174,38 @@ export function ChipRow<T extends string>({ options, value, onChange, testIDPref
   )
 }
 
-export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, style, passwordToggleTestID, ...props }: TextInputProps & { label?: string; passwordToggleTestID?: string }) {
   const s = useStyles()
   const { colors } = useTheme()
   const [focus, setFocus] = useState(false)
-  return (
-    <View style={{ gap: spacing.sm }}>
-      {label ? <Label>{label}</Label> : null}
-      <TextInput
-        placeholderTextColor={colors.muted}
-        {...props}
-        onFocus={(e) => { setFocus(true); props.onFocus?.(e) }}
-        onBlur={(e) => { setFocus(false); props.onBlur?.(e) }}
-        style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 96, paddingTop: 14, textAlignVertical: "top" }, style]}
-      />
-    </View>
-  )
+  const [revealed, setRevealed] = useState(false)
+  const isPassword = props.secureTextEntry === true
+  const empty = props.value === ""
+  const [wasEmpty, setWasEmpty] = useState(empty)
+  if (isPassword && empty !== wasEmpty) {
+    setWasEmpty(empty)
+    if (empty) setRevealed(false)
+  }
+  const input = <TextInput
+    placeholderTextColor={colors.muted}
+    {...props}
+    secureTextEntry={isPassword ? !revealed : props.secureTextEntry}
+    autoCapitalize={isPassword ? "none" : props.autoCapitalize}
+    autoCorrect={isPassword ? false : props.autoCorrect}
+    spellCheck={isPassword ? false : props.spellCheck}
+    onFocus={(e) => { setFocus(true); props.onFocus?.(e) }}
+    onBlur={(e) => { setFocus(false); props.onBlur?.(e) }}
+    style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 96, paddingTop: 14, textAlignVertical: "top" }, style, isPassword && { paddingRight: 64 }]}
+  />
+  return <View style={{ gap: spacing.sm }}>
+    {label ? <Label>{label}</Label> : null}
+    {isPassword ? <View style={{ position: "relative" }}>
+      {input}
+      <Pressable testID={passwordToggleTestID || `${props.testID || label?.toLowerCase().replace(/\s+/g, "-") || "password"}-toggle-password`} accessibilityRole="button" accessibilityLabel={`${revealed ? "Hide" : "Show"} ${label?.toLowerCase() || "password"}`} accessibilityState={{ selected: revealed, disabled: props.editable === false }} disabled={props.editable === false} onPress={event => { event.stopPropagation(); setRevealed(value => !value) }} style={{ position: "absolute", right: 4, top: 0, bottom: 0, minHeight: 44, width: 48, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={revealed ? "eye-off" : "eye"} size={22} color={colors.muted} />
+      </Pressable>
+    </View> : input}
+  </View>
 }
 
 export function Stepper({ value, onChange, min = 1, max = 9999, testID }: { value: number; onChange: (n: number) => void; min?: number; max?: number; testID?: string }) {
