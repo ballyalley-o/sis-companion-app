@@ -27,7 +27,6 @@ const useStyles = makeStyles((c) => ({
   shapeField      : { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   upperShape      : { position: "absolute", width: "78%", height: "50%", top: "-16%", right: "-20%", borderRadius: radius.lg, backgroundColor: c.surfaceTertiary, transform: [{ rotate: "-24deg" }] },
   lowerShape      : { position: "absolute", width: "96%", height: "60%", bottom: "-28%", left: "-23%", borderRadius: radius.lg, backgroundColor: c.surface, transform: [{ rotate: "-25deg" }] },
-  ring            : { position: "absolute", width: "56%", aspectRatio: 1, right: "-14%", bottom: "-9%", borderRadius: 999, borderWidth: 1, borderColor: c.borderStrong, opacity: 0.55 },
   desktopTitle    : { fontSize: 64, lineHeight: 68 },
   logo            : { width: 96, height: 96 },
   form            : { padding: spacing.xl, gap: spacing.lg },
@@ -119,7 +118,6 @@ export default function Login() {
           <View pointerEvents="none" accessible={false} style={s.shapeField}>
             <View style={s.upperShape} />
             <View style={s.lowerShape} />
-            <View style={s.ring} />
           </View>
           <View style={[s.heroInner, desktop ? s.desktopHeroInner : { paddingTop: insets.top + spacing.xl }]}>
             <Image source={require("../asset/image/adaptive-icon.png")} accessibilityLabel="Site Investigation Supply" contentFit="contain" style={s.logo} />
