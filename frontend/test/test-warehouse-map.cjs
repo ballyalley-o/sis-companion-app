@@ -39,3 +39,23 @@ assert.equal(locateBin('SEC9-L2-B02', custom), null)
 assert.equal(locateBin('SEC1-L1-B01', custom), null)
 assert.ok(rackOffset('SEC9-L5-B05', 200, custom) > 0)
 console.log('Padded bin codes and independent custom section/level layouts passed.')
+
+const outdoor = helpers.layoutSections({ sections: [
+  {code:'GPC07', kind:'container', name:'GPC07', area:'Container storage', color:'#607D8B', x:30, y:200, width:110, height:90, bays_per_level:[1]},
+  {code:'YARD', kind:'yard', name:'Yard', area:'Outdoor storage', color:'#128153', x:200, y:200, width:380, height:90, bays_per_level:[3]},
+] })
+assert.equal(locateBin('gpc07',outdoor).code,'GPC07')
+assert.equal(locateBin('GPC07-L1-B01',outdoor),null,'Legacy shelf locations must not be silently moved into a whole-container bin')
+assert.equal(locateBin('YARD-P1',outdoor).code,'YARD-P01')
+assert.equal(locateBin('YARD-P04',outdoor),null)
+assert.equal(locateBin('YARD-L1-B01',outdoor),null)
+assert.equal(helpers.binCode(outdoor[0],1,1),'GPC07')
+assert.equal(helpers.binCode(outdoor[1],1,2),'YARD-P02')
+const internal = helpers.layoutSections({sections:[{...outdoor[0], bays_per_level:[4,2]}]})
+assert.equal(locateBin('GPC07-L2-B2',internal).code,'GPC07-L2-B02')
+assert.equal(locateBin('GPC07',internal),null)
+assert.equal(locateBin('GPC07-L2-B03',internal),null)
+assert.ok(helpers.detailWidth(outdoor[0]) < helpers.detailWidth(mapSections[0]))
+const space = helpers.findLayoutSpace(mapSections,110,90)
+assert.ok(space && space.x >= 0 && space.y >= 0)
+console.log('Container/yard IDs, internal positions, legacy-boundary safety and automatic non-overlapping placement passed.')

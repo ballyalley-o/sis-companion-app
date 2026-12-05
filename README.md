@@ -494,3 +494,51 @@ with revision checks to prevent concurrent administrators overwriting each other
 Deploy both backend and frontend changes for this feature. A failed settings
 request does not silently enable optional modules; Settings displays the error
 and allows retrying. Appearance remains a local per-device preference.
+
+
+Home's notification and appearance controls float at the top right and remain
+visible while the dashboard scrolls. Safe-area offsets and reserved heading
+space keep the controls clear of the status bar and page heading.
+
+Password and secret fields provide an eye button to show/hide their current
+value. Visibility is independent for each field, starts masked, and resets when
+a controlled field is cleared. This applies to login, user creation/approval,
+password updates, email confirmation, Microsoft linking and Zoho client secrets.
+Showing a value does not change it or submit the form.
+
+
+### Container and yard locations
+
+**Warehouse locator → Edit warehouse layout** supports Rack, Container and Yard
+areas. Add an area, set its ID/display name, colour, size description, orientation
+and map position, then save. Stock, equipment, QR labels and the radar use the
+same saved locations. The drawing is schematic, not a surveyed site plan.
+
+The QLD **Add SIS container set** preset uses the IDs in the supplied yard image:
+C01, C02, C03, S1C04, GTC05, S2C06, GPC07, C08, C09, C10, TEMPC11, TEMPC12 and MC13.
+Their individual positions and labels remain editable. New racks retain
+`SEC1-L1-B01` numbering. A container with one storage spot uses its ID (GPC07);
+multiple internal positions use `GPC07-L1-B01`. A whole-yard location uses YARD;
+subdivided yard positions use `YARD-P01`. Changing the number of positions can
+leave previous locations outside the drawing. Their IDs and contents are kept;
+reassign contents explicitly rather than treating a new position as a stock move.
+
+For an existing installation, `python yard_location.py` from `backend/` reviews
+setup without writing. `python yard_location.py --apply` publishes the supplied
+QLD container set, adds Yard locations, renames current Carpark 2 storage labels
+to Yard, and links unassigned equipment with an exact confirmed storage ID.
+It keeps existing home-bin assignments, stock quantities, loans, handover logs
+and original CSV snapshots. HVA01 is retained because it is not identified in
+the supplied image. NSW gets only a schematic Yard location until its other
+locations are configured; the QLD rack plan is not copied there as fact.
+This administrative setup is repeatable and recorded in layout/audit history.
+It runs in the chosen backend environment; changing the local database does not
+update the deployed database. Deploy both backend and frontend changes before
+using the new location types in a deployed app.
+
+The locator separates **Warehouse** (racks) from **Yard & containers**. Coordinates
+are independent between these two views; overlap is rejected within the same view.
+The location selector searches the current view. Selecting a stock/equipment result
+opens its recorded location's view automatically. QLD outdoor placement follows the
+supplied container panorama, with Yard below the container row (schematic, not surveyed).
+Both views remain editable through the layout editor; existing bin IDs are unchanged.

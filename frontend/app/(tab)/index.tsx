@@ -55,12 +55,14 @@ export default function Home() {
 
   return (
     <View style={s.root} testID="dashboard-screen">
+      <View testID="dashboard-floating-controls" pointerEvents="box-none" style={{ position: "absolute", top: insets.top + spacing.sm, right: insets.right + spacing.lg, zIndex: 20 }}>
+        <Row style={{ gap: spacing.sm, padding: spacing.xs, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, boxShadow: "0 4px 16px rgba(0,0,0,0.16)", elevation: 6 }}><AppearanceShortcut /><IconButton testID="dashboard-notifications-button" icon="bell" badge={unread.data?.count} onPress={() => router.push(PATH.NOTIFICATION)} /></Row>
+      </View>
       <ScrollView contentContainerStyle={{ paddingBottom: bottomChrome + spacing.xl, gap: spacing.lg, width: "100%", maxWidth: desktop ? 1520 : undefined, alignSelf: "center" }}
         refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={q.isRefetching} onRefresh={() => { q.refetch(); unread.refetch() }} />}>
-        <View style={[s.header, { paddingTop: insets.top + spacing.sm }]}>
+        <View style={[s.header, { paddingTop: insets.top + 76 }]}>
           <View style={s.topRow}>
             <StatusPill status={d?.zoho_mode || "mock"} label={d?.zoho_mode === "internal" ? "Internal inventory" : d?.zoho_mode === "live" ? "Zoho live" : "Zoho mock"} testID="dashboard-zoho-status" />
-            <Row><AppearanceShortcut /><IconButton testID="dashboard-notifications-button" icon="bell" badge={unread.data?.count} onPress={() => router.push(PATH.NOTIFICATION)} /></Row>
           </View>
           <View style={s.heading}>
             <Label>{`${roleLabel(user?.role)}${isRegionalManager(user) ? ` · ${user.warehouse_id}` : ""}`}</Label>
