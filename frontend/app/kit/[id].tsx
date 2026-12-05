@@ -1,3 +1,4 @@
+import { FeatureGate } from "component/feature-gate"
 import { useEffect, useState } from "react"
 import { Pressable, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
@@ -19,7 +20,7 @@ const useStyles = makeStyles((c) => ({
   result: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: c.surfaceTertiary, gap: spacing.md },
 }))
 
-export default function KitEditor() {
+function KitEditor() {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -136,4 +137,8 @@ export default function KitEditor() {
       </KeyboardStickyView>
     </View>
   )
+}
+
+export default function FeatureScreen() {
+  return <FeatureGate feature="rig_kits"><KitEditor /></FeatureGate>
 }

@@ -1,3 +1,4 @@
+import { FeatureGate } from "component/feature-gate"
 import { PATH } from 'route/path'
 import { useState } from "react"
 import { FlatList, RefreshControl, View } from "react-native"
@@ -12,7 +13,7 @@ import { makeStyles, spacing, useTheme } from "design/theme"
 
 const useStyles = makeStyles((c) => ({ root: { flex: 1, backgroundColor: c.surface } }))
 
-export default function Counts() {
+function Counts() {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -90,4 +91,8 @@ export default function Counts() {
       </Sheet>
     </View>
   )
+}
+
+export default function FeatureScreen() {
+  return <FeatureGate feature="stocktake"><Counts /></FeatureGate>
 }
