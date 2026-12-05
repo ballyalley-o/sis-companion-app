@@ -1,7 +1,9 @@
 // SIS Companion design tokens. Use useTheme() or makeStyles() in components.
 
-import { useMemo } from "react"
-import { Appearance, StyleSheet, useColorScheme, type ViewStyle, type TextStyle, type ImageStyle } from "react-native"
+import { useMemo, useSyncExternalStore } from "react"
+import { Appearance, Platform, StyleSheet, useColorScheme, type ViewStyle, type TextStyle, type ImageStyle } from "react-native"
+
+import { storage } from "util/storage"
 
 export type ColorScheme = "light" | "dark"
 
@@ -14,24 +16,29 @@ const dark = {
     onSurfaceTertiary: "#CCCCCC",
     surfaceInverse: "#EEEEEE",
     onSurfaceInverse: "#1C2228",
-    muted: "#8A8A8A",
+    muted: "#A2ACB5",
 
     brand: "#F5AD00",
     onBrand: "#1C2228",
-    brandPrimary: "#F5AD00",
+    brandPrimary: "#D2B575",
     onBrandPrimary: "#1C2228",
     brandSecondary: "#F0BE69",
     onBrandSecondary: "#1C2228",
-    brandTertiary: "#503A16",
-    onBrandTertiary: "#F5AD00",
+    brandTertiary: "#343C43",
+    onBrandTertiary: "#D2B575",
 
-    success: "#00E676",
+    action: "#CBD2D8",
+    onAction: "#1C252D",
+    selection: "#35414D",
+    onSelection: "#EDF1F4",
+
+    success: "#74C69D",
     onSuccess: "#000000",
-    warning: "#FF9100",
+    warning: "#D9B76C",
     onWarning: "#000000",
-    error: "#FF3D00",
+    error: "#EF947F",
     onError: "#000000",
-    info: "#40C4FF",
+    info: "#8DB9D3",
     onInfo: "#000000",
 
     border: "#3C4550",
@@ -45,19 +52,88 @@ export type ThemeColors = typeof dark
 
 export const defaultScheme = "dark" satisfies ColorScheme
 
-// Dark-only industrial app: both schemes map to the dark palette.
-export const themes: { light: ThemeColors; dark?: ThemeColors } = { light: dark, dark }
-
-export function setColorScheme(scheme: ColorScheme | null) {
-    Appearance.setColorScheme?.(scheme ?? "unspecified")
+const light: ThemeColors = {
+    surface: "#F5F4F0",
+    onSurface: "#202B34",
+    surfaceSecondary: "#FDFCFA",
+    onSurfaceSecondary: "#394651",
+    surfaceTertiary: "#ECEEED",
+    onSurfaceTertiary: "#4B5963",
+    surfaceInverse: "#25313B",
+    onSurfaceInverse: "#FAFAF7",
+    muted: "#606D77",
+    brand: "#F5AD00",
+    onBrand: "#202B34",
+    brandPrimary: "#80601C",
+    onBrandPrimary: "#FFFFFF",
+    brandSecondary: "#9A7426",
+    onBrandSecondary: "#FFFFFF",
+    brandTertiary: "#EAE7DF",
+    onBrandTertiary: "#70551E",
+    action: "#354452",
+    onAction: "#FDFCFA",
+    selection: "#DDE4E8",
+    onSelection: "#263541",
+    success: "#276A4B",
+    onSuccess: "#FFFFFF",
+    warning: "#805B16",
+    onWarning: "#FFFFFF",
+    error: "#AD4034",
+    onError: "#FFFFFF",
+    info: "#2D6485",
+    onInfo: "#FFFFFF",
+    border: "#D6DBDD",
+    borderStrong: "#84929C",
+    divider: "#E0E3E2",
+    scrim: "rgba(16,24,32,0.5)",
+    overlay: "rgba(16,24,32,0.4)",
 }
 
-setColorScheme?.("dark")
+export const themes: Record<ColorScheme, ThemeColors> = { light, dark }
+export type ThemePreference = ColorScheme | "system"
+export const THEME_KEY = "sis_appearance"
+let preference: ThemePreference = defaultScheme
+const listeners = new Set<() => void>()
+let changed = false
+let loaded = false
+let writing = Promise.resolve()
+const validPreference = (value: unknown): value is ThemePreference => value === "light" || value === "dark" || value === "system"
+export const resolveScheme = (value: ThemePreference, system: string | null | undefined): ColorScheme => value === "system" ? system === "light" ? "light" : "dark" : value
 
-export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
+const syncNativeScheme = (value: ThemePreference) => {
+    if (Platform.OS !== "web") Appearance.setColorScheme?.(value === "system" ? "unspecified" : value)
+}
+
+export async function loadColorScheme() {
+    if (loaded) return
+    loaded = true
+    const saved = await storage.getItem<string>(THEME_KEY, defaultScheme)
+    if (!changed && validPreference(saved)) {
+        preference = saved
+        syncNativeScheme(saved)
+        listeners.forEach(listener => listener())
+    }
+}
+
+export function setColorScheme(value: ThemePreference | null) {
+    changed = true
+    preference = value ?? "system"
+    const saved = preference
+    syncNativeScheme(saved)
+    listeners.forEach(listener => listener())
+    // Serial writes ensure rapid toggles cannot restore an older preference.
+    writing = writing.then(async () => { await storage.setItem(THEME_KEY, saved) })
+}
+
+const subscribe = (listener: () => void) => {
+    listeners.add(listener)
+    return () => { listeners.delete(listener) }
+}
+export function useTheme(): { scheme: ColorScheme; colors: ThemeColors; preference: ThemePreference } {
     const system = useColorScheme()
-    const scheme: ColorScheme = system === "light" || system === "dark" ? system : defaultScheme
-    return { scheme, colors: themes[scheme] ?? dark }
+    const selected = useSyncExternalStore<ThemePreference>(subscribe, () => preference, () => defaultScheme)
+    const scheme = resolveScheme(selected, system)
+    return { scheme, colors: themes[scheme], preference: selected }
 }
 
 export const colors = dark

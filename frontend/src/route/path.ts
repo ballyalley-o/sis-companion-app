@@ -30,6 +30,7 @@ export const PATH = {
     REQUEST        : '/requests',
     REQUEST_DETAIL  : '/request/[id]',
     REQUEST_NEW     : '/request/new',
+    SETTING         : "/setting",
     SCAN            : '/scan',
     TAB            : '/(tab)',
     TAB_MORE       : '/(tab)/more',
