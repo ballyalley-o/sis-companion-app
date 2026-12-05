@@ -1,0 +1,62 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const ts = require('typescript')
+const React = require('react')
+let state = [], cursor = 0, calls = [], fail = false
+const output = ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../app/stock-edit.tsx'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
+const component = {}
+vm.runInNewContext(output, { exports: component, require: name => {
+  if (name === 'react/jsx-runtime') return require(name)
+  if (name === 'react') return { useState: initial => {
+    const i = cursor++
+    if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial
+    return [state[i], value => state[i] = typeof value === 'function' ? value(state[i]) : value]
+  } }
+  if (name === 'react-native') return { View:'View', ScrollView:'ScrollView' }
+  if (name === 'expo-router') return { useLocalSearchParams: () => ({}), useRouter: () => ({ replace() {}, push() {} }) }
+  if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
+  if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => {} }) }
+  if (name === 'lib/api') return { uid: () => 'stable-creation-ref', api: async (url, options) => { calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
+  if (name === 'lib/hook') return { useApi: url => ({ data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}] : url === '/inventory-mode' ? {provider:'internal'} : null }) }
+  if (name === 'state/auth') return { useAuth: () => ({user:{role:'admin'}}), isStaff: () => true, isRegionalManager: () => false }
+  if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
+  if (name === 'design/theme') return { spacing:{}, useTheme: () => ({colors:{}}) }
+  if (name === 'route/path') return {PATH:{}}
+  throw Error(name)
+} })
+function nodes(tree) {
+  if (Array.isArray(tree)) return tree.flatMap(nodes)
+  return React.isValidElement(tree) ? [tree, ...nodes(tree.props.children)] : []
+}
+function render() {
+  cursor = 0
+  const wrapper = component.default()
+  return wrapper.type(wrapper.props)
+}
+function find(key, value) { return nodes(render()).find(n => n.props[key] === value).props }
+async function main() {
+  find('label', 'SKU').onChangeText('one')
+  find('label', 'Name').onChangeText('Product')
+  find('testID','starting-stock-input').onChangeText('7')
+  await find('title','Create product & stock').onPress()
+  assert.equal(calls.length, 0, 'Positive starting stock must have a bin')
+  find('testIDPrefix','stock-edit-bin').onChange('b1')
+  fail = true
+  await find('title','Create product & stock').onPress()
+  fail = false
+  await find('title','Create product & stock').onPress()
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].body.client_ref, calls[1].body.client_ref)
+  assert.equal(calls[1].body.opening_stock.quantity, 7)
+  assert.equal(calls[1].body.opening_stock.bin_id, 'b1')
+  assert.equal(calls[1].body.opening_stock.warehouse_id, 'QLD')
+  state = []
+  find('label', 'SKU').onChangeText('two')
+  find('label', 'Name').onChangeText('No stock yet')
+  await find('title','Create product & stock').onPress()
+  assert.equal(calls.at(-1).body.opening_stock.quantity, 0)
+  assert.equal(calls.at(-1).body.opening_stock.bin_id, null)
+  console.log('Starting stock, required location, zero balance and stable retry reference passed.')
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

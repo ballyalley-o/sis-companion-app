@@ -40,6 +40,7 @@ export const PATH = {
     TRIP_DETAIL    : '/trips/[id]',
     TRIP_NEW       : '/trips/new',
     USER           : '/users',
+    WAREHOUSE_LAYOUT: "/warehouse-layout",
     WAREHOUSE_MAP   : '/warehouse-map',
     ZOHO            : '/zoho',
 } as const

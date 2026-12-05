@@ -78,7 +78,7 @@ export default function Bins() {
         <FlatList data={q.data} keyExtractor={(b) => b.id}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
           refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={q.isRefetching} onRefresh={() => { void q.refetch() }} />}
-          ListHeaderComponent={<Button testID="bins-print-all" title={`Print all ${wh} labels (100×30mm)`} icon="printer" loading={printing} onPress={() => print()} />}
+          ListHeaderComponent={<View style={{ gap: spacing.md }}><Button title="Edit layout / generate rack bins" variant="secondary" onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })} /><Button testID="bins-print-all" title={`Print all ${wh} labels (100×30mm)`} icon="printer" loading={printing} onPress={() => print()} /></View>}
           ListEmptyComponent={<EmptyState icon="grid-off" title="No bins" />}
           renderItem={({ item: b }) => (
             <Card testID={`bin-card-${b.code}`} onPress={() => router.push({ pathname: PATH.BIN_DETAIL, params: { id: b.id } })}>

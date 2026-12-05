@@ -7,7 +7,7 @@ import { isStaff, useAuth } from "state/auth"
 import { BinLabel } from "component/bin-label"
 import { useApi } from "lib/hook"
 import { printLabels } from "lib/tool/label"
-import { locateBin } from "lib/tool/warehouse-map"
+import { locateBin, layoutSections, type WarehouseLayout } from "lib/tool/warehouse-map"
 import { Body, Button, Card, EmptyState, ErrorState, Header, H3, Label, Loading, Mono, Row, useToast } from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
 
@@ -34,7 +34,8 @@ export default function BinDetail() {
   const q = useApi<any>(`/bins/${id}`)
   const qr = useApi<any>(q.data ? `/qr?payload=${encodeURIComponent(q.data.qr_payload)}` : null)
   const b = q.data
-  const location = locateBin(b?.code)
+  const layout = useApi<WarehouseLayout>(b ? `/warehouse-layout/${b.warehouse_id}` : null)
+  const location = locateBin(b?.code, layoutSections(layout.data))
 
   const go = (type: "take" | "return", product_id: string) =>
     router.push({ pathname: PATH.REQUEST_NEW, params: { type, wh: b.warehouse_id, bin_id: b.id, product_id } })
@@ -48,7 +49,7 @@ export default function BinDetail() {
             <View style={{ width: desktop ? 460 : "100%", maxWidth: desktop ? 460 : undefined, gap: spacing.lg }}>
               <Card style={{ gap: spacing.lg }}>
                 <Label>Bin sticker</Label>
-                <BinLabel testID="bin-label-preview" code={b.code} title={b.title} qr={qr.data?.data_uri} />
+                <BinLabel testID="bin-label-preview" code={b.code} title={b.title} color={location?.section.color} qr={qr.data?.data_uri} />
                 {qr.isError && <View style={{ gap: spacing.sm }}><Body>Could not load the QR code.</Body><Button testID="bin-qr-retry" title="Retry QR" variant="secondary" onPress={() => qr.refetch()} /></View>}
                 <Label style={{ fontSize: 10 }}>Wide sticker · 100 × 30 mm</Label>
               </Card>
@@ -62,7 +63,7 @@ export default function BinDetail() {
               </Card>
               {!readOnly && isStaff(user) && <Row style={{ flexWrap: "wrap" }}>
                 <Button testID="bin-print-label" title="Print label" icon="printer" variant="secondary" style={{ flex: 1, minWidth: 150 }} disabled={!qr.data}
-                  onPress={() => qr.data && printLabels([{ code: b.code, title: b.title, data_uri: qr.data.data_uri }]).catch(e => toast(e.message, "error"))} />
+                  onPress={() => qr.data && printLabels([{ code: b.code, title: b.title, color: location?.section.color, data_uri: qr.data.data_uri }]).catch(e => toast(e.message, "error"))} />
                 <Button testID="bin-receive" title="Receive" icon="truck-check" variant="success" style={{ flex: 1, minWidth: 130 }}
                   onPress={() => router.push({ pathname: PATH.RECEIVE, params: { wh: b.warehouse_id, bin_id: b.id } })} />
               </Row>}

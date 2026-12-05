@@ -1,4 +1,4 @@
-import { isRegionalManager } from "state/auth"
+import { isStaff, isRegionalManager } from "state/auth"
 import type { ScrollViewInstance } from "react-native"
 import { PATH }                                                                                   from 'route/path'
 import { useEffect, useRef, useState }                                                            from "react"
@@ -9,7 +9,7 @@ import { useApi }                                                               
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Mono } from "component/ui"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useTheme }                                                                               from "design/theme"
-import { baysOnLevel, binEmphasis, locateBin, mapSections, rackOffset }                                        from "lib/tool/warehouse-map"
+import { baysOnLevel, binCode, binEmphasis, layoutSections, locateBin, rackOffset, type WarehouseLayout }                                        from "lib/tool/warehouse-map"
 import { formatText }                                                                             from "util/format/format-text"
 
 function Radar({ small = false }: { small?: boolean }) {
@@ -33,7 +33,6 @@ function Radar({ small = false }: { small?: boolean }) {
     <View style={{ width: size * 0.65, height: size * 0.65, borderRadius: size, borderWidth: 1, borderColor: colors.error, alignItems: "center", justifyContent: "center" }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.error }} /></View>
   </View>
 }
-const AISLES: Record<string, string> = { SEC1: "SEC1 · Main cross aisle", SEC2: "SEC2 · Rack access", SEC3: "SEC3 · Lower cross aisle", SEC4: "SEC4 · Lower cross aisle" }
 type Pick = { kind: "product" | "equipment"; id: string }
 
 function AreaChip({ area, color, compact = false }: { area: string; color: string; compact?: boolean }) {
@@ -68,6 +67,9 @@ function WarehouseMapContent() {
   const rackPosition                  = useRef({ column: 0, rack: 0 })
   useEffect(() => { const timer = setTimeout(() => setDebounced(search.trim()), 250); return () => clearTimeout(timer) }, [search])
   const active = ready && !!user
+  const layout = useApi<WarehouseLayout>(active ? `/warehouse-layout/${wh}` : null)
+  const sections = layoutSections(layout.data)
+  const locate = (code?: string | null) => locateBin(code, sections)
   const products = useApi<any[]>(active ? `/products?warehouse_id=${encodeURIComponent(wh)}&q=${encodeURIComponent(debounced)}` : null)
   const equipment = useApi<any[]>(active ? `/equipment?warehouse_id=${encodeURIComponent(wh)}` : null)
   const bins = useApi<any[]>(active ? `/bins?warehouse_id=${encodeURIComponent(wh)}` : null)
@@ -77,8 +79,8 @@ function WarehouseMapContent() {
   const locations: any[] = pick?.kind === "equipment" ? (item?.warehouse_id === wh && home ? [{ bin_id: home.id, bin_code: home.code, qty: 1 }] : []) : (item?.locations || []).filter((l: any) => l.warehouse_id === wh)
   const selectedBin = !pick && chosen ? bins.data?.find(b => b.id === chosen) : null
   const selected = locations.find(l => l.bin_id === chosen) || locations[0] || (selectedBin ? { bin_id: selectedBin.id, bin_code: selectedBin.code } : undefined)
-  const target = locateBin(selected?.bin_code)
-  const section = target?.section || mapSections.find(s => s.code === sectionCode)!
+  const target = locate(selected?.bin_code)
+  const section = target?.section || sections.find(s => s.code === sectionCode) || sections[0]
   const away = pick?.kind === "equipment" && (item?.status === "checked_out" || item?.registry_status === "In transit")
   const phrase = debounced.toLowerCase()
   const results = [
@@ -89,7 +91,7 @@ function WarehouseMapContent() {
   const mapWidth = desktop ? Math.min(width - 440, 1100) : Math.max(1, width - 74)
   const scale = mapWidth / 1060
   const choose = (p: Pick) => { setPick(p); setChosen(undefined) }
-  const scrollToTarget = () => { if (target) rackScroll.current?.scrollTo({ x: rackOffset(target.code, mapWidth - 32), animated: false }) }
+  const scrollToTarget = () => { if (target) rackScroll.current?.scrollTo({ x: rackOffset(target.code, mapWidth - 32, sections), animated: false }) }
   const focusRack = () => {
     scrollToTarget()
     pageScroll.current?.scrollTo({ y: Math.max(0, rackPosition.current.column + rackPosition.current.rack + 12), animated: true })
@@ -109,6 +111,9 @@ function WarehouseMapContent() {
       >
         <View style={{ flexDirection: desktop ? 'row' : 'column', gap: 20, alignItems: 'flex-start' }}>
           <View style={{ width: desktop ? 340 : '100%', gap: 14 }}>
+            {isStaff(user) && <Button title='Edit warehouse layout' variant='secondary' onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })} />}
+            {layout.isError && <ErrorState message={layout.error.message} onRetry={layout.refetch} />}
+            {!layout.data?.configured && <Body>Reference layout — confirm or edit this warehouse plan before setting up its bins.</Body>}
             <ChipRow
               testIDPrefix='map-warehouse'
               options={(isRegionalManager(user) ? [user.warehouse_id || 'QLD'] : ['QLD', 'NSW']).map((value) => ({ label: value, value }))}
@@ -202,7 +207,7 @@ function WarehouseMapContent() {
                   <Mono testID='map-location-code'>{selected?.bin_code || item.storage_location_text || 'No storage bin assigned'}</Mono>
                   {target ? (
                     <Body testID='map-location-description'>
-                      {target.section.area} → {AISLES[target.section.code]} → {target.section.code} → Level {target.level} → Bay {target.bay}
+                      {target.section.area} → {(target.section.aisle || "Rack access")} → {target.section.code} → Level {target.level} → Bay {target.bay}
                       {pick?.kind === 'product' ? ` · ${selected.qty} ${item.unit} on hand` : ''}
                     </Body>
                   ) : (
@@ -244,7 +249,7 @@ function WarehouseMapContent() {
               <Label>Floor overview</Label>
             </View>
             <View testID='map-area-legend' style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {mapSections.map((s) => (
+              {sections.map((s) => (
                 <View key={s.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 4 }}>
                   <View style={{ width: 8, height: 8, borderRadius: 3, backgroundColor: s.color }} />
                   <Text style={{ color: colors.onSurface, fontSize: 12, fontWeight: '700' }}>{s.code}</Text>
@@ -265,40 +270,7 @@ function WarehouseMapContent() {
                 borderRadius: 8,
               }}
             >
-              {[
-                { x: 250, y: 245, text: 'SEC1 / MAIN CROSS AISLE' },
-                { x: 260, y: 458, text: 'SEC2 / LOWER CROSS AISLE' },
-                { x: 42, y: 510, text: 'RECEIVING ↑' },
-                { x: 760, y: 370, text: 'A03 / RACK ACCESS' },
-              ].map((label) => (
-                <Text
-                  key={label.text}
-                  style={{
-                    position: 'absolute',
-                    left: label.x * scale,
-                    top: label.y * scale,
-                    fontSize: Math.max(8, 13 * scale),
-                    color: colors.muted,
-                  }}
-                >
-                  {label.text}
-                </Text>
-              ))}
-              <View
-                style={{
-                  position: 'absolute',
-                  left: 45 * scale,
-                  top: 330 * scale,
-                  width: 370 * scale,
-                  height: 85 * scale,
-                  backgroundColor: colors.surfaceTertiary,
-                  justifyContent: 'center',
-                  padding: 10 * scale,
-                }}
-              >
-                <Text style={{ color: colors.onSurfaceSecondary, fontSize: Math.max(8, 14 * scale) }}>DISPATCH → RECEIVING → STAGING</Text>
-              </View>
-              {mapSections.map((s) => {
+              {sections.map((s) => {
                 const selectedSection = section.code === s.code,
                   hit = target?.section.code === s.code
                 return (
@@ -333,10 +305,10 @@ function WarehouseMapContent() {
                       <Text style={{ color: s.color, fontWeight: '800', fontSize: Math.max(8, 16 * scale) }}>{s.code}</Text>
                       <AreaChip area={s.area} color={s.color} compact />
                     </View>
-                    <View style={{ flex: 1, flexDirection: s.code === 'SEC2' ? 'column' : 'row', gap: 3 * scale }}>
+                    <View style={{ flex: 1, flexDirection: s.orientation === 'vertical' ? 'column' : 'row', gap: 3 * scale }}>
                       {Array.from({ length: s.bays }, (_, index) => {
-                        const marked = hit && s.code !== 'SEC4' && target?.bay === index + 1
-                        const bayBins = bins.data?.filter(b => locateBin(b.code)?.section.code === s.code && locateBin(b.code)?.bay === index + 1)
+                        const marked = hit && target?.bay === index + 1
+                        const bayBins = bins.data?.filter(b => locate(b.code)?.section.code === s.code && locate(b.code)?.bay === index + 1)
                         const emphasis = binEmphasis(bayBins?.length ? { content_count: bayBins.reduce((sum, b) => sum + (b.content_count ?? b.sku_count ?? 0), 0) } : undefined, Boolean(marked))
                         return (
                           <View
@@ -362,18 +334,13 @@ function WarehouseMapContent() {
                         )
                       })}
                     </View>
-                    {hit && s.code === 'SEC4' && (
-                      <View style={{ position: 'absolute', top: (s.height * scale) / 2 - 15, left: (s.width * scale) / 2 - 15 }}>
-                        <Radar small />
-                      </View>
-                    )}
                   </Pressable>
                 )
               })}
             </View>
             <ChipRow
               testIDPrefix='map-rack-section'
-              options={mapSections.map((s) => ({ label: s.code, value: s.code }))}
+              options={sections.map((s) => ({ label: s.code, value: s.code }))}
               value={section.code}
               onChange={(code) => {
                 setPick(null)
@@ -391,7 +358,7 @@ function WarehouseMapContent() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                   <Label>{section.code}</Label>
                   <AreaChip area={section.area} color={section.color} />
-                  <Label style={{ fontSize: 10 }}>{AISLES[section.code]}</Label>
+                  <Label style={{ fontSize: 10 }}>{(section.aisle || "Rack access")}</Label>
                 </View>
                 <Body>Rack elevation · Level 1 is the bottom{target ? ` · Target: ${target.code}` : ''}</Body>
                 <ScrollView horizontal ref={rackScroll} testID='warehouse-rack-view' onContentSizeChange={scrollToTarget}>
@@ -403,8 +370,8 @@ function WarehouseMapContent() {
                           {Array.from({ length: baysOnLevel(section, level) }, (_, index) => {
                             const bay = index + 1,
                               hit = target?.level === level && target?.bay === bay && target?.section.code === section.code
-                            const code = `${section.code}-L${level}-B${bay}`
-                            const bin = bins.data?.find(b => locateBin(b.code)?.code === code)
+                            const code = binCode(section.code, level, bay)
+                            const bin = bins.data?.find(b => locate(b.code)?.code === code)
                             const emphasis = binEmphasis(bin, hit)
                             return (
                               <Pressable
@@ -428,7 +395,7 @@ function WarehouseMapContent() {
                               >
                                 {hit ? <Radar /> : <Icon name={emphasis.occupied ? 'package-variant-closed' : 'package-variant'} size={20} color={emphasis.occupied ? colors.brandPrimary : colors.muted} />}
                                 <Text style={{ color: colors.onSurface, fontSize: 11, fontWeight: hit ? '800' : '500' }}>
-                                  L{level} · B{bay}
+                                  L{level} · B{String(bay).padStart(2, "0")}
                                 </Text>
                                 {emphasis.occupied && <Text style={{ color: colors.onSurface, fontSize: 9 }}>{bin?.content_count ?? bin?.sku_count} contents</Text>}
                               </Pressable>
@@ -440,12 +407,7 @@ function WarehouseMapContent() {
                     ))}
                   </View>
                 </ScrollView>
-                {section.code === 'SEC4' && (
-                  <Body>
-                    Levels 1–2: 8 positions each. Levels 3–4: 14 each. Lower-row alignment is illustrative; the radar in this rack view identifies the
-                    exact bin code.
-                  </Body>
-                )}
+                <Body>Positions per level (bottom to top): {section.bays_per_level?.join(" / ") || `${section.bays} each`}. Layout revision {layout.data?.revision || 0}.</Body>
               </Card>
             </View>
             <Label>Reference plan · not to scale</Label>

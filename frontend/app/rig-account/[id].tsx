@@ -78,7 +78,7 @@ export default function RigAccount() {
           <Body>Activity below shows up to 100 recent records per category. Pallet records describe physical allocations and do not change inventory quantities.</Body>
         </>}
         {tab === "pallet" && <>
-          <H3>Operations rack pallets</H3><Body>Only active SEC1 rack locations in this rig's warehouse can be assigned.</Body>
+          <H3>Operations rack pallets</H3><Body>Only active Operations rack locations in this rig's warehouse can be assigned.</Body>
           {staff && <Button title="Allocate pallet" icon="archive-outline" disabled={!d.rig.warehouse_id} onPress={() => openPallet()} />}
           {!d.pallets.length && <EmptyState title="No pallet allocations" text="Warehouse staff can record a labelled pallet and its Operations bin." />}
           {d.pallets.map((p: any) => <Card key={p.id} style={{ gap: spacing.sm }}><Mono>{p.reference}</Mono><StatusPill status={p.status === "stored" ? "available" : "returned"} label={p.status} /><Body>{p.description || "No contents description"}</Body><Label>{p.bin_code} · {fmtDate(p.updated_at)}</Label>
@@ -112,8 +112,8 @@ export default function RigAccount() {
       <H3>{pallet ? "Store or move pallet" : "Allocate pallet"}</H3>
       {!pallet && <><Field label="Pallet reference" value={reference} onChangeText={setReference} maxLength={80} autoCapitalize="characters" /><Field label="Contents / description" value={description} onChangeText={setDescription} multiline maxLength={1000} /></>}
       <Label>Selected bin: {bins.data?.find(b => b.id === bin)?.code || "Choose a bin"}</Label>
-      <Field label="Find Operations bin" value={binSearch} onChangeText={setBinSearch} placeholder="SEC1-L1-B1" />
-      {bins.isLoading ? <Loading /> : bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : (bins.data || []).filter(b => b.code.startsWith("SEC1-") && b.code.toLowerCase().includes(binSearch.toLowerCase())).slice(0, 12).map(b => <Button key={b.id} title={b.code} variant={bin === b.id ? "primary" : "secondary"} onPress={() => setBin(b.id)} />)}
+      <Field label="Find Operations bin" value={binSearch} onChangeText={setBinSearch} placeholder="SEC1-L1-B01" />
+      {bins.isLoading ? <Loading /> : bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : (bins.data || []).filter(b => b.area?.toLowerCase() === "operations" && b.code.toLowerCase().includes(binSearch.toLowerCase())).slice(0, 12).map(b => <Button key={b.id} title={b.code} variant={bin === b.id ? "primary" : "secondary"} onPress={() => setBin(b.id)} />)}
       <Button title="Save pallet allocation" loading={busy} disabled={!bin || (!pallet && !reference.trim())} onPress={() => pallet ? mutate(`/rig-accounts/${id}/pallet/${pallet.id}`, "PATCH", { status: "stored", bin_id: bin }, "Pallet location updated") : mutate(`/rig-accounts/${id}/pallet`, "POST", { reference: reference.trim(), description, bin_id: bin }, "Pallet allocated")} />
     </Sheet>
   </View>

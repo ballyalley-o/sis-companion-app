@@ -4,7 +4,7 @@ import { Image } from "expo-image"
 import { LABEL, LABEL_RATIO, labelAccent, splitCode } from "lib/tool/label"
 
 /** Wide sticker preview matching the print layout. Fixed high-contrast print colours. */
-export function BinLabel({ code, title, qr, testID }: { code: string; title: string; qr?: string; testID?: string }) {
+export function BinLabel({ code, title, qr, testID, color }: { code: string; title: string; qr?: string; testID?: string; color?: string }) {
   const [head, rest] = splitCode(code)
   const [width, setWidth] = useState(360)
   const titleSize = Math.min(width * 0.16, width * 0.64 / (Math.max(title.length, 1) * 0.62))
@@ -14,7 +14,7 @@ export function BinLabel({ code, title, qr, testID }: { code: string; title: str
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontSize: titleSize, lineHeight: titleSize, fontWeight: "800", color: LABEL.ink }} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
         <Text style={{ fontSize: codeSize, lineHeight: codeSize * 1.1, fontWeight: "800", color: LABEL.ink }} numberOfLines={1} adjustsFontSizeToFit>
-          <Text style={{ color: labelAccent(code) }}>{head}</Text>{rest}
+          <Text style={{ color: color || labelAccent(code) }}>{head}</Text>{rest}
         </Text>
       </View>
       <View style={{ width: width * 0.24, height: width * 0.24, flexShrink: 0, backgroundColor: LABEL.qrBg, alignItems: "center", justifyContent: "center" }}>
