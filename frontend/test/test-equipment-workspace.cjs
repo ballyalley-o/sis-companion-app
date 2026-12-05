@@ -25,6 +25,7 @@ vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.Mo
     if (name === 'lib/type/equipment-handover') return { recordDate: value => value || '—' }
     if (name === 'component/equipment-csv-import') return { EquipmentCsvImport: 'EquipmentCsvImport' }
     if (name === 'lib/tool/equipment-csv') return { exportRegistryCsv: async () => {} }
+    if (name === 'component/appearance-shortcut') return { AppearanceShortcut: 'AppearanceShortcut' }
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react') return { useState: initial => {
       const i = cursor++
@@ -75,12 +76,29 @@ async function main() {
   width = 390
   tree = render()
   assert.ok(all(tree).some(node => node.type === 'Card' && node.props.testID === 'equipment-record-e1'), 'Mobile must show equipment cards')
+  assert.ok(!all(tree).some(node => node.props.testID === 'equipment-expanded-e1'), 'Mobile details must start collapsed')
+  assert.ok(!all(tree).some(node => node.type === 'Button' && node.props.title === 'Sign out'), 'Actions belong inside expanded details')
+  const beforeExpand = push.length
+  find(tree, 'Pressable', props => props.testID === 'equipment-toggle-e1').onPress()
+  tree = render()
+  assert.equal(push.length, beforeExpand, 'Expanding must not navigate')
+  assert.equal(find(tree, 'Pressable', props => props.testID === 'equipment-toggle-e1').accessibilityState.expanded, true)
+  assert.ok(all(tree).some(node => node.props.testID === 'equipment-expanded-e1'))
+  find(tree, 'Pressable', props => props.testID === 'equipment-toggle-e1').onPress()
+  tree = render()
+  assert.ok(!all(tree).some(node => node.props.testID === 'equipment-expanded-e1'))
+
   find(tree, 'ChipRow', props => props.testIDPrefix === 'equipment-view').onChange('loan')
+  tree = render()
+  assert.equal(find(tree, 'Pressable', props => props.testID === 'equipment-toggle-e1').accessibilityState.expanded, false, 'Changing tables must not reuse expanded details')
+  find(tree, 'Pressable', props => props.testID === 'equipment-toggle-e1').onPress()
   tree = render()
   find(tree, 'Pressable', props => props.accessibilityLabel === 'Open handover RN 0001').onPress()
   assert.equal(push.at(-1).pathname, PATH.EQUIPMENT_HANDOVER)
   assert.equal(push.at(-1).params.id, '0001', 'Tracker RN must open its exact handover')
   find(tree, 'ChipRow', props => props.testIDPrefix === 'equipment-view').onChange('handover')
+  tree = render()
+  find(tree, 'Pressable', props => props.testID === 'equipment-toggle-loan1:Sign out').onPress()
   tree = render()
   find(tree, 'Button', props => props.title === 'View history & evidence').onPress()
   assert.equal(push.at(-1).pathname, PATH.EQUIPMENT_HANDOVER, 'Log must open the exact handover record')
