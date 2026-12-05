@@ -423,3 +423,74 @@ API requests use the same-origin `/api/*` proxy above.
 Push the configuration to the connected deployment branch and redeploy. Verify
 both `/` and a direct `/login` request, plus a representative JS asset and
 `/api/health/ready`. A local export does not publish or update a Vercel deployment.
+
+
+### Compact mobile lists
+
+At widths below 1000px, equipment and product rows start collapsed. Equipment
+shows the kit ID, name and status; products show the SKU, name and stock quantity,
+with a low/out-of-stock indicator when applicable. Tap a row's chevron/header to
+expand or collapse its details. Only one row is expanded in each list.
+
+The Equipment Register, Loan Tracker and Handover Log retain their full fields,
+photos and actions inside the expanded row. Use the existing detail links or
+View equipment/View product buttons to navigate; expanding does not navigate or
+change stock, loan status or permissions. Desktop tables/cards remain unchanged.
+
+
+### Mobile home-screen installation and appearance
+
+**More → Settings → Appearance** provides Light, Dark and System options. The selection is
+saved on the current device. Light uses warm white/silver surfaces; both themes
+use neutral controls and restrained gold accents. Status colours remain distinct.
+
+The Expo `web.output = single` export uses **`frontend/public/index.html`** as its
+HTML template. `app/+html.tsx` is only used by static/server rendering, so changing
+that file alone does not change the deployed single-page document. Verify the
+exported `index.html`, not only the React source. The template includes
+`viewport-fit=cover`, Apple home-screen metadata and a credentialed manifest link
+for the protected Vercel site. Bottom web tabs include the safe-area inset.
+
+After deployment, remove the old home-screen shortcut and add the site again
+from Safari using **Share → Add to Home Screen**; enable **Open as Web App** if
+shown. Launch using the new icon. Browser address/navigation bars cannot be
+removed from an ordinary Safari tab, external sign-in page, or browser-style
+shortcut. Standalone mode still preserves the system status bar and home
+indicator; app content remains clear of these areas.
+
+Local web/Expo verification does not update the Vercel deployment or an installed
+native binary. Deploy the frontend changes before checking the home-screen app.
+
+
+A sun/moon shortcut beside Home notifications switches between Light and Dark.
+The full controls remain under **More → Settings → Appearance**, including System
+mode. Both use the same saved appearance preference on the current device.
+
+**Bins & QR labels → Find bin or label** filters bin codes, custom label titles,
+areas/zones, descriptions and legacy aliases in the selected warehouse. Full
+codes entered without padding (for example `SEC1-L1-B1`) also match `B01`.
+**Print matching labels** prints only the filtered results; **Print all** remains
+available separately. Large print jobs fetch labels in batches rather than
+creating oversized request URLs.
+
+
+### More, Home and optional app features
+
+More groups Notifications, My account, Rig accounts and (for administrators)
+Users & roles first, followed by Orders & requests, Warehouse tools, and
+Settings & support. Home quick access includes New stock request; purchase
+orders, counts, rig accounts, stock history and the warehouse map remain in More.
+
+A full **Administrator** can open **More → Settings → App features**, change the
+Zoho purchase orders, Stocktake & cycle counts, and Rig kits switches, then select
+**Save feature settings**. Administrator 2 and other operational roles cannot
+change these settings. Switches apply to all warehouses and users, and default
+to enabled. Turning one off hides its menu/actions and blocks its optional API
+routes and saved page links, without deleting records. Internal purchase drafts
+remain available independently of the Zoho purchase-order switch.
+
+The backend persists the switches in `system_settings` under `_id: app_features`,
+with revision checks to prevent concurrent administrators overwriting each other.
+Deploy both backend and frontend changes for this feature. A failed settings
+request does not silently enable optional modules; Settings displays the error
+and allows retrying. Appearance remains a local per-device preference.
