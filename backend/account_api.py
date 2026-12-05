@@ -5,6 +5,7 @@ import bcrypt
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from pymongo.errors import DuplicateKeyError
+from warehouse_layout import read_layout, layout_codes, canonical_bin
 from account_policy import REGIONAL_ROLES, USER_ROLES, can_view_rig
 
 NOPROJ = {"_id": 0}
@@ -104,8 +105,15 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
 
     async def operations_bin(bin_id, warehouse):
         bin_ = await db.bins.find_one({"id": bin_id, "warehouse_id": warehouse, "active": True}, NOPROJ)
-        if not bin_ or not re.fullmatch(r"SEC1-L[1-4]-B(?:[1-9]|1[0-5])", bin_.get("code", "")):
-            raise HTTPException(422, "Choose an active SEC1 Operations rack bin in the rig's warehouse")
+        section = None
+        if bin_:
+            try:
+                plan = await read_layout(db, warehouse)
+                section = layout_codes(plan["sections"]).get(canonical_bin(bin_["code"]))
+            except ValueError:
+                pass
+        if not section or section["area"].casefold() != "operations":
+            raise HTTPException(422, "Choose an active Operations rack bin in the rig's warehouse")
         return bin_
 
     @api.get("/account")

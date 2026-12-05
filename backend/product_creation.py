@@ -1,0 +1,81 @@
+"""Product creation with a replayable, exactly-once opening balance."""
+import hashlib
+import json
+from typing import Literal
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pymongo.errors import DuplicateKeyError
+from inventory_mode import INTERNAL
+
+class OpeningIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    warehouse_id: Literal["QLD", "NSW"]
+    bin_id: str | None = None
+    quantity: int = Field(ge=0, le=100000000)
+    @model_validator(mode="after")
+    def target(self):
+        if self.quantity and not self.bin_id:
+            raise ValueError("Choose a bin for the starting stock")
+        return self
+
+class ProductIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    sku: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(max_length=2000, default="")
+    unit: str = Field(min_length=1, max_length=30, default="ea")
+    reorder_level: int = Field(ge=0, default=0)
+    zoho_item_id: str = ""
+    opening_stock: OpeningIn | None = None
+    client_ref: str | None = Field(default=None, min_length=8, max_length=100)
+
+
+class ProductCreation:
+    def __init__(self, db, ensure_wh_access, audit, iso, nid):
+        self.db, self.ensure_wh_access, self.audit, self.iso, self.nid = db, ensure_wh_access, audit, iso, nid
+
+    async def create(self, body, user):
+        if not body.sku or not body.name or not body.unit:
+            raise HTTPException(422, "SKU, name and unit cannot be blank")
+        raw = body.model_dump(exclude={"client_ref"})
+        raw["sku"] = raw["sku"].upper()
+        fingerprint = hashlib.sha256(json.dumps(raw, sort_keys=True).encode()).hexdigest()
+        reference = f"{user['id']}:{body.client_ref}" if body.client_ref else None
+        existing = await self.db.products.find_one({"creation_ref": reference}, {"_id": 0}) if reference else None
+        if existing and existing.get("archived"):
+            raise HTTPException(409, "This product was archived; it cannot be recreated by retrying.")
+        if existing and existing.get("creation_fingerprint") != fingerprint:
+            raise HTTPException(409, "This creation request already saved different details. Refresh before adding another product.")
+        opening = body.opening_stock
+        if opening:
+            if not INTERNAL:
+                raise HTTPException(409, "Starting stock is available in internal inventory mode only")
+            self.ensure_wh_access(user, opening.warehouse_id)
+            if not existing and opening.quantity and not await self.db.bins.find_one({"id": opening.bin_id, "warehouse_id": opening.warehouse_id, "active": True}):
+                raise HTTPException(422, "Choose an active bin in the starting warehouse")
+        doc = existing
+        if not doc:
+            doc = {"id": self.nid(), **{k: v for k, v in raw.items() if k != "opening_stock"}, "created_at": self.iso(), "opening_stock": opening.model_dump() if opening else None, "opening_stock_state": "pending" if opening and opening.quantity else "complete"}
+            if reference:
+                doc.update({"creation_ref": reference, "creation_fingerprint": fingerprint})
+            try:
+                await self.db.products.insert_one(dict(doc))
+            except DuplicateKeyError:
+                doc = await self.db.products.find_one({"creation_ref": reference}, {"_id": 0}) if reference else None
+                if not doc or doc.get("creation_fingerprint") != fingerprint:
+                    raise HTTPException(409, "SKU already exists")
+        if doc.get("opening_stock_state") == "pending":
+            balance = doc["opening_stock"]
+            key = {"product_id": doc["id"], "bin_id": balance["bin_id"], "warehouse_id": balance["warehouse_id"]}
+            marker = f"opening:{doc['id']}"
+            try:
+                await self.db.stock.update_one({**key, "opening_ref": {"$ne": marker}}, {"$inc": {"qty": balance["quantity"]}, "$set": {"opening_ref": marker}, "$setOnInsert": {"id": self.nid()}}, upsert=True)
+            except DuplicateKeyError:
+                if not await self.db.stock.find_one({**key, "opening_ref": marker}):
+                    raise HTTPException(409, "Stock changed while creating the opening balance. Retry the same creation request.")
+            bin_ = await self.db.bins.find_one({"id": balance["bin_id"]})
+            await self.db.movements.update_one({"id": marker}, {"$setOnInsert": {"id": marker, "at": doc["created_at"], "type": "opening_balance", **key, "bin_code": (bin_ or {}).get("code", ""), "sku": doc["sku"], "product_name": doc["name"], "delta": balance["quantity"], "ref": {"type": "product", "id": doc["id"]}, "user_name": user["name"], "note": "Starting stock recorded during product creation"}}, upsert=True)
+            await self.db.products.update_one({"id": doc["id"]}, {"$set": {"opening_stock_state": "complete"}})
+            doc["opening_stock_state"] = "complete"
+        await self.audit(user, "product.create", "product", doc["id"], {"sku": doc["sku"], "starting_stock": doc.get("opening_stock")})
+        return doc

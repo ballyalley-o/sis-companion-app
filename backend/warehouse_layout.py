@@ -1,0 +1,142 @@
+"""Warehouse-specific map configuration and stable, canonical rack-bin identities."""
+import re
+from typing import Literal
+from fastapi import Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pymongo.errors import DuplicateKeyError
+
+BIN_PATTERN = re.compile(r"^SEC([1-9]\d*)-L([1-9]\d*)-B(0*[1-9]\d*)$", re.I)
+
+
+def canonical_bin(code):
+    match = BIN_PATTERN.fullmatch(code.strip())
+    if not match:
+        raise ValueError("Use SEC{number}-L{number}-B{number}, for example SEC1-L1-B01")
+    section, level, bay = map(int, match.groups())
+    if max(section, level, bay) > 9999:
+        raise ValueError("Section, level and bay numbers must be below 10000")
+    return f"SEC{section}-L{level}-B{bay:02}"
+
+
+DEFAULT_SECTIONS = [
+    {"code": "SEC1", "area": "Operations", "color": "#d6343b", "x": 30, "y": 25, "width": 1000, "height": 140, "orientation": "horizontal", "bays_per_level": [15, 15, 15, 15], "aisle": "Main cross aisle"},
+    {"code": "SEC2", "area": "Consumables", "color": "#c86708", "x": 910, "y": 185, "width": 120, "height": 320, "orientation": "vertical", "bays_per_level": [6, 6], "aisle": "Rack access"},
+    {"code": "SEC3", "area": "Consumables", "color": "#2865df", "x": 735, "y": 535, "width": 295, "height": 170, "orientation": "horizontal", "bays_per_level": [12, 12, 12, 12], "aisle": "Lower cross aisle"},
+    {"code": "SEC4", "area": "Consumables", "color": "#128153", "x": 30, "y": 535, "width": 680, "height": 170, "orientation": "horizontal", "bays_per_level": [8, 8, 14, 14], "aisle": "Lower cross aisle"},
+]
+
+class SectionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    code: str = Field(pattern=r"^SEC[1-9]\d{0,3}$")
+    area: str = Field(min_length=1, max_length=80)
+    aisle: str = Field(default="", max_length=100)
+    color: str = Field(pattern=r"^#[a-fA-F0-9]{6}$")
+    x: float = Field(ge=0, le=1060)
+    y: float = Field(ge=0, le=735)
+    width: float = Field(ge=20, le=1060)
+    height: float = Field(ge=20, le=735)
+    orientation: Literal["horizontal", "vertical"] = "horizontal"
+    bays_per_level: list[StrictInt] = Field(min_length=1, max_length=30)
+    @model_validator(mode="after")
+    def geometry(self):
+        if self.x + self.width > 1060 or self.y + self.height > 735:
+            raise ValueError(f"{self.code} extends beyond the map")
+        if any(isinstance(v, bool) or v < 1 or v > 200 for v in self.bays_per_level):
+            raise ValueError("Each level needs 1–200 bays")
+        return self
+
+class LayoutIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=120)
+    expected_revision: int = Field(ge=0)
+    sections: list[SectionIn] = Field(min_length=1, max_length=50)
+    @model_validator(mode="after")
+    def unique_sections(self):
+        if len({s.code for s in self.sections}) != len(self.sections):
+            raise ValueError("Each section must have a unique SEC number")
+        if sum(sum(s.bays_per_level) for s in self.sections) > 5000:
+            raise ValueError("Use at most 5,000 bin positions in one warehouse")
+        for i, a in enumerate(self.sections):
+            for b in self.sections[i + 1:]:
+                if a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height:
+                    raise ValueError(f"{a.code} overlaps {b.code}; adjust their positions")
+        return self
+
+
+def layout_codes(sections):
+    return {f"{s['code']}-L{level}-B{bay:02}": s for s in sections for level, count in enumerate(s["bays_per_level"], 1) for bay in range(1, count + 1)}
+
+
+async def read_layout(db, warehouse):
+    saved = await db.warehouse_layouts.find_one({"_id": warehouse}, {"_id": 0})
+    if saved:
+        return saved
+    return {"warehouse_id": warehouse, "title": f"{warehouse} warehouse", "revision": 0, "configured": False, "sections": DEFAULT_SECTIONS}
+
+
+class WarehouseLayout:
+    def __init__(self, db, audit, iso, nid):
+        self.db, self.audit, self.iso, self.nid = db, audit, iso, nid
+
+    async def apply(self, warehouse, body, user):
+        # A non-expiring owner lock cannot be stolen while provisioning. If a
+        # worker is killed, an operator must stop workers before clearing it.
+        owner = self.nid()
+        try:
+            await self.db.warehouse_layout_locks.insert_one({"_id": warehouse, "owner": owner, "at": self.iso()})
+        except DuplicateKeyError:
+            raise HTTPException(409, "A layout save is in progress. Refresh before retrying.")
+        try:
+            current = await read_layout(self.db, warehouse)
+            if current["revision"] != body.expected_revision:
+                raise HTTPException(409, "The layout changed. Refresh before saving your edits.")
+            sections = [s.model_dump() for s in body.sections]
+            positions = layout_codes(sections)
+            bins = await self.db.bins.find({"warehouse_id": warehouse}, {"_id": 0}).to_list(10000)
+            by_code = {}
+            for b in bins:
+                try:
+                    code = canonical_bin(b["code"])
+                except ValueError:
+                    continue
+                if code in by_code and by_code[code]["id"] != b["id"]:
+                    raise HTTPException(409, f"{code} has duplicate legacy bins. Resolve those before publishing.")
+                by_code[code] = b
+            # Normalize existing rack labels even when no longer on the drawing.
+            # Historical records keep their original text; links retain the ID.
+            for code, old in by_code.items():
+                if old["code"] != code:
+                    await self.db.bins.update_one({"id": old["id"]}, {"$set": {"code": code}, "$addToSet": {"aliases": old["code"]}})
+            added = 0
+            for code, section in positions.items():
+                old = by_code.get(code)
+                if old:
+                    # Never replace an ID or overwrite quantity/history when a
+                    # section changes position in the drawing.
+                    update = {"code": code, "active": True, "layout_managed": True}
+                    aliases = list(set(old.get("aliases", []) + ([old["code"]] if old["code"] != code else [])))
+                    update["aliases"] = aliases
+                    await self.db.bins.update_one({"id": old["id"]}, {"$set": update})
+                else:
+                    await self.db.bins.insert_one({"id": self.nid(), "warehouse_id": warehouse, "code": code, "zone": section["area"], "description": section["aisle"], "name": "", "active": True, "layout_managed": True})
+                    added += 1
+            revision = current["revision"] + 1
+            document = {"warehouse_id": warehouse, "title": body.title, "revision": revision, "configured": True, "sections": sections, "updated_by": user["name"], "updated_at": self.iso()}
+            await self.db.warehouse_layouts.replace_one({"_id": warehouse}, {"_id": warehouse, **document}, upsert=True)
+            await self.db.warehouse_layout_history.insert_one({"id": self.nid(), **document})
+            await self.audit(user, "warehouse.layout_update", "warehouse", warehouse, {"revision": revision, "created_bins": added, "position_count": len(positions)})
+            return {**document, "created_bins": added}
+        finally:
+            await self.db.warehouse_layout_locks.delete_one({"_id": warehouse, "owner": owner})
+
+
+def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, audit, iso, nid):
+    service = WarehouseLayout(db, audit, iso, nid)
+    @api.get("/warehouse-layout/{warehouse}")
+    async def get(warehouse: Literal["QLD", "NSW"], user=Depends(current_user)):
+        ensure_wh_access(user, warehouse)
+        return await read_layout(db, warehouse)
+    @api.put("/warehouse-layout/{warehouse}")
+    async def save(warehouse: Literal["QLD", "NSW"], body: LayoutIn, user=Depends(roles("admin", "manager"))):
+        ensure_wh_access(user, warehouse)
+        return await service.apply(warehouse, body, user)
