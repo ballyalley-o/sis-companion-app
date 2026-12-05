@@ -2,7 +2,7 @@
 import re
 from typing import Literal
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 from pymongo.errors import DuplicateKeyError
 
 BIN_PATTERN = re.compile(r"^SEC([1-9]\d*)-L([1-9]\d*)-B(0*[1-9]\d*)$", re.I)
@@ -18,6 +18,39 @@ def canonical_bin(code):
     return f"SEC{section}-L{level}-B{bay:02}"
 
 
+def canonical_location(code):
+    code = code.strip().upper()
+    if re.match(r"^SEC[0-9]", code):
+        return canonical_bin(code)
+    if not re.fullmatch(r"[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)*", code) or len(code) > 80:
+        raise ValueError("Use a rack code, container ID or yard position without spaces")
+    match = re.fullmatch(r"(.+)-L([0-9]+)-B([0-9]+)", code)
+    if match:
+        prefix, level, bay = match.groups()
+        if not 1 <= int(level) <= 9999 or not 1 <= int(bay) <= 9999:
+            raise ValueError("Level and bay numbers must be 1–9999")
+        return f"{prefix}-L{int(level)}-B{int(bay):02}"
+    match = re.fullmatch(r"(.+)-P([0-9]+)", code)
+    if match:
+        prefix, position = match.groups()
+        if not 1 <= int(position) <= 9999:
+            raise ValueError("Position numbers must be 1–9999")
+        return f"{prefix}-P{int(position):02}"
+    return code
+
+
+def position_code(section, level, bay):
+    kind = section.get("kind", "rack")
+    if kind != "rack" and section["bays_per_level"] == [1]:
+        return section["code"]
+    if kind == "yard":
+        return f"{section['code']}-P{bay:02}"
+    return f"{section['code']}-L{level}-B{bay:02}"
+
+
+SIS_CONTAINER_IDS = ["C01", "C02", "C03", "S1C04", "GTC05", "S2C06", "GPC07", "C08", "C09", "C10", "TEMPC11", "TEMPC12", "MC13"]
+
+
 DEFAULT_SECTIONS = [
     {"code": "SEC1", "area": "Operations", "color": "#d6343b", "x": 30, "y": 25, "width": 1000, "height": 140, "orientation": "horizontal", "bays_per_level": [15, 15, 15, 15], "aisle": "Main cross aisle"},
     {"code": "SEC2", "area": "Consumables", "color": "#c86708", "x": 910, "y": 185, "width": 120, "height": 320, "orientation": "vertical", "bays_per_level": [6, 6], "aisle": "Rack access"},
@@ -27,7 +60,10 @@ DEFAULT_SECTIONS = [
 
 class SectionIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    code: str = Field(pattern=r"^SEC[1-9]\d{0,3}$")
+    code: str = Field(pattern=r"^[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)*$", max_length=40)
+    kind: Literal["rack", "container", "yard"] = "rack"
+    name: str = Field(default="", max_length=120)
+    size: str = Field(default="", max_length=60)
     area: str = Field(min_length=1, max_length=80)
     aisle: str = Field(default="", max_length=100)
     color: str = Field(pattern=r"^#[a-fA-F0-9]{6}$")
@@ -37,8 +73,18 @@ class SectionIn(BaseModel):
     height: float = Field(ge=20, le=735)
     orientation: Literal["horizontal", "vertical"] = "horizontal"
     bays_per_level: list[StrictInt] = Field(min_length=1, max_length=30)
+    @field_validator("code", mode="before")
+    @classmethod
+    def uppercase(cls, value):
+        return value.strip().upper() if isinstance(value, str) else value
     @model_validator(mode="after")
     def geometry(self):
+        if self.kind == "rack" and not re.fullmatch(r"SEC[1-9]\d{0,3}", self.code):
+            raise ValueError("Rack sections must use SEC followed by a positive number")
+        if self.kind != "rack" and (re.match(r"^SEC[0-9]", self.code) or re.search(r"-(?:L[0-9]+-B[0-9]+|P[0-9]+)$", self.code)):
+            raise ValueError("Use a container or yard ID, not a rack or position code")
+        if self.kind == "yard" and len(self.bays_per_level) != 1:
+            raise ValueError("A yard uses one ground level; set the number of positions")
         if self.x + self.width > 1060 or self.y + self.height > 735:
             raise ValueError(f"{self.code} extends beyond the map")
         if any(isinstance(v, bool) or v < 1 or v > 200 for v in self.bays_per_level):
@@ -53,25 +99,26 @@ class LayoutIn(BaseModel):
     @model_validator(mode="after")
     def unique_sections(self):
         if len({s.code for s in self.sections}) != len(self.sections):
-            raise ValueError("Each section must have a unique SEC number")
+            raise ValueError("Each rack, container and yard must have a unique code")
         if sum(sum(s.bays_per_level) for s in self.sections) > 5000:
             raise ValueError("Use at most 5,000 bin positions in one warehouse")
         for i, a in enumerate(self.sections):
             for b in self.sections[i + 1:]:
-                if a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height:
+                if (a.kind == "rack") == (b.kind == "rack") and a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height:
                     raise ValueError(f"{a.code} overlaps {b.code}; adjust their positions")
         return self
 
 
 def layout_codes(sections):
-    return {f"{s['code']}-L{level}-B{bay:02}": s for s in sections for level, count in enumerate(s["bays_per_level"], 1) for bay in range(1, count + 1)}
+    return {position_code(s, level, bay): s for s in sections for level, count in enumerate(s["bays_per_level"], 1) for bay in range(1, count + 1)}
 
 
 async def read_layout(db, warehouse):
     saved = await db.warehouse_layouts.find_one({"_id": warehouse}, {"_id": 0})
+    presets = SIS_CONTAINER_IDS if warehouse == "QLD" else []
     if saved:
-        return saved
-    return {"warehouse_id": warehouse, "title": f"{warehouse} warehouse", "revision": 0, "configured": False, "sections": DEFAULT_SECTIONS}
+        return {**saved, "container_presets": presets}
+    return {"container_presets": presets, "warehouse_id": warehouse, "title": f"{warehouse} warehouse", "revision": 0, "configured": False, "sections": DEFAULT_SECTIONS}
 
 
 class WarehouseLayout:
@@ -96,7 +143,7 @@ class WarehouseLayout:
             by_code = {}
             for b in bins:
                 try:
-                    code = canonical_bin(b["code"])
+                    code = canonical_location(b["code"])
                 except ValueError:
                     continue
                 if code in by_code and by_code[code]["id"] != b["id"]:
@@ -113,12 +160,16 @@ class WarehouseLayout:
                 if old:
                     # Never replace an ID or overwrite quantity/history when a
                     # section changes position in the drawing.
-                    update = {"code": code, "active": True, "layout_managed": True}
+                    update = {"code": code, "active": True, "layout_managed": True, "location_kind": section.get("kind", "rack"), "section_code": section["code"]}
+                    if section.get("kind", "rack") != "rack":
+                        previous_name = next((row.get("name", "") for row in current["sections"] if row["code"] == section["code"]), "")
+                        if old.get("name", "") in ("", previous_name):
+                            update["name"] = section.get("name", "")
                     aliases = list(set(old.get("aliases", []) + ([old["code"]] if old["code"] != code else [])))
                     update["aliases"] = aliases
                     await self.db.bins.update_one({"id": old["id"]}, {"$set": update})
                 else:
-                    await self.db.bins.insert_one({"id": self.nid(), "warehouse_id": warehouse, "code": code, "zone": section["area"], "description": section["aisle"], "name": "", "active": True, "layout_managed": True})
+                    await self.db.bins.insert_one({"id": self.nid(), "warehouse_id": warehouse, "code": code, "zone": section["area"], "description": section["aisle"], "name": section.get("name", "") if section.get("kind", "rack") != "rack" else "", "active": True, "layout_managed": True, "location_kind": section.get("kind", "rack"), "section_code": section["code"]})
                     added += 1
             revision = current["revision"] + 1
             document = {"warehouse_id": warehouse, "title": body.title, "revision": revision, "configured": True, "sections": sections, "updated_by": user["name"], "updated_at": self.iso()}
