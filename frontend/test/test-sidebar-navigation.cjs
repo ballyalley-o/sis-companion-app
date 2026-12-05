@@ -16,8 +16,10 @@ const exportsObject = {}
 vm.runInNewContext(output, {
   exports: exportsObject,
   require: name => {
+    if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({top:0,bottom:34}) }
     if (name === 'react') return require(name)
     if (name === 'util/storage') return { storage: {} }
+    if (name === 'component/appearance-shortcut') return { AppearanceShortcut: 'AppearanceShortcut' }
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react-native') return { Platform: { OS: 'web' }, Pressable: 'Pressable', ScrollView: 'ScrollView', View: 'View' }
     if (name === 'expo-image') return { Image: 'Image' }

@@ -1,3 +1,4 @@
+import { FeatureGate } from "component/feature-gate"
 import { useState } from "react"
 import { FlatList, Platform, TextInput, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
@@ -40,7 +41,7 @@ function LineRow({ ln, open, onSave }: { ln: any; open: boolean; onSave: (v: num
   )
 }
 
-export default function CountDetail() {
+function CountDetail() {
   const s = useStyles()
   const insets = useSafeAreaInsets()
   const toast = useToast()
@@ -90,4 +91,8 @@ export default function CountDetail() {
       )}
     </View>
   )
+}
+
+export default function FeatureScreen() {
+  return <FeatureGate feature="stocktake"><CountDetail /></FeatureGate>
 }

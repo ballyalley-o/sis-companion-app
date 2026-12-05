@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useEffect, useRef, useState, type ComponentProps }           from "react"
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { Image }                                                      from "expo-image"
@@ -45,14 +46,14 @@ function DesktopSidebar({ state, descriptors, emitter, navigateToTab, user, coll
         {items.map((route: any) => {
           const { options } = descriptors[route.key]
           const focused = state.routes[state.index]?.key === route.key
-          const color = focused ? colors.onBrandPrimary : colors.onSurfaceSecondary
+          const color = focused ? colors.onSelection : colors.onSurfaceSecondary
           const icon = options.tabBarIcon?.({ focused, color, size: 20 })
           return (
             <div key={route.key} title={collapsed ? String(options.title || route.name) : undefined}>
             <Pressable testID={`sidebar-${route.name}`} accessibilityRole="tab" accessibilityLabel={String(options.title || route.name)} accessibilityState={{ selected: focused }} onPress={() => {
               const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true })
               if (!focused && !event.defaultPrevented) navigateToTab(route.key)
-            }} style={[s.item, collapsed && { justifyContent: "center", paddingHorizontal: 0 }, focused && { backgroundColor: colors.brandPrimary }]}>
+            }} style={[s.item, collapsed && { justifyContent: "center", paddingHorizontal: 0 }, focused && { backgroundColor: colors.selection }]}>
               <View style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>{icon}</View>
               {!collapsed && <Body style={{ color, fontWeight: focused ? "800" : "600", fontSize: 14 }}>{String(options.title || route.name)}</Body>}
             </Pressable>
@@ -82,6 +83,7 @@ function DesktopSidebar({ state, descriptors, emitter, navigateToTab, user, coll
 }
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets()
   const { user, ready }           = useAuth()
   const { colors }                = useTheme()
   const { width }                 = useWindowDimensions()
@@ -107,7 +109,7 @@ export default function TabsLayout() {
 
   if (usesNativeTab) {
     return (
-      <NativeTabs tintColor={colors.brandPrimary}>
+      <NativeTabs tintColor={colors.brandPrimary} backgroundColor={colors.surfaceSecondary}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Icon sf="square.grid.2x2.fill" />
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
@@ -142,7 +144,7 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: desktop
           ? { width: collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded, backgroundColor: colors.surfaceSecondary, borderRightColor: colors.border, borderRightWidth: 1, borderTopWidth: 0 }
-          : { backgroundColor: colors.surfaceSecondary, borderTopColor: colors.border, borderTopWidth: 1, ...(Platform.OS === "web" ? { height: 64 } : {}) },
+          : { backgroundColor: colors.surfaceSecondary, borderTopColor: colors.border, borderTopWidth: 1, ...(Platform.OS === "web" ? { height: 64 + insets.bottom, paddingBottom: insets.bottom } : {}) },
         tabBarItemStyle: { alignSelf: "center" },
         tabBarLabelStyle: { fontFamily: fonts.text, fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
       }}

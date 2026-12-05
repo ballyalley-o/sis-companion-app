@@ -5,9 +5,9 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
 import { useApi } from "lib/hook"
-import { type WarehouseLayout } from "lib/tool/warehouse-map"
+import { findLayoutSpace, type WarehouseLayout } from "lib/tool/warehouse-map"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
-import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Label, Loading, Row, useToast } from "component/ui"
+import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Row, useToast } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
 type Section = WarehouseLayout["sections"][number]
@@ -37,6 +37,33 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
   const section = draft.sections[selected]
   const update = (change: Partial<Section>) => setDraft(current => ({ ...current, sections: current.sections.map((row, index) => index === selected ? { ...row, ...change } : row) }))
   const move = (x: number, y: number) => update({ x: Math.max(0, Math.min(1060 - section.width, section.x + x)), y: Math.max(0, Math.min(735 - section.height, section.y + y)) })
+  const add = (kind: "rack" | "container" | "yard") => {
+    const size = kind === "yard" ? { width: 380, height: 140 } : { width: 240, height: 140 }
+    const position = findLayoutSpace(draft.sections.filter(row => (row.kind === "rack" || !row.kind) === (kind === "rack")), size.width, size.height)
+    if (!position) return toast("No free map space. Resize or move an area before adding another.", "error")
+    const prefix = kind === "rack" ? "SEC" : kind === "container" ? "CON" : "YARD"
+    let number = 1
+    let code = kind === "yard" ? prefix : `${prefix}${kind === "container" ? "01" : "1"}`
+    while (draft.sections.some(row => row.code === code)) {
+      number++
+      code = `${prefix}${kind === "container" ? String(number).padStart(2, "0") : number}`
+    }
+    const row: Section = { code, kind, name: kind === "yard" ? "Yard" : "", size: "", area: kind === "rack" ? "Consumables" : kind === "yard" ? "Outdoor storage" : "Container storage", aisle: "", color: kind === "yard" ? "#128153" : "#2865df", ...position, ...size, orientation: "horizontal", bays_per_level: kind === "rack" ? [6, 6] : [1] }
+    setDraft(current => ({ ...current, sections: [...current.sections, row] }))
+    setSelected(draft.sections.length)
+  }
+  const addPreset = () => {
+    const sections = [...draft.sections]
+    for (const code of layout.container_presets || []) {
+      if (sections.some(section => section.code === code)) continue
+      if (sections.length >= 50) return toast("A warehouse supports at most 50 areas.", "error")
+      const position = findLayoutSpace(sections.filter(row => row.kind && row.kind !== "rack"), 110, 90)
+      if (!position) return toast("Not enough free space for the container set. Resize or move areas first.", "error")
+      sections.push({ code, kind: "container", name: code, size: "", area: "Container storage", aisle: "Yard container access", ...position, width: 110, height: 90, color: "#607D8B", orientation: "horizontal", bays_per_level: [1] })
+    }
+    setDraft(current => ({ ...current, sections }))
+    toast("SIS containers added to the draft. Review their positions, then save.")
+  }
   const save = async () => {
     if (busy) return
     if (Object.values(counts).some(value => !/^\d+(\s*,\s*\d+)*$/.test(value.trim()))) return toast("Enter bay counts as whole numbers separated by commas", "error")
@@ -50,28 +77,36 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
     finally { setBusy(false) }
   }
   return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl, maxWidth: 1050, width: "100%", alignSelf: "center" }}>
-    <Body>Each warehouse has its own plan. Change the layout here when you move: add sections, change rack levels/bays, and adjust their position. Saving creates missing bin positions and keeps existing bin IDs, stock and history.</Body>
+    <Body>Each warehouse has its own plan. Add racks, containers and yard areas; change names, size, storage positions and placement when you move. Saving creates missing bin positions and keeps existing bin IDs, stock and history.</Body>
     <Field label="Warehouse / layout name" value={draft.title} onChangeText={title => setDraft(current => ({ ...current, title }))} maxLength={120} />
-    <Label>Preview · tap a section to edit it</Label>
+    <Label>{section.kind && section.kind !== "rack" ? "Yard & containers" : "Warehouse"} · tap a location to edit it</Label>
     <View style={{ width: "100%", aspectRatio: 1060 / 735, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border }}>
-      {draft.sections.map((row, index) => <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Edit ${row.code}`} onPress={() => setSelected(index)} style={{ position: "absolute", left: `${row.x / 1060 * 100}%`, top: `${row.y / 735 * 100}%`, width: `${row.width / 1060 * 100}%`, height: `${row.height / 735 * 100}%`, borderWidth: index === selected ? 3 : 1, borderColor: /^#[a-fA-F0-9]{6}$/.test(row.color) ? row.color : colors.border, backgroundColor: colors.surfaceTertiary, padding: 5, overflow: "hidden" }}><Label>{row.code}</Label><Body style={{ fontSize: 10 }}>{row.area}</Body></Pressable>)}
+      {draft.sections.map((row, index) => ((row.kind || "rack") === "rack") === ((section.kind || "rack") === "rack") && <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Edit ${row.code}`} onPress={() => setSelected(index)} style={{ position: "absolute", left: `${row.x / 1060 * 100}%`, top: `${row.y / 735 * 100}%`, width: `${row.width / 1060 * 100}%`, height: `${row.height / 735 * 100}%`, borderWidth: index === selected ? 3 : 1, borderColor: /^#[a-fA-F0-9]{6}$/.test(row.color) ? row.color : colors.border, backgroundColor: colors.surfaceTertiary, padding: 5, overflow: "hidden" }}><Icon name={row.kind === "container" ? "shipping-pallet" : row.kind === "yard" ? "map-marker" : "view-column"} size={14} color={row.color} /><Label>{row.name || row.code}</Label><Body style={{ fontSize: 10 }}>{row.area}</Body></Pressable>)}
     </View>
     <ChipRow testIDPrefix="layout-section" value={String(selected)} onChange={value => setSelected(Number(value))} options={draft.sections.map((row, index) => ({ value: String(index), label: row.code }))} />
-    <Button title="Add section" icon="plus" variant="secondary" disabled={draft.sections.length >= 50} onPress={() => {
-      const number = Math.max(0, ...draft.sections.map(row => Number(row.code.replace("SEC", "")) || 0)) + 1
-      setDraft(current => ({ ...current, sections: [...current.sections, { code: `SEC${number}`, area: "Consumables", aisle: "", color: "#2865df", x: 30, y: 200, width: 300, height: 120, orientation: "horizontal", bays_per_level: [6, 6] }] }))
-      setSelected(draft.sections.length)
-    }} />
+    <Row style={{ flexWrap: "wrap" }}>
+      <Button title="Add rack" icon="plus" variant="secondary" disabled={draft.sections.length >= 50} onPress={() => add("rack")} />
+      <Button testID="layout-add-container" title="Add container" icon="plus" variant="secondary" disabled={draft.sections.length >= 50} onPress={() => add("container")} />
+      <Button testID="layout-add-yard" title="Add yard" icon="plus" variant="secondary" disabled={draft.sections.length >= 50} onPress={() => add("yard")} />
+    </Row>
+    {!!layout.container_presets?.some(code => !draft.sections.some(section => section.code === code)) && <Button testID="layout-sis-container-set" title="Add SIS container set" variant="secondary" onPress={addPreset} />}
     {section && <Card style={{ gap: spacing.md }}>
       <H3>{section.code}</H3>
-      <Field label="Section code" value={section.code} onChangeText={code => update({ code: code.toUpperCase() })} autoCapitalize="characters" placeholder="SEC5" />
+      <ChipRow testIDPrefix="layout-kind" value={section.kind || "rack"} options={[{ value: "rack", label: "Rack" }, { value: "container", label: "Container" }, { value: "yard", label: "Yard" }]} onChange={kind => {
+        const bays = kind === "yard" ? [section.bays_per_level[0]] : section.bays_per_level
+        setCounts(current => ({ ...current, [selected]: bays.join(", ") }))
+        update({ kind, bays_per_level: bays })
+      }} />
+      <Field label="Display name" value={section.name || ""} onChangeText={name => update({ name })} placeholder={section.kind === "yard" ? "Yard / outdoor storage" : "Container name or rack label"} maxLength={120} />
+      {section.kind === "container" && <Field label="Container size / description" value={section.size || ""} onChangeText={size => update({ size })} placeholder="20 ft, 40 ft, refrigerated…" maxLength={60} />}
+      <Field label={section.kind && section.kind !== "rack" ? "Location ID" : "Section code"} value={section.code} onChangeText={code => update({ code: code.toUpperCase() })} autoCapitalize="characters" placeholder="SEC5" />
       <Field label="Area / purpose" value={section.area} onChangeText={area => update({ area })} placeholder="Operations or Consumables" maxLength={80} />
       <Field label="Aisle / access label" value={section.aisle || ""} onChangeText={aisle => update({ aisle })} maxLength={100} />
-      <Field label="Bays on each level, bottom to top" value={counts[selected] ?? section.bays_per_level?.join(", ") ?? ""} placeholder="8, 8, 14, 14" onChangeText={value => {
+      <Field label={section.kind === "yard" ? "Number of yard positions" : "Positions on each level, bottom to top"} value={counts[selected] ?? section.bays_per_level?.join(", ") ?? ""} placeholder="8, 8, 14, 14" onChangeText={value => {
         setCounts(current => ({ ...current, [selected]: value }))
         if (/^\d+(\s*,\s*\d+)*$/.test(value.trim())) update({ bays_per_level: value.split(",").map(Number) })
       }} />
-      <Body>One number per level. For example 8, 8, 14, 14 creates four levels; append another number to add a level. Bay codes are padded automatically: B01, B02… B10.</Body>
+      <Body>{section.kind && section.kind !== "rack" ? "Use 1 for the whole container or yard as one storage location. Add positions to divide it: yard positions use -P01; container shelves use -L1-B01. Changing the position count can leave previous locations outside the plan; their contents stay put until you relocate them." : "One number per level. For example 8, 8, 14, 14 creates four levels. Rack bay codes are padded automatically: B01, B02… B10."}</Body>
       <ChipRow testIDPrefix="layout-orientation" value={section.orientation || "horizontal"} onChange={orientation => update({ orientation })} options={[{ value: "horizontal", label: "Horizontal" }, { value: "vertical", label: "Vertical" }]} />
       <Label>Position</Label><Row style={{ flexWrap: "wrap" }}><Button title="Left" variant="secondary" onPress={() => move(-20, 0)} /><Button title="Right" variant="secondary" onPress={() => move(20, 0)} /><Button title="Up" variant="secondary" onPress={() => move(0, -20)} /><Button title="Down" variant="secondary" onPress={() => move(0, 20)} /></Row>
       {([['x', 'Left position (%)', 1060], ['y', 'Top position (%)', 735], ['width', 'Width (%)', 1060], ['height', 'Height (%)', 735]] as const).map(([key, label, extent]) => <Field key={key} label={label} keyboardType="decimal-pad" value={String(Math.round(section[key] / extent * 10000) / 100)} onChangeText={value => { if (/^\d*(\.\d*)?$/.test(value)) update({ [key]: Number(value) / 100 * extent }) }} />)}

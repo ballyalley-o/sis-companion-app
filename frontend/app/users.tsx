@@ -200,7 +200,7 @@ export default function Users() {
       <Sheet visible={Boolean(approval)} onClose={() => { if (!approving) setApproval(null) }} testID="join-approval-sheet">
         <H3>Approve driller</H3>
         <Body>{approval?.name} · {approval?.email} · {approval?.warehouse_id}</Body>
-        <Field label="Temporary password" placeholder="At least 12 characters" secureTextEntry value={approvalPassword} onChangeText={setApprovalPassword} />
+        <Field label="Temporary password" placeholder="At least 12 characters" autoComplete="new-password" secureTextEntry value={approvalPassword} onChangeText={setApprovalPassword} />
         <Button title="Approve and create account" loading={approving} disabled={approvalPassword.length < 12} onPress={approve} />
       </Sheet>
       <Sheet visible={Boolean(editing)} onClose={() => { if (!busy) setEditing(null) }}>
@@ -222,7 +222,7 @@ export default function Users() {
           <H3>Add user</H3>
           <Field testID="user-name-input" placeholder="Full name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} />
           <Field testID="user-email-input" placeholder="Email" value={f.email} autoCapitalize="none" keyboardType="email-address" onChangeText={(v) => setF({ ...f, email: v })} />
-          <Field testID="user-password-input" placeholder="Temporary password (8+ chars)" value={f.password} secureTextEntry onChangeText={(v) => setF({ ...f, password: v })} />
+          <Field testID="user-password-input" label="Temporary password" autoComplete="new-password" placeholder="Temporary password (8+ chars)" value={f.password} secureTextEntry onChangeText={(v) => setF({ ...f, password: v })} />
           <Label>Role</Label>
           <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
             {["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"].map((r) => <Chip key={r} testID={`user-role-${r}`} label={roleLabel(r)} selected={f.role === r} onPress={() => setF({ ...f, role: r })} />)}

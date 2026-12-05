@@ -12,7 +12,7 @@ import { PATH } from "route/path"
 import { isRegionalManager, useAuth } from "state/auth"
 import { api, fileUrl } from "lib/api"
 import { useApi } from "lib/hook"
-import { Body, Button, Card, ChipRow, EmptyState, ErrorState, Field, H1, H3, Label, Loading, Row, Sheet, StatusPill, useToast } from "component/ui"
+import { Body, Button, Card, ChipRow, EmptyState, ErrorState, Field, H1, H3, Icon, Label, Loading, Row, Sheet, StatusPill, useToast } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
 type ViewKind = "registry" | "loan" | "handover"
@@ -79,6 +79,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [filter, setFilter] = useState(initialFilter)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({ warehouse_id: user?.warehouse_id || "QLD" })
+  const [expanded, setExpanded] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [newType, setNewType] = useState("")
   const data = useApi<Result>(`/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&page=${page}&status=${encodeURIComponent(filter)}`)
@@ -109,7 +110,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   }
   return <View style={{ flex: 1, backgroundColor: colors.surface }} testID="equipment-workspace">
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: insets.top + spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + 90 }}>
-      <Row style={{ justifyContent: "space-between", flexWrap: "wrap", gap: spacing.md }}><View style={{ flex: 1, minWidth: 220, gap: spacing.sm }}><H1>Equipment</H1><Body>Register the kit → sign it out → record its return. No QR scan required.</Body></View>
+      <Row style={{ justifyContent: "space-between", flexWrap: "wrap", gap: spacing.md }}><View style={{ flex: 1, minWidth: 220, gap: spacing.sm }}><Row style={{ justifyContent: "space-between" }}><H1>Equipment</H1></Row><Body>Register the kit → sign it out → record its return. No QR scan required.</Body></View>
         <Button title="Add equipment" icon="plus" onPress={() => setCreating(true)} /><Button title="Export Excel" icon="file-excel" variant="secondary" onPress={() => router.push(PATH.EXPORT)} />
         <Button title="Scan QR" icon="qrcode-scan" variant="ghost" onPress={() => router.push(PATH.SCAN)} />
       </Row>
@@ -132,7 +133,26 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <View><Row style={{ backgroundColor: colors.surfaceTertiary, alignItems: "stretch", gap: 0 }}>{columns[view].map(column => <View key={column.label} style={{ width: (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? 250 : 180, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}><Label>{column.label}</Label></View>)}<View style={{ width: 190, padding: spacing.md }}><Label>Actions</Label></View></Row>
           {data.data.items.map(row => <Row key={row.id} testID={`equipment-record-${row.id}`} style={{ alignItems: "stretch", gap: 0, backgroundColor: colors.surfaceSecondary }}>{columns[view].map(column => <View key={column.label} style={{ width: (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? 250 : 180, padding: spacing.md, borderWidth: 1, borderColor: colors.border, justifyContent: "center", alignItems: "flex-start" }}>{cell(row, column)}</View>)}<View style={{ width: 190, padding: spacing.md }}>{actions(row)}</View></Row>)}
         </View>
-      </ScrollView> : <View style={{ gap: spacing.md }}>{data.data.items.map(row => <Card key={row.id} testID={`equipment-record-${row.id}`} style={{ gap: spacing.md }}>{columns[view].map(column => <View key={column.label} style={{ gap: 5, alignItems: "flex-start" }}><Label>{column.label}</Label>{cell(row, column)}</View>)}{view === "registry" && row.photo_path && <Image source={{ uri: fileUrl(row.photo_path) }} style={{ width: 100, height: 100 }} contentFit="contain" />}{actions(row)}</Card>)}</View>}
+      </ScrollView> : <View style={{ gap: spacing.sm }}>{data.data.items.map(row => {
+        const key = `${view}:${warehouse}:${row.id}`
+        const isExpanded = expanded === key
+        const kit = row.code || row.equipment_code || "Equipment"
+        const status = view === "handover" ? row.action || "Recorded" : row.tracker_status || row.display_status || row.asset_status || "Unknown"
+        return <Card key={key} testID={`equipment-record-${row.id}`} style={{ gap: spacing.md }}>
+          <Pressable testID={`equipment-toggle-${row.id}`} accessibilityRole="button" accessibilityLabel={`${isExpanded ? "Collapse" : "Expand"} ${kit}${row.record_number ? ` RN ${row.record_number}` : ""}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded(isExpanded ? null : key)} style={{ minHeight: 48, gap: spacing.sm }}>
+            <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 4 }}><Body numberOfLines={1} style={{ color: colors.onSurface, fontWeight: "800" }}>{kit}</Body><Body numberOfLines={1} style={{ fontSize: 13 }}>{row.name || row.equipment_name || "Equipment"}{view === "handover" && row.record_number ? ` · RN ${row.record_number}` : ""}</Body></View>
+              <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={22} color={colors.muted} />
+            </Row>
+            <View style={{ alignItems: "flex-start" }}><StatusPill status={tone(status)} label={status} /></View>
+          </Pressable>
+          {isExpanded && <View testID={`equipment-expanded-${row.id}`} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md, gap: spacing.md }}>
+            {columns[view].map(column => <View key={column.label} style={{ gap: 5, alignItems: "flex-start" }}><Label>{column.label}</Label>{cell(row, column)}</View>)}
+            {view === "registry" && row.photo_path && <Image source={{ uri: fileUrl(row.photo_path) }} style={{ width: 100, height: 100 }} contentFit="contain" />}
+            {actions(row)}
+          </View>}
+        </Card>
+      })}</View>}
       <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}><Button title="Previous" variant="secondary" disabled={page === 1 || data.isLoading} onPress={() => setPage(value => value - 1)} /><Body>Page {page}</Body><Button title="Next" variant="secondary" disabled={!data.data?.has_more || data.isLoading} onPress={() => setPage(value => value + 1)} /></Row>
       <Body>Excel export contains all three tables for Microsoft Lists staging imports. It does not sync to Microsoft Lists automatically.</Body>
     </ScrollView>

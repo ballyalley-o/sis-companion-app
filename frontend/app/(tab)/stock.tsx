@@ -1,7 +1,7 @@
 import { isRegionalManager, isStaff } from "state/auth"
 import { PATH } from 'route/path'
 import { useEffect, useState } from "react"
-import { FlatList, RefreshControl, TextInput, View } from "react-native"
+import { FlatList, RefreshControl, TextInput, Pressable, useWindowDimensions, View } from "react-native"
 import { useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useAuth } from "state/auth"
@@ -35,6 +35,8 @@ export default function Stock() {
   const effWh = isRegionalManager(user) ? user.warehouse_id! : wh
   const res = useApi<any[]>(`/products?warehouse_id=${effWh}&q=${encodeURIComponent(q)}`)
   const mode = useApi<{ provider: string }>("/inventory-mode")
+  const mobile = useWindowDimensions().width < 1000
+  const [expanded, setExpanded] = useState<string | null>(null)
   const bottomChrome = usesNativeTab ? insets.bottom : 0
 
   return (
@@ -42,7 +44,7 @@ export default function Stock() {
       <View style={[s.header, { paddingTop: insets.top + spacing.sm }]}>
         <Row style={{ paddingHorizontal: spacing.lg, justifyContent: "space-between" }}>
           <H1>Stock</H1>
-          <IconButton testID="stock-scan-button" icon="qrcode-scan" onPress={() => router.push(PATH.SCAN)} />
+          <Row><IconButton testID="stock-scan-button" icon="qrcode-scan" onPress={() => router.push(PATH.SCAN)} /></Row>
         </Row>
         {isStaff(user) && mode.data?.provider === "internal" && <Row style={{ paddingHorizontal: spacing.lg, flexWrap: "wrap" }}>
           <Button title="Add product" icon="plus" variant="secondary" onPress={() => router.push({ pathname: PATH.STOCK_EDIT, params: { wh: effWh } })} />
@@ -77,6 +79,24 @@ export default function Stock() {
           renderItem={({ item: p }) => {
             const total = p.totals[effWh] || 0
             const low = total <= p.reorder_level
+            if (mobile) {
+              const key = `${effWh}:${p.id}`
+              const isExpanded = expanded === key
+              return <Card testID={`product-card-${p.sku}`} style={{ gap: spacing.md }}>
+                <Pressable testID={`product-toggle-${p.sku}`} accessibilityRole="button" accessibilityLabel={`${isExpanded ? "Collapse" : "Expand"} ${p.sku}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded(isExpanded ? null : key)} style={{ minHeight: 48, gap: spacing.sm }}>
+                  <Row style={{ alignItems: "flex-start" }}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 4 }}><Mono numberOfLines={1}>{p.sku}</Mono><Body numberOfLines={2} style={{ color: colors.onSurface, fontWeight: "700" }}>{p.name}</Body></View>
+                    <View style={{ alignItems: "flex-end", gap: 4 }}><Body style={{ fontWeight: "800", color: low ? colors.error : colors.onSurface }}>{total} {p.unit}</Body>{low && <StatusPill status="low" label={total === 0 ? "Out of stock" : "Low"} />}</View>
+                    <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={22} color={colors.muted} />
+                  </Row>
+                </Pressable>
+                {isExpanded && <View testID={`product-expanded-${p.sku}`} style={{ gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md }}>
+                  {!!p.description && <Body>{p.description}</Body>}
+                  <Label>{p.locations.map((l: any) => `${l.bin_code} (${l.qty})`).join(" · ") || "No bin assigned"}</Label>
+                  <Button title="View product" variant="secondary" onPress={() => router.push({ pathname: PATH.PRODUCT_DETAIL, params: { id: p.id, wh: effWh } })} />
+                </View>}
+              </Card>
+            }
             return (
               <Card testID={`product-card-${p.sku}`} onPress={() => router.push({ pathname: PATH.PRODUCT_DETAIL, params: { id: p.id, wh: effWh } })}>
                 <Row style={{ alignItems: "flex-start" }}>

@@ -25,6 +25,7 @@ function load(file, native = false) {
   const NativeTabs = Object.assign('NativeTabs', { Trigger: Object.assign('Trigger', { Icon: 'TabIcon', Label: 'TabLabel' }) })
   vm.runInNewContext(output, { exports: exported, require: name => {
     if (name === 'react') return { ...realReact, useState: value => [value, () => {}], useEffect() {}, useRef: value => ({ current: value }) }
+    if (name === 'component/appearance-shortcut') return { AppearanceShortcut: 'AppearanceShortcut' }
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react-native') return { Platform: { OS: os }, View: 'View', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width: 320 }) }
     if (name === 'expo-image') return { Image: 'Image' }

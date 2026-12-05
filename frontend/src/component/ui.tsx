@@ -18,14 +18,14 @@ const useStyles = makeStyles((c) => ({
   h3       : { fontFamily: fonts.displaySemi, fontSize: 20, color: c.onSurface, letterSpacing: 0.3 },
   body     : { fontFamily: fonts.text, fontSize: 15, flexShrink: 1, color: c.onSurfaceSecondary },
   label    : { fontFamily: fonts.text, fontSize: 12, flexShrink: 1, color: c.muted, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "700" },
-  mono     : { fontFamily: fonts.displaySemi, fontSize: 18, color: c.brandPrimary, letterSpacing: 1 },
+  mono     : { fontFamily: fonts.displaySemi, fontSize: 18, color: c.onSurfaceSecondary, letterSpacing: 1 },
   btn      : { minHeight: 56, borderRadius: radius.md, paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   btnLg    : { minHeight: 72 },
   btnText  : { fontFamily: fonts.display, fontSize: 20, flexShrink: 1, textAlign: "center", letterSpacing: 1, textTransform: "uppercase" },
   card     : { backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: spacing.lg },
   pill     : { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, height: 26, borderRadius: radius.sm, alignSelf: "flex-start" },
   pillText : { fontFamily: fonts.text, fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
-  chip     : { height: 40, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1.5, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  chip     : { minHeight: 40, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1.5, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   chipText : { fontFamily: fonts.text, fontSize: 14, fontWeight: "700" },
   input    : { minHeight: 56, backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.lg, color: c.onSurface, fontFamily: fonts.text, fontSize: 17 },
   header   : { backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.divider, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.md },
@@ -34,7 +34,7 @@ const useStyles = makeStyles((c) => ({
   toast    : { position: "absolute", left: spacing.lg, right: spacing.lg, borderRadius: radius.md, padding: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md },
   toastText: { flex: 1, fontFamily: fonts.text, fontSize: 15, fontWeight: "700" },
   sheetBg  : { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
-  sheet    : { backgroundColor: c.surfaceSecondary, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.xl, gap: spacing.lg, borderTopWidth: 2, borderColor: c.brandPrimary },
+  sheet    : { backgroundColor: c.surfaceSecondary, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.xl, gap: spacing.lg, borderTopWidth: 1, borderColor: c.borderStrong },
   stepper  : { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   stepBtn  : { width: 52, height: 52, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.borderStrong },
   stepVal  : { minWidth: 64, height: 52, textAlign: "center", fontFamily: fonts.display, fontSize: 28, color: c.onSurface, backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border },
@@ -54,8 +54,8 @@ function variantColors(c: ThemeColors, v: Variant) {
     case "success": return { bg: c.success, fg: c.onSuccess, bd: c.success }
     case "danger": return { bg: c.error, fg: c.onError, bd: c.error }
     case "secondary": return { bg: c.surfaceTertiary, fg: c.onSurface, bd: c.borderStrong }
-    case "ghost": return { bg: "transparent", fg: c.brandPrimary, bd: c.brandPrimary }
-    default: return { bg: c.brandPrimary, fg: c.onBrandPrimary, bd: c.brandPrimary }
+    case "ghost": return { bg: "transparent", fg: c.onSurfaceSecondary, bd: "transparent" }
+    default: return { bg: c.action, fg: c.onAction, bd: c.action }
   }
 }
 
@@ -154,9 +154,9 @@ export function Chip({ label, selected, onPress, testID }: { label: string; sele
   const s = useStyles()
   const { colors } = useTheme()
   return (
-    <Pressable testID={testID} onPress={onPress}
-      style={[s.chip, { backgroundColor: selected ? colors.brandPrimary : colors.surfaceSecondary, borderColor: selected ? colors.brandPrimary : colors.borderStrong }]}>
-      <Text style={[s.chipText, { color: selected ? colors.onBrandPrimary : colors.onSurfaceSecondary }]}>{label}</Text>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }}
+      style={[s.chip, { backgroundColor: selected ? colors.selection : colors.surfaceSecondary, borderColor: selected ? colors.borderStrong : colors.borderStrong }]}>
+      <Text style={[s.chipText, { color: selected ? colors.onSelection : colors.onSurfaceSecondary }]}>{label}</Text>
     </Pressable>
   )
 }
@@ -165,8 +165,8 @@ export function ChipRow<T extends string>({ options, value, onChange, testIDPref
   options: { label: string; value: T }[]; value: T; onChange: (v: T) => void; testIDPrefix: string
 }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, height: 56 }}
-      contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, alignItems: "center" }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, minHeight: 56 }}
+      contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, alignItems: "center" }}>
       {options.map((o) => (
         <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} testID={`${testIDPrefix}-${o.value}`} />
       ))}
@@ -174,22 +174,38 @@ export function ChipRow<T extends string>({ options, value, onChange, testIDPref
   )
 }
 
-export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, style, passwordToggleTestID, ...props }: TextInputProps & { label?: string; passwordToggleTestID?: string }) {
   const s = useStyles()
   const { colors } = useTheme()
   const [focus, setFocus] = useState(false)
-  return (
-    <View style={{ gap: spacing.sm }}>
-      {label ? <Label>{label}</Label> : null}
-      <TextInput
-        placeholderTextColor={colors.muted}
-        {...props}
-        onFocus={(e) => { setFocus(true); props.onFocus?.(e) }}
-        onBlur={(e) => { setFocus(false); props.onBlur?.(e) }}
-        style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 96, paddingTop: 14, textAlignVertical: "top" }, style]}
-      />
-    </View>
-  )
+  const [revealed, setRevealed] = useState(false)
+  const isPassword = props.secureTextEntry === true
+  const empty = props.value === ""
+  const [wasEmpty, setWasEmpty] = useState(empty)
+  if (isPassword && empty !== wasEmpty) {
+    setWasEmpty(empty)
+    if (empty) setRevealed(false)
+  }
+  const input = <TextInput
+    placeholderTextColor={colors.muted}
+    {...props}
+    secureTextEntry={isPassword ? !revealed : props.secureTextEntry}
+    autoCapitalize={isPassword ? "none" : props.autoCapitalize}
+    autoCorrect={isPassword ? false : props.autoCorrect}
+    spellCheck={isPassword ? false : props.spellCheck}
+    onFocus={(e) => { setFocus(true); props.onFocus?.(e) }}
+    onBlur={(e) => { setFocus(false); props.onBlur?.(e) }}
+    style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 96, paddingTop: 14, textAlignVertical: "top" }, style, isPassword && { paddingRight: 64 }]}
+  />
+  return <View style={{ gap: spacing.sm }}>
+    {label ? <Label>{label}</Label> : null}
+    {isPassword ? <View style={{ position: "relative" }}>
+      {input}
+      <Pressable testID={passwordToggleTestID || `${props.testID || label?.toLowerCase().replace(/\s+/g, "-") || "password"}-toggle-password`} accessibilityRole="button" accessibilityLabel={`${revealed ? "Hide" : "Show"} ${label?.toLowerCase() || "password"}`} accessibilityState={{ selected: revealed, disabled: props.editable === false }} disabled={props.editable === false} onPress={event => { event.stopPropagation(); setRevealed(value => !value) }} style={{ position: "absolute", right: 4, top: 0, bottom: 0, minHeight: 44, width: 48, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={revealed ? "eye-off" : "eye"} size={22} color={colors.muted} />
+      </Pressable>
+    </View> : input}
+  </View>
 }
 
 export function Stepper({ value, onChange, min = 1, max = 9999, testID }: { value: number; onChange: (n: number) => void; min?: number; max?: number; testID?: string }) {
@@ -241,7 +257,7 @@ export function EmptyState({ icon = "check-decagram", title, text, testID = "emp
   const { colors } = useTheme()
   return (
     <View style={[s.center, { paddingVertical: spacing.xxxl }]} testID={testID}>
-      <Icon name={icon} size={56} color={colors.brandPrimary} />
+      <Icon name={icon} size={56} color={colors.muted} />
       <H3 style={{ textAlign: "center" }}>{title}</H3>
       {text ? <Body style={{ textAlign: "center", color: colors.muted }}>{text}</Body> : null}
     </View>
@@ -266,10 +282,11 @@ export function Sheet({ visible, onClose, children, testID }: { visible: boolean
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
   const [mounted, setMounted] = useState(visible)
-  const progress = useRef(new Animated.Value(0)).current
+  const [progress] = useState(() => new Animated.Value(0))
+
+  if (visible && !mounted) setMounted(true)
 
   useEffect(() => {
-    if (visible) setMounted(true)
     const animation = Animated.timing(progress, {
       toValue: visible ? 1 : 0,
       duration: visible ? 360 : 240,
@@ -312,7 +329,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const [t, setT] = useState<{ msg: string; kind: ToastKind } | null>(null)
-  const anim = useRef(new Animated.Value(0)).current
+  const [anim] = useState(() => new Animated.Value(0))
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const show = useCallback((msg: string, kind: ToastKind = "success") => {
     setT({ msg, kind })

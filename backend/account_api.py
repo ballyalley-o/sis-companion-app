@@ -5,7 +5,7 @@ import bcrypt
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from pymongo.errors import DuplicateKeyError
-from warehouse_layout import read_layout, layout_codes, canonical_bin
+from warehouse_layout import read_layout, layout_codes, canonical_location
 from account_policy import REGIONAL_ROLES, USER_ROLES, can_view_rig
 
 NOPROJ = {"_id": 0}
@@ -109,7 +109,7 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         if bin_:
             try:
                 plan = await read_layout(db, warehouse)
-                section = layout_codes(plan["sections"]).get(canonical_bin(bin_["code"]))
+                section = layout_codes(plan["sections"]).get(canonical_location(bin_["code"]))
             except ValueError:
                 pass
         if not section or section["area"].casefold() != "operations":

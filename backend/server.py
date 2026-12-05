@@ -1,8 +1,9 @@
+from feature_setting import register_feature_setting, feature_response
 import hashlib
 import logging
 from account_policy import REGIONAL_ROLES, role_allowed, session_current
 from order_api import register_order_routes
-from warehouse_layout import register_warehouse_layout, read_layout, canonical_bin, layout_codes
+from warehouse_layout import register_warehouse_layout, read_layout, canonical_location, layout_codes
 from product_creation import ProductIn, ProductCreation
 from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
@@ -479,10 +480,10 @@ async def list_bins(warehouse_id: Optional[str] = None, user=Depends(current_use
     result = []
     for b in bins:
         try:
-            section = positions[b["warehouse_id"]].get(canonical_bin(b["code"]))
+            section = positions[b["warehouse_id"]].get(canonical_location(b["code"]))
         except ValueError:
             section = None
-        result.append({**b, **counts[b["id"]], "on_map": bool(section), "area": (section or {}).get("area", ""), "section_color": (section or {}).get("color"), "qr_payload": bin_qr_payload(b)})
+        result.append({**b, **counts[b["id"]], "on_map": bool(section), "area": (section or {}).get("area", ""), "location_kind": (section or {}).get("kind", b.get("location_kind", "rack")), "location_name": (section or {}).get("name", ""), "section_color": (section or {}).get("color"), "qr_payload": bin_qr_payload(b)})
     return result
 
 
@@ -513,7 +514,7 @@ def bin_qr_payload(b):
 async def create_bin(body: BinIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
     try:
-        code = canonical_bin(body.code)
+        code = canonical_location(body.code)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     if await db.bins.find_one({"code": code, "warehouse_id": body.warehouse_id, "active": True}):
@@ -533,6 +534,8 @@ async def archive_bin(bid: str, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, b["warehouse_id"])
     if (await bin_content_counts(db, [b]))[bid]["content_count"]:
         raise HTTPException(400, "Bin contains stock, stored equipment or pallets. Move its contents before archiving.")
+    if await db.equipment.find_one({"home_bin_id": bid, "archived": {"$ne": True}}):
+        raise HTTPException(400, "Equipment still uses this home location. Reassign it before archiving.")
     await db.bins.update_one({"id": bid}, {"$set": {"active": False}})
     await audit(user, "bin.archive", "bin", bid, {"code": b["code"]})
     return {"ok": True}
@@ -588,9 +591,9 @@ async def bin_labels(warehouse_id: Optional[str] = None, ids: str = "", user=Dep
     bins = await db.bins.find(filt, NOPROJ).sort("code", 1).to_list(500)
     section_color = {}
     for warehouse in {b["warehouse_id"] for b in bins}:
-        section_color[warehouse] = {s["code"]: s["color"] for s in (await read_layout(db, warehouse))["sections"]}
+        section_color[warehouse] = {code: section["color"] for code, section in layout_codes((await read_layout(db, warehouse))["sections"]).items()}
     return [{"id": b["id"], "code": b["code"], "title": bin_title(b), "warehouse_id": b["warehouse_id"], "zone": b.get("zone", ""),
-             "color": section_color[b["warehouse_id"]].get(b["code"].split("-")[0]),
+             "color": section_color[b["warehouse_id"]].get(b["code"]),
              "description": b.get("description", ""), "data_uri": qr_data_uri(bin_qr_payload(b))} for b in bins]
 
 
@@ -608,7 +611,7 @@ async def resolve_scan(payload: str, warehouse_id: Optional[str] = None, user=De
     code = raw.split(":", 1)[1] if ":" in raw else raw
     code = code.strip().upper()
     try:
-        code = canonical_bin(code)
+        code = canonical_location(code)
     except ValueError:
         pass
     wh = scope_wh(user, warehouse_id or user.get("warehouse_id"))
@@ -2263,9 +2266,13 @@ register_equipment_record(api, db, roles, scope_wh, iso, current_user)
 register_equipment_csv(api, db, roles, scope_wh, audit, iso, nid)
 register_equipment_link_csv(api, db, roles, scope_wh, audit, iso)
 register_delete_routes(api, db, roles, audit, iso)
+register_feature_setting(api, db, current_user, roles, audit, iso)
 
 @app.middleware("http")
 async def integration_guard(request: Request, call_next):
+    disabled = await feature_response(db, request, current_user)
+    if disabled is not None:
+        return disabled
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path != "/api/auth/login":
         if await db.system_settings.find_one({"_id": "catalogue_reset", "active": True}):
             return Response('{"detail":"Catalogue maintenance is in progress. Please retry later."}', status_code=503, media_type="application/json", headers={"Retry-After": "60"})

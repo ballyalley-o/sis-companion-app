@@ -30,11 +30,27 @@ export default function Bins() {
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
   const [printing, setPrinting] = useState(false)
+  const [search, setSearch] = useState("")
+  const phrase = search.trim().toLowerCase().replace(/^(sec[1-9]\d*-l[1-9]\d*-b)0*([1-9]\d*)$/, (_, prefix, bay) => `${prefix}${String(Number(bay)).padStart(2, "0")}`)
+  const words = phrase.split(/\s+/).filter(Boolean)
+  const filtered = (q.data || []).filter(b => {
+    const text = [b.code, b.name, b.zone, b.area, b.description, ...(b.aliases || [])].filter(Boolean).join(" ").toLowerCase()
+    return words.every(word => text.includes(word))
+  })
 
-  const print = async (ids?: string) => {
+  const print = async (ids?: string[]) => {
+    if (printing) return
+    const selected = ids ?? (q.data || []).map(b => b.id)
+    if (!selected.length) return toast("No matching bins to print", "info")
     setPrinting(true)
     try {
-      const labels = await api<any[]>(`/bins-labels?warehouse_id=${wh}${ids ? `&ids=${ids}` : ""}`)
+      const labels = []
+      // Keep query strings small when printing many rack labels.
+      for (let offset = 0; offset < selected.length; offset += 100) {
+        const batch = selected.slice(offset, offset + 100)
+        labels.push(...await api<any[]>(`/bins-labels?warehouse_id=${wh}&ids=${encodeURIComponent(batch.join(","))}`))
+      }
+      if (labels.length !== selected.length) throw new Error("Some bins changed. Refresh the list before printing.")
       await printLabels(labels)
     } catch (e: any) {
       toast(e.message || "Print failed", "error")
@@ -74,21 +90,26 @@ export default function Bins() {
           <ChipRow testIDPrefix="bins-wh" value={wh} onChange={setWh} options={[{ label: "Queensland", value: "QLD" }, { label: "New South Wales", value: "NSW" }]} />
         </View>
       )}
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm }}>
+        <Field testID="bins-search-input" label="Find bin or label" value={search} onChangeText={setSearch} placeholder="SEC1-L1-B01, label title, area or description" autoCapitalize="characters" />
+        <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}><Label>{filtered.length} of {q.data?.length || 0} {wh} bins</Label>{!!search && <Button testID="bins-search-clear" title="Clear search" variant="ghost" onPress={() => setSearch("")} />}</Row>
+      </View>
       {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={(q.error as Error).message} onRetry={q.refetch} /> : (
-        <FlatList data={q.data} keyExtractor={(b) => b.id}
+        <FlatList data={filtered} keyboardShouldPersistTaps="handled" keyExtractor={(b) => b.id}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
           refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={q.isRefetching} onRefresh={() => { void q.refetch() }} />}
-          ListHeaderComponent={<View style={{ gap: spacing.md }}><Button title="Edit layout / generate rack bins" variant="secondary" onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })} /><Button testID="bins-print-all" title={`Print all ${wh} labels (100×30mm)`} icon="printer" loading={printing} onPress={() => print()} /></View>}
-          ListEmptyComponent={<EmptyState icon="grid-off" title="No bins" />}
+          ListHeaderComponent={<View style={{ gap: spacing.md }}><Button title="Edit layout / generate rack bins" variant="secondary" onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })} /><Button testID="bins-print-all" title={`Print all ${wh} labels (100×30mm)`} icon="printer" loading={printing} disabled={!(q.data?.length)} onPress={() => print()} />{!!phrase && <Button testID="bins-print-matching" title={`Print ${filtered.length} matching labels`} icon="printer" variant="secondary" disabled={printing || !filtered.length} onPress={() => print(filtered.map(b => b.id))} />}</View>}
+          ListEmptyComponent={<EmptyState icon="grid-off" title={phrase ? "No matching bins" : "No bins"} text={phrase ? "Try a bin code, label title, area or description, or clear the search." : "Set up your warehouse layout to add rack locations."} />}
           renderItem={({ item: b }) => (
             <Card testID={`bin-card-${b.code}`} onPress={() => router.push({ pathname: PATH.BIN_DETAIL, params: { id: b.id } })}>
               <Row>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Mono>{b.code}</Mono>
-                  <Body>{b.zone} · {b.description}</Body>
+                  {!!b.name && <Body>{b.name}</Body>}
+                  <Body>{[b.area || b.zone, b.description].filter(Boolean).join(" · ")}</Body>
                   <Label>{b.sku_count} SKU(s)</Label>
                 </View>
-                <IconButton testID={`bin-print-${b.code}`} icon="printer" onPress={() => print(b.id)} />
+                <IconButton testID={`bin-print-${b.code}`} icon="printer" onPress={() => print([b.id])} />
                 <IconButton testID={`bin-archive-${b.code}`} icon="archive-arrow-down-outline" onPress={() => archive(b)} />
               </Row>
             </Card>

@@ -1,3 +1,4 @@
+import { useFeatures } from "lib/feature"
 import { isRegionalManager } from "state/auth"
 import { PATH } from 'route/path'
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -46,7 +47,8 @@ export default function NewRequest() {
   const clientRef = useRef(uid())
   const drillers = useApi<any[]>("/drillers")
   const rigs = useApi<any[]>("/rigs")
-  const kits = useApi<any[]>(rig ? `/kits?rig=${encodeURIComponent(rig)}&warehouse_id=${wh}` : null)
+  const features = useFeatures()
+  const kits = useApi<any[]>(rig && features.enabled("rig_kits") ? `/kits?rig=${encodeURIComponent(rig)}&warehouse_id=${wh}` : null)
   const results = useApi<any[]>(search.trim().length >= 2 ? `/products?warehouse_id=${wh}&q=${encodeURIComponent(search.trim())}` : null)
 
   useEffect(() => {

@@ -57,7 +57,7 @@ export default function BinDetail() {
                 <H3>Location</H3>
                 <Mono>{b.code}</Mono>
                 <Row style={{ flexWrap: "wrap" }}><Label>{b.warehouse_id}</Label>{location && <Label>{location.section.area}</Label>}</Row>
-                {location && <Body>{location.section.code} · Level {location.level} · Bay {location.bay}</Body>}
+                {location && <Body>{location.section.name || location.section.code} · {location.section.kind === "yard" ? `Position ${String(location.bay).padStart(2, "0")}` : location.section.kind === "container" && location.section.bays === 1 && location.section.levels === 1 ? "Whole container" : `Level ${location.level} · Bay ${String(location.bay).padStart(2, "0")}`}</Body>}
                 {!!b.description && <Body style={{ fontSize: 13 }}>{b.description}</Body>}
                 {readOnly && <Label style={{ fontSize: 10, color: colors.info }}>Read-only stock view</Label>}
               </Card>
