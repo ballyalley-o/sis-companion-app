@@ -17,7 +17,7 @@ function load(file){
   if(name==='react-native')return {Platform:{OS:'web'},View:'View',Pressable:'Pressable',ScrollView:'ScrollView',RefreshControl:'RefreshControl',Switch:'Switch',useWindowDimensions:()=>({width:390})}
   if(name==='expo-router')return {useRouter:()=>({push(){},replace(){}}),usePathname:()=>'/counts',Redirect:'Redirect'}
   if(name==='@tanstack/react-query')return {useQueryClient:()=>({invalidateQueries:async()=>{}})}
-  if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:0,bottom:34})}
+  if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:0,bottom:34,right:0,left:0})}
   if(name==='state/auth')return {useAuth:()=>({user,ready:true}),roleLabel:()=>'',isRegionalManager:u=>u?.role==='manager',isStaff:u=>u?.role!=='driller'}
   if(name==='lib/feature')return {FEATURE_OPTION:options,useFeatures:()=>({data:{revision,flags},enabled:key=>flags[key],refetch(){}})}
   if(name==='lib/api')return {api:async(url,options)=>{calls.push({url,...options});revision++;flags={...options.body.flags};return{revision,flags}}}
