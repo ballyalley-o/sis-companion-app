@@ -587,3 +587,11 @@ added, with free-space fallback if a new area's reference position is occupied.
 Duplicate type conflicts or lack of free space stop setup before publication.
 The new outdoor setup flag must be deployed on Render; it is not a frontend-only
 map change and does not assign the QLD container set to NSW.
+
+## Code organisation
+
+Product entry uses `frontend/src/feature/product/` with separate screen, component,
+hook, model and service folders. Product and warehouse backend workflows live under
+`backend/domain/product/` and `backend/domain/warehouse/`, with schemas, persistence,
+workflow services and HTTP routes separated. Legacy top-level Python modules remain
+as compatibility imports. See [code structure and verification](documentation/code-structure.md).
