@@ -12,6 +12,8 @@ export type MapSection = {
     height: number
     orientation?: "horizontal" | "vertical"
     bays_per_level?: number[]
+    first_bay_per_level?: number[]
+    spanning_bays?: { level: number; bay: number; span: number }[]
     bays: number
     levels: number
 }
@@ -21,10 +23,10 @@ export const mapSections: MapSection[] = [
     { code: "SEC1", area: "Operations", aisle: "Main cross aisle", bays: 15, levels: 4, bays_per_level: [15, 15, 15, 15], color: "#d6343b", x: 30, y: 25, width: 1000, height: 140 },
     { code: "SEC2", area: "Consumables", aisle: "Rack access", bays: 6, levels: 2, bays_per_level: [6, 6], orientation: "vertical", color: "#c86708", x: 910, y: 185, width: 120, height: 320 },
     { code: "SEC3", area: "Consumables", aisle: "Lower cross aisle", bays: 12, levels: 4, bays_per_level: [12, 12, 12, 12], color: "#2865df", x: 735, y: 535, width: 295, height: 170 },
-    { code: "SEC4", area: "Consumables", aisle: "Lower cross aisle", bays: 14, levels: 4, bays_per_level: [8, 8, 14, 14], color: "#128153", x: 30, y: 535, width: 680, height: 170 },
+    { code: "SEC4", area: "Consumables", aisle: "Lower cross aisle", bays: 14, levels: 4, bays_per_level: [10, 6, 14, 14], first_bay_per_level: [5, 5, 1, 1], spanning_bays: [11, 12, 13, 14].map(bay => ({ level: 1, bay, span: 2 })), color: "#128153", x: 30, y: 535, width: 680, height: 170 },
 ]
 export function layoutSections(layout?: WarehouseLayout): MapSection[] {
-    return layout ? layout.sections.map(section => ({ ...section, bays: Math.max(...(section.bays_per_level || [1])), levels: section.bays_per_level?.length || 1 })) : mapSections
+    return layout ? layout.sections.map(section => ({ ...section, bays: Math.max(...(section.bays_per_level || [1]).map((count, index) => (section.first_bay_per_level?.[index] || 1) + count - 1)), levels: section.bays_per_level?.length || 1 })) : mapSections
 }
 export function binCode(section: string | MapSection, level: number, bay: number) {
     if (typeof section === "string") return `${section}-L${level}-B${String(bay).padStart(2, "0")}`
@@ -38,6 +40,16 @@ export function baysOnLevel(section: MapSection, level: number) {
     if (level < 1 || level > section.levels) return 0
     return section.bays_per_level?.[level - 1] ?? section.bays
 }
+export function bayNumbers(section: MapSection, level: number) {
+    const first = section.first_bay_per_level?.[level - 1] || 1
+    return Array.from({ length: baysOnLevel(section, level) }, (_, index) => first + index)
+}
+export const baySpan = (section: MapSection, level: number, bay: number) => section.spanning_bays?.find(position => position.level === level && position.bay === bay)?.span || 1
+export function bayLeft(section: MapSection, level: number, bay: number) {
+    const rowWidth = detailWidth(section) - 131
+    const binsWidth = baysOnLevel(section, level) * 64 - 4
+    return section.first_bay_per_level?.length ? 73 + (bay - 1) * 64 : 73 + (rowWidth - binsWidth) / 2 + (bay - 1) * 64
+}
 export function locateBin(code?: string | null, sections: MapSection[] = mapSections) {
     const input = (code || "").trim().toUpperCase()
     for (const section of sections) {
@@ -50,7 +62,7 @@ export function locateBin(code?: string | null, sections: MapSection[] = mapSect
         if (!match || match[1] !== section.code) continue
         const level = kind === "yard" ? 1 : Number(match[2])
         const bay = Number(match[kind === "yard" ? 2 : 3])
-        if (level > section.levels || bay > baysOnLevel(section, level)) return null
+        if (level > section.levels || !bayNumbers(section, level).includes(bay)) return null
         return { section, level, bay, code: binCode(section, level, bay) }
     }
     return null
@@ -58,9 +70,7 @@ export function locateBin(code?: string | null, sections: MapSection[] = mapSect
 export function rackOffset(code: string, viewport: number, sections: MapSection[] = mapSections) {
     const target = locateBin(code, sections)
     if (!target) return 0
-    const rowWidth = detailWidth(target.section) - 131
-    const binsWidth = baysOnLevel(target.section, target.level) * 64 - 4
-    return Math.max(0, 73 + (rowWidth - binsWidth) / 2 + (target.bay - 0.5) * 64 - viewport / 2)
+    return Math.max(0, bayLeft(target.section, target.level, target.bay) + 30 - viewport / 2)
 }
 export function binEmphasis(bin?: { content_count?: number; sku_count?: number }, selected = false) {
     if (selected) return { opacity: 1, occupied: Boolean(bin && (bin.content_count ?? bin.sku_count ?? 0) > 0) }
