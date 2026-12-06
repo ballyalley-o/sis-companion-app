@@ -1,0 +1,20 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const ts = require('typescript')
+const model = {}
+new Function('exports', ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/feature/product/model/form.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(model)
+const draft = { sku: ' pvc50 ', name: ' 50mm PVC screen ', description: 'Lengths', unit: ' ea ', reorder: '5' }
+assert.deepEqual(model.productDetails(draft), { name: '50mm PVC screen', description: 'Lengths', unit: 'ea', reorder_level: 5 })
+assert.equal(model.validateProduct(draft, false), null)
+assert.ok(model.validateProduct({ ...draft, sku: '' }, false))
+assert.equal(model.validateProduct({ ...draft, sku: '' }, true), null)
+assert.ok(model.validateProduct({ ...draft, reorder: '-1' }, true))
+const rows = [{ key:'one', value:'1m', sku:'PVC-1', quantity:'5' }, { key:'two', value:'1.5m', sku:'PVC-15', quantity:'0' }]
+assert.equal(model.validateVariant('Length', rows, 'bin-id'), null)
+assert.ok(model.validateVariant('Length', rows, ''))
+assert.ok(model.validateVariant('Length', [rows[0], { ...rows[1], sku:'pvc-1' }], 'bin-id'))
+assert.ok(model.validateVariant('Length', [rows[0], { ...rows[1], value:'1M' }], 'bin-id'))
+assert.equal(model.isQuantity('100000000'), true)
+for (const value of ['100000001','-1','1.5','']) assert.equal(model.isQuantity(value), false)
+console.log('Product payloads, variant rules and stock quantity boundaries passed independently of the screen.')
