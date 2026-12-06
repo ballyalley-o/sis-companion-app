@@ -1,3 +1,4 @@
+import { HelpLink } from "component/help-link"
 import { EquipmentWorkspace } from "component/equipment-workspace"
 import { isStaff, isRegionalManager } from "state/auth"
 import { PATH } from 'route/path'
@@ -45,7 +46,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
             <H1>Equipment</H1>
             <Label>Borrow & return register{isRegionalManager(user) ? ` · ${user.warehouse_id}` : ""}</Label>
           </View>
-          <Row><IconButton testID="equipment-scan-button" icon="qrcode-scan" onPress={() => router.push(PATH.SCAN)} /></Row>
+          <Row><HelpLink /><IconButton testID="equipment-scan-button" icon="qrcode-scan" onPress={() => router.push(PATH.SCAN)} /></Row>
         </Row>
         <ChipRow testIDPrefix="equipment-filter" value={f} onChange={setF}
           options={[{ label: "All", value: "all" }, { label: "Available", value: "available" }, { label: "Signed out", value: "out" }, { label: "Overdue", value: "overdue" }, { label: "With me", value: "mine" }]} />

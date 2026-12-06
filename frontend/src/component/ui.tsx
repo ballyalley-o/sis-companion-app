@@ -1,3 +1,4 @@
+import { HelpLink } from "component/help-link"
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
   ActivityIndicator, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleProp, Text, TextInput, TextInputProps,
@@ -237,6 +238,7 @@ export function Header({ title, subtitle, back = true, right }: { title: string;
         {subtitle ? <Label numberOfLines={2}>{subtitle}</Label> : null}
       </View>
       {right}
+      <HelpLink />
     </View>
   )
 }

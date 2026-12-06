@@ -12,7 +12,8 @@ const options=[{key:'zoho_purchase_orders',label:'Zoho purchase orders'},{key:'s
 function load(file){
  const output={}
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:output,require:name=>{
-  if(name==='react/jsx-runtime')return require(name)
+  if(name==='component/help-link')return {HelpLink:'HelpLink'}
+ if(name==='react/jsx-runtime')return require(name)
   if(name==='react')return {useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
   if(name==='react-native')return {Platform:{OS:'web'},View:'View',Pressable:'Pressable',ScrollView:'ScrollView',RefreshControl:'RefreshControl',Switch:'Switch',useWindowDimensions:()=>({width:390})}
   if(name==='expo-router')return {useRouter:()=>({push(){},replace(){}}),usePathname:()=>'/counts',Redirect:'Redirect'}

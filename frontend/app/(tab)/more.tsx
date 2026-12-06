@@ -1,3 +1,4 @@
+import { HelpLink } from "component/help-link"
 import { useFeatures, type Feature } from "lib/feature"
 import { GLOBAL } from "config/global.config"
 import { useApi } from "lib/hook"
@@ -57,7 +58,7 @@ export default function More() {
   return (
     <View style={s.root} testID="more-screen">
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: bottomChrome + spacing.xl }}>
-        <Row style={{ justifyContent: "space-between" }}><H1>More</H1></Row>
+        <Row style={{ justifyContent: "space-between" }}><H1>More</H1><HelpLink /></Row>
         <View style={s.profile}>
           <H3 testID="more-user-name">{user?.name}</H3>
           <Body>{user?.email}</Body>

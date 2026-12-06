@@ -1,3 +1,4 @@
+import { HelpLink } from "component/help-link"
 import { useFeatures } from "lib/feature"
 import { useState } from "react"
 import { FlatList, View } from "react-native"
@@ -27,7 +28,7 @@ export default function Orders() {
   return <View style={{ flex: 1, backgroundColor: colors.surface }} testID="dispatch-order-screen">
     <FlatList data={q.data?.items || []} keyExtractor={order => order.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: insets.top + spacing.sm, paddingBottom: (usesNativeTab ? insets.bottom : 0) + spacing.xl, gap: spacing.md, width: "100%", maxWidth: 1300, alignSelf: "center" }}
       ListHeaderComponent={<View style={{ gap: spacing.lg, marginBottom: spacing.md }}>
-        <Row style={{ flexWrap: "wrap", justifyContent: "space-between" }}><View><Row style={{ justifyContent: "space-between" }}><H1>Orders</H1></Row><Body>Legion rig & customer dispatches</Body></View><Button title="New order" icon="plus" onPress={() => router.push(PATH.ORDER_NEW)} /></Row>
+        <Row style={{ flexWrap: "wrap", justifyContent: "space-between" }}><View><Row style={{ justifyContent: "space-between" }}><H1>Orders</H1><HelpLink /></Row><Body>Legion rig & customer dispatches</Body></View><Button title="New order" icon="plus" onPress={() => router.push(PATH.ORDER_NEW)} /></Row>
         <Field label="Find order" value={search} onChangeText={value => { setSearch(value); setPage(1) }} placeholder="Manifest, order no., customer or rig" />
         {!isRegionalManager(user) && <ChipRow testIDPrefix="order-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setPage(1) }} options={[{ value: "", label: "All warehouses" }, { value: "QLD", label: "QLD" }, { value: "NSW", label: "NSW" }]} />}
         <ChipRow testIDPrefix="order-status" value={status} onChange={value => { setStatus(value); setPage(1) }} options={[{ value: "", label: "All orders" }, ...(["waiting_for_stock", "ready", "on_hold", "dispatched", "completed", "cancelled"] as OrderStatus[]).map(value => ({ value, label: ORDER_STATUS[value] }))]} />

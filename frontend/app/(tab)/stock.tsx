@@ -1,3 +1,4 @@
+import { HelpLink } from "component/help-link"
 import { isRegionalManager, isStaff } from "state/auth"
 import { PATH } from 'route/path'
 import { useEffect, useState } from "react"
@@ -44,7 +45,7 @@ export default function Stock() {
       <View style={[s.header, { paddingTop: insets.top + spacing.sm }]}>
         <Row style={{ paddingHorizontal: spacing.lg, justifyContent: "space-between" }}>
           <H1>Stock</H1>
-          <Row><IconButton testID="stock-scan-button" icon="qrcode-scan" onPress={() => router.push(PATH.SCAN)} /></Row>
+          <Row><HelpLink /><IconButton testID="stock-scan-button" icon="qrcode-scan" onPress={() => router.push(PATH.SCAN)} /></Row>
         </Row>
         {isStaff(user) && mode.data?.provider === "internal" && <Row style={{ paddingHorizontal: spacing.lg, flexWrap: "wrap" }}>
           <Button title="Add product" icon="plus" variant="secondary" onPress={() => router.push({ pathname: PATH.STOCK_EDIT, params: { wh: effWh } })} />

@@ -1,3 +1,4 @@
+import { HelpLink } from "component/help-link"
 import { AppearanceShortcut } from "component/appearance-shortcut"
 import { isRegionalManager, roleLabel } from "state/auth"
 import { PATH } from 'route/path'
@@ -56,7 +57,7 @@ export default function Home() {
   return (
     <View style={s.root} testID="dashboard-screen">
       <View testID="dashboard-floating-controls" pointerEvents="box-none" style={{ position: "absolute", top: insets.top + spacing.sm, right: insets.right + spacing.lg, zIndex: 20 }}>
-        <Row style={{ gap: spacing.sm, padding: spacing.xs, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, boxShadow: "0 4px 16px rgba(0,0,0,0.16)", elevation: 6 }}><AppearanceShortcut /><IconButton testID="dashboard-notifications-button" icon="bell" badge={unread.data?.count} onPress={() => router.push(PATH.NOTIFICATION)} /></Row>
+        <Row style={{ gap: spacing.sm, padding: spacing.xs, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, boxShadow: "0 4px 16px rgba(0,0,0,0.16)", elevation: 6 }}><HelpLink /><AppearanceShortcut /><IconButton testID="dashboard-notifications-button" icon="bell" badge={unread.data?.count} onPress={() => router.push(PATH.NOTIFICATION)} /></Row>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: bottomChrome + spacing.xl, gap: spacing.lg, width: "100%", maxWidth: desktop ? 1520 : undefined, alignSelf: "center" }}
         refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={q.isRefetching} onRefresh={() => { q.refetch(); unread.refetch() }} />}>
