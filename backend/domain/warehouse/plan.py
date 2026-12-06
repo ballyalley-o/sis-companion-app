@@ -1,17 +1,19 @@
 """Build setup plans before performing any database writes."""
 
 from fastapi import HTTPException
-from .reference import DEFAULT_SECTIONS, PHOTO_POSITION
+from .reference import DEFAULT_SECTIONS, PHOTO_POSITION, STOREROOM_LOCATIONS
 from .geometry import free_space
 from .schema import LayoutIn
 
 
 def build_setup_plan(current, warehouse, body):
     if warehouse != "QLD" and (
-        not current.get("configured") or body.sec4_revision or body.include_outdoor
+        (not current.get("configured") and not body.include_storeroom)
+        or body.sec4_revision
+        or body.include_outdoor
     ):
         raise HTTPException(400, "Publish this warehouse's own plan in the layout editor first")
-    sections = current["sections"]
+    sections = current["sections"] if warehouse == "QLD" or current.get("configured") else []
     if body.sec4_revision:
         reference = next(row for row in DEFAULT_SECTIONS if row["code"] == "SEC4")
         if not any(row["code"] == "SEC4" for row in sections):
@@ -45,7 +47,7 @@ def build_setup_plan(current, warehouse, body):
                     )
                 continue
             x, y, width, height = dimensions
-            outdoor = [row for row in sections if row.get("kind", "rack") != "rack"]
+            outdoor = [row for row in sections if row.get("kind", "rack") in ("container", "yard")]
             if any(
                 x < row["x"] + row["width"]
                 and row["x"] < x + width
@@ -70,6 +72,35 @@ def build_setup_plan(current, warehouse, body):
                     "y": y,
                     "width": width,
                     "height": height,
+                    "bays_per_level": [1],
+                }
+            )
+    if body.include_storeroom:
+        sections = list(sections)
+        for location in STOREROOM_LOCATIONS:
+            existing = next((row for row in sections if row["code"] == location["code"]), None)
+            if existing:
+                if existing.get("kind") != "storeroom":
+                    raise HTTPException(
+                        409,
+                        f"{location['code']} is already used by another area type. Review the layout first.",
+                    )
+                continue
+            indoor = [row for row in sections if row.get("kind", "rack") in ("rack", "storeroom")]
+            try:
+                position = free_space(indoor, 280, 130)
+            except ValueError as error:
+                raise HTTPException(400, str(error))
+            sections.append(
+                {
+                    **location,
+                    "kind": "storeroom",
+                    "area": "Storeroom",
+                    "aisle": "Storeroom access",
+                    "color": "#64748B",
+                    **position,
+                    "width": 280,
+                    "height": 130,
                     "bays_per_level": [1],
                 }
             )

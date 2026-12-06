@@ -1,6 +1,6 @@
 export type MapSection = {
     code: string
-    kind?: "rack" | "container" | "yard"
+    kind?: "rack" | "container" | "yard" | "storeroom"
     name?: string
     size?: string
     area: string
@@ -87,3 +87,5 @@ export function findLayoutSpace(sections: { x: number; y: number; width: number;
     }
     return null
 }
+
+export const isIndoor = (section: { kind?: string }) => !section.kind || section.kind === "rack" || section.kind === "storeroom"

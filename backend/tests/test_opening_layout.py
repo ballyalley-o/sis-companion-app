@@ -1,5 +1,7 @@
 """Opening balances and layout changes against disposable local databases."""
 import asyncio
+import hashlib
+import json
 import os
 import unittest
 import uuid
@@ -24,6 +26,8 @@ class ValidationTest(unittest.TestCase):
             with self.assertRaises(ValueError): canonical_bin(code)
     def test_validation(self):
         self.assertEqual(len(layout_codes(DEFAULT_SECTIONS)), 164)
+        with self.assertRaises(ValidationError): opening(opening_locations=[{'warehouse_id':'QLD','bin_id':'b1','quantity':2}])
+        with self.assertRaises(ValidationError): opening(opening_stock=None,opening_locations=[{'warehouse_id':'QLD','bin_id':'b1','quantity':2}]*2)
         with self.assertRaises(ValidationError): opening(opening_stock={'warehouse_id': 'QLD', 'quantity': 1})
         with self.assertRaises(ValidationError): LayoutIn(title='Bad', expected_revision=0, sections=[DEFAULT_SECTIONS[0], DEFAULT_SECTIONS[0]])
         with self.assertRaises(ValidationError): LayoutIn(title='Bad', expected_revision=0, sections=[{**DEFAULT_SECTIONS[0], 'x': 1000}])
@@ -51,6 +55,8 @@ class MongoTest(unittest.IsolatedAsyncioTestCase):
     async def test_opening_retry_and_concurrent_replay(self):
         results = await asyncio.gather(*[self.service.create(opening(), USER) for _ in range(6)])
         self.assertEqual(len({r['id'] for r in results}), 1)
+        legacy={'sku':'ONE','name':'Product','description':'','unit':'ea','reorder_level':0,'zoho_item_id':'','opening_stock':{'warehouse_id':'QLD','bin_id':'b1','quantity':7}}
+        self.assertEqual(results[0]['creation_fingerprint'],hashlib.sha256(json.dumps(legacy,sort_keys=True).encode()).hexdigest(),'Existing single-bin retry fingerprints must remain compatible')
         self.assertEqual((await self.db.stock.find_one({}))['qty'], 7)
         self.assertEqual(await self.db.movements.count_documents({}), 1)
         with self.assertRaises(HTTPException): await self.service.create(opening(name='Changed'), USER)
@@ -70,6 +76,34 @@ class MongoTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.db.products.count_documents({}), 0)
         await self.service.create(opening(opening_stock={'warehouse_id': 'QLD', 'quantity':0}), USER)
         self.assertEqual(await self.db.stock.count_documents({}), 0)
+    async def test_split_starting_stock_and_retry(self):
+        await self.db.bins.insert_one({'id':'storage','code':'STOREROOM-STOCK','warehouse_id':'QLD','active':True})
+        request=opening(opening_stock=None,opening_locations=[{'warehouse_id':'QLD','bin_id':'b1','quantity':5},{'warehouse_id':'QLD','bin_id':'storage','quantity':20}])
+        saved=await self.service.create(request,USER)
+        await self.service.create(request,USER)
+        balances={row['bin_id']:row['qty'] async for row in self.db.stock.find({'product_id':saved['id']})}
+        self.assertEqual(balances,{'b1':5,'storage':20})
+        self.assertEqual(await self.db.movements.count_documents({}),2)
+        self.assertEqual(await self.db.products.count_documents({}),1)
+
+    async def test_split_preflight_and_interrupted_resume(self):
+        await self.db.bins.insert_one({'id':'storage','code':'STOREROOM-STOCK','warehouse_id':'QLD','active':True})
+        balances=[{'warehouse_id':'QLD','bin_id':'b1','quantity':5},{'warehouse_id':'QLD','bin_id':'missing','quantity':20}]
+        with self.assertRaises(HTTPException): await self.service.create(opening(opening_stock=None,opening_locations=balances),USER)
+        self.assertEqual(await self.db.products.count_documents({}),0)
+        balances[1]['bin_id']='storage'
+        request=opening(opening_stock=None,opening_locations=balances)
+        from motor.motor_asyncio import AsyncIOMotorCollection
+        original=AsyncIOMotorCollection.update_one
+        async def interrupted(collection,*args,**kwargs):
+            if collection.name=='movements' and args[0]['id'].endswith(':storage'): raise RuntimeError('Interrupted')
+            return await original(collection,*args,**kwargs)
+        with patch.object(AsyncIOMotorCollection,'update_one',interrupted):
+            with self.assertRaises(RuntimeError): await self.service.create(request,USER)
+        await self.service.create(request,USER)
+        self.assertEqual(sum([row['qty'] async for row in self.db.stock.find({})]),25)
+        self.assertEqual(await self.db.movements.count_documents({}),2)
+
     async def test_layout_preserves_stock_ids_and_aliases(self):
         product = await self.service.create(opening(), USER)
         result = await self.layout.apply('QLD', LayoutIn(title='QLD', expected_revision=0, sections=DEFAULT_SECTIONS), USER)

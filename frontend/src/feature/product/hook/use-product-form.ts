@@ -22,6 +22,7 @@ import type {
   StockDraft,
   BinLocation,
   ProductRecord,
+  OpeningLocation,
 } from "feature/product/model/type"
 
 export function useProductForm({ id, wh }: ProductFormProps, service = productService) {
@@ -57,6 +58,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const updateVariant = (key: string, change: Partial<VariantDraft>) =>
     setVariants((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)))
   const [starting, setStarting] = useState("0")
+  const [opening, setOpening] = useState<OpeningLocation[]>([])
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [reference] = useState(() => uid())
@@ -84,6 +86,36 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     setSuggestionsOpen(false)
   }
   const showSuggestions = () => setSuggestionsOpen(true)
+  const addOpening = () => {
+    const selected = bins.data?.find((location) => location.id === bin)
+    if (!selected || !isQuantity(starting) || Number(starting) <= 0)
+      return toast("Choose a location and enter its positive starting quantity", "error")
+    if (opening.some((location) => location.bin_id === bin && location.warehouse_id === warehouse))
+      return toast(
+        "This starting location is already listed. Remove it before entering a replacement quantity.",
+        "error",
+      )
+    setOpening((current) => [
+      ...current,
+      { warehouse_id: warehouse, bin_id: bin, bin_code: selected.code, quantity: Number(starting) },
+    ])
+    chooseWarehouse(warehouse)
+    setStarting("0")
+  }
+  const removeOpening = (identity: string) =>
+    setOpening((current) => current.filter((location) => location.bin_id !== identity))
+  const chooseProductMode = (enabled: boolean) => {
+    if (enabled && opening.length)
+      return toast("Remove the saved starting locations before switching to variant entry", "error")
+    setWithVariant(enabled)
+  }
+  const chooseExistingLocation = (location: ProductRecord["locations"][number]) => {
+    setWarehouse(location.warehouse_id || warehouse)
+    setBin(location.bin_id)
+    setSearch(location.bin_code || location.bin_id)
+    setStockDraft(null)
+    setSuggestionsOpen(false)
+  }
   const saveProduct = async () => {
     const error =
       validateProduct(form, withVariant) ||
@@ -92,6 +124,16 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
         : null) ||
       (withVariant ? validateVariant(option, variants, bin) : null)
     if (error) return toast(error, "error")
+    if (
+      !id &&
+      !withVariant &&
+      opening.some((location) => location.bin_id === bin && location.warehouse_id === warehouse) &&
+      Number(starting) > 0
+    )
+      return toast(
+        "This starting location is already listed. Remove it before entering a replacement quantity.",
+        "error",
+      )
     setBusy(true)
     try {
       if (withVariant && !id) {
@@ -120,14 +162,33 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
           ...body,
           sku: form.sku.trim().toUpperCase(),
           client_ref: reference,
-          opening_stock: {
-            warehouse_id: warehouse,
-            bin_id: bin || null,
-            quantity: Number(starting),
-          },
+          ...(opening.length
+            ? {
+                opening_locations: [
+                  ...opening.map(({ warehouse_id, bin_id, quantity }) => ({
+                    warehouse_id,
+                    bin_id,
+                    quantity,
+                  })),
+                  ...(Number(starting) > 0
+                    ? [{ warehouse_id: warehouse, bin_id: bin, quantity: Number(starting) }]
+                    : []),
+                ],
+              }
+            : {
+                opening_stock: {
+                  warehouse_id: warehouse,
+                  bin_id: bin || null,
+                  quantity: Number(starting),
+                },
+              }),
         })
       await query.invalidateQueries()
-      toast(id ? "Product updated" : `Product created with ${starting} ${form.unit} starting stock`)
+      toast(
+        id
+          ? "Product updated"
+          : `Product created with ${opening.reduce((sum, location) => sum + location.quantity, Number(starting))} ${form.unit} starting stock`,
+      )
       if (created)
         router.replace({ pathname: PATH.STOCK_EDIT, params: { id: created.id, wh: warehouse } })
     } catch (error) {
@@ -200,7 +261,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     search,
     suggestionsOpen,
     withVariant,
-    setWithVariant,
+    setWithVariant: chooseProductMode,
     option,
     setOption,
     variants,
@@ -224,6 +285,10 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     searchLocation,
     chooseLocation,
     showSuggestions,
+    opening,
+    addOpening,
+    removeOpening,
+    chooseExistingLocation,
   }
 }
 

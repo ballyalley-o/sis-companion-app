@@ -28,7 +28,7 @@ function resolve(name) {
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
   if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => {} }) }
   if (name === 'lib/api') return { uid: () => 'creation-ref-'+counter++, api: async (url, options) => { calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
-  if (name === 'lib/hook') return { useApi: url => ({ refetch: async()=>{}, data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}, ...Array.from({length:6}, (_,i)=>({id:'sec4-'+i,code:'SEC4-L2-B'+String(i+5).padStart(2,'0'),on_map:true}))] : url === '/inventory-mode' ? {provider:'internal'} : url?.startsWith('/warehouse-layout/') ? {revision:3,configured:true,sections:[{code:'SEC4',bays_per_level:[8,8,14,14]}]} : null }) }
+  if (name === 'lib/hook') return { useApi: url => ({ refetch: async()=>{}, data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}, {id:'shelf',code:'STOREROOM-SHELF',on_map:true,location_kind:'storeroom'}, {id:'storage',code:'STOREROOM-STOCK',on_map:true,location_kind:'storeroom'}, ...Array.from({length:6}, (_,i)=>({id:'sec4-'+i,code:'SEC4-L2-B'+String(i+5).padStart(2,'0'),on_map:true}))] : url === '/inventory-mode' ? {provider:'internal'} : url?.startsWith('/warehouse-layout/') ? {revision:3,configured:true,sections:[{code:'SEC4',bays_per_level:[8,8,14,14]}]} : null }) }
   if (name === 'state/auth') return { useAuth: () => ({user:{role:'admin'}}), isStaff: () => true, isRegionalManager: () => false }
   if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
   if (name === 'design/theme') return { spacing:{}, useTheme: () => ({colors:{}}) }
@@ -87,6 +87,7 @@ async function main() {
   assert.equal(calls[0].body.expected_revision,3)
   assert.equal(calls[0].body.sec4_revision,true)
   assert.equal(calls[0].body.include_outdoor,true)
+  assert.equal(calls[0].body.include_storeroom,true)
   state=[]
   calls=[]
   find('testIDPrefix','product-mode').onChange('variant')
@@ -103,6 +104,22 @@ async function main() {
   assert.equal(calls[0].body.variants[1].value,'1.5m')
   assert.equal(calls[0].body.variants[2].value,'3m')
   assert.equal(calls[0].body.variants[0].quantity,5)
+  state=[]
+  calls=[]
+  find('label','SKU').onChangeText('PVC-SPLIT')
+  find('label','Name').onChangeText('Split stock')
+  find('testID','stock-bin-search').onChangeText('STOREROOM-SHELF')
+  find('testID','stock-bin-suggestion-STOREROOM-SHELF').onPress()
+  find('testID','starting-stock-input').onChangeText('5')
+  find('testID','add-opening-location').onPress()
+  assert.ok(nodes(render()).some(node=>node.props.testID==='remove-opening-shelf'))
+  find('testID','stock-bin-search').onChangeText('STOREROOM-STOCK')
+  find('testID','stock-bin-suggestion-STOREROOM-STOCK').onPress()
+  find('testID','starting-stock-input').onChangeText('20')
+  await find('title','Create product & stock').onPress()
+  assert.equal(calls[0].body.opening_stock,undefined)
+  assert.deepEqual(Array.from(calls[0].body.opening_locations, row=>row.quantity),[5,20])
+  assert.deepEqual(Array.from(calls[0].body.opening_locations, row=>row.bin_id),['shelf','storage'])
   console.log('Starting stock, required location, zero balance and stable retry reference passed.')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
