@@ -1,38 +1,58 @@
-# Find an item in the warehouse
+# Warehouse, yard and container locator
 
-## Search and locate
+Updated 6 December 2026. These controls describe the current source; an older deployment may differ.
 
-1. Open Warehouse map.
-2. Confirm the warehouse and search by product name, SKU, or equipment code.
-3. Select the result and, where applicable, the desired stock location.
-4. Select the highlighted section or Show exact bin to open the detailed rack view.
-5. Follow the radar marker to the selected bin and read its level and bay label.
+## Choose a layout
 
-The detailed rack view scrolls horizontally. On a phone, swipe within the rack rather than the whole page.
+1. Open **Warehouse locator** from the sidebar or **More > Warehouse map**.
+2. Confirm QLD or NSW.
+3. Choose **Warehouse** for indoor racks or **Yard & containers** for outdoor storage.
+4. Open the location dropdown and search for a section name or container ID. You can also select a location directly on the map.
 
-## Read a bin code
+The two views have independent placement. The dropdown replaces a long row of location chips. Yard surrounds the containers in the outdoor overview; selecting Yard still lets you inspect its recorded storage positions.
 
-SEC2-L1-B4 means Section 2, Level 1, Bay 4. Confirm the label on the physical rack before collecting stock.
+## Find stock or equipment
 
-| Section | Area |
+1. Search by product name, SKU or equipment code.
+2. Select the result. Its recorded bin automatically opens the correct layout.
+3. If stock is stored in multiple bins, select the location you need.
+4. Select **Show exact bin**, or the radar area, to jump to the detailed location view.
+5. Select a registered position to inspect its contents.
+
+On phones, swipe horizontally across the yard plan or detailed rack view. Container IDs use small, bold labels inside their containers. The plan is schematic, not a measured route or live tracking feed.
+
+## Read a location code
+
+| Example | Meaning |
 | --- | --- |
-| SEC1 | Operations |
-| SEC2 | Consumables |
-| SEC3 | Consumables |
-| SEC4 | Consumables |
+| SEC2-L1-B04 | Section 2, Level 1, Bay 4. Single-digit bay numbers have a leading zero. |
+| GPC07 | Whole-container storage, when configured as one position. |
+| GPC07-L1-B02 | Container GPC07, Level 1, Position 2, when subdivided. |
+| YARD | Whole-yard storage, when configured as one position. |
+| YARD-P01 | Yard Position 1, when subdivided. |
 
-SEC4's first two levels contain eight positions each; its upper two contain fourteen. Section diagrams are schematic rather than dimensioned navigation plans.
+SEC1 is Operations; SEC2, SEC3 and SEC4 are Consumables in the current QLD plan. SEC4's first two levels have eight positions each and its upper two have fourteen. Published configuration can change these counts when the warehouse moves.
 
-## Scan a QR label
+## QLD containers
 
-Open Scan bin and scan the rack's QR. Review the bin identity and contents before starting any stock action.
+The supplied photo identifies C01, C02, C03, S1C04, GTC05, S2C06, GPC07, C08, C09, C10, TEMPC11, TEMPC12 and MC13. The outdoor arrangement follows the photo's order and grouping. Confirm physical labels before moving goods. Existing HVA01 and other unmatched labels have not been guessed into this set.
 
-## Location limitations
+Current Carpark 2 storage labels were changed to Yard during local setup. Historical handover and import records retain their original wording. This local setup is not proof that a deployed database has received the same changes.
 
-The map shows recorded locations, not indoor GPS. Equipment's home bin is its storage location; a signed-out unit may be with a rig. Check loan status and holder before assuming it is physically in the warehouse.
+## Edit the plan before moving warehouses
 
-## Bin visibility and contents
+1. Select **Edit warehouse layout** with an authorised staff account.
+2. Select the location to edit. The preview shows its indoor or outdoor view.
+3. Update its name, container size description, position, dimensions, colour or storage-position counts.
+4. Add racks, containers or yard areas as required. Review the preview before saving.
+5. Save, then verify the locations and contents in the locator.
 
-Occupied bins have a stronger outline and fill. Empty registered bins are faded; unregistered rack positions remain neutral. A selected radar stays fully visible even if its target is empty. In the floor overview a bay is highlighted when any of its levels contains recorded contents; the detailed elevation shows each level separately.
+Saving preserves existing bin IDs for unchanged location codes. Renaming an ID, removing an area or changing whole-container storage into shelves can leave previous bins outside the plan. Their contents are preserved: relocate them explicitly rather than assuming that editing the drawing moved stock. Overlap is rejected within the same layout view.
 
-Occupancy counts positive stock for active products, equipment stored at its home bin and stored rig pallets. Signed-out equipment, in-transit equipment, released pallets and zero stock do not fill a bin. Tap a registered bin in the elevation to inspect its stock, equipment and rig pallets. Counts refresh when the screen regains focus or after an equipment/stock action. These are recorded locations, not a physical sensor feed.
+## Occupancy and QR labels
+
+Occupied bins have stronger outlines and fill. Empty registered bins are faded; unregistered positions are neutral. Selected radar markers stay visible. An overview bay is occupied when any of its levels has recorded contents.
+
+Occupancy includes positive stock, equipment currently stored at its home bin and stored rig pallets. A signed-out unit's marker identifies home storage, not its current rig. Check the loan tracker and holder before collecting equipment.
+
+Use **Scan bin** to open a QR label, or search within **Bins & QR labels** for a location. Confirm the warehouse, code and contents before changing stock. Existing label aliases may still resolve older codes; use the current displayed code when printing replacements.

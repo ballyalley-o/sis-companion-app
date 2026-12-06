@@ -5,6 +5,8 @@ Your guide to requesting stock, finding a bin, receiving an order, and tracking 
 ## Choose your task
 
 - [Get access and sign in](../access/)
+- [Accounts, rig views and settings](../workspace/)
+- [Add stock and starting quantities](../stock-setup/)
 - [Request or return stock](../stock-request/)
 - [Find an item on the warehouse map](../warehouse-map/)
 - [Collect or return equipment](../equipment/)
@@ -25,6 +27,6 @@ Use the warehouse selector to confirm the correct site. Mock or demo labels iden
 
 ## About these guides
 
-These guides describe the implementation inspected in the repository on 19 November 2026. Your deployed app may run an earlier build. [Check the app version](../release/) when reporting a difference.
+The locator, equipment storage, stock setup and workspace guides were updated on 6 December 2026. Other task guides retain their earlier review scope. Your deployed app may run an earlier build. [Check the app version](../release/) when reporting a difference.
 
 Engineering specifications remain separate from these user instructions. A roadmap feature is not necessarily available in the app.

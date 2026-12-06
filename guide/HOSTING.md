@@ -13,6 +13,32 @@ Before configuring the identity gate, obtain the organisation's Entra tenant ID,
 
 This is the selected design, not an implemented Microsoft sign-in integration. The static site does not authenticate users by itself. Hosting-level Microsoft authentication still needs configuration and a staff/outsider access test. Successful Microsoft sign-in to documentation does not create an SIS app account or grant an SIS role.
 
+## Vercel import settings
+
+Create a separate project named `sis-companion-docs` from the same GitHub repository.
+Use the branch containing these documentation changes; selecting main before the
+changes are merged will deploy the older guides.
+
+| Setting | Value |
+| --- | --- |
+| Root directory | guide |
+| Framework preset | Other |
+| Build command | python3 build.py |
+| Output directory | dist |
+| Install command | Leave empty; no dependencies required |
+| App backend URL | Not required for the static help centre |
+
+The checked-in `guide/vercel.json` supplies the build/output settings and security
+headers. Do not import the repository as backend/frontend Services for this project.
+The generated dist folder is ignored by Git; Vercel builds it from the committed sources.
+A temporary Vercel HTTPS hostname can be used before purchasing the future domain.
+The staff identity policy below must protect that hostname as well as any custom domain.
+
+After deployment, set `EXPO_PUBLIC_DOCUMENTATION_URL` in the **SIS Companion frontend
+project**, not in the documentation project, to the verified HTTPS help-centre origin.
+Redeploy SIS Companion to bake the URL into the web build. A new native build/update
+is required for installed mobile clients to receive a changed configured link.
+
 ## Before deployment
 
 1. Confirm ownership of `siscompanion.com.au` and access to its DNS account.

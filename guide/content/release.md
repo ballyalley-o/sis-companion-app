@@ -15,8 +15,17 @@ A label such as v1.0.0 with a short revision identifies the frontend build. Modi
 
 ## Coverage and change management
 
-These guides cover repository behaviour reviewed on 19 November 2026. Source review is not proof of live deployment, physical-device acceptance, or a working Zoho account.
+The locator, equipment storage notes, stock setup and workspace guides were updated on 6 December 2026. Other task guides retain their earlier review scope. Source review is not proof of live deployment, physical-device acceptance, or a working Zoho account.
 
 Documentation changes belong in version control alongside the app. Update affected task guides whenever a screen, permission, status, or integration boundary changes.
 
 The initial help-centre release covers access, stock requests, approvals, shortage purchases, receiving, warehouse maps, equipment loans, trips, and troubleshooting.
+
+## December documentation update
+
+- Separate Warehouse and Yard & containers views, searchable location selector and inside-container IDs.
+- Editable rack/container storage and padded bay codes.
+- Accounts, rig views, appearance and optional feature settings.
+- Internal starting-stock guidance and current equipment storage labels.
+
+Local build checks do not publish the guide or update the deployed app. Link the help centre only after its staff access gate and production URL have been verified.

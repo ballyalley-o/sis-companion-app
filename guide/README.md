@@ -36,3 +36,12 @@ Target: `https://doc.siscompanion.com.au` with staff-only access. See `HOSTING.m
 The site intentionally has no backend or authentication implementation. The hosting identity gate must protect all HTML, search data, fonts, and images. `noindex` and `robots.txt` reduce accidental indexing; they are not access control. Do not publish these files on an unprotected origin.
 
 The app's Help centre entry is enabled by `EXPO_PUBLIC_DOCUMENTATION_URL` only after the host is configured. The website remains independently updateable after a mobile app release.
+
+## Contextual app links
+
+SIS Companion's shared page headers and Home, Stock, Equipment, Orders and More
+include a Help icon. Each opens the matching guide through the configured
+`EXPO_PUBLIC_DOCUMENTATION_URL`. More also retains the full Help centre entry.
+The route-to-guide mapping is in `frontend/src/lib/tool/help.ts`; add a topic there
+when introducing a module. Do not attach record IDs, search text or session tokens
+to documentation URLs. Missing/invalid configuration hides the contextual link.

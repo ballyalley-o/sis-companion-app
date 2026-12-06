@@ -12,6 +12,18 @@
     "description": "Request an account and understand the two access gates."
   },
   {
+    "slug": "workspace",
+    "title": "Accounts & settings",
+    "group": "Getting started",
+    "description": "Manage your profile, rig view, appearance and optional modules."
+  },
+  {
+    "slug": "stock-setup",
+    "title": "Add & maintain stock",
+    "group": "Stock & purchasing",
+    "description": "Enter starting stock and assign warehouse storage locations."
+  },
+  {
     "slug": "order",
     "title": "Rig & customer orders",
     "group": "Warehouse tasks",

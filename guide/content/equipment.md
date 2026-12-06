@@ -55,7 +55,7 @@ The supplied registry has Active and Inactive lifecycle statuses. Only Active eq
 
 Use **Export CSV** for the same 12-column format, scoped to the selected warehouse, or **Export Excel** for all three register/tracker/log tables. Re-importing the same CSV skips existing Kit IDs. If a batch is interrupted, choose the same file again to safely add the remaining kits. CSV is not automatic Microsoft Lists synchronization.
 
-Legion ID, registration no., free-text storage location and Last Serviced can also be maintained in the equipment form. Use YYYY-MM-DD for service dates (CSV import also accepts DD/MM/YYYY). Locations such as Carpark 2, GPC07 or Storeroom are preserved; a rack marker only appears when the location matches an active bin in that warehouse. Blank service dates remain unknown, not a claim that the equipment has never been serviced.
+Legion ID, registration no., free-text storage location and Last Serviced can also be maintained in the equipment form. Use YYYY-MM-DD for service dates (CSV import also accepts DD/MM/YYYY). Current storage supports Yard, containers such as GPC07, and rack bins. Select an active location in the correct warehouse to show a map marker. Older imported history can still mention Carpark 2; current Yard labels do not rewrite historical events. Unmatched free-text locations such as Storeroom remain unmapped until assigned. Blank service dates remain unknown, not a claim that the equipment has never been serviced.
 
 ## Follow the linked records
 
