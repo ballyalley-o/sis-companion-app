@@ -55,8 +55,15 @@ DEFAULT_SECTIONS = [
     {"code": "SEC1", "area": "Operations", "color": "#d6343b", "x": 30, "y": 25, "width": 1000, "height": 140, "orientation": "horizontal", "bays_per_level": [15, 15, 15, 15], "aisle": "Main cross aisle"},
     {"code": "SEC2", "area": "Consumables", "color": "#c86708", "x": 910, "y": 185, "width": 120, "height": 320, "orientation": "vertical", "bays_per_level": [6, 6], "aisle": "Rack access"},
     {"code": "SEC3", "area": "Consumables", "color": "#2865df", "x": 735, "y": 535, "width": 295, "height": 170, "orientation": "horizontal", "bays_per_level": [12, 12, 12, 12], "aisle": "Lower cross aisle"},
-    {"code": "SEC4", "area": "Consumables", "color": "#128153", "x": 30, "y": 535, "width": 680, "height": 170, "orientation": "horizontal", "bays_per_level": [8, 8, 14, 14], "aisle": "Lower cross aisle"},
+    {"code": "SEC4", "area": "Consumables", "color": "#128153", "x": 30, "y": 535, "width": 680, "height": 170, "orientation": "horizontal", "bays_per_level": [10, 6, 14, 14], "first_bay_per_level": [5, 5, 1, 1], "spanning_bays": [{"level": 1, "bay": bay, "span": 2} for bay in range(11, 15)], "aisle": "Lower cross aisle"},
 ]
+
+class SpanningBay(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    level: StrictInt = Field(ge=1, le=30)
+    bay: StrictInt = Field(ge=1, le=9999)
+    span: StrictInt = Field(ge=2, le=30)
+
 
 class SectionIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -73,6 +80,8 @@ class SectionIn(BaseModel):
     height: float = Field(ge=20, le=735)
     orientation: Literal["horizontal", "vertical"] = "horizontal"
     bays_per_level: list[StrictInt] = Field(min_length=1, max_length=30)
+    first_bay_per_level: list[StrictInt] = Field(default_factory=list, max_length=30)
+    spanning_bays: list[SpanningBay] = Field(default_factory=list, max_length=200)
     @field_validator("code", mode="before")
     @classmethod
     def uppercase(cls, value):
@@ -89,6 +98,20 @@ class SectionIn(BaseModel):
             raise ValueError(f"{self.code} extends beyond the map")
         if any(isinstance(v, bool) or v < 1 or v > 200 for v in self.bays_per_level):
             raise ValueError("Each level needs 1–200 bays")
+        if self.first_bay_per_level and len(self.first_bay_per_level) != len(self.bays_per_level):
+            raise ValueError("Provide a starting bay for every level")
+        first = self.first_bay_per_level or [1] * len(self.bays_per_level)
+        if any(v < 1 or v + count - 1 > 9999 for v, count in zip(first, self.bays_per_level)):
+            raise ValueError("Bay numbers must be 1–9999")
+        cells = {(level, bay) for level, (start, count) in enumerate(zip(first, self.bays_per_level), 1) for bay in range(start, start + count)}
+        seen = set()
+        for position in self.spanning_bays:
+            key = (position.level, position.bay)
+            if key not in cells or key in seen or position.level + position.span - 1 > len(self.bays_per_level):
+                raise ValueError("Spanning bays must identify a unique existing position within the rack")
+            seen.add(key)
+            if any((level, position.bay) in cells for level in range(position.level + 1, position.level + position.span)):
+                raise ValueError("A tall bay cannot overlap a separate upper-level bin")
         return self
 
 class LayoutIn(BaseModel):
@@ -109,8 +132,13 @@ class LayoutIn(BaseModel):
         return self
 
 
+def bay_numbers(section, level):
+    first = (section.get("first_bay_per_level") or [1] * len(section["bays_per_level"]))[level - 1]
+    return range(first, first + section["bays_per_level"][level - 1])
+
+
 def layout_codes(sections):
-    return {position_code(s, level, bay): s for s in sections for level, count in enumerate(s["bays_per_level"], 1) for bay in range(1, count + 1)}
+    return {position_code(section, level, bay): section for section in sections for level in range(1, len(section["bays_per_level"]) + 1) for bay in bay_numbers(section, level)}
 
 
 async def read_layout(db, warehouse):
@@ -181,12 +209,32 @@ class WarehouseLayout:
             await self.db.warehouse_layout_locks.delete_one({"_id": warehouse, "owner": owner})
 
 
+class LayoutSetup(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_revision: int = Field(ge=0)
+    sec4_revision: bool = False
+
+
 def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, audit, iso, nid):
     service = WarehouseLayout(db, audit, iso, nid)
     @api.get("/warehouse-layout/{warehouse}")
     async def get(warehouse: Literal["QLD", "NSW"], user=Depends(current_user)):
         ensure_wh_access(user, warehouse)
         return await read_layout(db, warehouse)
+    @api.post("/warehouse-layout/{warehouse}/setup")
+    async def setup(warehouse: Literal["QLD", "NSW"], body: LayoutSetup, user=Depends(roles("admin", "manager"))):
+        ensure_wh_access(user, warehouse)
+        current = await read_layout(db, warehouse)
+        if warehouse != "QLD" and (not current.get("configured") or body.sec4_revision):
+            raise HTTPException(400, "Publish this warehouse's own plan in the layout editor first")
+        sections = current["sections"]
+        if body.sec4_revision:
+            reference = next(row for row in DEFAULT_SECTIONS if row["code"] == "SEC4")
+            if not any(row["code"] == "SEC4" for row in sections):
+                raise HTTPException(400, "SEC4 is absent from this plan. Add it in the layout editor first")
+            sections = [{**row, **{key: reference[key] for key in ["bays_per_level", "first_bay_per_level", "spanning_bays"]}} if row["code"] == "SEC4" else row for row in sections]
+        return await service.apply(warehouse, LayoutIn(title=current["title"], expected_revision=body.expected_revision, sections=sections), user)
+
     @api.put("/warehouse-layout/{warehouse}")
     async def save(warehouse: Literal["QLD", "NSW"], body: LayoutIn, user=Depends(roles("admin", "manager"))):
         ensure_wh_access(user, warehouse)
