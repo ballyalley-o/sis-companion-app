@@ -31,3 +31,9 @@ selectable. A bin created in another warehouse or another deployment/database wi
 not appear here. Typing a code does not create a location: select a suggestion to
 confirm it. Changing the text clears the previous selection to prevent saving stock
 to the wrong bin.
+
+If the deployed map shows bins but no suggestions are returned, the map may only
+be an unpublished reference plan. Administrators/managers can use **Apply QLD layout
+& set up bins** to publish the supplied QLD plan and SEC4 revision 02. Both the Render
+backend and Vercel frontend must include this update. An existing saved plan is kept
+except for the requested SEC4 numbering; no stock is moved.

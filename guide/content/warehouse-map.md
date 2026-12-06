@@ -31,7 +31,7 @@ On phones, swipe horizontally across the yard plan or detailed rack view. Contai
 | YARD | Whole-yard storage, when configured as one position. |
 | YARD-P01 | Yard Position 1, when subdivided. |
 
-SEC1 is Operations; SEC2, SEC3 and SEC4 are Consumables in the current QLD plan. SEC4's first two levels have eight positions each and its upper two have fourteen. Published configuration can change these counts when the warehouse moves.
+SEC1 is Operations; SEC2, SEC3 and SEC4 are Consumables in the current QLD plan. SEC4 revision 02 has L1 B05–B14, L2 B05–B10, and L3/L4 B01–B14. L1 B11–B14 are tall bays spanning the two lower levels; there are no separate L2 B11–B14 bins. The lower-left space belongs to SEC3/access, so L1/L2 B01–B04 are not SEC4 positions. Published configuration can change these counts when the warehouse moves.
 
 ## QLD containers
 
@@ -56,3 +56,17 @@ Occupied bins have stronger outlines and fill. Empty registered bins are faded; 
 Occupancy includes positive stock, equipment currently stored at its home bin and stored rig pallets. A signed-out unit's marker identifies home storage, not its current rig. Check the loan tracker and holder before collecting equipment.
 
 Use **Scan bin** to open a QR label, or search within **Bins & QR labels** for a location. Confirm the warehouse, code and contents before changing stock. Existing label aliases may still resolve older codes; use the current displayed code when printing replacements.
+
+## Revision 02 setup on a deployed app
+
+Deploy both the frontend on Vercel and the updated API on Render. Updating only the
+frontend does not change stored layouts or create database bins. In the product
+form, an administrator or warehouse manager can select **Apply QLD layout & set up
+bins**. This publishes missing locations and applies only the SEC4 revision 02
+numbering to the existing QLD plan. Other sections and container placement are kept.
+Then type SEC4-L2 and select one of B05–B10. Existing stock, bin IDs and historical
+records are retained. Previous locations outside the new plan need explicit review.
+
+Alternatively, open the QLD layout editor, select SEC4, choose **Use SEC4 revision
+02**, review the preview and save. A blank NSW warehouse requires its own plan; the
+setup action does not copy QLD racks into NSW.
