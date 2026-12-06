@@ -1,3 +1,4 @@
+import { bindWebViewport } from "lib/tool/web-viewport"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { useFonts } from "expo-font"
 import { Stack } from "expo-router"
@@ -20,6 +21,10 @@ LogBox.ignoreAllLogs(true)
 export default function RootLayout() {
   const { colors, scheme } = useTheme()
   useEffect(() => { void loadColorScheme() }, [])
+  useEffect(() => {
+    if (Platform.OS !== "web") return
+    return bindWebViewport(window, document)
+  }, [])
   useEffect(() => {
     if (Platform.OS !== "web") return
     document.documentElement.style.backgroundColor = colors.surface
