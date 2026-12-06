@@ -1,5 +1,5 @@
 import { OpeningLocation } from "feature/product/component/opening-location"
-import { ScrollView, View } from "react-native"
+import { Platform, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { isStaff } from "state/auth"
 import { PATH } from "route/path"
@@ -53,7 +53,7 @@ export function StockEditScreen(props: ProductFormProps) {
         <Body>Internal stock editing is disabled while Zoho is enabled.</Body>
       ) : (
         <ScrollView
-          automaticallyAdjustKeyboardInsets
+          automaticallyAdjustKeyboardInsets={Platform.OS !== "web"}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.lg,
