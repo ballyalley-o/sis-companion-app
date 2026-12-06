@@ -21,7 +21,7 @@ vm.runInNewContext(output, { exports: component, require: name => {
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
   if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => {} }) }
   if (name === 'lib/api') return { uid: () => 'stable-creation-ref', api: async (url, options) => { calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
-  if (name === 'lib/hook') return { useApi: url => ({ data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}, ...Array.from({length:8}, (_,i)=>({id:'sec4-'+i,code:'SEC4-L2-B0'+(i+1),on_map:true}))] : url === '/inventory-mode' ? {provider:'internal'} : null }) }
+  if (name === 'lib/hook') return { useApi: url => ({ refetch: async()=>{}, data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}, ...Array.from({length:6}, (_,i)=>({id:'sec4-'+i,code:'SEC4-L2-B'+String(i+5).padStart(2,'0'),on_map:true}))] : url === '/inventory-mode' ? {provider:'internal'} : url?.startsWith('/warehouse-layout/') ? {revision:3,configured:true,sections:[{code:'SEC4',bays_per_level:[8,8,14,14]}]} : null }) }
   if (name === 'state/auth') return { useAuth: () => ({user:{role:'admin'}}), isStaff: () => true, isRegionalManager: () => false }
   if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
   if (name === 'design/theme') return { spacing:{}, useTheme: () => ({colors:{}}) }
@@ -45,7 +45,7 @@ async function main() {
   await find('title','Create product & stock').onPress()
   assert.equal(calls.length, 0, 'Positive starting stock must have a bin')
   find('testID','stock-bin-search').onChangeText('SEC4-L2')
-  assert.equal(nodes(render()).filter(n => n.props.testID?.startsWith('stock-bin-suggestion-')).length, 8)
+  assert.equal(nodes(render()).filter(n => n.props.testID?.startsWith('stock-bin-suggestion-')).length, 6)
   find('testID','stock-bin-search').onChangeText('sec1 l1 b1')
   find('testID','stock-bin-suggestion-SEC1-L1-B01').onPress()
   find('testID','stock-bin-search').onChangeText('does not exist')
@@ -68,6 +68,11 @@ async function main() {
   await find('title','Create product & stock').onPress()
   assert.equal(calls.at(-1).body.opening_stock.quantity, 0)
   assert.equal(calls.at(-1).body.opening_stock.bin_id, null)
+  calls=[]
+  await find('testID','stock-setup-locations').onPress()
+  assert.equal(calls[0].url,'/warehouse-layout/QLD/setup')
+  assert.equal(calls[0].body.expected_revision,3)
+  assert.equal(calls[0].body.sec4_revision,true)
   console.log('Starting stock, required location, zero balance and stable retry reference passed.')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

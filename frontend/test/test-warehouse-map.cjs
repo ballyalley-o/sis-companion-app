@@ -10,16 +10,22 @@ new Function('exports', output)(helpers)
 const { baysOnLevel, locateBin, mapSections, rackOffset } = helpers
 for (const section of mapSections) {
   for (let level = 1; level <= section.levels; level++) {
-    const expected = section.code === 'SEC4' && level <= 2 ? 8 : section.bays
-    assert.equal(baysOnLevel(section, level), expected)
-    assert.ok(locateBin(`${section.code}-L${level}-B${expected}`))
-    assert.equal(locateBin(`${section.code}-L${level}-B${expected + 1}`), null)
+    const numbers = helpers.bayNumbers(section, level)
+    assert.equal(numbers.length, baysOnLevel(section, level))
+    for (const bay of numbers) assert.ok(locateBin(`${section.code}-L${level}-B${bay}`))
+    assert.equal(locateBin(`${section.code}-L${level}-B${numbers.at(-1) + 1}`), null)
   }
 }
-for (const code of ['QLD-A01', 'SEC2-L3-B1', 'SEC4-L1-B9', 'SEC4-L2-B14', 'SEC1-L0-B1', null]) assert.equal(locateBin(code), null)
+for (const code of ['QLD-A01', 'SEC2-L3-B1', 'SEC4-L1-B04', 'SEC4-L2-B04', 'SEC4-L2-B11', 'SEC1-L0-B1', null]) assert.equal(locateBin(code), null)
 assert.equal(locateBin(' sec3-l4-b12 ').code, 'SEC3-L4-B12')
 assert.ok(rackOffset('SEC1-L1-B15', 350) > rackOffset('SEC1-L1-B1', 350))
-assert.ok(rackOffset('SEC4-L1-B1', 350) > rackOffset('SEC4-L3-B1', 350))
+const sec4 = mapSections.find(section => section.code === 'SEC4')
+assert.deepEqual(helpers.bayNumbers(sec4, 1), [5,6,7,8,9,10,11,12,13,14])
+assert.deepEqual(helpers.bayNumbers(sec4, 2), [5,6,7,8,9,10])
+assert.equal(helpers.baySpan(sec4, 1, 11), 2)
+assert.equal(helpers.baySpan(sec4, 2, 6), 1)
+assert.equal(helpers.bayLeft(sec4,1,6), helpers.bayLeft(sec4,4,6))
+assert.ok(rackOffset('SEC4-L1-B14',350) > rackOffset('SEC4-L1-B05',350))
 assert.equal(rackOffset('unmapped', 350), 0)
 console.log('Warehouse section boundaries, SEC4 level counts and target scrolling passed.')
 
