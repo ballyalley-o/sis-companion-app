@@ -85,7 +85,7 @@ export function IconButton({ icon, onPress, testID, badge }: { icon: IconName; o
   const s = useStyles()
   const { colors } = useTheme()
   return (
-    <Pressable testID={testID} onPress={onPress} hitSlop={6} style={({ pressed }) => [s.iconBtn, pressed && { opacity: 0.6 }]}>
+    <Pressable testID={testID} onPress={event => { event.stopPropagation(); onPress() }} hitSlop={6} style={({ pressed }) => [s.iconBtn, pressed && { opacity: 0.6 }]}>
       <Icon name={icon} size={24} color={colors.onSurface} />
       {!!badge && (
         <View style={{ position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>

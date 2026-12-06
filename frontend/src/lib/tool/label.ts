@@ -1,3 +1,6 @@
+import { createLabelPrintJob, type LabelPrintJob } from "feature/label/service/print-job"
+export { createLabelPrintJob, selectLabelPrinter } from "feature/label/service/print-job"
+export type { LabelPrintJob, LabelPrinter } from "feature/label/service/print-job"
 // Wide bin sticker: 100mm x 30mm, one label per page. Printed labels are always
 // dark-on-light for scanner contrast, so colors are fixed literals here.
 import { mapSections } from "lib/tool/warehouse-map"
@@ -22,7 +25,7 @@ export function labelsHtml(labels: LabelData[]) {
         const codeSize = Math.min(19, 180 / (Math.max(l.code.length, 1) * 0.62))
         return `<div class="l"><div class="t"><div class="n" style="font-size:${titleSize}pt">${escapeHtml(l.title)}</div><div class="c" style="font-size:${codeSize}pt"><span class="a" style="color:${escapeHtml(l.color && /^#[a-fA-F0-9]{6}$/.test(l.color) ? l.color : labelAccent(l.code))}">${escapeHtml(head)}</span>${escapeHtml(rest)}</div></div><div class="q"><img alt="Bin QR code" src="${escapeHtml(l.data_uri)}"/></div></div>`
     }).join("")
-    return `<html><head><meta charset="utf-8"/><style>
+    return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>SIS Companion · QR labels</title><style>
     @page { size: 100mm 30mm; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body { margin: 0; padding: 0; }
@@ -39,7 +42,11 @@ export function labelsHtml(labels: LabelData[]) {
   </style></head><body>${pages}</body></html>`
 }
 
-export async function printLabels(labels: LabelData[]) {
-    const Print = await import("expo-print")
-    await Print.printAsync({ html: labelsHtml(labels), width: LABEL_PT.width, height: LABEL_PT.height })
+export async function printLabels(labels: LabelData[], job: LabelPrintJob = createLabelPrintJob()) {
+    try {
+        await job.print(labelsHtml(labels))
+    } catch (error) {
+        job.close()
+        throw error
+    }
 }

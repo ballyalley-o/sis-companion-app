@@ -16,7 +16,7 @@ export type BinLocation = {
   name?: string
   location_name?: string
   aliases?: string[]
-  location_kind?: "rack" | "container" | "yard"
+  location_kind?: "rack" | "container" | "yard" | "storeroom"
 }
 export type ProductRecord = {
   id: string
@@ -25,5 +25,12 @@ export type ProductRecord = {
   description?: string
   unit: string
   reorder_level: number
-  locations: { bin_id: string; qty: number }[]
+  locations: { bin_id: string; bin_code?: string; warehouse_id?: string; qty: number }[]
+}
+
+export type OpeningLocation = {
+  warehouse_id: string
+  bin_id: string
+  bin_code: string
+  quantity: number
 }

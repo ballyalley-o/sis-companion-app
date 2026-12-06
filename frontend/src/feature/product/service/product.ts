@@ -3,7 +3,7 @@ import type { ProductRecord } from "feature/product/model/type"
 import { productDetails } from "feature/product/model/form"
 
 type Details = ReturnType<typeof productDetails>
-type Opening = { warehouse_id: string; bin_id: string | null; quantity: number }
+export type Opening = { warehouse_id: string; bin_id: string | null; quantity: number }
 type VariantRequest = Details & {
   option: string
   warehouse_id: string
@@ -13,8 +13,14 @@ type VariantRequest = Details & {
 }
 
 export const productService = {
-  create: (body: Details & { sku: string; client_ref: string; opening_stock: Opening }) =>
-    api<ProductRecord>("/products", { method: "POST", body }),
+  create: (
+    body: Details & {
+      sku: string
+      client_ref: string
+      opening_stock?: Opening
+      opening_locations?: Opening[]
+    },
+  ) => api<ProductRecord>("/products", { method: "POST", body }),
   update: (id: string, body: Details) =>
     api<{ ok: boolean }>(`/products/${id}`, { method: "PATCH", body }),
   createVariant: (body: VariantRequest) => api("/product-variant", { method: "POST", body }),
@@ -27,6 +33,7 @@ export const productService = {
         expected_revision: revision,
         sec4_revision: warehouse === "QLD",
         include_outdoor: warehouse === "QLD",
+        include_storeroom: true,
       },
     }),
 }
