@@ -11,6 +11,7 @@ function load(file, requireModule = () => { throw new Error('Unexpected dependen
 }
 const layout = load('lib/tool/warehouse-map.ts')
 const labels = load('lib/tool/label.ts', name => {
+  if (name === 'feature/label/service/print-job') return {createLabelPrintJob:()=>({print:async()=>{},close(){}})}
   assert.equal(name, 'lib/tool/warehouse-map')
   return layout
 })
