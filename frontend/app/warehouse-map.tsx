@@ -1,16 +1,16 @@
-import { isStaff, isRegionalManager } from "state/auth"
-import type { ScrollViewInstance } from "react-native"
-import { PATH }                                                                                   from 'route/path'
-import { useEffect, useRef, useState }                                                            from "react"
-import { AccessibilityInfo, Animated, Pressable, ScrollView, Text, useWindowDimensions, View }    from "react-native"
-import { Redirect, useLocalSearchParams, useRouter }                                              from "expo-router"
-import { useAuth }                                                                                from "state/auth"
-import { useApi }                                                                                 from "lib/hook"
-import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Mono } from "component/ui"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useTheme }                                                                               from "design/theme"
-import { baysOnLevel, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout }                                        from "lib/tool/warehouse-map"
-import { formatText }                                                                             from "util/format/format-text"
+import { useEffect, useRef, useState }                                                                                 from "react"
+import type { ScrollViewInstance }                                                                                     from "react-native"
+import { AccessibilityInfo, Animated, Pressable, ScrollView, Text, useWindowDimensions, View }                         from "react-native"
+import { Redirect, useLocalSearchParams, useRouter }                                                                   from "expo-router"
+import { useSafeAreaInsets }                                                                                           from "react-native-safe-area-context"
+import { isStaff, isRegionalManager }                                                                                  from "state/auth"
+import { PATH }                                                                                                        from 'route/path'
+import { useAuth }                                                                                                     from "state/auth"
+import { useApi }                                                                                                      from "lib/hook"
+import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Mono }                      from "component/ui"
+import { useTheme }                                                                                                    from "design/theme"
+import { baysOnLevel, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout } from "lib/tool/warehouse-map"
+import { formatText }                                                                                                  from "util/format/format-text"
 
 function Radar({ small = false }: { small?: boolean }) {
   const { colors } = useTheme()
