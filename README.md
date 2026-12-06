@@ -542,3 +542,24 @@ The location selector searches the current view. Selecting a stock/equipment res
 opens its recorded location's view automatically. QLD outdoor placement follows the
 supplied container panorama, with Yard below the container row (schematic, not surveyed).
 Both views remain editable through the layout editor; existing bin IDs are unchanged.
+
+### SEC4 revision 02 and missing deployed bin suggestions
+
+SEC4 now has bottom-to-top counts `[10, 6, 14, 14]`, starting bay numbers
+`[5, 5, 1, 1]`. L1 B11–B14 span two levels. L2 B11–B14 and lower B01–B04
+are not mapped positions. The layout model supports explicit `first_bay_per_level`
+and `spanning_bays`, validates tall-bay overlap and retains legacy IDs/history.
+
+Deploy the **Render API as well as the Vercel frontend**. A frontend deployment
+alone does not provision MongoDB bin records. An admin/warehouse manager can use
+**Apply QLD layout & set up bins** in the product form when suggestions are missing
+or the old SEC4 plan remains. The authenticated revision-checked
+`POST /api/warehouse-layout/QLD/setup` publishes missing bins and applies SEC4
+revision 02 while preserving other layout geometry, contents and existing IDs.
+Use the current layout revision as `expected_revision` and `sec4_revision: true`.
+Other roles cannot provision, regional managers remain warehouse-scoped, and an
+unconfigured NSW plan cannot be populated from the QLD template.
+
+The layout editor also offers **Use SEC4 revision 02** followed by Save.
+Old removed positions remain active outside the map for review; relocate contents
+before archiving them. Do not delete or reseed the database to resolve missing bins.
