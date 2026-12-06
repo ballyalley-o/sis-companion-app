@@ -9,7 +9,7 @@ import { useAuth }                                                              
 import { useApi }                                                                                                      from "lib/hook"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Mono }                      from "component/ui"
 import { useTheme }                                                                                                    from "design/theme"
-import { bayNumbers, baySpan, bayLeft, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout } from "lib/tool/warehouse-map"
+import { isIndoor, bayNumbers, baySpan, bayLeft, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout } from "lib/tool/warehouse-map"
 import { formatText }                                                                                                  from "util/format/format-text"
 
 function Radar({ small = false }: { small?: boolean }) {
@@ -83,8 +83,8 @@ function WarehouseMapContent() {
   const selectedBin = !pick && chosen ? bins.data?.find(b => b.id === chosen) : null
   const selected = locations.find(l => l.bin_id === chosen) || locations[0] || (selectedBin ? { bin_id: selectedBin.id, bin_code: selectedBin.code } : undefined)
   const target = locate(selected?.bin_code)
-  const activeView = target ? (!target.section.kind || target.section.kind === "rack" ? "warehouse" : "yard") : view
-  const visibleSections = sections.filter(s => (!s.kind || s.kind === "rack") === (activeView === "warehouse"))
+  const activeView = target ? (isIndoor(target.section) ? "warehouse" : "yard") : view
+  const visibleSections = sections.filter(s => isIndoor(s) === (activeView === "warehouse"))
   const section = target?.section || visibleSections.find(s => s.code === sectionCode) || visibleSections[0]
   const away = pick?.kind === "equipment" && (item?.status === "checked_out" || item?.registry_status === "In transit")
   const phrase = debounced.toLowerCase()
@@ -338,7 +338,7 @@ function WarehouseMapContent() {
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ width: '100%', color: colors.onSurface, fontSize: 10, fontWeight: '800', textAlign: 'center' }}>{s.code}</Text>
                     </View>}
                     {!container && <View testID={`map-area-${s.code}`} style={{ flexDirection: s.width * scale < 120 ? 'column' : 'row', alignItems: 'flex-start', gap: 3, overflow: 'hidden' }}>
-                      <Text style={{ color: s.color, fontWeight: '800', fontSize: Math.max(8, 16 * scale) }}>{s.kind && s.kind !== 'rack' ? s.code : s.name || s.code}</Text>
+                      <Text style={{ color: s.color, fontWeight: '800', fontSize: Math.max(8, 16 * scale) }}>{s.kind === 'storeroom' ? s.name || s.code : s.kind && s.kind !== 'rack' ? s.code : s.name || s.code}</Text>
                       {s.width * scale >= 120 && <AreaChip area={s.area} color={s.color} compact />}
                     </View>}
                     <View style={{ flex: 1, flexDirection: s.orientation === 'vertical' ? 'column' : 'row', gap: 3 * scale }}>
@@ -388,7 +388,7 @@ function WarehouseMapContent() {
                   <AreaChip area={section.area} color={section.color} />
                   <Label style={{ fontSize: 10 }}>{(section.aisle || (section.kind && section.kind !== "rack" ? "Storage access" : "Rack access"))}</Label>
                 </View>
-                <Body>{section.kind === "yard" ? "Yard storage positions" : section.kind === "container" ? `Container storage${section.size ? ` · ${section.size}` : ""}` : "Rack elevation · Level 1 is the bottom"}{target ? ` · Target: ${target.code}` : ""}</Body>
+                <Body>{section.kind === "yard" ? "Yard storage positions" : section.kind === "container" ? `Container storage${section.size ? ` · ${section.size}` : ""}` : section.kind === "storeroom" ? "Storeroom storage" : "Rack elevation · Level 1 is the bottom"}{target ? ` · Target: ${target.code}` : ""}</Body>
                 <ScrollView horizontal ref={rackScroll} testID='warehouse-rack-view' onContentSizeChange={scrollToTarget}>
                   <View style={{ width: detailWidth(section), height: section.levels * 140 + 24 }}>
                     {section.code === 'SEC4' && section.first_bay_per_level?.[0] === 5 && <View pointerEvents='none' style={{ position: 'absolute', left: 73, top: (section.levels - 2) * 140 + 12, width: 4 * 64 - 8, height: 2 * 140 - 28, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Body>SEC3 / access</Body><Body style={{ fontSize: 11 }}>No SEC4 bins here</Body></View>}
@@ -405,7 +405,7 @@ function WarehouseMapContent() {
                           onPress={() => bin && router.push({ pathname: PATH.BIN_DETAIL, params: { id: bin.id, view: '1' } })}
                           style={{ position: 'absolute', left: bayLeft(section, level, bay), top: (section.levels - level - span + 1) * 140 + 12, width: 60, height: span * 140 - 28, opacity: emphasis.opacity, borderWidth: hit || emphasis.occupied ? 2 : 1, borderColor: hit ? colors.error : section.color, backgroundColor: hit || emphasis.occupied ? colors.brandTertiary : colors.surfaceTertiary, alignItems: 'center', justifyContent: 'center', borderRadius: 4 }}>
                           {hit ? <Radar /> : <Icon name={emphasis.occupied ? 'package-variant-closed' : 'package-variant'} size={20} color={emphasis.occupied ? colors.brandPrimary : colors.muted} />}
-                          <Text style={{ color: colors.onSurface, fontSize: 11, fontWeight: hit ? '800' : '500' }}>{section.kind === 'yard' ? `P${String(bay).padStart(2, '0')}` : section.kind === 'container' && section.bays === 1 && section.levels === 1 ? section.code : `L${level} · B${String(bay).padStart(2, '0')}`}</Text>
+                          <Text style={{ color: colors.onSurface, fontSize: 11, fontWeight: hit ? '800' : '500' }}>{section.kind === 'yard' ? `P${String(bay).padStart(2, '0')}` : section.kind !== 'rack' && section.bays === 1 && section.levels === 1 ? section.code : `L${level} · B${String(bay).padStart(2, '0')}`}</Text>
                           {span > 1 && <Text style={{ color: colors.onSurface, fontSize: 9 }}>Tall bay</Text>}
                           {emphasis.occupied && <Text style={{ color: colors.onSurface, fontSize: 9 }}>{bin?.content_count ?? bin?.sku_count} contents</Text>}
                         </Pressable>
