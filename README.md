@@ -552,7 +552,7 @@ and `spanning_bays`, validates tall-bay overlap and retains legacy IDs/history.
 
 Deploy the **Render API as well as the Vercel frontend**. A frontend deployment
 alone does not provision MongoDB bin records. An admin/warehouse manager can use
-**Apply QLD layout & set up bins** in the product form when suggestions are missing
+**Set up QLD rack, yard & container locations** in the product form when suggestions are missing
 or the old SEC4 plan remains. The authenticated revision-checked
 `POST /api/warehouse-layout/QLD/setup` publishes missing bins and applies SEC4
 revision 02 while preserving other layout geometry, contents and existing IDs.
@@ -579,3 +579,11 @@ permission and internal inventory mode. All SKU/bin checks precede new product
 writes; a persistent batch fingerprint plus per-row creation references supports
 resuming partial submissions with exactly-once opening balances. This is resumable
 creation, not a cross-product transaction. Both Render and Vercel need deployment.
+
+QLD setup also accepts `include_outdoor: true` to create missing Yard/container
+records from the supplied photo. The product form sends this with the SEC4 flag.
+Existing outdoor definitions and bin IDs are preserved; only missing areas are
+added, with free-space fallback if a new area's reference position is occupied.
+Duplicate type conflicts or lack of free space stop setup before publication.
+The new outdoor setup flag must be deployed on Render; it is not a frontend-only
+map change and does not assign the QLD container set to NSW.
