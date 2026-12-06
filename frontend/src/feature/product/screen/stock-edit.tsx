@@ -1,0 +1,197 @@
+import { ScrollView, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { isStaff } from "state/auth"
+import { PATH } from "route/path"
+import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Loading } from "component/ui"
+import { spacing, useTheme } from "design/theme"
+import { useProductForm } from "feature/product/hook/use-product-form"
+import { StockLocation } from "feature/product/component/stock-location"
+import { VariantField } from "feature/product/component/variant-field"
+import type { ProductFormProps } from "feature/product/model/type"
+
+export function StockEditScreen(props: ProductFormProps) {
+  const model = useProductForm(props)
+  const {
+    user,
+    router,
+    mode,
+    product,
+    warehouse,
+    change,
+    bin,
+    withVariant,
+    setWithVariant,
+    starting,
+    setStarting,
+    reason,
+    setReason,
+    busy,
+    expected,
+    stockDraft,
+    setStockDraft,
+    quantity,
+    saveProduct,
+    saveStock,
+    field,
+  } = model
+  const { id } = props
+  const { colors } = useTheme()
+  const insets = useSafeAreaInsets()
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <Header title={id ? "Edit stock" : "Add product & starting stock"} />
+      {!isStaff(user) ? (
+        <Body>Warehouse staff access is required.</Body>
+      ) : mode.isLoading || (id && product.isLoading) ? (
+        <Loading />
+      ) : mode.isError ? (
+        <ErrorState message={mode.error.message} onRetry={mode.refetch} />
+      ) : product.isError ? (
+        <ErrorState message={product.error.message} onRetry={product.refetch} />
+      ) : mode.data?.provider !== "internal" ? (
+        <Body>Internal stock editing is disabled while Zoho is enabled.</Body>
+      ) : (
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            padding: spacing.lg,
+            gap: spacing.lg,
+            paddingBottom: insets.bottom + spacing.xl,
+            width: "100%",
+            maxWidth: 900,
+            alignSelf: "center",
+          }}
+        >
+          <Card style={{ gap: spacing.md }}>
+            <H3>Product details</H3>
+            {!id && (
+              <ChipRow
+                testIDPrefix="product-mode"
+                value={withVariant ? "variant" : "single"}
+                options={[
+                  { value: "single", label: "Single product" },
+                  { value: "variant", label: "Product with variants" },
+                ]}
+                onChange={(value) => setWithVariant(value === "variant")}
+              />
+            )}
+            {(!withVariant || !!id) && (
+              <Field
+                label="SKU"
+                value={field.sku}
+                onChangeText={(value) => change("sku", value)}
+                editable={!id}
+                maxLength={80}
+                autoCapitalize="characters"
+              />
+            )}
+            <Field
+              label="Name"
+              value={field.name}
+              onChangeText={(value) => change("name", value)}
+              maxLength={withVariant ? 110 : 200}
+            />
+            <Field
+              label="Description"
+              value={field.description}
+              onChangeText={(value) => change("description", value)}
+              multiline
+              maxLength={2000}
+            />
+            <Field
+              label="Unit"
+              value={field.unit}
+              onChangeText={(value) => change("unit", value)}
+              maxLength={30}
+            />
+            <Field
+              label="Reorder level"
+              value={field.reorder}
+              onChangeText={(value) => change("reorder", value)}
+              keyboardType="number-pad"
+            />
+            {id && <Button title="Save product" onPress={saveProduct} loading={busy} />}
+          </Card>
+          {!id && withVariant && <VariantField model={model} />}
+          <Card style={{ gap: spacing.md }}>
+            <H3>{id ? "Quantity & bin location" : "Starting stock"}</H3>
+            <Body>
+              {id
+                ? "Enter the quantity physically in the selected bin. Changes record a movement and reason. For new deliveries, use Receive stock."
+                : "Enter your current stock and its location now. Leave the quantity at zero if you do not have any yet."}
+            </Body>
+            <StockLocation model={model} />
+            {id ? (
+              <>
+                <Body>
+                  Current recorded quantity: {expected} {field.unit}
+                </Body>
+                <Field
+                  label="Total quantity in this bin"
+                  value={quantity}
+                  onChangeText={(value) =>
+                    setStockDraft({
+                      bin,
+                      expected: stockDraft?.bin === bin ? stockDraft.expected : expected,
+                      quantity: value,
+                    })
+                  }
+                  keyboardType="number-pad"
+                />
+                <Field
+                  label="Reason for change"
+                  value={reason}
+                  onChangeText={setReason}
+                  maxLength={500}
+                />
+                <Button
+                  title="Update bin stock"
+                  onPress={saveStock}
+                  disabled={busy || !bin || !reason.trim()}
+                />
+                {bin && (
+                  <Button
+                    title="View bin on map"
+                    variant="ghost"
+                    onPress={() =>
+                      router.push({
+                        pathname: PATH.WAREHOUSE_MAP,
+                        params: { product_id: id, bin_id: bin, wh: warehouse },
+                      })
+                    }
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                {!withVariant && (
+                  <Field
+                    testID="starting-stock-input"
+                    label="Starting stock level"
+                    value={starting}
+                    onChangeText={setStarting}
+                    keyboardType="number-pad"
+                  />
+                )}
+                {withVariant && (
+                  <Body>
+                    The selected warehouse and bin apply to all starting variant quantities.
+                    Quantities remain separate for each SKU. If a save is interrupted, retry with
+                    the same details to complete remaining variants.
+                  </Body>
+                )}
+                <Button
+                  title={withVariant ? "Create variants & stock" : "Create product & stock"}
+                  onPress={saveProduct}
+                  loading={busy}
+                  disabled={(!withVariant && !field.sku.trim()) || !field.name.trim()}
+                />
+              </>
+            )}
+          </Card>
+        </ScrollView>
+      )}
+    </View>
+  )
+}
