@@ -73,6 +73,7 @@ async function main() {
   assert.equal(calls[0].url,'/warehouse-layout/QLD/setup')
   assert.equal(calls[0].body.expected_revision,3)
   assert.equal(calls[0].body.sec4_revision,true)
+  assert.equal(calls[0].body.include_outdoor,true)
   state=[]
   calls=[]
   find('testIDPrefix','product-mode').onChange('variant')
