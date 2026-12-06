@@ -12,12 +12,10 @@
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <link rel="apple-touch-icon" href="/pwa-icon-192.png" />
     <style id="expo-reset">
-      html, body, #root { width: 100%; height: 100%; min-height: 0; margin: 0; overscroll-behavior: none; }
-      html, body { background-color: #1C2228; }
-      body { overflow: hidden; display: flex; flex-direction: column; }
-      #root { display: flex; flex: 1; overflow: hidden; }
-      @supports (height: 100dvh) { body, #root { height: 100dvh; } }
-      @media (display-mode: standalone), (display-mode: fullscreen) { body, #root { height: 100%; } }
+      html, body, #root { width: 100%; min-height: 0; margin: 0; overscroll-behavior: none; }
+      html { height: 100%; background-color: #1C2228; }
+      body { position: fixed; top: 0; left: 0; width: 100%; height: 100%; height: var(--sis-viewport-height, 100dvh); overflow: hidden; display: flex; flex-direction: column; background-color: #1C2228; }
+      #root { display: flex; flex: 1; height: 100%; min-height: 0; overflow: hidden; }
       [role="tablist"] [role="tab"] *, [role="heading"], [role="heading"] * { overflow: visible !important; }
     </style>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
