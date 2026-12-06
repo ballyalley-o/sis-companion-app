@@ -74,8 +74,8 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
       setStockDraft(null)
       setSuggestionsOpen(true)
     }} placeholder="Type SEC1, L1-B1, GPC07 or Yard" autoCapitalize="characters" autoCorrect={false} />
-    {bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : bins.isLoading ? <Loading /> : suggestionsOpen && <View style={{ borderWidth: 1, borderColor: colors.border, maxHeight: 280 }}>
-      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+    {bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : bins.isLoading ? <Loading /> : suggestionsOpen && <View testID="stock-bin-suggestions" style={{ borderWidth: 1, borderColor: colors.border, flexShrink: 0 }}>
+      <Label style={{ padding: 12 }}>{warehouse} · {filtered.length} matching locations</Label>
         {filtered.slice(0, 12).map(location => <Pressable key={location.id} testID={`stock-bin-suggestion-${location.code}`} accessibilityRole="button" accessibilityLabel={`Select ${location.code}`} onPress={() => {
           setBin(location.id)
           setSearch(location.code)
@@ -87,7 +87,6 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
           {!location.on_map && <Body style={{ fontSize: 12 }}>Active location · outside the current map</Body>}
         </Pressable>)}
         {!filtered.length && <Body style={{ padding: 12 }}>No matching active locations in {warehouse}. Check the warehouse, refresh locations or create the bin first.</Body>}
-      </ScrollView>
     </View>}
     {!!bin && <Body>Selected location: {search} · {warehouse}</Body>}
     {suggestionsOpen && filtered.length > 12 && <Label>Showing 12 of {filtered.length} matches · keep typing to narrow the list</Label>}
