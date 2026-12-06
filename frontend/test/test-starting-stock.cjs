@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const ts = require('typescript')
 const React = require('react')
-let state = [], cursor = 0, calls = [], fail = false
+let state = [], cursor = 0, calls = [], fail = false, counter = 0
 const output = ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../app/stock-edit.tsx'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
 const helper = {}
 new Function('exports', ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../src/lib/tool/bin-search.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(helper)
@@ -20,7 +20,7 @@ vm.runInNewContext(output, { exports: component, require: name => {
   if (name === 'expo-router') return { useLocalSearchParams: () => ({}), useRouter: () => ({ replace() {}, push() {} }) }
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
   if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => {} }) }
-  if (name === 'lib/api') return { uid: () => 'stable-creation-ref', api: async (url, options) => { calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
+  if (name === 'lib/api') return { uid: () => 'creation-ref-'+counter++, api: async (url, options) => { calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
   if (name === 'lib/hook') return { useApi: url => ({ refetch: async()=>{}, data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}, ...Array.from({length:6}, (_,i)=>({id:'sec4-'+i,code:'SEC4-L2-B'+String(i+5).padStart(2,'0'),on_map:true}))] : url === '/inventory-mode' ? {provider:'internal'} : url?.startsWith('/warehouse-layout/') ? {revision:3,configured:true,sections:[{code:'SEC4',bays_per_level:[8,8,14,14]}]} : null }) }
   if (name === 'state/auth') return { useAuth: () => ({user:{role:'admin'}}), isStaff: () => true, isRegionalManager: () => false }
   if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
@@ -73,6 +73,22 @@ async function main() {
   assert.equal(calls[0].url,'/warehouse-layout/QLD/setup')
   assert.equal(calls[0].body.expected_revision,3)
   assert.equal(calls[0].body.sec4_revision,true)
+  state=[]
+  calls=[]
+  find('testIDPrefix','product-mode').onChange('variant')
+  find('label','Name').onChangeText('50mm PVC screen')
+  for (let index=0;index<3;index++) find('testID','variant-sku-'+index).onChangeText('PVC50-'+index)
+  find('testID','variant-quantity-0').onChangeText('5')
+  await find('title','Create variants & stock').onPress()
+  assert.equal(calls.length,0,'Variant quantities also require a selected bin')
+  find('testID','stock-bin-suggestion-SEC1-L1-B01').onPress()
+  await find('title','Create variants & stock').onPress()
+  assert.equal(calls[0].url,'/product-variant')
+  assert.equal(calls[0].body.variants.length,3)
+  assert.equal(calls[0].body.variants[0].value,'1m')
+  assert.equal(calls[0].body.variants[1].value,'1.5m')
+  assert.equal(calls[0].body.variants[2].value,'3m')
+  assert.equal(calls[0].body.variants[0].quantity,5)
   console.log('Starting stock, required location, zero balance and stable retry reference passed.')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
