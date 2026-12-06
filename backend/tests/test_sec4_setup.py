@@ -92,6 +92,20 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.db.bins.find_one({'code':'C01'}))['id'],bins['C01']['id'])
         self.assertEqual(await self.db.bins.count_documents({}),178)
 
+    async def test_storeroom_locations_are_indoor_and_warehouse_scoped(self):
+        for warehouse in ['QLD','NSW']:
+            result=await self.client.post(f'/warehouse-layout/{warehouse}/setup',json={'expected_revision':0,'include_storeroom':True})
+            self.assertEqual(result.status_code,200,result.text)
+            rooms=[row for row in result.json()['sections'] if row['kind']=='storeroom']
+            self.assertEqual({row['code'] for row in rooms},{'STOREROOM-SHELF','STOREROOM-STOCK'})
+            for room in rooms:
+                record=await self.db.bins.find_one({'warehouse_id':warehouse,'code':room['code']})
+                self.assertEqual(record['location_kind'],'storeroom')
+            if warehouse=='NSW': self.assertEqual(len(result.json()['sections']),2,'Do not copy QLD racks into an unknown NSW plan')
+            again=await self.client.post(f'/warehouse-layout/{warehouse}/setup',json={'expected_revision':1,'include_storeroom':True})
+            self.assertEqual(again.status_code,200,again.text)
+            self.assertEqual(await self.db.bins.count_documents({'warehouse_id':warehouse,'location_kind':'storeroom'}),2)
+
     async def test_permissions_and_no_guessed_nsw_plan(self):
         response=await self.client.post('/warehouse-layout/NSW/setup',json={'expected_revision':0})
         self.assertEqual(response.status_code,400)
