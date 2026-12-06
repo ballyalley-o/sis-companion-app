@@ -595,3 +595,23 @@ hook, model and service folders. Product and warehouse backend workflows live un
 `backend/domain/product/` and `backend/domain/warehouse/`, with schemas, persistence,
 workflow services and HTTP routes separated. Legacy top-level Python modules remain
 as compatibility imports. See [code structure and verification](documentation/code-structure.md).
+
+### Storeroom, split opening balances and label printers
+
+`include_storeroom: true` on warehouse setup publishes STOREROOM-SHELF and
+STOREROOM-STOCK as indoor `storeroom` locations. Bins & QR labels exposes a setup
+action scoped to the selected warehouse. An unconfigured NSW plan can add only the
+requested storeroom locations, without inventing QLD racks. Existing free-text
+Storeroom labels are not guessed into one of the two sublocations.
+
+Single-product creation accepts `opening_locations` (up to 30 distinct locations)
+instead of `opening_stock`. Validation checks every warehouse/bin before writing.
+Per-location opening markers make partial retries replayable, and the old single-bin
+fingerprint/marker format remains compatible. Product stock still belongs to the
+product/bin/warehouse identity; one SKU can have several bin quantities.
+
+Label printing now uses a platform-specific print job. Web reserves a separate
+window during the click, fetches labels, waits for QR images to decode and prints
+only the generated label HTML. A manual Print button remains available if automatic
+printing is blocked. Native uses expo-print, with optional iOS printer selection.
+Neither path silently installs or enumerates hardware outside the system dialog.
