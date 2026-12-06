@@ -45,7 +45,10 @@ class VariantTest(unittest.IsolatedAsyncioTestCase):
         await self.client.drop_database(self.db.name)
         self.client.close()
     async def test_independent_balances_and_safe_retry(self):
-        result=await self.service.create(body(),self.user)
+        with patch.object(self.service.repository, 'existing_sku', wraps=self.service.repository.existing_sku) as preflight:
+            result=await self.service.create(body(),self.user)
+            preflight.assert_awaited_once()
+            self.assertEqual(preflight.call_args.args[0], ['PVC50-1','PVC50-15','PVC50-3'])
         self.assertEqual(await self.db.products.count_documents({}),3)
         self.assertEqual(len({p['variant_group_id'] for p in result['products']}),1)
         for product,quantity in zip(result['products'],[5,7,9]):
