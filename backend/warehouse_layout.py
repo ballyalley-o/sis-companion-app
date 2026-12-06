@@ -213,6 +213,7 @@ class LayoutSetup(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_revision: int = Field(ge=0)
     sec4_revision: bool = False
+    include_outdoor: bool = False
 
 
 def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, audit, iso, nid):
@@ -225,7 +226,7 @@ def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, au
     async def setup(warehouse: Literal["QLD", "NSW"], body: LayoutSetup, user=Depends(roles("admin", "manager"))):
         ensure_wh_access(user, warehouse)
         current = await read_layout(db, warehouse)
-        if warehouse != "QLD" and (not current.get("configured") or body.sec4_revision):
+        if warehouse != "QLD" and (not current.get("configured") or body.sec4_revision or body.include_outdoor):
             raise HTTPException(400, "Publish this warehouse's own plan in the layout editor first")
         sections = current["sections"]
         if body.sec4_revision:
@@ -233,6 +234,26 @@ def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, au
             if not any(row["code"] == "SEC4" for row in sections):
                 raise HTTPException(400, "SEC4 is absent from this plan. Add it in the layout editor first")
             sections = [{**row, **{key: reference[key] for key in ["bays_per_level", "first_bay_per_level", "spanning_bays"]}} if row["code"] == "SEC4" else row for row in sections]
+        if body.include_outdoor:
+            from yard_photo_layout import PHOTO_POSITION
+            from yard_location import free_space
+            sections = list(sections)
+            for code, dimensions in PHOTO_POSITION.items():
+                kind = "yard" if code == "YARD" else "container"
+                existing = next((row for row in sections if row["code"] == code), None)
+                if existing:
+                    if existing.get("kind", "rack") != kind:
+                        raise HTTPException(409, f"{code} is already used by another area type. Review the layout first.")
+                    continue
+                x, y, width, height = dimensions
+                outdoor = [row for row in sections if row.get("kind", "rack") != "rack"]
+                if any(x < row["x"] + row["width"] and row["x"] < x + width and y < row["y"] + row["height"] and row["y"] < y + height for row in outdoor):
+                    try:
+                        position = free_space(outdoor, width, height)
+                        x, y = position["x"], position["y"]
+                    except ValueError as error:
+                        raise HTTPException(400, str(error))
+                sections.append({"code": code, "kind": kind, "name": "Yard" if kind == "yard" else code, "area": "Outdoor storage" if kind == "yard" else "Container storage", "aisle": "Yard access", "color": "#128153" if kind == "yard" else "#607D8B", "x": x, "y": y, "width": width, "height": height, "bays_per_level": [1]})
         return await service.apply(warehouse, LayoutIn(title=current["title"], expected_revision=body.expected_revision, sections=sections), user)
 
     @api.put("/warehouse-layout/{warehouse}")

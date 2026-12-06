@@ -74,6 +74,24 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.db.stock.find_one({}))['qty'],3)
         saved=await self.db.warehouse_layouts.find_one({'_id':'QLD'})
         self.assertEqual(saved['sections'][0]['bays_per_level'],[15]*4)
+    async def test_outdoor_setup_preserves_custom_locations(self):
+        response=await self.client.post('/warehouse-layout/QLD/setup',json={'expected_revision':0,'include_outdoor':True})
+        self.assertEqual(response.status_code,200,response.text)
+        from warehouse_layout import SIS_CONTAINER_IDS
+        bins={row['code']:row async for row in self.db.bins.find({})}
+        for code in [*SIS_CONTAINER_IDS,'YARD']:
+            self.assertIn(code,bins)
+            self.assertEqual(bins[code]['location_kind'],'yard' if code=='YARD' else 'container')
+        self.assertEqual(len(bins),178)
+        saved=await self.db.warehouse_layouts.find_one({'_id':'QLD'})
+        custom=[{**row,'name':'My container'} if row['code']=='C01' else row for row in saved['sections']]
+        await self.service.apply('QLD',LayoutIn(title='Custom',expected_revision=1,sections=custom),self.user)
+        again=await self.client.post('/warehouse-layout/QLD/setup',json={'expected_revision':2,'include_outdoor':True})
+        self.assertEqual(again.status_code,200,again.text)
+        self.assertEqual(next(row for row in again.json()['sections'] if row['code']=='C01')['name'],'My container')
+        self.assertEqual((await self.db.bins.find_one({'code':'C01'}))['id'],bins['C01']['id'])
+        self.assertEqual(await self.db.bins.count_documents({}),178)
+
     async def test_permissions_and_no_guessed_nsw_plan(self):
         response=await self.client.post('/warehouse-layout/NSW/setup',json={'expected_revision':0})
         self.assertEqual(response.status_code,400)
