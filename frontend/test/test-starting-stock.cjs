@@ -23,7 +23,7 @@ function resolve(name) {
     if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial
     return [state[i], value => state[i] = typeof value === 'function' ? value(state[i]) : value]
   } }
-  if (name === 'react-native') return { View:'View', ScrollView:'ScrollView', Pressable:'Pressable' }
+  if (name === 'react-native') return { View:'View', ScrollView:'ScrollView', Pressable:'Pressable', Platform:{OS:'web'} }
   if (name === 'expo-router') return { useLocalSearchParams: () => ({}), useRouter: () => ({ replace() {}, push() {} }) }
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
   if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => {} }) }
