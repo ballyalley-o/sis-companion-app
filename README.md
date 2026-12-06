@@ -563,3 +563,19 @@ unconfigured NSW plan cannot be populated from the QLD template.
 The layout editor also offers **Use SEC4 revision 02** followed by Save.
 Old removed positions remain active outside the map for review; relocate contents
 before archiving them. Do not delete or reseed the database to resolve missing bins.
+
+### Product variants
+
+Add product supports Single product or Product with variants. Each variant is a
+real SKU with its own product ID, starting quantity and stock movements. Shared
+metadata (`variant_group_id`, `variant_group_name`, `variant_option`, `variant_value`)
+links related products without inventing a parent stock balance. Product names
+include the option value so existing stock requests, dispatches and exports remain
+SKU-specific. Product detail returns related active variants.
+
+`POST /api/product-variant` accepts up to 30 distinct SKU/option rows and a stable
+client reference. It is restricted to the existing admin/warehouse-manager creation
+permission and internal inventory mode. All SKU/bin checks precede new product
+writes; a persistent batch fingerprint plus per-row creation references supports
+resuming partial submissions with exactly-once opening balances. This is resumable
+creation, not a cross-product transaction. Both Render and Vercel need deployment.

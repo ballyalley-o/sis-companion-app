@@ -37,3 +37,23 @@ be an unpublished reference plan. Administrators/managers can use **Apply QLD la
 & set up bins** to publish the supplied QLD plan and SEC4 revision 02. Both the Render
 backend and Vercel frontend must include this update. An existing saved plan is kept
 except for the requested SEC4 numbering; no stock is moved.
+
+## Products with variants
+
+Choose **Product with variants** when adding a product. Enter the base name, for
+example 50mm PVC screen, and an option name such as Length. Each row needs its own
+option value, distinct SKU and starting quantity. The suggested 1m, 1.5m and 3m
+values can be edited or removed; use Add variant for more options.
+
+Choose the warehouse and starting bin, then select **Create variants & stock**.
+That bin is used for all starting quantities in this submission; edit each SKU's
+bin stock separately afterwards if the lengths are stored in different places.
+No shared parent stock balance is created. Every length is a separate SKU, which
+can be searched, requested, ordered and deducted independently. Product details
+show buttons for the related variants.
+
+If a submission is interrupted, retry with the same details to finish it without
+duplicating starting stock. A conflicting existing SKU is never overwritten.
+Do not change a partially saved submission into a different group; review the
+created SKUs first. Deploy the Render backend and Vercel frontend together for
+this feature.
