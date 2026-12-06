@@ -27,3 +27,16 @@ class ProductIn(BaseModel):
     zoho_item_id: str = ""
     opening_stock: OpeningIn | None = None
     client_ref: str | None = Field(default=None, min_length=8, max_length=100)
+
+    opening_locations: list[OpeningIn] | None = Field(default=None, min_length=1, max_length=30)
+
+    @model_validator(mode="after")
+    def unique_opening_locations(self):
+        if self.opening_stock is not None and self.opening_locations is not None:
+            raise ValueError("Use one opening stock entry or a list of opening locations, not both")
+        positions = [
+            (row.warehouse_id, row.bin_id) for row in self.opening_locations or [] if row.bin_id
+        ]
+        if len(positions) != len(set(positions)):
+            raise ValueError("Each starting location must be listed once")
+        return self

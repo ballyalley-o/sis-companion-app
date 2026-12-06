@@ -15,7 +15,7 @@ class SpanningBay(BaseModel):
 class SectionIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     code: str = Field(pattern=r"^[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)*$", max_length=40)
-    kind: Literal["rack", "container", "yard"] = "rack"
+    kind: Literal["rack", "container", "yard", "storeroom"] = "rack"
     name: str = Field(default="", max_length=120)
     size: str = Field(default="", max_length=60)
     area: str = Field(min_length=1, max_length=80)
@@ -95,7 +95,7 @@ class LayoutIn(BaseModel):
         for i, a in enumerate(self.sections):
             for b in self.sections[i + 1 :]:
                 if (
-                    (a.kind == "rack") == (b.kind == "rack")
+                    (a.kind in ("rack", "storeroom")) == (b.kind in ("rack", "storeroom"))
                     and a.x < b.x + b.width
                     and b.x < a.x + a.width
                     and a.y < b.y + b.height
@@ -110,3 +110,4 @@ class LayoutSetup(BaseModel):
     expected_revision: int = Field(ge=0)
     sec4_revision: bool = False
     include_outdoor: bool = False
+    include_storeroom: bool = False
