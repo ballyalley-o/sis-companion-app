@@ -5,15 +5,18 @@ const ts = require('typescript')
 const React = require('react')
 let state = [], cursor = 0, calls = [], fail = false
 const output = ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../app/stock-edit.tsx'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
+const helper = {}
+new Function('exports', ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../src/lib/tool/bin-search.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(helper)
 const component = {}
 vm.runInNewContext(output, { exports: component, require: name => {
+  if (name === 'lib/tool/bin-search') return helper
   if (name === 'react/jsx-runtime') return require(name)
   if (name === 'react') return { useState: initial => {
     const i = cursor++
     if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial
     return [state[i], value => state[i] = typeof value === 'function' ? value(state[i]) : value]
   } }
-  if (name === 'react-native') return { View:'View', ScrollView:'ScrollView' }
+  if (name === 'react-native') return { View:'View', ScrollView:'ScrollView', Pressable:'Pressable' }
   if (name === 'expo-router') return { useLocalSearchParams: () => ({}), useRouter: () => ({ replace() {}, push() {} }) }
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
   if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => {} }) }
@@ -41,7 +44,13 @@ async function main() {
   find('testID','starting-stock-input').onChangeText('7')
   await find('title','Create product & stock').onPress()
   assert.equal(calls.length, 0, 'Positive starting stock must have a bin')
-  find('testIDPrefix','stock-edit-bin').onChange('b1')
+  find('testID','stock-bin-search').onChangeText('sec1 l1 b1')
+  find('testID','stock-bin-suggestion-SEC1-L1-B01').onPress()
+  find('testID','stock-bin-search').onChangeText('does not exist')
+  await find('title','Create product & stock').onPress()
+  assert.equal(calls.length, 0, 'Editing a selected code must clear its previous bin ID')
+  find('testID','stock-bin-search').onChangeText('sec1 l1 b1')
+  find('testID','stock-bin-suggestion-SEC1-L1-B01').onPress()
   fail = true
   await find('title','Create product & stock').onPress()
   fail = false
