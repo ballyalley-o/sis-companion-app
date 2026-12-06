@@ -80,3 +80,29 @@ preserving configured names, dimensions, shelf counts and placement. Search YARD
 GPC07, C01 or another container ID afterwards. The stored bin kind is shown below
 each suggestion. A map preview alone does not create these database records.
 The supplied container set belongs to QLD; NSW locations must follow its own plan.
+
+## Storeroom locations
+
+The indoor plan supports two separate locations: **STOREROOM-SHELF** (Storeroom ·
+Shelf) and **STOREROOM-STOCK** (Storeroom · Stock storage). Each has its own bin ID,
+stock balance and QR label. In **Bins → Locations & QR labels**, select **Set up
+Storeroom locations** if they have not been published yet. Setup uses the selected
+warehouse only, keeps existing IDs and does not move stock. Placement is schematic
+and can be changed in the layout editor.
+
+A free-text equipment location of Storeroom does not identify which sublocation it
+belongs to. Choose Shelf or Stock storage explicitly instead of assuming a match.
+
+## Choose a printer for QR labels
+
+Print one bin, the matching search results, or all warehouse labels. In a desktop
+or iPhone browser, this opens a separate labels-only preview and the system print
+dialog. Choose the printer there. Allow pop-ups for the app if the preview is
+blocked. If the dialog does not open automatically, select **Choose printer / Print
+labels** in the preview.
+
+Desktop printers need to be installed or connected to that computer. An iPhone
+normally uses an AirPrint-compatible printer on the same network. The browser does
+not silently enumerate or install printers. Use 100 × 30 mm paper, 100% scale, and
+no headers/footers. Check a single test label before printing a batch. The app
+cannot confirm physical output from the system dialog.

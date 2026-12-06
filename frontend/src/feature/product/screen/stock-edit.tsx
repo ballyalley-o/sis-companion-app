@@ -1,4 +1,5 @@
-import { ScrollView, View } from "react-native"
+import { OpeningLocation } from "feature/product/component/opening-location"
+import { Platform, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { isStaff } from "state/auth"
 import { PATH } from "route/path"
@@ -52,7 +53,7 @@ export function StockEditScreen(props: ProductFormProps) {
         <Body>Internal stock editing is disabled while Zoho is enabled.</Body>
       ) : (
         <ScrollView
-          automaticallyAdjustKeyboardInsets
+          automaticallyAdjustKeyboardInsets={Platform.OS !== "web"}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.lg,
@@ -121,6 +122,22 @@ export function StockEditScreen(props: ProductFormProps) {
                 ? "Enter the quantity physically in the selected bin. Changes record a movement and reason. For new deliveries, use Receive stock."
                 : "Enter your current stock and its location now. Leave the quantity at zero if you do not have any yet."}
             </Body>
+            {id && !!product.data?.locations?.length && (
+              <View style={{ gap: spacing.sm }}>
+                <H3>Stock by location</H3>
+                {product.data.locations.map((location) => (
+                  <Button
+                    key={location.bin_id}
+                    title={`${location.bin_code || location.bin_id} · ${location.qty} ${field.unit}`}
+                    variant={bin === location.bin_id ? "secondary" : "ghost"}
+                    onPress={() => model.chooseExistingLocation(location)}
+                  />
+                ))}
+                <Body>
+                  Select a location to update its quantity. Other locations stay unchanged.
+                </Body>
+              </View>
+            )}
             <StockLocation model={model} />
             {id ? (
               <>
@@ -174,6 +191,7 @@ export function StockEditScreen(props: ProductFormProps) {
                     keyboardType="number-pad"
                   />
                 )}
+                {!withVariant && <OpeningLocation model={model} />}
                 {withVariant && (
                   <Body>
                     The selected warehouse and bin apply to all starting variant quantities.

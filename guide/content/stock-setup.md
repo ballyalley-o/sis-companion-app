@@ -57,3 +57,24 @@ duplicating starting stock. A conflicting existing SKU is never overwritten.
 Do not change a partially saved submission into a different group; review the
 created SKUs first. Deploy the Render backend and Vercel frontend together for
 this feature.
+
+## One product in several locations
+
+Use one product/SKU for identical stock held on both the Shelf and in Stock storage.
+When adding a single product:
+
+1. Choose STOREROOM-SHELF and enter its starting quantity, for example 5.
+2. Select **Add another starting location**. The first quantity appears under Saved starting locations.
+3. Choose STOREROOM-STOCK and enter its quantity, for example 20.
+4. Select **Create product & stock**. This records 5 on the shelf, 20 in stock storage, and a combined total of 25.
+
+Remove a saved row before replacing that location's opening quantity. Do not list
+the same bin twice. A retry with unchanged details completes an interrupted opening
+balance without adding the same quantity again.
+
+For an existing product, **Edit stock → Stock by location** shows the separate
+balances. Select a location to update only that bin. If stock has physically moved,
+record both the source and destination accurately; changing one balance does not
+automatically deduct another. A different length/size remains a different variant
+SKU, not another location for the same SKU. Variant-group creation uses its selected
+starting bin; edit each created variant separately for further location splits.

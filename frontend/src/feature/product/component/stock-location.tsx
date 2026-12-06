@@ -99,9 +99,11 @@ export function StockLocation({
                   <Label>
                     {location.location_kind === "container"
                       ? "Container"
-                      : location.location_kind === "yard"
-                        ? "Yard"
-                        : "Rack"}
+                      : location.location_kind === "storeroom"
+                        ? "Storeroom"
+                        : location.location_kind === "yard"
+                          ? "Yard"
+                          : "Rack"}
                   </Label>
                 )}
                 {!!(location.name || location.location_name) && (
@@ -136,7 +138,9 @@ export function StockLocation({
         </Body>
       )}
       {(user?.role === "admin" || user?.role === "manager") &&
-        (!layout.data?.configured ||
+        (!layout.data?.sections.some((section) => section.code === "STOREROOM-SHELF") ||
+          !layout.data?.sections.some((section) => section.code === "STOREROOM-STOCK") ||
+          !layout.data?.configured ||
           (!filtered.length && !!search.trim()) ||
           (warehouse === "QLD" &&
             (layout.data?.sections.some(
@@ -149,7 +153,7 @@ export function StockLocation({
           <>
             <Body>
               {warehouse === "QLD"
-                ? "Publish QLD rack bins, Yard and the 13 supplied containers, including SEC4 revision 02. Custom container placement is kept. Existing bin IDs, quantities and history are preserved; removed positions remain outside the map."
+                ? "Publish QLD racks, Yard, containers and Storeroom shelf/stock storage, including SEC4 revision 02. Custom container placement is kept. Existing bin IDs, quantities and history are preserved; removed positions remain outside the map."
                 : "Publish missing bins from this warehouse's saved plan. Configure its own layout first."}
             </Body>
             {layout.isError && (
@@ -158,9 +162,7 @@ export function StockLocation({
             <Button
               testID="stock-setup-locations"
               title={
-                warehouse === "QLD"
-                  ? "Set up QLD rack, yard & container locations"
-                  : "Set up warehouse bins"
+                warehouse === "QLD" ? "Set up QLD warehouse locations" : "Set up warehouse bins"
               }
               variant="secondary"
               loading={settingUp}

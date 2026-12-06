@@ -86,3 +86,9 @@ PHOTO_POSITION = {
     "MC13": (940, 180, 90, 80),
     "YARD": (30, 420, 1000, 180),
 }
+
+
+STOREROOM_LOCATIONS = [
+    {"code": "STOREROOM-SHELF", "name": "Storeroom · Shelf"},
+    {"code": "STOREROOM-STOCK", "name": "Storeroom · Stock storage"},
+]
