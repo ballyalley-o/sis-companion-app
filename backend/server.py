@@ -1,11 +1,12 @@
-from product_variant import ProductVariant, VariantGroupIn
+from domain.product.route import register_product_routes
 from feature_setting import register_feature_setting, feature_response
 import hashlib
 import logging
 from account_policy import REGIONAL_ROLES, role_allowed, session_current
 from order_api import register_order_routes
-from warehouse_layout import register_warehouse_layout, read_layout, canonical_location, layout_codes
-from product_creation import ProductIn, ProductCreation
+from domain.warehouse.route import register_warehouse_layout
+from domain.warehouse.repository import read_layout
+from domain.warehouse.identity import canonical_location, layout_codes
 from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
 from catalogue_delete import register_delete_routes
@@ -458,24 +459,7 @@ async def common_products(warehouse_id: Optional[str] = None, rig: Optional[str]
     return [{**(await product_with_stock(prods[i], wh)), "uses": uses.get(i, 0)} for i in ids if i in prods]
 
 
-@api.get("/products/{pid}")
-async def get_product(pid: str, user=Depends(current_user)):
-    p = await db.products.find_one({"id": pid, "archived": {"$ne": True}}, NOPROJ)
-    if not p:
-        raise HTTPException(404, "Product not found")
-    result = await product_with_stock(p)
-    result["variants"] = await db.products.find({"variant_group_id": p["variant_group_id"], "archived": {"$ne": True}}, {"_id": 0, "id": 1, "sku": 1, "name": 1, "variant_value": 1}).sort("sku", 1).to_list(30) if p.get("variant_group_id") else []
-    return result
-
-
-@api.post("/product-variant")
-async def create_product_variant(body: VariantGroupIn, user=Depends(roles("admin", "manager"))):
-    return await ProductVariant(db, ensure_wh_access, audit, iso, nid).create(body, user)
-
-
-@api.post("/products")
-async def create_product(body: ProductIn, user=Depends(roles("admin", "manager"))):
-    return await ProductCreation(db, ensure_wh_access, audit, iso, nid).create(body, user)
+register_product_routes(api, db, current_user, roles, product_with_stock, ensure_wh_access, audit, iso, nid)
 
 
 @api.get("/bins")
