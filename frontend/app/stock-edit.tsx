@@ -1,3 +1,4 @@
+import type { WarehouseLayout } from "lib/tool/warehouse-map"
 import { suggestBin } from "lib/tool/bin-search"
 import { useState } from "react"
 import { Pressable, ScrollView, View } from "react-native"
@@ -27,6 +28,8 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
   const product = useApi<any>(id ? `/products/${id}` : null)
   const [warehouse, setWarehouse] = useState(isRegionalManager(user) ? user.warehouse_id || "QLD" : wh || user?.warehouse_id || "QLD")
   const bins = useApi<any[]>(`/bins?warehouse_id=${warehouse}`)
+  const layout = useApi<WarehouseLayout>(`/warehouse-layout/${warehouse}`)
+  const [settingUp, setSettingUp] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const form = draft || { sku: product.data?.sku || "", name: product.data?.name || "", description: product.data?.description || "", unit: product.data?.unit || "ea", reorder: String(product.data?.reorder_level || 0) }
   const change = (key: keyof Draft, value: string) => setDraft({ ...form, [key]: value })
@@ -66,6 +69,20 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
     } catch (error) { toast(error instanceof Error ? error.message : "Could not update stock", "error"); void product.refetch() }
     finally { setBusy(false) }
   }
+  const setupLocations = async () => {
+    if (!layout.data || settingUp) return
+    setSettingUp(true)
+    try {
+      await api(`/warehouse-layout/${warehouse}/setup`, { method: "POST", body: { expected_revision: layout.data.revision, sec4_revision: warehouse === "QLD" } })
+      await query.invalidateQueries()
+      await bins.refetch()
+      toast("Warehouse bins are ready. Select a matching location below.")
+      setSuggestionsOpen(true)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not set up locations"
+      toast(message === "Not Found" ? "Update the Render backend to the latest version, then retry warehouse setup." : message, "error")
+    } finally { setSettingUp(false) }
+  }
   const location = <>
     {!isRegionalManager(user) && <ChipRow testIDPrefix="stock-edit-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setBin(""); setSearch(""); setSuggestionsOpen(true); setStockDraft(null) }} options={["QLD", "NSW"].map(value => ({ value, label: value }))} />}
     <Field testID="stock-bin-search" label="Bin location" value={search} onFocus={() => setSuggestionsOpen(true)} onChangeText={value => {
@@ -90,6 +107,12 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
     </View>}
     {!!bin && <Body>Selected location: {search} · {warehouse}</Body>}
     {suggestionsOpen && filtered.length > 12 && <Label>Showing 12 of {filtered.length} matches · keep typing to narrow the list</Label>}
+    {suggestionsOpen && !bins.isLoading && !bins.isError && !filtered.length && <Body>{(bins.data || []).length} active bins loaded from the connected backend for {warehouse}. The map preview may show positions that have not been published as database bins.</Body>}
+    {(user?.role === "admin" || user?.role === "manager") && (!layout.data?.configured || (!filtered.length && !!search.trim()) || (warehouse === "QLD" && layout.data?.sections.some(section => section.code === "SEC4" && !section.first_bay_per_level?.length))) && <>
+      <Body>{warehouse === "QLD" ? "Apply the supplied QLD SEC4 revision 02 and publish missing bins. Existing bin IDs, quantities and history are preserved; removed positions remain outside the map." : "Publish missing bins from this warehouse's saved plan. Configure its own layout first."}</Body>
+      {layout.isError && <ErrorState message={layout.error.message} onRetry={layout.refetch} />}
+      <Button testID="stock-setup-locations" title={warehouse === "QLD" ? "Apply QLD layout & set up bins" : "Set up warehouse bins"} variant="secondary" loading={settingUp} disabled={!layout.data || layout.isLoading} onPress={setupLocations} />
+    </>}
     <Button title="Refresh locations" variant="ghost" onPress={() => { void bins.refetch() }} />
     <Button title="Set up or edit warehouse bins" variant="secondary" onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh: warehouse } })} />
   </>

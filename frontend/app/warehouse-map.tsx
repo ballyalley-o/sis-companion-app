@@ -9,7 +9,7 @@ import { useAuth }                                                              
 import { useApi }                                                                                                      from "lib/hook"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Mono }                      from "component/ui"
 import { useTheme }                                                                                                    from "design/theme"
-import { baysOnLevel, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout } from "lib/tool/warehouse-map"
+import { bayNumbers, baySpan, bayLeft, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout } from "lib/tool/warehouse-map"
 import { formatText }                                                                                                  from "util/format/format-text"
 
 function Radar({ small = false }: { small?: boolean }) {
@@ -390,51 +390,30 @@ function WarehouseMapContent() {
                 </View>
                 <Body>{section.kind === "yard" ? "Yard storage positions" : section.kind === "container" ? `Container storage${section.size ? ` · ${section.size}` : ""}` : "Rack elevation · Level 1 is the bottom"}{target ? ` · Target: ${target.code}` : ""}</Body>
                 <ScrollView horizontal ref={rackScroll} testID='warehouse-rack-view' onContentSizeChange={scrollToTarget}>
-                  <View style={{ width: detailWidth(section), gap: 12, paddingVertical: 12 }}>
-                    {Array.from({ length: section.levels }, (_, index) => section.levels - index).map((level) => (
-                      <View key={level} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={{ color: colors.onSurface, width: 65, fontWeight: '800' }}>{section.kind === "yard" ? "YARD" : `LEVEL ${level}`}</Text>
-                        <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 4 }}>
-                          {Array.from({ length: baysOnLevel(section, level) }, (_, index) => {
-                            const bay = index + 1,
-                              hit = target?.level === level && target?.bay === bay && target?.section.code === section.code
-                            const code = binCode(section, level, bay)
-                            const bin = bins.data?.find(b => locate(b.code)?.code === code)
-                            const emphasis = binEmphasis(bin, hit)
-                            return (
-                              <Pressable
-                                key={code}
-                                testID={`rack-bin-${code}`}
-                                accessibilityRole='button'
-                                disabled={!bin}
-                                onPress={() => bin && router.push({ pathname: PATH.BIN_DETAIL, params: { id: bin.id, view: '1' } })}
-                                accessibilityLabel={`${code}, ${!bin ? 'unregistered position' : emphasis.occupied ? 'contains items' : 'empty'}${hit ? ', selected location' : ''}`}
-                                style={{
-                                  opacity: emphasis.opacity,
-                                  width: 60,
-                                  minHeight: 96,
-                                  borderWidth: hit || emphasis.occupied ? 2 : 1,
-                                  borderColor: hit ? colors.error : section.color,
-                                  backgroundColor: hit || emphasis.occupied ? colors.brandTertiary : colors.surfaceTertiary,
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  borderRadius: 4,
-                                }}
-                              >
-                                {hit ? <Radar /> : <Icon name={emphasis.occupied ? 'package-variant-closed' : 'package-variant'} size={20} color={emphasis.occupied ? colors.brandPrimary : colors.muted} />}
-                                <Text style={{ color: colors.onSurface, fontSize: 11, fontWeight: hit ? '800' : '500' }}>
-                                  {section.kind === "yard" ? `P${String(bay).padStart(2, "0")}` : section.kind === "container" && section.bays === 1 && section.levels === 1 ? section.code : `L${level} · B${String(bay).padStart(2, "0")}`}
-                                </Text>
-                                {emphasis.occupied && <Text style={{ color: colors.onSurface, fontSize: 9 }}>{bin?.content_count ?? bin?.sku_count} contents</Text>}
-                              </Pressable>
-                            )
-                          })}
-                        </View>
-                        <Text style={{ color: colors.muted, width: 50 }}>{baysOnLevel(section, level)} bins</Text>
-                      </View>
-                    ))}
+                  <View style={{ width: detailWidth(section), height: section.levels * 140 + 24 }}>
+                    {section.code === 'SEC4' && section.first_bay_per_level?.[0] === 5 && <View pointerEvents='none' style={{ position: 'absolute', left: 73, top: (section.levels - 2) * 140 + 12, width: 4 * 64 - 8, height: 2 * 140 - 28, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Body>SEC3 / access</Body><Body style={{ fontSize: 11 }}>No SEC4 bins here</Body></View>}
+                    {Array.from({ length: section.levels }, (_, index) => section.levels - index).map(level => <View key={level}>
+                      <Text style={{ position: 'absolute', top: (section.levels - level) * 140 + 58, left: 0, color: colors.onSurface, width: 65, fontWeight: '800' }}>{section.kind === 'yard' ? 'YARD' : `LEVEL ${level}`}</Text>
+                      {bayNumbers(section, level).map(bay => {
+                        const code = binCode(section, level, bay)
+                        const hit = target?.code === code
+                        const bin = bins.data?.find(b => locate(b.code)?.code === code)
+                        const emphasis = binEmphasis(bin, hit)
+                        const span = baySpan(section, level, bay)
+                        return <Pressable key={code} testID={`rack-bin-${code}`} accessibilityRole='button' disabled={!bin}
+                          accessibilityLabel={`${code}, ${!bin ? 'unregistered position' : emphasis.occupied ? 'contains items' : 'empty'}${span > 1 ? `, spans ${span} levels` : ''}${hit ? ', selected location' : ''}`}
+                          onPress={() => bin && router.push({ pathname: PATH.BIN_DETAIL, params: { id: bin.id, view: '1' } })}
+                          style={{ position: 'absolute', left: bayLeft(section, level, bay), top: (section.levels - level - span + 1) * 140 + 12, width: 60, height: span * 140 - 28, opacity: emphasis.opacity, borderWidth: hit || emphasis.occupied ? 2 : 1, borderColor: hit ? colors.error : section.color, backgroundColor: hit || emphasis.occupied ? colors.brandTertiary : colors.surfaceTertiary, alignItems: 'center', justifyContent: 'center', borderRadius: 4 }}>
+                          {hit ? <Radar /> : <Icon name={emphasis.occupied ? 'package-variant-closed' : 'package-variant'} size={20} color={emphasis.occupied ? colors.brandPrimary : colors.muted} />}
+                          <Text style={{ color: colors.onSurface, fontSize: 11, fontWeight: hit ? '800' : '500' }}>{section.kind === 'yard' ? `P${String(bay).padStart(2, '0')}` : section.kind === 'container' && section.bays === 1 && section.levels === 1 ? section.code : `L${level} · B${String(bay).padStart(2, '0')}`}</Text>
+                          {span > 1 && <Text style={{ color: colors.onSurface, fontSize: 9 }}>Tall bay</Text>}
+                          {emphasis.occupied && <Text style={{ color: colors.onSurface, fontSize: 9 }}>{bin?.content_count ?? bin?.sku_count} contents</Text>}
+                        </Pressable>
+                      })}
+                    </View>)}
                   </View>
                 </ScrollView>
+                {!!section.first_bay_per_level?.length && <Body>Starting bay per level (bottom to top): {section.first_bay_per_level.join(' / ')}. Gaps are intentionally not storage bins.</Body>}
                 <Body>Positions per level (bottom to top): {section.bays_per_level?.join(" / ") || `${section.bays} each`}. Layout revision {layout.data?.revision || 0}.</Body>
               </Card>
             </View>}

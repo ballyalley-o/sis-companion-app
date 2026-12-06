@@ -92,17 +92,22 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
     {!!layout.container_presets?.some(code => !draft.sections.some(section => section.code === code)) && <Button testID="layout-sis-container-set" title="Add SIS container set" variant="secondary" onPress={addPreset} />}
     {section && <Card style={{ gap: spacing.md }}>
       <H3>{section.code}</H3>
+      {layout.warehouse_id === "QLD" && section.code === "SEC4" && <Button title="Use SEC4 revision 02" variant="secondary" onPress={() => {
+        update({ bays_per_level: [10, 6, 14, 14], first_bay_per_level: [5, 5, 1, 1], spanning_bays: [11, 12, 13, 14].map(bay => ({ level: 1, bay, span: 2 })) })
+        setCounts(current => ({ ...current, [selected]: "10, 6, 14, 14" }))
+      }} />}
+      {!!section.first_bay_per_level?.length && <Body>Starting bays (bottom to top): {section.first_bay_per_level.join(" / ")}. Tall bays: {section.spanning_bays?.map(position => `L${position.level}-B${String(position.bay).padStart(2, "0")} spans ${position.span} levels`).join(", ") || "none"}.</Body>}
       <ChipRow testIDPrefix="layout-kind" value={section.kind || "rack"} options={[{ value: "rack", label: "Rack" }, { value: "container", label: "Container" }, { value: "yard", label: "Yard" }]} onChange={kind => {
         const bays = kind === "yard" ? [section.bays_per_level[0]] : section.bays_per_level
         setCounts(current => ({ ...current, [selected]: bays.join(", ") }))
-        update({ kind, bays_per_level: bays })
+        update({ kind, bays_per_level: bays, first_bay_per_level: [], spanning_bays: [] })
       }} />
       <Field label="Display name" value={section.name || ""} onChangeText={name => update({ name })} placeholder={section.kind === "yard" ? "Yard / outdoor storage" : "Container name or rack label"} maxLength={120} />
       {section.kind === "container" && <Field label="Container size / description" value={section.size || ""} onChangeText={size => update({ size })} placeholder="20 ft, 40 ft, refrigerated…" maxLength={60} />}
       <Field label={section.kind && section.kind !== "rack" ? "Location ID" : "Section code"} value={section.code} onChangeText={code => update({ code: code.toUpperCase() })} autoCapitalize="characters" placeholder="SEC5" />
       <Field label="Area / purpose" value={section.area} onChangeText={area => update({ area })} placeholder="Operations or Consumables" maxLength={80} />
       <Field label="Aisle / access label" value={section.aisle || ""} onChangeText={aisle => update({ aisle })} maxLength={100} />
-      <Field label={section.kind === "yard" ? "Number of yard positions" : "Positions on each level, bottom to top"} value={counts[selected] ?? section.bays_per_level?.join(", ") ?? ""} placeholder="8, 8, 14, 14" onChangeText={value => {
+      <Field label={section.kind === "yard" ? "Number of yard positions" : "Positions on each level, bottom to top"} value={counts[selected] ?? section.bays_per_level?.join(", ") ?? ""} placeholder="10, 6, 14, 14" onChangeText={value => {
         setCounts(current => ({ ...current, [selected]: value }))
         if (/^\d+(\s*,\s*\d+)*$/.test(value.trim())) update({ bays_per_level: value.split(",").map(Number) })
       }} />
