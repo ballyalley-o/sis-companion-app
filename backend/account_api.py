@@ -5,7 +5,8 @@ import bcrypt
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from pymongo.errors import DuplicateKeyError
-from warehouse_layout import read_layout, layout_codes, canonical_location
+from domain.warehouse.repository import read_layout
+from domain.warehouse.identity import layout_codes, canonical_location
 from account_policy import REGIONAL_ROLES, USER_ROLES, can_view_rig
 
 NOPROJ = {"_id": 0}

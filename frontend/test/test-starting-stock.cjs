@@ -4,11 +4,18 @@ const vm = require('node:vm')
 const ts = require('typescript')
 const React = require('react')
 let state = [], cursor = 0, calls = [], fail = false, counter = 0
-const output = ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../app/stock-edit.tsx'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
 const helper = {}
 new Function('exports', ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../src/lib/tool/bin-search.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(helper)
-const component = {}
-vm.runInNewContext(output, { exports: component, require: name => {
+const cache = new Map()
+function loadSource(file) {
+  if (cache.has(file)) return cache.get(file)
+  const exported = {}
+  cache.set(file, exported)
+  const output = ts.transpileModule(fs.readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
+  vm.runInNewContext(output, { exports: exported, require: resolve })
+  return exported
+}
+function resolve(name) {
   if (name === 'lib/tool/bin-search') return helper
   if (name === 'react/jsx-runtime') return require(name)
   if (name === 'react') return { useState: initial => {
@@ -26,10 +33,16 @@ vm.runInNewContext(output, { exports: component, require: name => {
   if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
   if (name === 'design/theme') return { spacing:{}, useTheme: () => ({colors:{}}) }
   if (name === 'route/path') return {PATH:{}}
+  if (name.startsWith('feature/')) {
+    const source = require('node:path').join(__dirname, '../src', name)
+    return loadSource(fs.existsSync(source+'.tsx') ? source+'.tsx' : source+'.ts')
+  }
   throw Error(name)
-} })
+}
+const component = loadSource(require('node:path').join(__dirname, '../app/stock-edit.tsx'))
 function nodes(tree) {
   if (Array.isArray(tree)) return tree.flatMap(nodes)
+  if (React.isValidElement(tree) && typeof tree.type === "function") return nodes(tree.type(tree.props))
   return React.isValidElement(tree) ? [tree, ...nodes(tree.props.children)] : []
 }
 function render() {
