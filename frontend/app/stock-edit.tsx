@@ -1,5 +1,6 @@
+import { suggestBin } from "lib/tool/bin-search"
 import { useState } from "react"
-import { ScrollView, View } from "react-native"
+import { Pressable, ScrollView, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useQueryClient } from "@tanstack/react-query"
@@ -31,6 +32,7 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
   const change = (key: keyof Draft, value: string) => setDraft({ ...form, [key]: value })
   const [bin, setBin] = useState("")
   const [search, setSearch] = useState("")
+  const [suggestionsOpen, setSuggestionsOpen] = useState(true)
   const [starting, setStarting] = useState("0")
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
@@ -38,7 +40,7 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
   const expected = product.data?.locations?.find((location: any) => location.bin_id === bin)?.qty || 0
   const [stockDraft, setStockDraft] = useState<{ bin: string; quantity: string; expected: number } | null>(null)
   const quantity = stockDraft?.bin === bin ? stockDraft.quantity : String(expected)
-  const filtered = (bins.data || []).filter(b => (b.on_map || b.content_count > 0 || b.id === bin) && (!search || b.code.toLowerCase().includes(search.toLowerCase()) || b.id === bin))
+  const filtered = suggestBin(bins.data || [], search)
   const saveProduct = async () => {
     if (!form.sku.trim() || !form.name.trim() || !form.unit.trim() || !/^\d+$/.test(form.reorder)) return toast("Enter SKU, name, unit and a whole reorder quantity", "error")
     if (!id && (!/^\d+$/.test(starting) || Number(starting) > 100000000 || (Number(starting) > 0 && !bin))) return toast("Enter a whole starting quantity and choose its bin", "error")
@@ -65,10 +67,31 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
     finally { setBusy(false) }
   }
   const location = <>
-    {!isRegionalManager(user) && <ChipRow testIDPrefix="stock-edit-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setBin(""); setStockDraft(null) }} options={["QLD", "NSW"].map(value => ({ value, label: value }))} />}
-    <Field label="Find bin" value={search} onChangeText={setSearch} placeholder="SEC1-L1-B01" />
-    {bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : bins.isLoading ? <Loading /> : <ChipRow testIDPrefix="stock-edit-bin" value={bin} onChange={value => { setBin(value); setStockDraft(null) }} options={filtered.slice(0, 30).map(b => ({ value: b.id, label: `${b.code}${!b.on_map ? " · legacy location" : ""}` }))} />}
-    <Label>Published rack bins and existing occupied locations · showing up to 30 matches</Label>
+    {!isRegionalManager(user) && <ChipRow testIDPrefix="stock-edit-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setBin(""); setSearch(""); setSuggestionsOpen(true); setStockDraft(null) }} options={["QLD", "NSW"].map(value => ({ value, label: value }))} />}
+    <Field testID="stock-bin-search" label="Bin location" value={search} onFocus={() => setSuggestionsOpen(true)} onChangeText={value => {
+      setSearch(value)
+      setBin("")
+      setStockDraft(null)
+      setSuggestionsOpen(true)
+    }} placeholder="Type SEC1, L1-B1, GPC07 or Yard" autoCapitalize="characters" autoCorrect={false} />
+    {bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : bins.isLoading ? <Loading /> : suggestionsOpen && <View style={{ borderWidth: 1, borderColor: colors.border, maxHeight: 280 }}>
+      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+        {filtered.slice(0, 12).map(location => <Pressable key={location.id} testID={`stock-bin-suggestion-${location.code}`} accessibilityRole="button" accessibilityLabel={`Select ${location.code}`} onPress={() => {
+          setBin(location.id)
+          setSearch(location.code)
+          setStockDraft(null)
+          setSuggestionsOpen(false)
+        }} style={{ minHeight: 48, padding: 12, gap: 4, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }}>
+          <Body style={{ color: colors.onSurface, fontWeight: "700" }}>{location.code}</Body>
+          {!!(location.name || location.location_name) && <Body style={{ fontSize: 12 }}>{location.name || location.location_name}</Body>}
+          {!location.on_map && <Body style={{ fontSize: 12 }}>Active location · outside the current map</Body>}
+        </Pressable>)}
+        {!filtered.length && <Body style={{ padding: 12 }}>No matching active locations in {warehouse}. Check the warehouse, refresh locations or create the bin first.</Body>}
+      </ScrollView>
+    </View>}
+    {!!bin && <Body>Selected location: {search} · {warehouse}</Body>}
+    {suggestionsOpen && filtered.length > 12 && <Label>Showing 12 of {filtered.length} matches · keep typing to narrow the list</Label>}
+    <Button title="Refresh locations" variant="ghost" onPress={() => { void bins.refetch() }} />
     <Button title="Set up or edit warehouse bins" variant="secondary" onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh: warehouse } })} />
   </>
   return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title={id ? "Edit stock" : "Add product & starting stock"} />
