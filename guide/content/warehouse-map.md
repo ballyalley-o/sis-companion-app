@@ -70,3 +70,13 @@ records are retained. Previous locations outside the new plan need explicit revi
 Alternatively, open the QLD layout editor, select SEC4, choose **Use SEC4 revision
 02**, review the preview and save. A blank NSW warehouse requires its own plan; the
 setup action does not copy QLD racks into NSW.
+
+## Yard and containers missing from location suggestions
+
+As an administrator or QLD warehouse manager, use **Set up QLD rack, yard &
+container locations** in the product form after deploying both backend and
+frontend updates. Setup adds the missing Yard and 13 photo-labelled containers,
+preserving configured names, dimensions, shelf counts and placement. Search YARD,
+GPC07, C01 or another container ID afterwards. The stored bin kind is shown below
+each suggestion. A map preview alone does not create these database records.
+The supplied container set belongs to QLD; NSW locations must follow its own plan.
