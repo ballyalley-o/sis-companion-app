@@ -1,3 +1,4 @@
+from product_variant import ProductVariant, VariantGroupIn
 from feature_setting import register_feature_setting, feature_response
 import hashlib
 import logging
@@ -462,7 +463,14 @@ async def get_product(pid: str, user=Depends(current_user)):
     p = await db.products.find_one({"id": pid, "archived": {"$ne": True}}, NOPROJ)
     if not p:
         raise HTTPException(404, "Product not found")
-    return await product_with_stock(p)
+    result = await product_with_stock(p)
+    result["variants"] = await db.products.find({"variant_group_id": p["variant_group_id"], "archived": {"$ne": True}}, {"_id": 0, "id": 1, "sku": 1, "name": 1, "variant_value": 1}).sort("sku", 1).to_list(30) if p.get("variant_group_id") else []
+    return result
+
+
+@api.post("/product-variant")
+async def create_product_variant(body: VariantGroupIn, user=Depends(roles("admin", "manager"))):
+    return await ProductVariant(db, ensure_wh_access, audit, iso, nid).create(body, user)
 
 
 @api.post("/products")
