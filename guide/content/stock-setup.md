@@ -7,8 +7,9 @@ Updated 6 December 2026 from the current source.
 1. Open Stock using an authorised warehouse account and choose the add-product action.
 2. Enter the product identity and unit details.
 3. Enter the starting quantity when stock is already on hand, and select the correct warehouse and active storage bin.
-4. Save and check the product's recorded locations and quantity.
-5. Search for the product in the warehouse locator and confirm that its assigned location is highlighted.
+4. Type part of the bin code, container name or alias in **Bin location**, then select a suggested location. `B1` also matches the padded code `B01`. Empty active bins outside the published map remain selectable and are labelled accordingly.
+5. Save and check the product's recorded locations and quantity.
+6. Search for the product in the warehouse locator and confirm that its assigned location is highlighted.
 
 Starting stock is an opening balance, not a purchase-order receipt. Do not enter the same physical goods again through receiving. If a location is missing, configure the layout first rather than guessing a different bin.
 
@@ -21,3 +22,12 @@ Only delete a product or equipment record when the app permits it and its relate
 ## Internal inventory and exports
 
 Internal inventory is stored by the backend; Zoho is not required for the internal catalogue workflow. Excel and CSV exports are snapshots, not automatic Microsoft Lists synchronisation. For registry and loan export formats, see [Equipment loans](../equipment/). For dispatch deductions and shortage handling, see [Rig & customer orders](../order/).
+
+## Cannot find a newly added bin
+
+Confirm the warehouse and select **Refresh locations**. Type more of the code to
+narrow the suggestions; the form shows up to 12 at a time. Inactive bins are not
+selectable. A bin created in another warehouse or another deployment/database will
+not appear here. Typing a code does not create a location: select a suggestion to
+confirm it. Changing the text clears the previous selection to prevent saving stock
+to the wrong bin.
