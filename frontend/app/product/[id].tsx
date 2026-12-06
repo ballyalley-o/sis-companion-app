@@ -30,6 +30,8 @@ export default function ProductDetail() {
           <Card style={{ gap: spacing.sm }}>
             <H3>{p.name}</H3>
             <Body>{p.description}</Body>
+            {!!p.variant_group_name && <Label>{p.variant_group_name} · {p.variant_option}: {p.variant_value}</Label>}
+            {!!p.variants?.length && <View style={{ gap: spacing.sm }}><Label>Choose variant</Label>{p.variants.map((variant: any) => <Button key={variant.id} title={`${variant.variant_value} · ${variant.sku}`} variant={variant.id === p.id ? "secondary" : "ghost"} disabled={variant.id === p.id} onPress={() => router.replace({ pathname: PATH.PRODUCT_DETAIL, params: { id: variant.id, ...(wh ? { wh } : {}) } })} />)}</View>}
             <Label>Reorder at {p.reorder_level} {p.unit}</Label>
             {isStaff(user) && mode.data?.provider === "internal" && <Button title="Edit product / bin stock" variant="secondary" onPress={() => router.push({ pathname: PATH.STOCK_EDIT, params: { id: p.id, wh: wh || "QLD" } })} />}
             <Row style={{ marginTop: spacing.sm }}>

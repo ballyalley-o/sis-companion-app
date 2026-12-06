@@ -36,6 +36,10 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
   const [bin, setBin] = useState("")
   const [search, setSearch] = useState("")
   const [suggestionsOpen, setSuggestionsOpen] = useState(true)
+  const [withVariant, setWithVariant] = useState(false)
+  const [option, setOption] = useState("Length")
+  const [variants, setVariants] = useState(() => ["1m", "1.5m", "3m"].map(value => ({ key: uid(), value, sku: "", quantity: "0" })))
+  const updateVariant = (key: string, change: Partial<{ value: string; sku: string; quantity: string }>) => setVariants(current => current.map(row => row.key === key ? { ...row, ...change } : row))
   const [starting, setStarting] = useState("0")
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
@@ -45,10 +49,18 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
   const quantity = stockDraft?.bin === bin ? stockDraft.quantity : String(expected)
   const filtered = suggestBin(bins.data || [], search)
   const saveProduct = async () => {
-    if (!form.sku.trim() || !form.name.trim() || !form.unit.trim() || !/^\d+$/.test(form.reorder)) return toast("Enter SKU, name, unit and a whole reorder quantity", "error")
-    if (!id && (!/^\d+$/.test(starting) || Number(starting) > 100000000 || (Number(starting) > 0 && !bin))) return toast("Enter a whole starting quantity and choose its bin", "error")
+    if ((!withVariant && !form.sku.trim()) || !form.name.trim() || !form.unit.trim() || !/^\d+$/.test(form.reorder)) return toast("Enter SKU, name, unit and a whole reorder quantity", "error")
+    if (!id && !withVariant && (!/^\d+$/.test(starting) || Number(starting) > 100000000 || (Number(starting) > 0 && !bin))) return toast("Enter a whole starting quantity and choose its bin", "error")
+    if (withVariant && (!option.trim() || variants.some(row => !row.value.trim() || !row.sku.trim() || !/^\d+$/.test(row.quantity) || Number(row.quantity) > 100000000) || new Set(variants.map(row => row.sku.trim().toUpperCase())).size !== variants.length || new Set(variants.map(row => row.value.trim().toLowerCase())).size !== variants.length || (variants.some(row => Number(row.quantity) > 0) && !bin))) return toast("Enter distinct variant options and SKUs, whole quantities, and a bin for starting stock", "error")
     setBusy(true)
     try {
+      if (withVariant && !id) {
+        await api('/product-variant', { method: 'POST', body: { name: form.name.trim(), description: form.description, unit: form.unit.trim(), reorder_level: Number(form.reorder), option: option.trim(), warehouse_id: warehouse, bin_id: bin || null, client_ref: reference, variants: variants.map(({ value, sku, quantity }) => ({ value: value.trim(), sku: sku.trim().toUpperCase(), quantity: Number(quantity) })) } })
+        await query.invalidateQueries()
+        toast(`${variants.length} variants created with separate SKUs and stock balances`)
+        router.replace(PATH.TAB_STOCK)
+        return
+      }
       const body = { name: form.name.trim(), description: form.description, unit: form.unit.trim(), reorder_level: Number(form.reorder) }
       const result = await api<any>(id ? `/products/${id}` : "/products", { method: id ? "PATCH" : "POST", body: id ? body : { ...body, sku: form.sku.trim().toUpperCase(), client_ref: reference, opening_stock: { warehouse_id: warehouse, bin_id: bin || null, quantity: Number(starting) } } })
       await query.invalidateQueries()
@@ -119,13 +131,27 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
   return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title={id ? "Edit stock" : "Add product & starting stock"} />
     {!isStaff(user) ? <Body>Warehouse staff access is required.</Body> : mode.isLoading || (id && product.isLoading) ? <Loading /> : mode.isError ? <ErrorState message={mode.error.message} onRetry={mode.refetch} /> : product.isError ? <ErrorState message={product.error.message} onRetry={product.refetch} /> : mode.data?.provider !== "internal" ? <Body>Internal stock editing is disabled while Zoho is enabled.</Body> : <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl, width: "100%", maxWidth: 900, alignSelf: "center" }}>
       <Card style={{ gap: spacing.md }}><H3>Product details</H3>
-        <Field label="SKU" value={form.sku} onChangeText={value => change("sku", value)} editable={!id} maxLength={80} autoCapitalize="characters" />
-        <Field label="Name" value={form.name} onChangeText={value => change("name", value)} maxLength={200} />
+        {!id && <ChipRow testIDPrefix="product-mode" value={withVariant ? "variant" : "single"} options={[{ value: "single", label: "Single product" }, { value: "variant", label: "Product with variants" }]} onChange={value => setWithVariant(value === "variant")} />}
+        {(!withVariant || !!id) && <Field label="SKU" value={form.sku} onChangeText={value => change("sku", value)} editable={!id} maxLength={80} autoCapitalize="characters" />}
+        <Field label="Name" value={form.name} onChangeText={value => change("name", value)} maxLength={withVariant ? 110 : 200} />
         <Field label="Description" value={form.description} onChangeText={value => change("description", value)} multiline maxLength={2000} />
         <Field label="Unit" value={form.unit} onChangeText={value => change("unit", value)} maxLength={30} />
         <Field label="Reorder level" value={form.reorder} onChangeText={value => change("reorder", value)} keyboardType="number-pad" />
         {id && <Button title="Save product" onPress={saveProduct} loading={busy} />}
       </Card>
+      {!id && withVariant && <Card style={{ gap: spacing.md }}>
+        <H3>Variant options</H3>
+        <Body>One SKU and stock balance per option. Example: 50mm PVC screen in 1m, 1.5m and 3m lengths. Change the suggested lengths to suit your product.</Body>
+        <Field label="Option name" value={option} onChangeText={setOption} placeholder="Length, size or colour" maxLength={40} />
+        {variants.map((row, index) => <Card key={row.key} style={{ gap: spacing.sm }}>
+          <Label>Variant {index + 1}</Label>
+          <Field testID={`variant-value-${index}`} label={option || "Option value"} value={row.value} onChangeText={value => updateVariant(row.key, { value })} maxLength={80} />
+          <Field testID={`variant-sku-${index}`} label="Variant SKU" value={row.sku} onChangeText={sku => updateVariant(row.key, { sku })} autoCapitalize="characters" maxLength={80} />
+          <Field testID={`variant-quantity-${index}`} label="Starting quantity" value={row.quantity} onChangeText={quantity => updateVariant(row.key, { quantity })} keyboardType="number-pad" />
+          <Button title={`Remove variant ${index + 1}`} variant="ghost" disabled={variants.length === 1 || busy} onPress={() => setVariants(current => current.filter(value => value.key !== row.key))} />
+        </Card>)}
+        <Button title="Add variant" variant="secondary" disabled={variants.length >= 30 || busy} onPress={() => setVariants(current => [...current, { key: uid(), value: "", sku: "", quantity: "0" }])} />
+      </Card>}
       <Card style={{ gap: spacing.md }}><H3>{id ? "Quantity & bin location" : "Starting stock"}</H3>
         <Body>{id ? "Enter the quantity physically in the selected bin. Changes record a movement and reason. For new deliveries, use Receive stock." : "Enter your current stock and its location now. Leave the quantity at zero if you do not have any yet."}</Body>
         {location}
@@ -136,8 +162,9 @@ function StockForm({ id, wh }: { id?: string; wh?: string }) {
           <Button title="Update bin stock" onPress={saveStock} disabled={busy || !bin || !reason.trim()} />
           {bin && <Button title="View bin on map" variant="ghost" onPress={() => router.push({ pathname: PATH.WAREHOUSE_MAP, params: { product_id: id, bin_id: bin, wh: warehouse } })} />}
         </> : <>
-          <Field testID="starting-stock-input" label="Starting stock level" value={starting} onChangeText={setStarting} keyboardType="number-pad" />
-          <Button title="Create product & stock" onPress={saveProduct} loading={busy} disabled={!form.sku.trim() || !form.name.trim()} />
+          {!withVariant && <Field testID="starting-stock-input" label="Starting stock level" value={starting} onChangeText={setStarting} keyboardType="number-pad" />}
+          {withVariant && <Body>The selected warehouse and bin apply to all starting variant quantities. Quantities remain separate for each SKU. If a save is interrupted, retry with the same details to complete remaining variants.</Body>}
+          <Button title={withVariant ? "Create variants & stock" : "Create product & stock"} onPress={saveProduct} loading={busy} disabled={(!withVariant && !form.sku.trim()) || !form.name.trim()} />
         </>}
       </Card>
     </ScrollView>}
