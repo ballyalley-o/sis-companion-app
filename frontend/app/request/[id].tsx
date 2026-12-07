@@ -1,4 +1,4 @@
-import { requestAssignmentLabel, isStaff, useAuth } from "state/auth"
+import { requestAssignmentLabel, canReviewRequest, isStaff, useAuth } from "state/auth"
 import { useFeatures } from "lib/feature"
 import { useState } from "react"
 import { ScrollView, View } from "react-native"
@@ -97,7 +97,7 @@ export default function RequestDetail() {
                 {r.purchase.zoho_number && <Body>Zoho PO: {r.purchase.zoho_number}</Body>}
                 <Body>Receive the delivery into the requested bins, then approve the original request. No partial issue is recorded.</Body>
               </>}
-              {isStaff(user) && r.status === "pending" && !r.purchase && <Button title="Request purchase" icon="cart-plus" loading={purchaseBusy} onPress={() => purchase()} />}
+              {canReviewRequest(user, r) && r.status === "pending" && !r.purchase && <Button title="Request purchase" icon="cart-plus" loading={purchaseBusy} onPress={() => purchase()} />}
               {!internal && features.enabled("zoho_purchase_orders") && isStaff(user) && r.status === "awaiting_purchase" && !r.purchase?.zoho_id && <>
                 <Field label="Zoho PO reference" value={reference} onChangeText={setReference} placeholder="PO number or reference" />
                 <Button title="Link Zoho PO" loading={purchaseBusy} disabled={reference.trim().length < 2} onPress={() => purchase(true)} />
@@ -124,7 +124,7 @@ export default function RequestDetail() {
               </Row>
             ))}
           </Card>
-          {isStaff(user) && ["pending", "awaiting_purchase"].includes(r.status) && (
+          {canReviewRequest(user, r) && ["pending", "awaiting_purchase"].includes(r.status) && (
             <Row>
               <Button testID="request-detail-approve" title="Approve" variant="success" icon="check-bold" large style={{ flex: 1 }} loading={d.busy === r.id + "a"} onPress={() => d.approve(r)} />
               {r.status === "pending" && <Button testID="request-detail-reject" title="Reject" variant="danger" icon="close-thick" large style={{ flex: 1 }} onPress={() => d.startReject(r)} />}

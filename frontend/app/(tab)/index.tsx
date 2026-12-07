@@ -6,7 +6,7 @@ import { useState } from "react"
 import { Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native"
 import { useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { isStaff, useAuth } from "state/auth"
+import { canReviewRequest, isStaff, useAuth } from "state/auth"
 import { fmtDate, useApi } from "lib/hook"
 import { usesNativeTab } from "config/navigation"
 import { Body, Button, Card, ChipRow, ErrorState, H1, H3, Icon, IconButton, IconName, Label, Loading, Mono, Row, StatusPill } from "component/ui"
@@ -48,6 +48,7 @@ export default function Home() {
   const { width } = useWindowDimensions()
   const desktop = Platform.OS === "web" && width >= 1000
   const staff = isStaff(user)
+  const reviewer = canReviewRequest(user)
   const [wh, setWh] = useState<string>(user?.role === "admin" ? "ALL" : user?.warehouse_id || "ALL")
   const q = useApi<any>(`/dashboard${wh !== "ALL" && !isRegionalManager(user) ? `?warehouse_id=${wh}` : ""}`)
   const unread = useApi<{ count: number }>("/notifications/unread-count")
@@ -91,7 +92,7 @@ export default function Home() {
           <>
             <View style={s.stats}>
               <Pressable testID="stat-pending" style={[s.stat, { borderLeftColor: colors.warning }]} onPress={() => router.push(PATH.REQUEST)}>
-                <Body style={s.statNum}>{d.pending_requests}</Body><Label>{staff ? "To approve" : "Pending"}</Label>
+                <Body style={s.statNum}>{d.pending_requests}</Body><Label>{reviewer ? "To approve" : "Pending"}</Label>
               </Pressable>
               <Pressable testID="stat-low-stock" style={[s.stat, { borderLeftColor: colors.error }]} onPress={() => router.push(PATH.REPORT)}>
                 <Body style={s.statNum}>{d.low_stock_count}</Body><Label>Low stock</Label>
@@ -101,7 +102,7 @@ export default function Home() {
               </Pressable>
             </View>
 
-            {staff && d.pending_requests > 0 && (
+            {reviewer && d.pending_requests > 0 && (
               <View style={{ paddingHorizontal: spacing.lg }}>
                 <Button testID="dashboard-review-approvals" title={`Review ${d.pending_requests} request${d.pending_requests > 1 ? "s" : ""}`} icon="gavel" onPress={() => router.push(PATH.REQUEST)} />
               </View>

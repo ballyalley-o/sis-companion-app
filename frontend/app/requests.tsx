@@ -1,4 +1,4 @@
-import { requestAssignmentLabel, isRegionalManager, isStaff, useAuth } from "state/auth"
+import { requestAssignmentLabel, isRegionalManager, canReviewRequest, useAuth } from "state/auth"
 import { PATH } from 'route/path'
 import { useState } from "react"
 import { FlatList, RefreshControl, View } from "react-native"
@@ -20,7 +20,7 @@ export default function Requests() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const { user } = useAuth()
-  const staff = isStaff(user)
+  const staff = canReviewRequest(user)
   const [status, setStatus] = useState(staff ? "pending" : "all")
   const res = useApi<any[]>(`/requests?status=${status}`)
   const d = useDecision()
@@ -60,7 +60,7 @@ export default function Requests() {
                   <Mono style={{ color: colors.onSurface }}>{it.qty} {it.unit}</Mono>
                 </Row>
               ))}
-              {staff && r.status === "pending" && (
+              {canReviewRequest(user, r) && r.status === "pending" && (
                 <Row>
                   <Button testID={`approve-${r.number}`} title="Approve" variant="success" icon="check-bold" style={{ flex: 1 }} loading={d.busy === r.id + "a"} onPress={() => d.approve(r)} />
                   <Button testID={`reject-${r.number}`} title="Reject" variant="danger" icon="close-thick" style={{ flex: 1 }} onPress={() => d.startReject(r)} />

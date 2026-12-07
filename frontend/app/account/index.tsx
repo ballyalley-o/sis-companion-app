@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useQueryClient } from "@tanstack/react-query"
 import { api, fileUrl, setToken, uploadPhoto } from "lib/api"
 import { useApi, fmtDate } from "lib/hook"
-import { accountRoles, assignmentFields, hasPersonalRigs, roleLabel, useAuth } from "state/auth"
+import { accountRoles, assignmentFields, hasMaintenanceDepartment, hasPersonalRigs, roleLabel, useAuth } from "state/auth"
 import { PATH } from "route/path"
 import { Body, Button, Card, ErrorState, Field, H3, Header, Icon, Label, Loading, Row, Sheet, ChipRow, StatusPill, useToast } from "component/ui"
 import { radius, spacing, useTheme } from "design/theme"
@@ -133,8 +133,8 @@ export default function Account() {
             {(d.rigs || (d.rig ? [d.rig] : [])).map((assigned: any) => <View key={assigned.id} style={{ gap: spacing.sm }}><Body>{assigned.number}</Body><Label>{assigned.base_area || "Base area not recorded"}</Label><Label>Senior drilling manager</Label><Body>{assigned.supervisor?.name || d.supervisor?.name || "Not assigned"}</Body><Button title="View rig account" onPress={() => router.push({ pathname: PATH.RIG_DETAIL, params: { id: assigned.id } })} /></View>)}
             {!(d.rigs?.length || d.rig) && <Body>Ask an administrator to assign your rig.</Body>}
           </Card>}
-          {d.user.role === "fitter" && <Card><H3>Department</H3><Body>Maintenance</Body></Card>}
-          {!hasPersonalRigs(d.user.role) && d.user.role !== "fitter" && <Button title="View rig accounts" onPress={() => router.push(PATH.RIG_ACCOUNT)} />}
+          {hasMaintenanceDepartment(d.user.role) && <Card><H3>Department</H3><Body>Maintenance</Body></Card>}
+          {!hasPersonalRigs(d.user.role) && !hasMaintenanceDepartment(d.user.role) && <Button title="View rig accounts" onPress={() => router.push(PATH.RIG_ACCOUNT)} />}
         </View>
       </View>
     </ScrollView>}
@@ -152,7 +152,7 @@ export default function Account() {
       <Label>Home warehouse</Label>
       <ChipRow testIDPrefix="account-warehouse" value={accessWarehouse} onChange={value => { setAccessWarehouse(value); setAccessRig([]) }} options={[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), "QLD", "NSW"].map(value => ({ value, label: value || "All warehouses" }))} />
       {hasPersonalRigs(accessRole) && <Label>{accessRole === "senior_driller" ? "Assigned rigs" : "Assigned rig"}</Label>}
-      {accessRole === "fitter" && <Body>Department: Maintenance</Body>}
+      {hasMaintenanceDepartment(accessRole) && <Body>Department: Maintenance</Body>}
       {hasPersonalRigs(accessRole) && (rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ flexWrap: "wrap" }}>{(rig.data || []).filter(r => r.warehouse_id === accessWarehouse).map(r => <Button key={r.id} title={r.number} variant={accessRig.includes(r.id) ? "primary" : "secondary"} onPress={() => setAccessRig(accessRig.includes(r.id) ? accessRig.filter(id => id !== r.id) : accessRole === "driller" ? [r.id] : [...accessRig, r.id])} />)}</Row>)}
       <Body>Use Change my email to update your own email with password confirmation. Member-since is read-only. Another administrator must change your own administrator privileges or deactivate your account.</Body>
       <Button title="Save account details" loading={busy} onPress={saveAccess} />

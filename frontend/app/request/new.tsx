@@ -34,7 +34,7 @@ export default function NewRequest() {
   const p = useLocalSearchParams<{ type?: string; wh?: string; bin_id?: string; product_id?: string }>()
   const [type, setType] = useState<"take" | "return">(p.type === "return" ? "return" : "take")
   const [wh, setWh] = useState<string>(isRegionalManager(user) ? user.warehouse_id || "QLD" : p.wh || user?.warehouse_id || "QLD")
-  const [driller, setDriller] = useState(["driller", "senior_driller", "fitter"].includes(user?.role || "") ? user?.name || "" : "")
+  const [driller, setDriller] = useState(["driller", "senior_driller", "fitter", "maintenance_manager"].includes(user?.role || "") ? user?.name || "" : "")
   const [rigChoice, setRig] = useState("")
   const [assignmentChoice, setAssignmentType] = useState<"rig" | "department">("rig")
   const [departmentChoice, setDepartment] = useState("")

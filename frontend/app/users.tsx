@@ -1,4 +1,4 @@
-import { useAuth, accountRoles, assignmentFields, hasPersonalRigs, roleLabel } from "state/auth"
+import { useAuth, accountRoles, assignmentFields, hasMaintenanceDepartment, hasPersonalRigs, roleLabel } from "state/auth"
 import { useEffect, useState }                                                                                                   from "react"
 import { FlatList, Share, Text, View, useWindowDimensions }                                                                      from "react-native"
 import { Image }                                                                                                                 from "expo-image"
@@ -215,10 +215,10 @@ export default function Users() {
         <Label>Home warehouse</Label>
         <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>{[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), "QLD", "NSW"].map(wh => <Chip key={wh} label={wh || "All warehouses"} selected={accessWarehouse === wh} onPress={() => { setAccessWarehouse(wh); setAccessRig([]) }} />)}</Row>
         {hasPersonalRigs(accessRole) && <Label>{accessRole === "senior_driller" ? "Assigned rigs" : "Assigned rig"}</Label>}
-        {accessRole === "fitter" && <Body>Department: Maintenance</Body>}
+        {hasMaintenanceDepartment(accessRole) && <Body>Department: Maintenance</Body>}
         {hasPersonalRigs(accessRole) && (rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}><Chip label="Unassigned" selected={!accessRig.length} onPress={() => setAccessRig([])} />{(rig.data || []).filter(r => r.warehouse_id === accessWarehouse).map(r => <Chip key={r.id} label={r.number} selected={accessRig.includes(r.id)} onPress={() => setAccessRig(accessRole === "driller" ? [r.id] : accessRig.includes(r.id) ? accessRig.filter(id => id !== r.id) : [...accessRig, r.id])} />)}</Row>)}
         <Body>Regional managers require a warehouse. Configure the rig warehouse in Rig accounts before assigning crew.</Body>
-        <Button title="Save account access" loading={busy} disabled={["manager", "senior_drilling_manager", "fitter"].includes(accessRole) && !accessWarehouse} onPress={saveAccess} />
+        <Button title="Save account access" loading={busy} disabled={["manager", "senior_drilling_manager", "fitter", "maintenance_manager"].includes(accessRole) && !accessWarehouse} onPress={saveAccess} />
       </Sheet>
       <Sheet visible={open} onClose={() => setOpen(false)} testID="new-user-sheet">
         <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
@@ -238,7 +238,7 @@ export default function Users() {
               </Row>
             </>
           )}
-          {f.role === "fitter" && <Body>Department: Maintenance</Body>}
+          {hasMaintenanceDepartment(f.role) && <Body>Department: Maintenance</Body>}
           {hasPersonalRigs(f.role) && <><Label>{f.role === "senior_driller" ? "Assigned rigs" : "Assigned rig"}</Label>
             {rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>{(rig.data || []).filter(r => r.warehouse_id === f.warehouse_id).map(r => <Chip key={r.id} label={r.number} selected={createRigs.includes(r.id)} onPress={() => setCreateRigs(createRigs.includes(r.id) ? createRigs.filter(id => id !== r.id) : f.role === "driller" ? [r.id] : [...createRigs, r.id])} />)}</Row>}
           </>}
