@@ -3,8 +3,9 @@ from domain.product.route import register_product_routes
 from feature_setting import register_feature_setting, feature_response
 import hashlib
 import logging
-from account_policy import REGIONAL_ROLES, FIELD_ROLES, RIG_ROLES, Role, account_assignment, role_allowed, session_current
+from account_policy import REGIONAL_ROLES, STATE_ROLES, FIELD_ROLES, RIG_ROLES, Role, account_assignment, role_allowed, session_current
 from account_assignment import assignment_values
+from domain.request.access import request_filter, ensure_request_access
 from domain.request.recipient import request_options, resolve_recipient, recipient_label
 from order_api import register_order_routes
 from domain.warehouse.route import register_warehouse_layout
@@ -129,7 +130,7 @@ def roles(*allowed):
 
 def scope_wh(user, warehouse_id: Optional[str]):
     """Managers are locked to their warehouse; others may filter or see all."""
-    if user["role"] in REGIONAL_ROLES:
+    if user["role"] in STATE_ROLES:
         if user.get("warehouse_id") not in ("QLD", "NSW"):
             raise HTTPException(403, "Your regional warehouse assignment is missing")
         if warehouse_id and warehouse_id != user["warehouse_id"]:
@@ -139,7 +140,7 @@ def scope_wh(user, warehouse_id: Optional[str]):
 
 
 def ensure_wh_access(user, warehouse_id):
-    if user["role"] in REGIONAL_ROLES and (not user.get("warehouse_id") or warehouse_id != user["warehouse_id"]):
+    if user["role"] in STATE_ROLES and (not user.get("warehouse_id") or warehouse_id != user["warehouse_id"]):
         raise HTTPException(403, "Managers can only access their own warehouse")
 
 
@@ -401,7 +402,7 @@ async def product_with_stock(p, warehouse_id=None):
 
 @api.get("/products")
 async def list_products(q: str = "", warehouse_id: Optional[str] = None, user=Depends(current_user)):
-    wh = scope_wh(user, warehouse_id) if user["role"] in REGIONAL_ROLES else warehouse_id
+    wh = scope_wh(user, warehouse_id) if user["role"] in STATE_ROLES else warehouse_id
     filt = {"archived": {"$ne": True}}
     if q.strip():
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
@@ -686,19 +687,13 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
     await db.stock_requests.insert_one(dict(doc))
     await audit(user, "request.create", "stock_request", doc["id"], {"number": doc["number"], "type": body.type, **recipient})
     await notify(f"New {body.type} request {doc['number']}", f"{body.driller_name} ({recipient_label(recipient)}) · {len(items)} line(s)",
-                 kind="request", roles_=["manager", "admin"], warehouse_id=body.warehouse_id, ref={"type": "request", "id": doc["id"]})
+                 kind="request", roles_=["manager", "admin", *(["maintenance_manager"] if recipient.get("department") == "Maintenance" else [])], warehouse_id=body.warehouse_id, ref={"type": "request", "id": doc["id"]})
     return doc
 
 
 @api.get("/requests")
 async def list_requests(status: Optional[str] = None, mine: bool = False, warehouse_id: Optional[str] = None, user=Depends(current_user)):
-    filt = {}
-    if user["role"] in FIELD_ROLES or mine:
-        filt["submitted_by_id"] = user["id"]
-    else:
-        wh = scope_wh(user, warehouse_id)
-        if wh:
-            filt["warehouse_id"] = wh
+    filt = request_filter(user, scope_wh(user, warehouse_id), mine)
     if status and status != "all":
         filt["status"] = status
     return await db.stock_requests.find(filt, NOPROJ).sort("created_at", -1).to_list(300)
@@ -709,8 +704,7 @@ async def get_request(rid: str, user=Depends(current_user)):
     r = await db.stock_requests.find_one({"id": rid}, NOPROJ)
     if not r:
         raise HTTPException(404, "Request not found")
-    if user["role"] in FIELD_ROLES and r["submitted_by_id"] != user["id"]:
-        raise HTTPException(403, "Not your request")
+    ensure_request_access(user, r)
     ensure_wh_access(user, r["warehouse_id"])
     if r["type"] == "take":
         stock = await db.stock.find({"warehouse_id": r["warehouse_id"], "product_id": {"$in": [it["product_id"] for it in r["items"]]}}, NOPROJ).to_list(10000)
@@ -723,7 +717,7 @@ class DecisionIn(BaseModel):
 
 
 @api.post("/requests/{rid}/purchase")
-async def request_purchase(rid: str, user=Depends(roles("manager", "admin"))):
+async def request_purchase(rid: str, user=Depends(roles("manager", "admin", "maintenance_manager"))):
     r = await get_request(rid, user)
     if r.get("purchase"):
         return r
@@ -779,11 +773,12 @@ async def link_request_purchase(rid: str, body: PurchaseLinkIn, user=Depends(rol
 
 
 @api.post("/requests/{rid}/approve")
-async def approve_request(rid: str, body: DecisionIn, user=Depends(roles("manager", "admin"))):
+async def approve_request(rid: str, body: DecisionIn, user=Depends(roles("manager", "admin", "maintenance_manager"))):
     r = await db.stock_requests.find_one({"id": rid}, NOPROJ)
     if not r:
         raise HTTPException(404, "Request not found")
     ensure_wh_access(user, r["warehouse_id"])
+    ensure_request_access(user, r)
     if not INTERNAL and r["status"] == "awaiting_purchase" and not r.get("purchase", {}).get("zoho_id"):
         raise HTTPException(409, "Link the approved Zoho PO before fulfilling this purchase request")
     if r["status"] not in ("pending", "awaiting_purchase"):
@@ -827,11 +822,12 @@ async def approve_request(rid: str, body: DecisionIn, user=Depends(roles("manage
 
 
 @api.post("/requests/{rid}/reject")
-async def reject_request(rid: str, body: DecisionIn, user=Depends(roles("manager", "admin"))):
+async def reject_request(rid: str, body: DecisionIn, user=Depends(roles("manager", "admin", "maintenance_manager"))):
     r = await db.stock_requests.find_one({"id": rid}, NOPROJ)
     if not r:
         raise HTTPException(404, "Request not found")
     ensure_wh_access(user, r["warehouse_id"])
+    ensure_request_access(user, r)
     upd = await db.stock_requests.find_one_and_update({"id": rid, "status": "pending"}, {"$set": {
         "status": "rejected", "decided_at": iso(), "decided_by": user["name"], "decision_note": body.note},
         "$push": {"history": {"at": iso(), "status": "rejected", "by": user["name"], "note": body.note}}})
@@ -1668,7 +1664,7 @@ async def list_audit(user=Depends(roles("admin", "manager"))):
 async def dashboard(warehouse_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
     whf = {"warehouse_id": wh} if wh else {}
-    req_f = {"submitted_by_id": user["id"]} if user["role"] in FIELD_ROLES else whf
+    req_f = request_filter(user, wh)
     pending = await db.stock_requests.count_documents({**req_f, "status": "pending"})
     low = await low_stock_list(wh)
     out = await db.equipment.count_documents({**whf, "status": "checked_out"})
@@ -1687,7 +1683,7 @@ async def dashboard(warehouse_id: Optional[str] = None, user=Depends(current_use
 def notif_filter(user):
     return {"$or": [{"user_id": user["id"]},
                     {"user_id": None, "roles": {"$in": list({user["role"], "manager"} if role_allowed(user["role"], ("manager",)) else {user["role"]})},
-                     **({"warehouse_id": {"$in": [user["warehouse_id"], None]}} if user["role"] in REGIONAL_ROLES else {})}]}
+                     **({"warehouse_id": {"$in": [user["warehouse_id"], None]}} if user["role"] in STATE_ROLES else {})}]}
 
 
 @api.get("/notifications")

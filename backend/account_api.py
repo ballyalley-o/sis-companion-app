@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator, ConfigDict
 from pymongo.errors import DuplicateKeyError
 from domain.warehouse.repository import read_layout
 from domain.warehouse.identity import layout_codes, canonical_location
-from account_policy import REGIONAL_ROLES, USER_ROLES, RIG_ROLES, Role, assigned_rig_ids, can_view_rig
+from account_policy import REGIONAL_ROLES, USER_ROLES, STATE_ROLES, RIG_ROLES, Role, assigned_rig_ids, can_view_rig
 from account_assignment import assignment_values
 
 NOPROJ = {"_id": 0}
@@ -195,10 +195,10 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
 
     @api.get("/rig-accounts")
     async def rig_accounts(user=Depends(current_user)):
-        if user["role"] not in USER_ROLES or (user["role"] in REGIONAL_ROLES and user.get("warehouse_id") not in ("QLD", "NSW")):
+        if user["role"] not in USER_ROLES or (user["role"] in STATE_ROLES and user.get("warehouse_id") not in ("QLD", "NSW")):
             raise HTTPException(403, "Valid account and warehouse assignment required")
         query = {}
-        if user["role"] in (*RIG_ROLES, "fitter"):
+        if user["role"] in (*RIG_ROLES, "fitter", "maintenance_manager"):
             query = {"id": {"$in": assigned_rig_ids(user)}, "warehouse_id": user.get("warehouse_id")}
         elif user["role"] in REGIONAL_ROLES:
             query = {"warehouse_id": user.get("warehouse_id")}
