@@ -89,3 +89,12 @@ This removes the quantity recorded at that location. Other locations and the
 warehouse bin itself remain available. Stock history records the location,
 quantity removed, reason, person and date. For a physical stock move, record the
 destination separately. If the quantity has changed, refresh before confirming.
+
+### Print labels from an iPhone Home Screen app
+
+Prepare the labels, then choose **Share / Save PDF**. In the iPhone share menu,
+choose **Print**, or save the PDF to Files and print it there. **Open printable
+PDF** provides an alternative when file sharing is unavailable. The printer must
+support AirPrint and be on the same Wi-Fi network; otherwise open the PDF in your
+printer manufacturer's app. The PDF uses one 100 × 30 mm label per page. Desktop
+users can continue using **Choose printer / Print labels**.

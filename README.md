@@ -624,3 +624,23 @@ that location, preserving other bins and the warehouse layout. Stock history kee
 the quantity, reason, actor and timestamp. Administrators and warehouse managers
 can perform this action within their warehouse permissions. Deploy both the API
 and frontend for this feature.
+
+### Rig and department request assignments
+
+Senior drilling managers oversee rigs within their assigned state (QLD or NSW).
+Senior drillers can belong to multiple rigs in that state; drillers have one rig.
+Fitters belong to Maintenance and have no rig membership. Administrators, General
+managers and other operational managers have no personal rig or department.
+
+Take/return requests select a rig or department separately from the submitting
+account. Operational managers can request for any rig or department within their
+warehouse access; General managers and administrators can select either state.
+Departments are Maintenance, SIS, Legion and Other. Fitters request for Maintenance;
+drillers and senior drillers choose their assigned rigs. Approval remains a
+separate warehouse action. Recipient and submitter are retained in the request,
+and approved movements and workbook exports include rig/department attribution.
+
+Deploy both API and frontend together. Existing single-rig account memberships
+and historical requests remain compatible; account affiliations are normalized
+when an administrator saves an assignment. No automatic reassignment or stock
+migration occurs.

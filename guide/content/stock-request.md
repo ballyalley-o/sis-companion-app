@@ -2,13 +2,13 @@
 
 ## Before you begin
 
-Confirm the warehouse, driller, rig, and item identity. A stock return records stock coming back; it is separate from equipment loan return.
+Confirm the warehouse, person collecting or returning, rig or department, and item identity. A stock return records stock coming back; it is separate from equipment loan return.
 
 ## Submit a request
 
 1. Open More, then New stock request.
 2. Choose Take stock or Return stock.
-3. Choose the warehouse, driller, and rig.
+3. Choose the warehouse and person collecting or returning. Choose **Rig** or **Department**, then select the recipient. Department choices are Maintenance, SIS, Legion and Other.
 4. Search for each item and choose its bin. For an item without a stock location, choose the requested receiving bin.
 5. Set the quantity and add useful notes such as a job or hole reference.
 6. Submit, then open the request to track its status.
@@ -24,3 +24,18 @@ A submitted request does not reserve stock. Approval still checks the actual sto
 Open More, then Stock requests. Review the status and audit trail. Awaiting purchase means the warehouse is arranging a shortage purchase; it does not mean the supplier has received an order.
 
 [See the approval process](../approval/) or [learn how shortage purchases work](../purchasing/).
+
+## Who can request for each recipient?
+
+- **Administrator, Administrator 2 and General manager:** choose a rig or department in either warehouse. These accounts have no personal rig or department assignment.
+- **Senior drilling manager and Warehouse manager:** choose any rig or department in their assigned state. Senior drilling managers can oversee the entire state without being assigned as crew to one rig.
+- **Senior driller:** choose from multiple rigs assigned to their account in their warehouse.
+- **Driller:** choose their assigned rig.
+- **Fitter:** requests are assigned to the Maintenance department in their warehouse. No rig assignment is required.
+
+An administrator manages account roles and crew rig assignments in Users & roles.
+Creating a request on behalf of a rig or department does not change your account
+affiliation. The request retains both the recipient and the person who submitted
+it. On approval, stock movement history records the recipient too; stock workbook
+exports include Rig and Department columns. Existing historical requests keep
+their original rig details. Submission still requires normal warehouse approval.
