@@ -1,13 +1,11 @@
-import { setToken } from "lib/api"
-import { useAuth } from "state/auth"
-import { roleLabel } from "state/auth"
+import { useAuth, accountRoles, assignmentFields, hasPersonalRigs, roleLabel } from "state/auth"
 import { useEffect, useState }                                                                                                   from "react"
 import { FlatList, Share, Text, View, useWindowDimensions }                                                                      from "react-native"
 import { Image }                                                                                                                 from "expo-image"
 import { useQueryClient }                                                                                                        from "@tanstack/react-query"
 import { KeyboardAwareScrollView }                                                                                               from "react-native-keyboard-controller"
 import { useSafeAreaInsets }                                                                                                     from "react-native-safe-area-context"
-import { api, publicJoinUrl }                                                                                                    from "lib/api"
+import { api, publicJoinUrl, setToken }                                                                                                    from "lib/api"
 import { useApi }                                                                                                                from "lib/hook"
 import { Body, Button, Card, Chip, ErrorState, Field, H3, Header, IconButton, Label, Loading, Row, Sheet, StatusPill, useToast } from "component/ui"
 import { makeStyles, radius, spacing, useTheme }                                                                                         from "design/theme"
@@ -29,6 +27,7 @@ export default function Users() {
   const q                           = useApi<any[]>("/users")
   const [open, setOpen]             = useState(false)
   const [f, setF]                   = useState({ name: "", email: "", password: "", role: "driller", warehouse_id: "QLD" })
+  const [createRigs, setCreateRigs] = useState<string[]>([])
   const [busy, setBusy]             = useState(false)
 
   const requests                    = useApi<JoinRequest[]>("/join-requests")
@@ -80,18 +79,18 @@ export default function Users() {
   const [editing, setEditing] = useState<any>(null)
   const [accessRole, setAccessRole] = useState("driller")
   const [accessWarehouse, setAccessWarehouse] = useState("QLD")
-  const [accessRig, setAccessRig] = useState("")
+  const [accessRig, setAccessRig] = useState<string[]>([])
   const editAccount = (u: any) => {
     setEditing(u)
     setAccessActive(u.active !== false)
     setAccessRole(u.role)
     setAccessWarehouse(u.warehouse_id || "")
-    setAccessRig(u.rig_id || "")
+    setAccessRig(u.rig_ids?.length ? u.rig_ids : u.rig_id ? [u.rig_id] : [])
   }
   const saveAccess = async () => {
     setBusy(true)
     try {
-      const result = await api(`/users/${editing.id}/assignment`, { method: "PATCH", body: { role: accessRole, warehouse_id: accessWarehouse || null, rig_id: accessRig || null, active: accessActive } })
+      const result = await api(`/users/${editing.id}/assignment`, { method: "PATCH", body: { role: accessRole, warehouse_id: accessWarehouse || null, ...assignmentFields(accessRole, accessRig), active: accessActive } })
       if (result.access_token) {
         await setToken(result.access_token)
         await refreshUser()
@@ -106,9 +105,10 @@ export default function Users() {
   const create = async () => {
     setBusy(true)
     try {
-      await api("/users", { method: "POST", body: { ...f, warehouse_id: ["admin", "general_manager", "administrator_2"].includes(f.role) ? null : f.warehouse_id } })
+      await api("/users", { method: "POST", body: { ...f, ...assignmentFields(f.role, createRigs), warehouse_id: ["admin", "general_manager", "administrator_2"].includes(f.role) ? null : f.warehouse_id } })
       toast(`${f.name} added`)
       setOpen(false)
+      setCreateRigs([])
       setF({ name: "", email: "", password: "", role: "driller", warehouse_id: "QLD" })
       qc.invalidateQueries()
     } catch (e: any) { toast(e.message, "error") } finally { setBusy(false) }
@@ -176,6 +176,8 @@ export default function Users() {
                     <StatusPill status={u.role === "admin" ? "live" : u.role === "manager" ? "open" : "take"} label={roleLabel(u.role)} />
                     <StatusPill status={u.active ? "available" : "cancelled"} label={u.active ? "Active" : "Inactive"} />
                     {u.warehouse_id && <Label>{u.warehouse_id}</Label>}
+                    {u.department && <Label>{u.department}</Label>}
+                    {hasPersonalRigs(u.role) && <Label>{(u.rig_ids?.length ? u.rig_ids : u.rig_id ? [u.rig_id] : []).map((id: string) => rig.data?.find(r => r.id === id)?.number || id).join(", ") || "No rig assigned"}</Label>}
                   </Row>
                 </View>
                 <Button title="Manage account" variant="ghost" onPress={() => editAccount(u)} />
@@ -209,13 +211,14 @@ export default function Users() {
         <Row style={{ gap: spacing.sm }}><Chip label="Active" selected={accessActive} onPress={() => setAccessActive(true)} /><Chip label="Inactive" selected={!accessActive} onPress={() => setAccessActive(false)} /></Row>
         {editing?.id === currentUser?.id && <Body>Another administrator must deactivate your account.</Body>}
         <Label>Role</Label>
-        <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>{["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"].map(role => <Chip key={role} label={roleLabel(role)} selected={accessRole === role} onPress={() => { setAccessRole(role); setAccessRig("") }} />)}</Row>
+        <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>{accountRoles.map(role => <Chip key={role} label={roleLabel(role)} selected={accessRole === role} onPress={() => { setAccessRole(role); setAccessRig([]) }} />)}</Row>
         <Label>Home warehouse</Label>
-        <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>{[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), "QLD", "NSW"].map(wh => <Chip key={wh} label={wh || "All warehouses"} selected={accessWarehouse === wh} onPress={() => { setAccessWarehouse(wh); setAccessRig("") }} />)}</Row>
-        <Label>Assigned rig</Label>
-        {rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}><Chip label="Unassigned" selected={!accessRig} onPress={() => setAccessRig("")} />{(rig.data || []).filter(r => r.warehouse_id === accessWarehouse).map(r => <Chip key={r.id} label={r.number} selected={accessRig === r.id} onPress={() => setAccessRig(r.id)} />)}</Row>}
+        <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>{[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), "QLD", "NSW"].map(wh => <Chip key={wh} label={wh || "All warehouses"} selected={accessWarehouse === wh} onPress={() => { setAccessWarehouse(wh); setAccessRig([]) }} />)}</Row>
+        {hasPersonalRigs(accessRole) && <Label>{accessRole === "senior_driller" ? "Assigned rigs" : "Assigned rig"}</Label>}
+        {accessRole === "fitter" && <Body>Department: Maintenance</Body>}
+        {hasPersonalRigs(accessRole) && (rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}><Chip label="Unassigned" selected={!accessRig.length} onPress={() => setAccessRig([])} />{(rig.data || []).filter(r => r.warehouse_id === accessWarehouse).map(r => <Chip key={r.id} label={r.number} selected={accessRig.includes(r.id)} onPress={() => setAccessRig(accessRole === "driller" ? [r.id] : accessRig.includes(r.id) ? accessRig.filter(id => id !== r.id) : [...accessRig, r.id])} />)}</Row>)}
         <Body>Regional managers require a warehouse. Configure the rig warehouse in Rig accounts before assigning crew.</Body>
-        <Button title="Save account access" loading={busy} disabled={["manager", "senior_drilling_manager"].includes(accessRole) && !accessWarehouse} onPress={saveAccess} />
+        <Button title="Save account access" loading={busy} disabled={["manager", "senior_drilling_manager", "fitter"].includes(accessRole) && !accessWarehouse} onPress={saveAccess} />
       </Sheet>
       <Sheet visible={open} onClose={() => setOpen(false)} testID="new-user-sheet">
         <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
@@ -225,16 +228,20 @@ export default function Users() {
           <Field testID="user-password-input" label="Temporary password" autoComplete="new-password" placeholder="Temporary password (8+ chars)" value={f.password} secureTextEntry onChangeText={(v) => setF({ ...f, password: v })} />
           <Label>Role</Label>
           <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
-            {["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"].map((r) => <Chip key={r} testID={`user-role-${r}`} label={roleLabel(r)} selected={f.role === r} onPress={() => setF({ ...f, role: r })} />)}
+            {accountRoles.map((r) => <Chip key={r} testID={`user-role-${r}`} label={roleLabel(r)} selected={f.role === r} onPress={() => { setF({ ...f, role: r }); setCreateRigs([]) }} />)}
           </Row>
           {!["admin", "general_manager", "administrator_2"].includes(f.role) && (
             <>
               <Label>Home warehouse</Label>
               <Row style={{ gap: spacing.sm }}>
-                {["QLD", "NSW"].map((w) => <Chip key={w} testID={`user-wh-${w}`} label={w} selected={f.warehouse_id === w} onPress={() => setF({ ...f, warehouse_id: w })} />)}
+                {["QLD", "NSW"].map((w) => <Chip key={w} testID={`user-wh-${w}`} label={w} selected={f.warehouse_id === w} onPress={() => { setF({ ...f, warehouse_id: w }); setCreateRigs([]) }} />)}
               </Row>
             </>
           )}
+          {f.role === "fitter" && <Body>Department: Maintenance</Body>}
+          {hasPersonalRigs(f.role) && <><Label>{f.role === "senior_driller" ? "Assigned rigs" : "Assigned rig"}</Label>
+            {rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>{(rig.data || []).filter(r => r.warehouse_id === f.warehouse_id).map(r => <Chip key={r.id} label={r.number} selected={createRigs.includes(r.id)} onPress={() => setCreateRigs(createRigs.includes(r.id) ? createRigs.filter(id => id !== r.id) : f.role === "driller" ? [r.id] : [...createRigs, r.id])} />)}</Row>}
+          </>}
           <Button testID="user-create-button" title="Create user" icon="account-plus" loading={busy} onPress={create} />
         </KeyboardAwareScrollView>
       </Sheet>

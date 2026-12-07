@@ -3,7 +3,9 @@ from domain.product.route import register_product_routes
 from feature_setting import register_feature_setting, feature_response
 import hashlib
 import logging
-from account_policy import REGIONAL_ROLES, role_allowed, session_current
+from account_policy import REGIONAL_ROLES, FIELD_ROLES, RIG_ROLES, Role, account_assignment, role_allowed, session_current
+from account_assignment import assignment_values
+from domain.request.recipient import request_options, resolve_recipient, recipient_label
 from order_api import register_order_routes
 from domain.warehouse.route import register_warehouse_layout
 from domain.warehouse.repository import read_layout
@@ -99,7 +101,7 @@ def make_token(user):
 
 
 def public_user(u):
-    return {**{k: u.get(k) for k in ("id", "email", "name", "role", "warehouse_id", "active", "rig_id", "photo_path", "created_at")}, "microsoft_linked": bool(u.get("microsoft_key"))}
+    return {**{k: u.get(k) for k in ("id", "email", "name", "role", "warehouse_id", "active", "rig_id", "photo_path", "created_at")}, **account_assignment(u), "microsoft_linked": bool(u.get("microsoft_key"))}
 
 
 async def current_user(request: Request):
@@ -264,7 +266,7 @@ async def zoho_adjust(user, reason, warehouse_id, lines, ref):
         raise HTTPException(424, f"Zoho transaction failed: {str(e)[:200]}")
 
 
-async def apply_stock(warehouse_id, bin_id, product_id, delta, *, mtype, ref, user, rig=None, driller=None, note=None):
+async def apply_stock(warehouse_id, bin_id, product_id, delta, *, mtype, ref, user, rig=None, driller=None, note=None, department=None, rig_id=None):
     if delta < 0:
         res = await db.stock.update_one({"warehouse_id": warehouse_id, "bin_id": bin_id, "product_id": product_id, "qty": {"$gte": -delta}},
                                         {"$inc": {"qty": delta}})
@@ -277,7 +279,7 @@ async def apply_stock(warehouse_id, bin_id, product_id, delta, *, mtype, ref, us
     b = await db.bins.find_one({"id": bin_id}, NOPROJ)
     await db.movements.insert_one({"id": nid(), "at": iso(), "type": mtype, "warehouse_id": warehouse_id, "bin_id": bin_id,
                                    "bin_code": b["code"] if b else None, "product_id": product_id, "sku": p["sku"], "product_name": p["name"],
-                                   "delta": delta, "ref": ref, "user_name": user["name"], "rig_number": rig, "driller_name": driller, "note": note})
+                                   "delta": delta, "ref": ref, "user_name": user["name"], "rig_number": rig, "rig_id": rig_id, "department": department, "driller_name": driller, "note": note})
     return True
 
 
@@ -309,7 +311,7 @@ async def add_rig(body: RigIn, user=Depends(roles("admin", "manager"))):
 
 @api.get("/drillers")
 async def list_drillers(user=Depends(current_user)):
-    return await db.users.find({"role": "driller", "active": True}, {"_id": 0, "id": 1, "name": 1, "warehouse_id": 1}).sort("name", 1).to_list(500)
+    return await db.users.find({"role": {"$in": list(RIG_ROLES)}, "active": True}, {"_id": 0, "id": 1, "name": 1, "warehouse_id": 1}).sort("name", 1).to_list(500)
 
 
 # ---------------------------------------------------------------- users (admin)
@@ -317,7 +319,10 @@ class UserIn(BaseModel):
     email: str
     password: str = Field(min_length=8)
     name: str
-    role: Literal["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"]
+    role: Role
+    rig_id: Optional[str] = None
+    rig_ids: Optional[List[str]] = Field(default=None, max_length=200)
+    department: Optional[Literal["Maintenance", "SIS", "Legion", "Other"]] = None
     warehouse_id: Optional[str] = None
 
 
@@ -331,10 +336,9 @@ async def create_user(body: UserIn, user=Depends(roles("admin"))):
     email = body.email.strip().lower()
     if await db.users.find_one({"email": email}):
         raise HTTPException(409, "Email already registered")
-    if body.role in REGIONAL_ROLES and body.warehouse_id not in ("QLD", "NSW"):
-        raise HTTPException(400, "Managers must be assigned a warehouse")
+    affiliation = await assignment_values(db, body)
     doc = {"id": nid(), "email": email, "password_hash": bcrypt.hashpw(body.password.encode(), bcrypt.gensalt()).decode(),
-           "name": body.name.strip(), "role": body.role, "warehouse_id": body.warehouse_id, "active": True, "created_at": iso()}
+           "name": body.name.strip(), **{key: affiliation[key] for key in ("role", "warehouse_id", "rig_id", "rig_ids", "department")}, "active": True, "created_at": iso()}
     await db.users.insert_one(dict(doc))
     await audit(user, "user.create", "user", doc["id"], {"email": email, "role": body.role})
     return public_user(doc)
@@ -633,20 +637,36 @@ class ReqItem(BaseModel):
 
 class StockRequestIn(BaseModel):
     type: Literal["take", "return"]
-    warehouse_id: str
-    driller_name: str
-    rig_number: str
+    warehouse_id: Literal["QLD", "NSW"]
+    driller_name: str = Field(min_length=1, max_length=100)
+    assignment_type: Literal["rig", "department"] = "rig"
+    rig_id: Optional[str] = None
+    rig_number: str = ""
+    department: Optional[Literal["Maintenance", "SIS", "Legion", "Other"]] = None
     items: List[ReqItem] = Field(min_length=1)
     notes: str = ""
     client_ref: str
 
 
+@api.get("/request-options")
+async def stock_request_options(warehouse_id: Optional[str] = None, user=Depends(current_user)):
+    return await request_options(db, user, warehouse_id)
+
+
 @api.post("/requests")
 async def create_request(body: StockRequestIn, user=Depends(current_user)):
-    existing = await db.stock_requests.find_one({"client_ref": body.client_ref}, NOPROJ)
-    if existing:  # idempotent resubmission (e.g. flaky network retry)
-        return existing
     ensure_wh_access(user, body.warehouse_id)
+    recipient = await resolve_recipient(db, user, body)
+    existing = await db.stock_requests.find_one({"client_ref": body.client_ref}, NOPROJ)
+    if existing:
+        if existing["submitted_by_id"] != user["id"]:
+            raise HTTPException(409, "Request reference is already in use")
+        same_lines = [(it["product_id"], it["bin_id"], it["qty"]) for it in existing["items"]] == [(it.product_id, it.bin_id, it.qty) for it in body.items]
+        if (not same_lines or existing["type"] != body.type or existing["warehouse_id"] != body.warehouse_id
+                or existing.get("rig_number", "") != recipient["rig_number"] or existing.get("department") != recipient["department"]
+                or existing.get("driller_name") != body.driller_name or existing.get("notes", "") != body.notes):
+            raise HTTPException(409, "This request was already submitted with different details")
+        return existing
     if len({(it.product_id, it.bin_id) for it in body.items}) != len(body.items):
         raise HTTPException(422, "Combine repeated product and bin lines")
     items = []
@@ -658,14 +678,14 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
         items.append({"product_id": p["id"], "sku": p["sku"], "name": p["name"], "unit": p["unit"],
                       "bin_id": b["id"], "bin_code": b["code"], "qty": it.qty})
     doc = {"id": nid(), "number": f"SR-{now().strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}", "type": body.type,
-           "warehouse_id": body.warehouse_id, "driller_name": body.driller_name, "rig_number": body.rig_number,
+           "warehouse_id": body.warehouse_id, "driller_name": body.driller_name, **recipient,
            "submitted_by_id": user["id"], "submitted_by": user["name"], "items": items, "notes": body.notes,
            "status": "pending", "client_ref": body.client_ref, "created_at": iso(), "decided_at": None,
            "decided_by": None, "decision_note": None, "zoho_txn_id": None, "zoho_mode": None,
            "history": [{"at": iso(), "status": "pending", "by": user["name"]}]}
     await db.stock_requests.insert_one(dict(doc))
-    await audit(user, "request.create", "stock_request", doc["id"], {"number": doc["number"], "type": body.type})
-    await notify(f"New {body.type} request {doc['number']}", f"{body.driller_name} ({body.rig_number}) · {len(items)} line(s)",
+    await audit(user, "request.create", "stock_request", doc["id"], {"number": doc["number"], "type": body.type, **recipient})
+    await notify(f"New {body.type} request {doc['number']}", f"{body.driller_name} ({recipient_label(recipient)}) · {len(items)} line(s)",
                  kind="request", roles_=["manager", "admin"], warehouse_id=body.warehouse_id, ref={"type": "request", "id": doc["id"]})
     return doc
 
@@ -673,7 +693,7 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
 @api.get("/requests")
 async def list_requests(status: Optional[str] = None, mine: bool = False, warehouse_id: Optional[str] = None, user=Depends(current_user)):
     filt = {}
-    if user["role"] == "driller" or mine:
+    if user["role"] in FIELD_ROLES or mine:
         filt["submitted_by_id"] = user["id"]
     else:
         wh = scope_wh(user, warehouse_id)
@@ -689,7 +709,7 @@ async def get_request(rid: str, user=Depends(current_user)):
     r = await db.stock_requests.find_one({"id": rid}, NOPROJ)
     if not r:
         raise HTTPException(404, "Request not found")
-    if user["role"] == "driller" and r["submitted_by_id"] != user["id"]:
+    if user["role"] in FIELD_ROLES and r["submitted_by_id"] != user["id"]:
         raise HTTPException(403, "Not your request")
     ensure_wh_access(user, r["warehouse_id"])
     if r["type"] == "take":
@@ -779,14 +799,14 @@ async def approve_request(rid: str, body: DecisionIn, user=Depends(roles("manage
                 s = await db.stock.find_one({"product_id": it["product_id"], "bin_id": it["bin_id"]}, NOPROJ)
                 if not s or s["qty"] < it["qty"]:
                     raise HTTPException(400, f"Insufficient stock for {it['sku']} in {it['bin_code']} (have {s['qty'] if s else 0})")
-        res = await zoho_adjust(user, f"Driller {r['type']} {r['number']} ({r['rig_number']})", r["warehouse_id"],
+        res = await zoho_adjust(user, f"Stock {r['type']} {r['number']} ({recipient_label(r)})", r["warehouse_id"],
                                 [{"product_id": it["product_id"], "sku": it["sku"], "delta": sign * it["qty"]} for it in r["items"]],
                                 {"type": "request", "id": rid})
         applied = []
         for it in r["items"]:
             ok = await apply_stock(r["warehouse_id"], it["bin_id"], it["product_id"], sign * it["qty"], mtype=f"request_{r['type']}",
                                    ref={"type": "request", "id": rid, "number": r["number"]}, user=user,
-                                   rig=r["rig_number"], driller=r["driller_name"])
+                                   rig=r["rig_number"], driller=r["driller_name"], department=r.get("department"), rig_id=r.get("rig_id"))
             if not ok:
                 for a in applied:  # compensate
                     await db.stock.update_one({"product_id": a["product_id"], "bin_id": a["bin_id"]}, {"$inc": {"qty": a["qty"]}})
@@ -1266,7 +1286,7 @@ async def get_trip_or_404(tid, user):
     t = await db.trips.find_one({"id": tid}, NOPROJ)
     if not t:
         raise HTTPException(404, "Trip not found")
-    if user["role"] == "driller" and t["driller_id"] != user["id"]:
+    if user["role"] in FIELD_ROLES and t["driller_id"] != user["id"]:
         raise HTTPException(403, "Not your trip")
     ensure_wh_access(user, t["warehouse_id"])
     return t
@@ -1302,7 +1322,7 @@ async def update_trip(tid: str, body: TripIn, user=Depends(current_user)):
 async def list_trips(start: Optional[str] = None, end: Optional[str] = None, status: Optional[str] = None,
                      warehouse_id: Optional[str] = None, user=Depends(current_user)):
     filt = {}
-    if user["role"] == "driller":
+    if user["role"] in FIELD_ROLES:
         filt["driller_id"] = user["id"]
     else:
         wh = scope_wh(user, warehouse_id)
@@ -1359,7 +1379,7 @@ async def prepare_trip(tid: str, body: DecisionIn, user=Depends(roles("manager",
 @api.post("/trips/{tid}/cancel")
 async def cancel_trip(tid: str, user=Depends(current_user)):
     t = await get_trip_or_404(tid, user)
-    if user["role"] == "driller" and t["status"] != "pending":
+    if user["role"] in FIELD_ROLES and t["status"] != "pending":
         raise HTTPException(409, "Ask a manager to cancel an approved trip")
     await trip_transition(tid, user, ["pending", "approved", "prepared", "rejected"], "cancelled")
     return {"ok": True}
@@ -1648,14 +1668,14 @@ async def list_audit(user=Depends(roles("admin", "manager"))):
 async def dashboard(warehouse_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
     whf = {"warehouse_id": wh} if wh else {}
-    req_f = {"submitted_by_id": user["id"]} if user["role"] == "driller" else whf
+    req_f = {"submitted_by_id": user["id"]} if user["role"] in FIELD_ROLES else whf
     pending = await db.stock_requests.count_documents({**req_f, "status": "pending"})
     low = await low_stock_list(wh)
     out = await db.equipment.count_documents({**whf, "status": "checked_out"})
     avail = await db.equipment.count_documents({**whf, "status": "available"})
     overdue = await db.equipment_loans.count_documents({**whf, "status": "out", "due_at": {"$lt": iso()}})
     my_out = await db.equipment_loans.count_documents({"driller_id": user["id"], "status": "out"})
-    open_counts = await db.counts.count_documents({**whf, "status": "open"}) if user["role"] != "driller" else 0
+    open_counts = await db.counts.count_documents({**whf, "status": "open"}) if user["role"] not in FIELD_ROLES else 0
     recent = await db.movements.find(whf, NOPROJ).sort("at", -1).to_list(6)
     zs = await zoho_settings()
     return {"pending_requests": pending, "low_stock_count": len(low), "low_stock": low[:5], "equipment_out": out,

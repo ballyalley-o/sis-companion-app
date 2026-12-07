@@ -1,5 +1,5 @@
+import { isRegionalManager, useAuth } from "state/auth"
 import { useFeatures } from "lib/feature"
-import { isRegionalManager } from "state/auth"
 import { PATH } from 'route/path'
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, View } from "react-native"
@@ -8,7 +8,6 @@ import { useQueryClient } from "@tanstack/react-query"
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api, uid } from "lib/api"
-import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import { CommonItems, DidYouMean } from "component/suggest"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Loading, Sheet, Icon, IconButton, Label, Mono, Row, Stepper, useToast } from "component/ui"
@@ -34,9 +33,11 @@ export default function NewRequest() {
   const { user } = useAuth()
   const p = useLocalSearchParams<{ type?: string; wh?: string; bin_id?: string; product_id?: string }>()
   const [type, setType] = useState<"take" | "return">(p.type === "return" ? "return" : "take")
-  const [wh, setWh] = useState<string>(p.wh || user?.warehouse_id || "QLD")
-  const [driller, setDriller] = useState(user?.role === "driller" ? user.name : "")
-  const [rig, setRig] = useState("")
+  const [wh, setWh] = useState<string>(isRegionalManager(user) ? user.warehouse_id || "QLD" : p.wh || user?.warehouse_id || "QLD")
+  const [driller, setDriller] = useState(["driller", "senior_driller", "fitter"].includes(user?.role || "") ? user?.name || "" : "")
+  const [rigChoice, setRig] = useState("")
+  const [assignmentChoice, setAssignmentType] = useState<"rig" | "department">("rig")
+  const [departmentChoice, setDepartment] = useState("")
   const [notes, setNotes] = useState("")
   const [lines, setLines] = useState<Line[]>([])
   const [search, setSearch] = useState("")
@@ -46,9 +47,16 @@ export default function NewRequest() {
   const [busy, setBusy] = useState(false)
   const clientRef = useRef(uid())
   const drillers = useApi<any[]>("/drillers")
-  const rigs = useApi<any[]>("/rigs")
+  const options = useApi<{ rigs: { id: string; number: string; warehouse_id?: string }[]; departments: string[]; can_choose_department: boolean }>(`/request-options?warehouse_id=${encodeURIComponent(wh)}`)
+  const availableRigs = useMemo(() => (options.data?.rigs || []).filter(r => !r.warehouse_id || r.warehouse_id === wh), [options.data, wh])
+  const departments = options.data?.departments || []
+  const rig = availableRigs.some(r => r.id === rigChoice) ? rigChoice : availableRigs.length === 1 ? availableRigs[0].id : ""
+  const department = departments.includes(departmentChoice) ? departmentChoice : departments.length === 1 ? departments[0] : ""
+  const assignmentType = !availableRigs.length && departments.length ? "department" : !options.data?.can_choose_department || !departments.length ? "rig" : assignmentChoice
+  const selectedRig = availableRigs.find(r => r.id === rig)
+  const rigNumber = assignmentType === "rig" ? selectedRig?.number || "" : ""
   const features = useFeatures()
-  const kits = useApi<any[]>(rig && features.enabled("rig_kits") ? `/kits?rig=${encodeURIComponent(rig)}&warehouse_id=${wh}` : null)
+  const kits = useApi<any[]>(rigNumber && features.enabled("rig_kits") ? `/kits?rig=${encodeURIComponent(rigNumber)}&warehouse_id=${wh}` : null)
   const results = useApi<any[]>(search.trim().length >= 2 ? `/products?warehouse_id=${wh}&q=${encodeURIComponent(search.trim())}` : null)
 
   useEffect(() => {
@@ -88,13 +96,15 @@ export default function NewRequest() {
   }
 
   const submit = async () => {
-    if (!driller) return toast("Select the driller name", "error")
-    if (!rig) return toast("Select a rig number", "error")
+    if (!driller.trim()) return toast("Select the person collecting / returning", "error")
+    if (!options.data || options.isError) return toast("Request assignments could not be loaded", "error")
+    if (assignmentType === "rig" && !selectedRig) return toast("Select an allowed rig", "error")
+    if (assignmentType === "department" && !departments.includes(department)) return toast("Select an allowed department", "error")
     if (!lines.length) return toast("Add at least one item", "error")
     setBusy(true)
     try {
       const r = await api("/requests", { method: "POST", body: {
-        type, warehouse_id: wh, driller_name: driller, rig_number: rig, notes, client_ref: clientRef.current,
+        type, warehouse_id: wh, driller_name: driller, assignment_type: assignmentType, rig_id: assignmentType === "rig" ? rig : null, rig_number: rigNumber, department: assignmentType === "department" ? department : null, notes, client_ref: clientRef.current,
         items: lines.map((l) => ({ product_id: l.product_id, bin_id: l.bin_id, qty: l.qty })) } })
       qc.invalidateQueries()
       toast(`Request ${r.number} sent for approval`)
@@ -130,21 +140,21 @@ export default function NewRequest() {
         )}
 
         <View style={s.section}>
-          <Label>Driller name</Label>
+          <Label>Person collecting / returning</Label>
           <View style={{ marginHorizontal: -spacing.lg }}>
             <ChipRow testIDPrefix="request-driller" value={driller} onChange={setDriller} options={drillerOpts} />
           </View>
         </View>
-        <View style={s.section}>
-          <Label>Rig number</Label>
-          <View style={{ marginHorizontal: -spacing.lg }}>
-            <ChipRow testIDPrefix="request-rig" value={rig} onChange={setRig} options={(rigs.data || []).map((r) => ({ label: r.number, value: r.number }))} />
-          </View>
-        </View>
+        {options.isLoading ? <Loading text="Loading request assignments…" /> : options.isError ? <ErrorState message={options.error.message} onRetry={options.refetch} /> : <View style={s.section}>
+          <Label>On behalf of</Label>
+          {options.data?.can_choose_department && availableRigs.length > 0 && departments.length > 0 && <ChipRow testIDPrefix="request-assignment-type" value={assignmentType} onChange={value => setAssignmentType(value as "rig" | "department")} options={[{ value: "rig", label: "Rig" }, { value: "department", label: "Department" }]} />}
+          {assignmentType === "rig" ? <ChipRow testIDPrefix="request-rig" value={rig} onChange={setRig} options={availableRigs.map(r => ({ label: r.number, value: r.id }))} /> : <ChipRow testIDPrefix="request-department" value={department} onChange={setDepartment} options={departments.map(value => ({ label: value, value }))} />}
+          {!availableRigs.length && !departments.length && <Body>No request assignments available. Ask an administrator to configure your access.</Body>}
+        </View>}
 
-        {type === "take" && !!rig && (kits.data || []).length > 0 && (
+        {type === "take" && !!rigNumber && (kits.data || []).length > 0 && (
           <View style={s.section} testID="request-kits">
-            <Label>{rig} kits</Label>
+            <Label>{rigNumber} kits</Label>
             {(kits.data || []).map((k) => (
               <Card key={k.id} testID={`request-kit-${k.id}`} style={{ gap: spacing.sm, borderColor: colors.brandSecondary }}>
                 <Row style={{ justifyContent: "space-between" }}>
@@ -177,7 +187,7 @@ export default function NewRequest() {
             </Card>
           ))}
           {!search && (
-            <CommonItems wh={wh} rig={rig || undefined} onPick={(prod) => {
+            <CommonItems wh={wh} rig={rigNumber || undefined} onPick={(prod) => {
               const locs = (prod.locations || []).filter((l: any) => l.warehouse_id === wh)
               const loc = type === "take" ? [...locs].sort((a: any, b: any) => b.qty - a.qty)[0] : locs[0]
               if (!loc) return toast(`No ${prod.sku} on hand in ${wh}`, "error")
@@ -217,7 +227,7 @@ export default function NewRequest() {
       </Sheet>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[s.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Button testID="request-submit-button" large title={`Submit ${type} request`} icon="send" loading={busy} onPress={submit} />
+          <Button testID="request-submit-button" large title={`Submit ${type} request`} icon="send" loading={busy} disabled={options.isLoading || options.isError || (assignmentType === "rig" ? !selectedRig : !departments.includes(department))} onPress={submit} />
         </View>
       </KeyboardStickyView>
     </View>

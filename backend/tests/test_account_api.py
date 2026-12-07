@@ -258,5 +258,23 @@ class AccountTest(unittest.TestCase):
         self.assertNotIn("collector_signature", response.text)
 
 
+    def test_senior_driller_has_multiple_rig_accounts_without_staff_power(self):
+        self.driller.update(role="senior_driller", rig_id=None, rig_ids=["rq", "rq2"])
+        self.db.rigs.rows.append(dict(id="rq2", number="RIG-Q2", warehouse_id="QLD"))
+        self.assertEqual({r["id"] for r in self.client.get("/api/account").json()["rigs"]}, {"rq", "rq2"})
+        self.assertEqual({r["id"] for r in self.client.get("/api/rig-accounts").json()}, {"rq", "rq2"})
+        self.assertEqual(self.client.get("/api/rig-accounts/rn").status_code, 403)
+        self.assertFalse(role_allowed("senior_driller", ("manager", "admin")))
+
+    def test_manager_and_fitter_affiliation_is_normalized(self):
+        for role in ["general_manager", "fitter", "senior_drilling_manager"]:
+            response = self.client.patch("/api/users/d/assignment", headers={"x-test-user": "a"}, json={"role": role, "warehouse_id": "QLD", "rig_ids": ["rq"], "department": "SIS"})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["rig_ids"], [])
+            self.assertIsNone(response.json()["rig_id"])
+            self.assertEqual(response.json()["department"], "Maintenance" if role == "fitter" else None)
+        self.assertEqual(self.client.get("/api/account", headers={"x-test-user":"s"}).json()["rigs"][0]["id"], "rq")
+
+
 if __name__ == "__main__":
     unittest.main()

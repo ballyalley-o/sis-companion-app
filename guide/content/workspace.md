@@ -1,12 +1,26 @@
 # Accounts, appearance and settings
 
-Updated 6 December 2026 from the current source.
+Updated 7 December 2026 from the current source.
 
 ## Find your account and rig
 
-Open **More > My account** to review your profile, assigned rig, role and status. Use the profile controls to update permitted details and upload or capture a picture. Open the password page to change your password; the eye control shows or hides password text.
+Open **More > My account** to review your profile, rig assignments or department, role and status. Use the profile controls to update permitted details and upload or capture a picture. Open the password page to change your password; the eye control shows or hides password text.
 
 Open **Rig accounts** to review a rig's base, manager, crew, Operations rack pallets, trips, equipment loans and stock-request history. Available records and editing controls depend on your role and warehouse scope. Your profile does not let you grant yourself a different permission level.
+
+## Rig membership and management scope
+
+An administrator assigns one rig to a Driller or multiple rigs to a Senior driller
+through Users & roles. All assigned rigs must share the person's home warehouse.
+My account lists each assigned rig, its base area and Senior drilling manager.
+Fitters belong to Maintenance and do not need a rig assignment.
+
+Senior drilling managers oversee the rigs in their assigned state, QLD or NSW,
+without being assigned as crew to a single rig. General managers and administrators
+can view rigs across both states. These management accounts have no personal rig
+or department; they select the rig or department when submitting a stock request.
+
+[Read how take and return assignments work](../stock-request/).
 
 ## Navigation and appearance
 

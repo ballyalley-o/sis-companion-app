@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useQueryClient } from "@tanstack/react-query"
 import { api, fileUrl, setToken, uploadPhoto } from "lib/api"
 import { useApi, fmtDate } from "lib/hook"
-import { roleLabel, useAuth } from "state/auth"
+import { accountRoles, assignmentFields, hasPersonalRigs, roleLabel, useAuth } from "state/auth"
 import { PATH } from "route/path"
 import { Body, Button, Card, ErrorState, Field, H3, Header, Icon, Label, Loading, Row, Sheet, ChipRow, StatusPill, useToast } from "component/ui"
 import { radius, spacing, useTheme } from "design/theme"
@@ -30,7 +30,7 @@ export default function Account() {
   const [editAccess, setEditAccess] = useState(false)
   const [accessRole, setAccessRole] = useState("admin")
   const [accessWarehouse, setAccessWarehouse] = useState("")
-  const [accessRig, setAccessRig] = useState("")
+  const [accessRig, setAccessRig] = useState<string[]>([])
   const q = useApi<any>("/account")
   const [profileDraft, setProfileDraft] = useState<{ name: string; photo: string | null } | null>(null)
   const name = profileDraft?.name ?? q.data?.user.name ?? ""
@@ -70,13 +70,13 @@ export default function Account() {
   const openAccess = () => {
     setAccessRole(q.data.user.role)
     setAccessWarehouse(q.data.user.warehouse_id || "")
-    setAccessRig(q.data.user.rig_id || "")
+    setAccessRig(q.data.user.rig_ids?.length ? q.data.user.rig_ids : q.data.user.rig_id ? [q.data.user.rig_id] : [])
     setEditAccess(true)
   }
   const saveAccess = async () => {
     setBusy(true)
     try {
-      const result = await api<{ access_token?: string }>(`/users/${user?.id}/assignment`, { method: "PATCH", body: { role: accessRole, warehouse_id: accessWarehouse || null, rig_id: accessRig || null } })
+      const result = await api<{ access_token?: string }>(`/users/${user?.id}/assignment`, { method: "PATCH", body: { role: accessRole, warehouse_id: accessWarehouse || null, ...assignmentFields(accessRole, accessRig) } })
       if (result.access_token) await setToken(result.access_token)
       await refreshUser()
       setEditAccess(false)
@@ -128,12 +128,13 @@ export default function Account() {
             {administrator && <Button title="Edit account details" variant="secondary" onPress={openAccess} />}
             <Button title="Update password" variant="secondary" onPress={() => router.push(PATH.ACCOUNT_PASSWORD)} />
           </Card>
-          <Card style={{ gap: spacing.xl, padding: spacing.xl }}>
-            <View style={{ gap: spacing.sm }}><H3>My rig</H3><Body>{d.rig?.number || "No rig assigned"}</Body></View>
-            <View style={{ gap: spacing.sm }}><Label>Base area</Label><Body>{d.rig?.base_area || "Not recorded"}</Body></View>
-            <View style={{ gap: spacing.sm }}><Label>Senior drilling manager</Label><Body>{d.supervisor?.name || "Not assigned"}</Body></View>
-            {d.rig ? <Button title={administrator ? "View / edit rig details" : "View rig account"} onPress={() => router.push({ pathname: PATH.RIG_DETAIL, params: { id: d.rig.id } })} /> : <Body>Ask an administrator to assign your rig.</Body>}
-          </Card>
+          {hasPersonalRigs(d.user.role) && <Card style={{ gap: spacing.xl, padding: spacing.xl }}>
+            <H3>{d.user.role === "senior_driller" ? "My rigs" : "My rig"}</H3>
+            {(d.rigs || (d.rig ? [d.rig] : [])).map((assigned: any) => <View key={assigned.id} style={{ gap: spacing.sm }}><Body>{assigned.number}</Body><Label>{assigned.base_area || "Base area not recorded"}</Label><Label>Senior drilling manager</Label><Body>{assigned.supervisor?.name || d.supervisor?.name || "Not assigned"}</Body><Button title="View rig account" onPress={() => router.push({ pathname: PATH.RIG_DETAIL, params: { id: assigned.id } })} /></View>)}
+            {!(d.rigs?.length || d.rig) && <Body>Ask an administrator to assign your rig.</Body>}
+          </Card>}
+          {d.user.role === "fitter" && <Card><H3>Department</H3><Body>Maintenance</Body></Card>}
+          {!hasPersonalRigs(d.user.role) && d.user.role !== "fitter" && <Button title="View rig accounts" onPress={() => router.push(PATH.RIG_ACCOUNT)} />}
         </View>
       </View>
     </ScrollView>}
@@ -147,11 +148,12 @@ export default function Account() {
     <Sheet visible={editAccess} onClose={() => { if (!busy) setEditAccess(false) }}>
       <H3>Edit account details</H3>
       <Label>Role</Label>
-      <ChipRow testIDPrefix="account-role" value={accessRole} onChange={setAccessRole} options={["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"].map(value => ({ value, label: roleLabel(value) }))} />
+      <ChipRow testIDPrefix="account-role" value={accessRole} onChange={value => { setAccessRole(value); setAccessRig([]) }} options={accountRoles.map(value => ({ value, label: roleLabel(value) }))} />
       <Label>Home warehouse</Label>
-      <ChipRow testIDPrefix="account-warehouse" value={accessWarehouse} onChange={value => { setAccessWarehouse(value); setAccessRig("") }} options={[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), "QLD", "NSW"].map(value => ({ value, label: value || "All warehouses" }))} />
-      <Label>Assigned rig</Label>
-      {rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <ChipRow testIDPrefix="account-rig" value={accessRig} onChange={setAccessRig} options={[{ value: "", label: "Unassigned" }, ...(rig.data || []).filter(r => r.warehouse_id === accessWarehouse).map(r => ({ value: r.id, label: r.number }))]} />}
+      <ChipRow testIDPrefix="account-warehouse" value={accessWarehouse} onChange={value => { setAccessWarehouse(value); setAccessRig([]) }} options={[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), "QLD", "NSW"].map(value => ({ value, label: value || "All warehouses" }))} />
+      {hasPersonalRigs(accessRole) && <Label>{accessRole === "senior_driller" ? "Assigned rigs" : "Assigned rig"}</Label>}
+      {accessRole === "fitter" && <Body>Department: Maintenance</Body>}
+      {hasPersonalRigs(accessRole) && (rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ flexWrap: "wrap" }}>{(rig.data || []).filter(r => r.warehouse_id === accessWarehouse).map(r => <Button key={r.id} title={r.number} variant={accessRig.includes(r.id) ? "primary" : "secondary"} onPress={() => setAccessRig(accessRig.includes(r.id) ? accessRig.filter(id => id !== r.id) : accessRole === "driller" ? [r.id] : [...accessRig, r.id])} />)}</Row>)}
       <Body>Use Change my email to update your own email with password confirmation. Member-since is read-only. Another administrator must change your own administrator privileges or deactivate your account.</Body>
       <Button title="Save account details" loading={busy} onPress={saveAccess} />
     </Sheet>

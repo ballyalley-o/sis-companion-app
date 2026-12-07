@@ -2,8 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { api, loadToken, setToken, setUnauthorizedHandler } from "lib/api"
 import { queryClient } from "state/query-client"
 
-export type Role = "driller" | "manager" | "senior_drilling_manager" | "general_manager" | "administrator_2" | "admin"
-export type User = { id: string; email: string; name: string; role: Role; warehouse_id: string | null; active?: boolean; rig_id?: string | null; photo_path?: string | null; created_at?: string | null; microsoft_linked?: boolean }
+export type Role = "driller" | "senior_driller" | "fitter" | "manager" | "senior_drilling_manager" | "general_manager" | "administrator_2" | "admin"
+export type User = { id: string; email: string; name: string; role: Role; warehouse_id: string | null; active?: boolean; rig_id?: string | null; rig_ids: string[]; department: string | null; photo_path?: string | null; created_at?: string | null; microsoft_linked?: boolean }
 
 type Ctx = {
     user: User | null
@@ -71,4 +71,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export const useAuth = () => useContext(AuthContext)
 export const isRegionalManager = (u: User | null): u is User & { role: "manager" | "senior_drilling_manager" } => u?.role === "manager" || u?.role === "senior_drilling_manager"
 export const isStaff = (u: User | null) => Boolean(u && ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"].includes(u.role))
-export const roleLabel = (role?: string) => ({ driller: "Driller", manager: "Warehouse manager", senior_drilling_manager: "Senior drilling manager", general_manager: "General manager", administrator_2: "Administrator 2", admin: "Administrator" }[role || ""] || role || "Unassigned")
+export const roleLabel = (role?: string) => ({ driller: "Driller", senior_driller: "Senior driller", fitter: "Fitter", manager: "Warehouse manager", senior_drilling_manager: "Senior drilling manager", general_manager: "General manager", administrator_2: "Administrator 2", admin: "Administrator" }[role || ""] || role || "Unassigned")
+
+export const accountRoles = ["driller", "senior_driller", "fitter", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"]
+export const hasPersonalRigs = (role: string) => ["driller", "senior_driller"].includes(role)
+export const assignmentFields = (role: string, rigIds: string[]) => {
+    const ids = hasPersonalRigs(role) ? [...new Set(rigIds)].slice(0, role === "driller" ? 1 : undefined) : []
+    return { rig_ids: ids, rig_id: ids.length === 1 ? ids[0] : null, department: role === "fitter" ? "Maintenance" : null }
+}
+export const requestAssignmentLabel = (request: { assignment_type?: string; department?: string | null; rig_number?: string | null }) =>
+    request.assignment_type === "department" || request.department ? request.department || "Department" : `Rig ${request.rig_number || "Not recorded"}`
