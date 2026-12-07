@@ -13,7 +13,7 @@ Open **Rig accounts** to review a rig's base, manager, crew, Operations rack pal
 An administrator assigns one rig to a Driller or multiple rigs to a Senior driller
 through Users & roles. All assigned rigs must share the person's home warehouse.
 My account lists each assigned rig, its base area and Senior drilling manager.
-Fitters belong to Maintenance and do not need a rig assignment.
+Fitters and Maintenance managers belong to Maintenance and do not need a rig assignment. A Maintenance manager reviews Maintenance take/return requests within their assigned state, without general warehouse or system-administrator permissions.
 
 Senior drilling managers oversee the rigs in their assigned state, QLD or NSW,
 without being assigned as crew to a single rig. General managers and administrators

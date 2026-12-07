@@ -644,3 +644,10 @@ Deploy both API and frontend together. Existing single-rig account memberships
 and historical requests remain compatible; account affiliations are normalized
 when an administrator saves an assignment. No automatic reassignment or stock
 migration occurs.
+
+Maintenance manager is a separate department role: assigned to Maintenance in QLD
+or NSW, without a personal rig. It can submit and review Maintenance take/return
+requests in that state, including approval, rejection and purchase-draft requests.
+It cannot manage users, general warehouse operations or Zoho configuration;
+warehouse staff link external purchase orders. Senior driller remains a distinct
+role with multiple assigned rigs, without approval permissions.

@@ -31,6 +31,7 @@ Open More, then Stock requests. Review the status and audit trail. Awaiting purc
 - **Senior drilling manager and Warehouse manager:** choose any rig or department in their assigned state. Senior drilling managers can oversee the entire state without being assigned as crew to one rig.
 - **Senior driller:** choose from multiple rigs assigned to their account in their warehouse.
 - **Driller:** choose their assigned rig.
+- **Maintenance manager:** belongs to Maintenance, without a rig membership. Creates, reviews, approves and rejects Maintenance requests in their assigned state, including requests submitted by fitters. Other departments, other states and system administration remain restricted. Purchase drafts can be requested; warehouse staff handle Zoho PO linking.
 - **Fitter:** requests are assigned to the Maintenance department in their warehouse. No rig assignment is required.
 
 An administrator manages account roles and crew rig assignments in Users & roles.
