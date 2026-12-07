@@ -1,3 +1,4 @@
+import { RemoveLocation } from "feature/product/component/remove-location"
 import { OpeningLocation } from "feature/product/component/opening-location"
 import { Platform, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -167,6 +168,17 @@ export function StockEditScreen(props: ProductFormProps) {
                   onPress={saveStock}
                   disabled={busy || !bin || !reason.trim()}
                 />
+                {(user?.role === "admin" || user?.role === "manager") &&
+                  product.data?.locations.some((location) => location.bin_id === bin) && (
+                    <Button
+                      testID="product-remove-location"
+                      title="Remove product from this bin"
+                      icon="delete-outline"
+                      variant="danger"
+                      disabled={busy || model.removing}
+                      onPress={model.openRemoval}
+                    />
+                  )}
                 {bin && (
                   <Button
                     title="View bin on map"
@@ -210,6 +222,7 @@ export function StockEditScreen(props: ProductFormProps) {
           </Card>
         </ScrollView>
       )}
+      <RemoveLocation model={model} />
     </View>
   )
 }

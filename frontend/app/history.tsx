@@ -19,7 +19,7 @@ const useStyles = makeStyles((c) => ({
 }))
 
 const LABEL: Record<string, string> = {
-  request_take: "Taken by driller", request_return: "Returned", receive: "Received", count_adjust: "Count adjustment", zoho_sync: "Zoho import sync",
+  stock_location_removed: "Product removed from bin", internal_correction: "Stock correction", opening_balance: "Starting stock", request_take: "Taken by driller", request_return: "Returned", receive: "Received", count_adjust: "Count adjustment", zoho_sync: "Zoho import sync",
 }
 
 export default function StockHistory() {
