@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from account_policy import (
     DEPARTMENTS,
     OPERATIONAL_ROLES,
-    REGIONAL_ROLES,
+    STATE_ROLES,
     assigned_rig_ids,
     can_view_rig,
 )
@@ -13,7 +13,7 @@ from account_policy import (
 async def request_options(db, user, warehouse=None):
     if warehouse and warehouse not in ("QLD", "NSW"):
         raise HTTPException(422, "Choose QLD or NSW")
-    if user["role"] in REGIONAL_ROLES:
+    if user["role"] in STATE_ROLES:
         if (
             user.get("warehouse_id") not in ("QLD", "NSW")
             or warehouse
@@ -33,7 +33,7 @@ async def request_options(db, user, warehouse=None):
     departments = (
         list(DEPARTMENTS)
         if user["role"] in OPERATIONAL_ROLES
-        else (["Maintenance"] if user["role"] == "fitter" else [])
+        else (["Maintenance"] if user["role"] in ("fitter", "maintenance_manager") else [])
     )
     return {"rigs": rigs, "departments": departments, "can_choose_department": bool(departments)}
 
@@ -45,7 +45,7 @@ async def resolve_recipient(db, user, body):
         if body.department not in DEPARTMENTS:
             raise HTTPException(422, "Choose Maintenance, SIS, Legion or Other")
         if user["role"] not in OPERATIONAL_ROLES and not (
-            user["role"] == "fitter"
+            user["role"] in ("fitter", "maintenance_manager")
             and body.department == "Maintenance"
             and body.warehouse_id == user.get("warehouse_id")
         ):
