@@ -615,3 +615,12 @@ window during the click, fetches labels, waits for QR images to decode and print
 only the generated label HTML. A manual Print button remains available if automatic
 printing is blocked. Native uses expo-print, with optional iOS printer selection.
 Neither path silently installs or enumerates hardware outside the system dialog.
+
+### Remove a product location
+
+In **Edit product**, select an existing bin, choose **Remove product from this bin**,
+enter a reason and confirm. This removes only that product's recorded quantity at
+that location, preserving other bins and the warehouse layout. Stock history keeps
+the quantity, reason, actor and timestamp. Administrators and warehouse managers
+can perform this action within their warehouse permissions. Deploy both the API
+and frontend for this feature.
