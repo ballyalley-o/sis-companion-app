@@ -1,7 +1,41 @@
-"""Shared account and regional access rules."""
+"""Shared account, rig and regional access rules."""
+
+from typing import Literal
+
+Role = Literal[
+    "driller",
+    "senior_driller",
+    "fitter",
+    "manager",
+    "senior_drilling_manager",
+    "general_manager",
+    "administrator_2",
+    "admin",
+]
 REGIONAL_ROLES = ("manager", "senior_drilling_manager")
 OPERATIONAL_ROLES = (*REGIONAL_ROLES, "general_manager", "administrator_2", "admin")
-USER_ROLES = ("driller", *OPERATIONAL_ROLES)
+FIELD_ROLES = ("driller", "senior_driller", "fitter")
+RIG_ROLES = ("driller", "senior_driller")
+USER_ROLES = (*FIELD_ROLES, *OPERATIONAL_ROLES)
+DEPARTMENTS = ("Maintenance", "SIS", "Legion", "Other")
+
+
+def assigned_rig_ids(user):
+    if user.get("role") not in RIG_ROLES:
+        return []
+    ids = list(
+        dict.fromkeys(user.get("rig_ids") or ([user["rig_id"]] if user.get("rig_id") else []))
+    )
+    return ids[:1] if user["role"] == "driller" else ids
+
+
+def account_assignment(user):
+    ids = assigned_rig_ids(user)
+    return {
+        "rig_ids": ids,
+        "rig_id": ids[0] if len(ids) == 1 else None,
+        "department": "Maintenance" if user.get("role") == "fitter" else None,
+    }
 
 
 def role_allowed(role, allowed):
@@ -9,8 +43,12 @@ def role_allowed(role, allowed):
 
 
 def can_view_rig(user, rig):
-    if user["role"] == "driller":
-        return bool(user.get("warehouse_id")) and bool(user.get("rig_id")) and user["rig_id"] == rig["id"] and user.get("warehouse_id") == rig.get("warehouse_id")
+    if user["role"] in RIG_ROLES:
+        return (
+            bool(user.get("warehouse_id"))
+            and rig["id"] in assigned_rig_ids(user)
+            and user["warehouse_id"] == rig.get("warehouse_id")
+        )
     if user["role"] in REGIONAL_ROLES:
         return bool(user.get("warehouse_id")) and user["warehouse_id"] == rig.get("warehouse_id")
     return user["role"] in ("admin", "general_manager", "administrator_2")

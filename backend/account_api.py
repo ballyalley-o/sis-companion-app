@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field, field_validator, ConfigDict
 from pymongo.errors import DuplicateKeyError
 from domain.warehouse.repository import read_layout
 from domain.warehouse.identity import layout_codes, canonical_location
-from account_policy import REGIONAL_ROLES, USER_ROLES, can_view_rig
+from account_policy import REGIONAL_ROLES, USER_ROLES, RIG_ROLES, Role, assigned_rig_ids, can_view_rig
+from account_assignment import assignment_values
 
 NOPROJ = {"_id": 0}
 
@@ -61,8 +62,10 @@ class EmailIn(BaseModel):
 class AssignmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rig_id: Optional[str] = None
+    rig_ids: Optional[list[str]] = Field(default=None, max_length=200)
+    department: Optional[Literal["Maintenance", "SIS", "Legion", "Other"]] = None
     warehouse_id: Optional[Literal["QLD", "NSW"]] = None
-    role: Literal["driller", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"]
+    role: Role
     active: Optional[bool] = None
 
 
@@ -119,10 +122,16 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
 
     @api.get("/account")
     async def account(user=Depends(current_user)):
-        rig = await db.rigs.find_one({"id": user.get("rig_id")}, NOPROJ) if user.get("rig_id") else None
-        if rig and not can_view_rig(user, rig):
-            rig = None
-        return {"user": public_user(user), "rig": rig, "supervisor": await supervisor_for(rig) if rig else None}
+        rigs = await db.rigs.find({"id": {"$in": assigned_rig_ids(user)}, "warehouse_id": user.get("warehouse_id")}, NOPROJ).sort("number", 1).to_list(200)
+        if user["role"] == "senior_drilling_manager":
+            rigs = await db.rigs.find({"warehouse_id": user.get("warehouse_id") or "unassigned"}, NOPROJ).sort("number", 1).to_list(200)
+        supervisor_ids = list({rig["supervisor_id"] for rig in rigs if rig.get("supervisor_id")})
+        supervisors = await db.users.find({"id": {"$in": supervisor_ids}, "active": True}, {"_id": 0, "id": 1, "name": 1, "role": 1, "warehouse_id": 1}).to_list(200)
+        by_id = {supervisor["id"]: supervisor for supervisor in supervisors}
+        rigs = [{**rig, "supervisor": by_id.get(rig.get("supervisor_id"))} for rig in rigs]
+        rig = rigs[0] if len(rigs) == 1 else None
+        return {"user": public_user(user), "rig": rig, "rigs": rigs, "supervisor": await supervisor_for(rig) if rig else None}
+
 
     @api.patch("/account")
     async def update_profile(body: ProfileIn, user=Depends(current_user)):
@@ -170,16 +179,10 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
             raise HTTPException(404, "User not found")
         if uid == user["id"] and (body.role != "admin" or body.active is False):
             raise HTTPException(409, "Another administrator must change your own admin role")
-        if body.role in REGIONAL_ROLES and body.warehouse_id not in ("QLD", "NSW"):
-            raise HTTPException(422, "Regional managers need QLD or NSW")
-        if body.rig_id:
-            rig = await db.rigs.find_one({"id": body.rig_id}, NOPROJ)
-            if not rig or not body.warehouse_id or rig.get("warehouse_id") != body.warehouse_id:
-                raise HTTPException(422, "Rig and user must belong to the same warehouse")
+        values = await assignment_values(db, body)
         manages = await db.rigs.find({"supervisor_id": uid}, NOPROJ).to_list(200)
         if manages and (body.role != "senior_drilling_manager" or any(r.get("warehouse_id") != body.warehouse_id for r in manages)):
             raise HTTPException(409, "Reassign this user's supervised rigs before changing their role or region")
-        values = body.model_dump(exclude={"active"})
         if body.active is not None:
             values["active"] = body.active
         await db.users.update_one({"id": uid}, {"$set": values, "$inc": {"token_version": 1}})
@@ -195,8 +198,8 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         if user["role"] not in USER_ROLES or (user["role"] in REGIONAL_ROLES and user.get("warehouse_id") not in ("QLD", "NSW")):
             raise HTTPException(403, "Valid account and warehouse assignment required")
         query = {}
-        if user["role"] == "driller":
-            query = {"id": user.get("rig_id") or "unassigned", "warehouse_id": user.get("warehouse_id")}
+        if user["role"] in (*RIG_ROLES, "fitter"):
+            query = {"id": {"$in": assigned_rig_ids(user)}, "warehouse_id": user.get("warehouse_id")}
         elif user["role"] in REGIONAL_ROLES:
             query = {"warehouse_id": user.get("warehouse_id")}
         return await db.rigs.find(query, NOPROJ).sort("number", 1).to_list(200)
@@ -236,7 +239,7 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         requests = await db.stock_requests.find(query, {"_id": 0, "id": 1, "number": 1, "type": 1, "status": 1, "created_at": 1, "submitted_by_id": 1}).sort("created_at", -1).to_list(100)
         movements = await db.movements.find(query, {"_id": 0, "id": 1, "at": 1, "type": 1, "sku": 1, "bin_code": 1, "delta": 1}).sort("at", -1).to_list(100)
         pallets = await db.pallet_allocations.find({"rig_id": rig_id}, NOPROJ).sort("updated_at", -1).to_list(200)
-        crew = await db.users.find({"rig_id": rig_id, "active": True, "warehouse_id": rig.get("warehouse_id")}, {"_id": 0, "id": 1, "name": 1, "role": 1}).sort("name", 1).to_list(200)
+        crew = await db.users.find({"$or": [{"rig_id": rig_id}, {"rig_ids": rig_id}], "role": {"$in": list(RIG_ROLES)}, "active": True, "warehouse_id": rig.get("warehouse_id")}, {"_id": 0, "id": 1, "name": 1, "role": 1}).sort("name", 1).to_list(200)
         history = await db.audit_logs.find({"entity": "rig", "entity_id": rig_id}, {"_id": 0, "id": 1, "at": 1, "action": 1, "user_name": 1}).sort("at", -1).to_list(100)
         return {"rig": rig, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
 
