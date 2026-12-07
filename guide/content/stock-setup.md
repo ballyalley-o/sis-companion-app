@@ -78,3 +78,14 @@ record both the source and destination accurately; changing one balance does not
 automatically deduct another. A different length/size remains a different variant
 SKU, not another location for the same SKU. Variant-group creation uses its selected
 starting bin; edit each created variant separately for further location splits.
+
+## Remove a product from a bin
+
+Open the product's **Edit product** page and select its existing location. Choose
+**Remove product from this bin**, enter a reason and confirm. Administrators and
+warehouse managers can use this action within their warehouse access.
+
+This removes the quantity recorded at that location. Other locations and the
+warehouse bin itself remain available. Stock history records the location,
+quantity removed, reason, person and date. For a physical stock move, record the
+destination separately. If the quantity has changed, refresh before confirming.

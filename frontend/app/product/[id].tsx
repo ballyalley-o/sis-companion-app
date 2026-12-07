@@ -71,7 +71,7 @@ export default function ProductDetail() {
               <Row key={m.id} style={{ paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
                 <View style={{ flex: 1 }}>
                   <Body style={{ color: colors.onSurface }}>{m.bin_code} · {m.driller_name || m.user_name}{m.rig_number ? ` · ${m.rig_number}` : ""}</Body>
-                  <Label>{fmtDate(m.at)} · {m.type.replace("_", " ")}</Label>
+                  <Label>{fmtDate(m.at)} · {m.type === "stock_location_removed" ? "Product removed from bin" : m.type.replaceAll("_", " ")}</Label>
                 </View>
                 <StatusPill status={m.delta < 0 ? "take" : "return"} label={m.delta > 0 ? `+${m.delta}` : String(m.delta)} />
               </Row>

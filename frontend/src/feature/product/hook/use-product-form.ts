@@ -225,6 +225,57 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
       setBusy(false)
     }
   }
+  const [removal, setRemoval] = useState<{
+    bin_id: string
+    bin_code: string
+    warehouse_id: string
+    quantity: number
+    reference: string
+  } | null>(null)
+  const [removalReason, setRemovalReason] = useState("")
+  const [removing, setRemoving] = useState(false)
+  const openRemoval = () => {
+    const selected = product.data?.locations.find((location) => location.bin_id === bin)
+    if (!id || !selected) return
+    setRemoval({
+      bin_id: bin,
+      bin_code: selected.bin_code || search,
+      warehouse_id: selected.warehouse_id || warehouse,
+      quantity: selected.qty,
+      reference: uid(),
+    })
+    setRemovalReason("")
+  }
+  const closeRemoval = () => {
+    if (!removing) setRemoval(null)
+  }
+  const removeLocation = async () => {
+    if (!id || !removal || removing || removalReason.trim().length < 3) return
+    setRemoving(true)
+    try {
+      await service.removeLocation(id, {
+        warehouse_id: removal.warehouse_id,
+        bin_id: removal.bin_id,
+        expected_quantity: removal.quantity,
+        reason: removalReason.trim(),
+        client_ref: removal.reference,
+      })
+      await query.invalidateQueries()
+      chooseWarehouse(warehouse)
+      setRemoval(null)
+      setRemovalReason("")
+      toast("Product removed from this bin. The reason and quantity are recorded in stock history.")
+    } catch (error) {
+      toast(
+        error instanceof Error
+          ? error.message
+          : "Could not remove this location. Retry with the same reason.",
+        "error",
+      )
+    } finally {
+      setRemoving(false)
+    }
+  }
   const setupLocations = async () => {
     if (!layout.data || settingUp) return
     setSettingUp(true)
@@ -281,6 +332,13 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     saveStock,
     setupLocations,
     field: form,
+    removal,
+    removalReason,
+    setRemovalReason,
+    removing,
+    openRemoval,
+    closeRemoval,
+    removeLocation,
     chooseWarehouse,
     searchLocation,
     chooseLocation,

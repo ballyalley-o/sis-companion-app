@@ -1,3 +1,4 @@
+from domain.product.location import LocationRemoval, LocationRemovalIn, visible_stock
 """Internal stock maintenance and scoped Excel export routes."""
 from typing import Literal
 from fastapi import Depends, HTTPException
@@ -40,6 +41,10 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         await audit(user, "product.update", "product", pid, {"fields": list(body.model_dump())})
         return {"ok": True}
 
+    @api.delete("/products/{pid}/stock")
+    async def remove_location(pid: str, body: LocationRemovalIn, user=Depends(roles("admin", "manager"))):
+        return await LocationRemoval(db, ensure_wh_access, audit, iso).remove(pid, body, user)
+
     @api.put("/products/{pid}/stock")
     async def update_stock(pid: str, body: StockIn, user=Depends(roles("admin", "manager"))):
         if not INTERNAL:
@@ -58,7 +63,7 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         if body.quantity == body.expected_quantity:
             return {"ok": True, "quantity": body.quantity, "changed": False}
         if old:
-            result = await db.stock.update_one({**key, "qty": body.expected_quantity}, {"$set": {"qty": body.quantity}})
+            result = await db.stock.update_one({**key, "qty": body.expected_quantity}, {"$set": {"qty": body.quantity, "removed": False}})
             if not result.modified_count:
                 raise HTTPException(409, "Stock changed; refresh and retry")
         else:
@@ -83,7 +88,7 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         equipment = await rows(db.equipment, query)
         loans = await rows(db.equipment_loans, query)
         loans.sort(key=lambda l: l.get("checkout_at") or l.get("confirmed_at") or "", reverse=True)
-        stock = await rows(db.stock, query)
+        stock = visible_stock(await rows(db.stock, query))
         bins = await rows(db.bins, query)
         products = await rows(db.products, {"archived": {"$ne": True}})
         movements = await rows(db.movements, query)

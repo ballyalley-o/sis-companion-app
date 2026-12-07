@@ -26,6 +26,16 @@ export const productService = {
   createVariant: (body: VariantRequest) => api("/product-variant", { method: "POST", body }),
   correctStock: (id: string, body: Opening & { expected_quantity: number; reason: string }) =>
     api(`/products/${id}/stock`, { method: "PUT", body }),
+  removeLocation: (
+    id: string,
+    body: {
+      warehouse_id: string
+      bin_id: string
+      expected_quantity: number
+      reason: string
+      client_ref: string
+    },
+  ) => api(`/products/${id}/stock`, { method: "DELETE", body }),
   setupLocation: (warehouse: string, revision: number) =>
     api(`/warehouse-layout/${warehouse}/setup`, {
       method: "POST",

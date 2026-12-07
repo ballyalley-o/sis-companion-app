@@ -1,3 +1,4 @@
+from domain.product.location import visible_stock
 from domain.product.route import register_product_routes
 from feature_setting import register_feature_setting, feature_response
 import hashlib
@@ -385,7 +386,7 @@ async def toggle_user(uid: str, user=Depends(roles("admin"))):
 # ---------------------------------------------------------------- products & bins
 async def product_with_stock(p, warehouse_id=None):
     match = {"product_id": p["id"], **({"warehouse_id": warehouse_id} if warehouse_id else {})}
-    rows = await db.stock.find(match, NOPROJ).to_list(500)
+    rows = visible_stock(await db.stock.find(match, NOPROJ).to_list(500))
     bins = {b["id"]: b for b in await db.bins.find({"id": {"$in": [r["bin_id"] for r in rows]}}, NOPROJ).to_list(500)}
     locs = [{"bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "warehouse_id": r["warehouse_id"], "qty": r["qty"]} for r in rows]
     totals = {}
@@ -1519,7 +1520,7 @@ async def create_count(body: CountIn, user=Depends(roles("manager", "admin"))):
         if not body.bin_ids:
             raise HTTPException(400, "Select at least one bin for a cycle count")
         filt["bin_id"] = {"$in": body.bin_ids}
-    rows = await db.stock.find(filt, NOPROJ).to_list(10000)
+    rows = visible_stock(await db.stock.find(filt, NOPROJ).to_list(10000))
     prods = {p["id"]: p for p in await db.products.find({"archived": {"$ne": True}}, NOPROJ).to_list(5000)}
     bins = {b["id"]: b for b in await db.bins.find({"warehouse_id": body.warehouse_id}, NOPROJ).to_list(5000)}
     lines = [{"id": nid(), "product_id": r["product_id"], "sku": prods[r["product_id"]]["sku"], "name": prods[r["product_id"]]["name"],
