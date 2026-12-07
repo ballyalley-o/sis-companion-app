@@ -1,3 +1,4 @@
+import { requestAssignmentLabel, isStaff, useAuth } from "state/auth"
 import { useFeatures } from "lib/feature"
 import { useState } from "react"
 import { ScrollView, View } from "react-native"
@@ -5,7 +6,6 @@ import { useLocalSearchParams } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
-import { isStaff, useAuth } from "state/auth"
 import { fmtDate, useApi } from "lib/hook"
 import { Body, Button, Card, ErrorState, Field, H3, Header, Label, Loading, Mono, Row, StatusPill, useToast } from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
@@ -64,7 +64,7 @@ export default function RequestDetail() {
               <StatusPill status={r.status} testID="request-detail-status" />
             </Row>
             <H3>{r.driller_name}</H3>
-            <Body>Rig {r.rig_number} · submitted by {r.submitted_by}</Body>
+            <Body>{requestAssignmentLabel(r)} · submitted by {r.submitted_by}</Body>
             <Label>{fmtDate(r.created_at)}</Label>
             {!!r.notes && <Body style={{ color: colors.onSurface }}>“{r.notes}”</Body>}
           </Card>

@@ -1,11 +1,10 @@
-import { isRegionalManager } from "state/auth"
+import { requestAssignmentLabel, isRegionalManager, isStaff, useAuth } from "state/auth"
 import { PATH } from 'route/path'
 import { useState } from "react"
 import { FlatList, RefreshControl, View } from "react-native"
 import { useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDecision } from "component/decision"
-import { isStaff, useAuth } from "state/auth"
 import { fmtDate, useApi } from "lib/hook"
 import { Body, Button, Card, ChipRow, EmptyState, ErrorState, Header, IconButton, Label, Loading, Mono, Row, StatusPill } from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
@@ -51,7 +50,8 @@ export default function Requests() {
                 </Row>
               </Row>
               <View>
-                <Body style={{ color: colors.onSurface, fontWeight: "800", fontSize: 17 }}>{r.driller_name} · {r.rig_number}</Body>
+                <Body style={{ color: colors.onSurface, fontWeight: "800", fontSize: 17 }}>{r.driller_name} · {requestAssignmentLabel(r)}</Body>
+                <Label>Submitted by {r.submitted_by || "Unknown"}</Label>
                 <Label>{r.warehouse_id} · {fmtDate(r.created_at)}</Label>
               </View>
               {r.items.map((it: any) => (
