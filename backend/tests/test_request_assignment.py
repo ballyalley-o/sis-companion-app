@@ -186,6 +186,8 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
                     transport=httpx.ASGITransport(app=server.app), base_url="http://test"
                 ) as client:
                     for kind in ["take", "return"]:
+                        actor.clear()
+                        actor.update(self.gm)
                         payload = {
                             "type": kind,
                             "warehouse_id": "QLD",
@@ -214,11 +216,55 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
                         reused = await client.post("/api/requests", json=payload)
                         self.assertEqual(reused.status_code, 409)
                         actor.clear()
-                        actor.update(self.gm)
+                        actor.update(
+                            {
+                                "id": "mm",
+                                "name": "Maintenance Manager",
+                                "role": "maintenance_manager",
+                                "warehouse_id": "QLD",
+                            }
+                        )
                         approve = await client.post(
                             "/api/requests/" + record["id"] + "/approve", json={}
                         )
                         self.assertEqual(approve.status_code, 200, approve.text)
+                    self.assertEqual(len((await client.get("/api/requests")).json()), 2)
+                    options = (await client.get("/api/request-options?warehouse_id=QLD")).json()
+                    self.assertEqual(options["departments"], ["Maintenance"])
+                    self.assertEqual(options["rigs"], [])
+                    self.assertEqual(
+                        (await client.get("/api/requests?warehouse_id=NSW")).status_code, 403
+                    )
+                    self.assertEqual((await client.get("/api/users")).status_code, 403)
+                    self.assertEqual((await client.get("/api/orders")).status_code, 403)
+                    for identity, department, warehouse in [
+                        ("other-department", "SIS", "QLD"),
+                        ("other-state", "Maintenance", "NSW"),
+                    ]:
+                        await self.db.stock_requests.insert_one(
+                            {
+                                "id": identity,
+                                "submitted_by_id": "g",
+                                "warehouse_id": warehouse,
+                                "department": department,
+                                "status": "pending",
+                                "type": "take",
+                                "items": [],
+                            }
+                        )
+                        self.assertEqual(
+                            (await client.get("/api/requests/" + identity)).status_code, 403
+                        )
+                        for action in ["approve", "reject", "purchase"]:
+                            response = await client.post(
+                                "/api/requests/" + identity + "/" + action, json={}
+                            )
+                            self.assertEqual(response.status_code, 403, response.text)
+                        self.assertEqual(
+                            (await self.db.stock_requests.find_one({"id": identity}))["status"],
+                            "pending",
+                        )
+                    self.assertEqual(len((await client.get("/api/requests")).json()), 2)
                     movements = await self.db.movements.find({}).to_list(10)
                     self.assertEqual(
                         [m["department"] for m in movements], ["Maintenance", "Maintenance"]
@@ -241,3 +287,22 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
                     )
         finally:
             server.app.dependency_overrides.pop(server.current_user, None)
+
+    async def test_maintenance_manager_affiliation_and_privileges(self):
+        from account_policy import role_allowed, account_assignment
+
+        manager = {"role": "maintenance_manager", "warehouse_id": "QLD", "rig_id": "q1"}
+        self.assertFalse(role_allowed("maintenance_manager", ("manager", "admin")))
+        self.assertTrue(role_allowed("maintenance_manager", ("maintenance_manager",)))
+        self.assertFalse(can_view_rig(manager, self.rigs[0]))
+        self.assertEqual(
+            account_assignment(manager),
+            {"rig_ids": [], "rig_id": None, "department": "Maintenance"},
+        )
+        assigned = await assignment_values(
+            self.db, AssignmentIn(role="maintenance_manager", warehouse_id="QLD", rig_ids=["q1"])
+        )
+        self.assertEqual(assigned["department"], "Maintenance")
+        self.assertEqual(assigned["rig_ids"], [])
+        with self.assertRaises(HTTPException):
+            await assignment_values(self.db, AssignmentIn(role="maintenance_manager"))
