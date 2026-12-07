@@ -10,11 +10,11 @@ function compile(file, dependencies) {
   return exports
 }
 const auth = compile('src/state/auth.tsx', name => name === 'react' ? React : {})
-for (const role of ['manager', 'senior_drilling_manager', 'admin', 'administrator_2', 'general_manager', 'fitter']) {
+for (const role of ['manager', 'senior_drilling_manager', 'admin', 'administrator_2', 'general_manager', 'fitter', 'maintenance_manager']) {
   const fields = auth.assignmentFields(role, ['r1', 'r2'])
   assert.equal(fields.rig_ids.length, 0)
   assert.equal(fields.rig_id, null)
-  assert.equal(fields.department, role === 'fitter' ? 'Maintenance' : null)
+  assert.equal(fields.department, ['fitter','maintenance_manager'].includes(role) ? 'Maintenance' : null)
 }
 assert.equal(auth.assignmentFields('driller', ['r1', 'r2']).rig_ids.length, 1)
 assert.equal(auth.assignmentFields('senior_driller', ['r1', 'r2', 'r1']).rig_ids.length, 2)
@@ -69,15 +69,23 @@ async function scenario(role, options, expectedType, desiredRig) {
     assert.equal(posted.type, type)
     assert.equal(posted.assignment_type, expectedType)
     assert.equal(posted.driller_name, 'Person')
-    if (expectedType === 'department') { assert.equal(posted.department, role === 'fitter' ? 'Maintenance' : 'SIS'); assert.equal(posted.rig_id, null); assert.equal(posted.rig_number, '') }
+    if (expectedType === 'department') { assert.equal(posted.department, ['fitter','maintenance_manager'].includes(role) ? 'Maintenance' : 'SIS'); assert.equal(posted.rig_id, null); assert.equal(posted.rig_number, '') }
     else { assert.equal(posted.rig_id, desiredRig || 'r1'); assert.equal(posted.department, null); assert.ok(posted.rig_number) }
   }
 }
+const maint = {role:'maintenance_manager',warehouse_id:'QLD'}
+assert.equal(auth.accountRoles.filter(role=>role==='senior_driller').length,1)
+assert.equal(auth.accountRoles.filter(role=>role==='maintenance_manager').length,1)
+assert.equal(auth.isStaff(maint),false)
+assert.equal(auth.canReviewRequest(maint,{warehouse_id:'QLD',department:'Maintenance'}),true)
+assert.equal(auth.canReviewRequest(maint,{warehouse_id:'NSW',department:'Maintenance'}),false)
+assert.equal(auth.canReviewRequest(maint,{warehouse_id:'QLD',department:'SIS'}),false)
 const rig = { id: 'r1', number: 'R01', warehouse_id: 'QLD' }
 ;(async () => {
   await scenario('driller', { rigs: [rig], departments: [], can_choose_department: false }, 'rig')
   await scenario('senior_driller', { rigs: [rig, { ...rig, id: 'r2', number: 'R02' }], departments: [], can_choose_department: false }, 'rig', 'r2')
+  await scenario('maintenance_manager', { rigs: [], departments: ['Maintenance'], can_choose_department: true }, 'department')
   await scenario('fitter', { rigs: [], departments: ['Maintenance'], can_choose_department: false }, 'department')
   for (const role of ['manager', 'senior_drilling_manager', 'general_manager', 'administrator_2', 'admin']) await scenario(role, { rigs: [rig], departments: ['Maintenance', 'SIS', 'Legion', 'Other'], can_choose_department: true }, 'department')
-  console.log('Assignment normalization, field-role permissions, legacy labels and take/return payloads for all eight roles passed.')
+  console.log('Assignment normalization, field-role permissions, legacy labels and take/return payloads for all nine roles passed.')
 })().catch(error => { console.error(error); process.exitCode = 1 })

@@ -38,7 +38,7 @@ function load(file, native = false) {
     if (name === '@tanstack/react-query') return { useQueryClient: () => ({}) }
     if (name === 'lib/api') return { uploadPhoto: async uri => { assert.equal(uri, 'file:///converted.jpg'); uploaded++; return 'profile.jpg' } }
     if (name === 'lib/hook') return { useApi: endpoint => ({ data: endpoint === '/account' ? { user: { ...user, active: true }, rigs: user.role === "senior_driller" ? assignedRigs : [] } : [] }), fmtDate: () => '' }
-    if (name === 'state/auth') return { useAuth: () => ({ user, ready: true }), roleLabel: role => role, isStaff: account => Boolean(account && ['manager','senior_drilling_manager','general_manager','administrator_2','admin'].includes(account.role)), hasPersonalRigs: role => ["driller", "senior_driller"].includes(role), accountRoles: [], assignmentFields: () => ({}) }
+    if (name === 'state/auth') return { useAuth: () => ({ user, ready: true }), roleLabel: role => role, isStaff: account => Boolean(account && ['manager','senior_drilling_manager','general_manager','administrator_2','admin'].includes(account.role)), hasMaintenanceDepartment: role => ["fitter", "maintenance_manager"].includes(role), hasPersonalRigs: role => ["driller", "senior_driller"].includes(role), accountRoles: [], assignmentFields: () => ({}) }
     if (name === 'route/path') return { PATH: {} }
     if (name === 'component/ui') return ui
     if (name === 'component/microsoft-sign-in') return { MicrosoftConnect: 'MicrosoftConnect' }
@@ -83,13 +83,17 @@ async function run() {
   user.role = 'senior_driller'
   const seniorAccount = load('app/account/index.tsx')
   assert.equal(collect(seniorAccount, 'Button').filter(n => n.props.title === 'View rig account').length, 2, 'senior driller sees all assigned rigs')
+  user.role = 'maintenance_manager'
+  const maintenanceAccount = load('app/account/index.tsx')
+  assert.ok(collect(maintenanceAccount, 'Body').some(n => n.props.children === 'Maintenance'))
+  assert.equal(collect(maintenanceAccount, 'Button').some(n => n.props.title === 'View rig accounts'), false)
   user.role = 'fitter'
   const fitterAccount = load('app/account/index.tsx')
   assert.ok(collect(fitterAccount, 'H3').some(n => n.props.children === 'Department'))
   assert.ok(collect(fitterAccount, 'Body').some(n => n.props.children === 'Maintenance'))
   assert.equal(collect(fitterAccount, 'Button').some(n => n.props.title === 'View rig account'), false)
   os = 'ios'
-  for (const role of ['driller', 'senior_driller', 'fitter']) {
+  for (const role of ['driller', 'senior_driller', 'fitter', 'maintenance_manager']) {
     user.role = role
     assert.equal(collect(load('app/(tab)/_layout.tsx', true), 'Trigger').some(tab => tab.props.name === 'orders'), false, `${role} does not see staff Orders`)
   }
