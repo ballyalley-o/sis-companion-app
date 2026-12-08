@@ -26,3 +26,11 @@ A hosting-provider access screen and the SIS sign-in screen are separate control
 ## Google sign-in
 
 Google sign-in depends on deployment configuration and an existing authorised SIS account. It is not an open registration route.
+
+## Assign a rig when adding a user
+
+In **Users & roles**, choose Add user, select Driller and the home warehouse, then choose **Assigned rig**. Only rigs in that warehouse are offered. Senior drillers can have multiple rigs. If none appear, configure the rig in Rig accounts and choose **Refresh rigs**. Use **Back** to return without creating an account.
+
+## Notification read status
+
+Opening an unread notification marks it read for your account. Choose **Mark as read** without opening it, or **Mark all read** to clear all your unread notifications. Other users keep their own read status. If saving fails, the app shows an error so you can try again.

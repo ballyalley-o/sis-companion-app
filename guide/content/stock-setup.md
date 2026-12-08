@@ -139,3 +139,7 @@ Shelf and Stock storage remain separate bins, and products can have stock in bot
 Open **Warehouse locator > Storeroom** for that plan. Storeroom locations are not
 drawn in the Warehouse or Yard & containers views. No bin identities or balances
 are moved when switching views.
+
+## Browse and filter stock
+
+Desktop Stock uses a table with product name, SKU, location, available quantity and status; descriptions stay on the product detail page. The default view includes every product and all accessible warehouses, including zero-stock products, with no availability or location filter. Regional accounts remain scoped to their assigned warehouse. Phones keep expandable cards with the product name first. Use **Filters & sort** to choose in-stock, low-stock or out-of-stock products, search a bin/container location, or sort by product name, SKU or quantity. Low stock means a positive quantity at or below the reorder level; zero stock is shown separately. Filters use the selected warehouse, or aggregate quantities across sites when All warehouses is selected. **Reset filters** clears the search and restores the default view.
