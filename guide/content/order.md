@@ -56,5 +56,6 @@ Back to order closes the preview, and **Back to orders** returns to the order li
 The delivery address is shown once in the delivery details, not repeated as a
 goods-table column. Draft and unnumbered manifests remain marked NOT READY;
 cancelled manifests show NOT FOR DISPATCH. Printing never dispatches an order or
-changes stock. Long PDF manifests paginate with repeated goods headings and page
-status.
+changes stock. Printouts use a compact A4 landscape layout and scale to one page. All item
+rows, totals, notes and signature fields are retained. Longer orders use a smaller
+scale; printer headers and footers should be disabled for the intended fit.
