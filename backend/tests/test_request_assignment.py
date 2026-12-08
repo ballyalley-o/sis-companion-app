@@ -176,7 +176,7 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
                             rig_id = "q3" if wh == "QLD" else "n1"
                             self.assertIn(rig_id, [rig["id"] for rig in options.json()["rigs"]])
                             for kind in ["take", "return"]:
-                                payload = {"type":kind, "warehouse_id":wh, "assignment_type":"rig", "rig_id":rig_id, "driller_name":"Actual collector", "items":[{"product_id":"behalf-product", "bin_id":"behalf-" + wh, "qty":1}], "client_ref":uuid.uuid4().hex}
+                                payload = {"type":kind, "warehouse_id":wh, "assignment_type":"rig", "rig_id":rig_id, "driller_name":"Actual collector", "request_date":"2026-12-09", "items":[{"product_id":"behalf-product", "bin_id":"behalf-" + wh, "qty":1}], "client_ref":uuid.uuid4().hex}
                                 result = await client.post("/api/requests", json=payload)
                                 self.assertEqual(result.status_code, 200, result.text)
                                 self.assertEqual(result.json()["rig_id"], rig_id)
@@ -184,6 +184,11 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
                                 self.assertEqual(result.json()["submitted_by_id"], actor["id"])
                                 self.assertEqual(result.json()["submitted_by"], "Submitting manager")
                                 self.assertEqual(result.json()["status"], "pending")
+                                self.assertEqual(result.json()["request_date"], "2026-12-09")
+                                changed_date = await client.post("/api/requests", json={**payload, "request_date":"2026-12-10"})
+                                self.assertEqual(changed_date.status_code, 409)
+                                invalid_date = await client.post("/api/requests", json={**payload, "client_ref":uuid.uuid4().hex, "request_date":"2026-02-30"})
+                                self.assertEqual(invalid_date.status_code, 422)
                     actor.update({"role":"senior_drilling_manager", "warehouse_id":"QLD"})
                     self.assertEqual((await client.get("/api/request-options?warehouse_id=NSW")).status_code, 403)
                     self.assertEqual((await client.post("/api/requests", json={**payload, "client_ref":uuid.uuid4().hex})).status_code, 403)
