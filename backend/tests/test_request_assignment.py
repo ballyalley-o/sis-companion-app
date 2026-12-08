@@ -155,6 +155,43 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(HTTPException):
                     await resolve_recipient(self.db, self.fitter, body)
 
+    async def test_operational_roles_submit_on_behalf_of_rigs(self):
+        import server
+        import httpx
+        actor = {}
+        async def current_user():
+            return actor
+        await self.db.products.insert_one({"id":"behalf-product", "sku":"TEST", "name":"Test product", "unit":"ea"})
+        await self.db.bins.insert_many([{"id":"behalf-" + wh, "code":"SEC1-L1-B01", "warehouse_id":wh} for wh in ["QLD", "NSW"]])
+        server.app.dependency_overrides[server.current_user] = current_user
+        try:
+            with patch.object(server, "db", self.db), patch.object(server, "audit", AsyncMock()), patch.object(server, "notify", AsyncMock()):
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://test") as client:
+                    for role in ["admin", "general_manager", "senior_drilling_manager"]:
+                        for wh in ["QLD", "NSW"]:
+                            actor.clear()
+                            actor.update({"id":role + wh, "name":"Submitting manager", "role":role, "warehouse_id":wh if role == "senior_drilling_manager" else None, "rig_ids":[]})
+                            options = await client.get("/api/request-options", params={"warehouse_id":wh})
+                            self.assertEqual(options.status_code, 200)
+                            rig_id = "q3" if wh == "QLD" else "n1"
+                            self.assertIn(rig_id, [rig["id"] for rig in options.json()["rigs"]])
+                            for kind in ["take", "return"]:
+                                payload = {"type":kind, "warehouse_id":wh, "assignment_type":"rig", "rig_id":rig_id, "driller_name":"Actual collector", "items":[{"product_id":"behalf-product", "bin_id":"behalf-" + wh, "qty":1}], "client_ref":uuid.uuid4().hex}
+                                result = await client.post("/api/requests", json=payload)
+                                self.assertEqual(result.status_code, 200, result.text)
+                                self.assertEqual(result.json()["rig_id"], rig_id)
+                                self.assertEqual(result.json()["driller_name"], "Actual collector")
+                                self.assertEqual(result.json()["submitted_by_id"], actor["id"])
+                                self.assertEqual(result.json()["submitted_by"], "Submitting manager")
+                                self.assertEqual(result.json()["status"], "pending")
+                    actor.update({"role":"senior_drilling_manager", "warehouse_id":"QLD"})
+                    self.assertEqual((await client.get("/api/request-options?warehouse_id=NSW")).status_code, 403)
+                    self.assertEqual((await client.post("/api/requests", json={**payload, "client_ref":uuid.uuid4().hex})).status_code, 403)
+                    actor.update(self.driller)
+                    self.assertEqual((await client.post("/api/requests", json={**payload, "warehouse_id":"QLD", "rig_id":"q3", "client_ref":uuid.uuid4().hex})).status_code, 403)
+        finally:
+            server.app.dependency_overrides.clear()
+
     async def test_api_take_return_history_and_approval(self):
         import server
         import httpx
