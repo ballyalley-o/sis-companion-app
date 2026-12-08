@@ -85,6 +85,19 @@ export default function OrderDetail() {
             icon="arrow-left"
             onPress={() => router.replace(PATH.TAB_ORDER)}
           />
+          {["ready", "on_hold", "waiting_for_stock"].includes(order.status) &&
+            !order.pending_operation &&
+            !order.attention_required && (
+              <Button
+                title="Edit order"
+                icon="pencil"
+                variant="secondary"
+                disabled={busy}
+                onPress={() =>
+                  router.push({ pathname: PATH.ORDER_NEW, params: { edit: order.id } })
+                }
+              />
+            )}
           <Button
             testID="order-print-button"
             title="Print manifest / PDF"
