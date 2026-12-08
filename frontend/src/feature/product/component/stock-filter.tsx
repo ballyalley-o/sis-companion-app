@@ -47,6 +47,18 @@ export function StockFilter({
             ]}
           />
         </View>
+        <View style={{ gap: spacing.sm }}>
+          <Label>Sort order</Label>
+          <ChipRow<"asc" | "desc">
+            testIDPrefix="stock-direction"
+            value={value.direction}
+            onChange={(direction) => onChange({ ...value, direction })}
+            options={[
+              { value: "asc", label: "Ascending ↑" },
+              { value: "desc", label: "Descending ↓" },
+            ]}
+          />
+        </View>
         <Button title="Reset filters" variant="ghost" onPress={onReset} />
       </Row>
     </View>
