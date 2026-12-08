@@ -98,3 +98,44 @@ PDF** provides an alternative when file sharing is unavailable. The printer must
 support AirPrint and be on the same Wi-Fi network; otherwise open the PDF in your
 printer manufacturer's app. The PDF uses one 100 × 30 mm label per page. Desktop
 users can continue using **Choose printer / Print labels**.
+
+
+## Add variants to an existing product
+
+Open **Edit stock**, then **Add variants to this product**. When converting a
+single product, enter its existing option value (for example, 1m). Add only the
+new options (for example, 1.5m and 3m), each with a unique SKU and starting quantity.
+Each row has a searchable **Bin** field; a row's bin overrides the shared bin.
+A positive quantity requires a selected active bin in the chosen warehouse.
+The existing product keeps its identity, SKU and stock. Repeat the action to add
+more options later. An existing group's name, option and unit stay consistent.
+
+## Change a SKU or resolve a duplicate
+
+Edit **SKU**, save and confirm the old and new identifiers. Stock and historical
+movements remain attached to the same product; historical SKU snapshots remain
+unchanged. If the new SKU is already used, the review offers:
+
+- **Archive old & use SKU:** administrator only, with a required reason. The old
+  product must have no remaining stock or active stock requests, dispatch orders
+  or upcoming trip allocations. It is archived with its original SKU retained as
+  historical metadata; the SKU becomes available for the current save. No stock
+  quantities are merged. If the save fails afterward, retry it; the archived
+  product remains recoverable as a historical record.
+- **Keep both as variants:** preserve the two existing products' distinct SKUs,
+  locations and history. For a new draft, enter a unique new SKU and both option
+  values. Variants need matching units and cannot merge two existing groups.
+  Multiple saved starting locations must be retained by creating with a unique
+  SKU first; that draft cannot use the one-row conflict conversion.
+- **Cancel:** leave the catalogue unchanged and revise the draft.
+
+A multi-row variant collision can be resolved by archiving an eligible old entry
+or choosing another unique SKU for the conflicting row. Interrupted variant
+batches can be retried with the same details without adding starting stock twice.
+
+## Storeroom location view
+
+Shelf and Stock storage remain separate bins, and products can have stock in both.
+Open **Warehouse locator > Storeroom** for that plan. Storeroom locations are not
+drawn in the Warehouse or Yard & containers views. No bin identities or balances
+are moved when switching views.

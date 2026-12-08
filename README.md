@@ -651,3 +651,28 @@ requests in that state, including approval, rejection and purchase-draft request
 It cannot manage users, general warehouse operations or Zoho configuration;
 warehouse staff link external purchase orders. Senior driller remains a distinct
 role with multiple assigned rigs, without approval permissions.
+
+
+### Product variants, SKU review and Storeroom
+
+Edit stock supports adding variants after creation and selecting a separate bin
+for each variant. Parent identity and balances remain intact; append submissions
+are replayable and preserve existing group metadata. SKU changes require explicit
+confirmation. Conflicts offer guarded admin archival/replacement, keeping two
+products as variants with distinct SKUs, or cancellation. Replacement archives
+history rather than deleting it and refuses remaining stock or open allocations.
+
+The locator and layout editor separate Warehouse, Yard & containers and Storeroom
+plans. `/warehouse-map?wh=QLD&view=storeroom` opens Storeroom directly. Existing
+location IDs, stock and saved coordinates are preserved. Deploy API and frontend
+together; these changes include backend validation and a partial variant-value
+uniqueness index for active group members.
+
+Manifest printing opens a preview with Back, Print, Share/Save PDF and Open PDF
+controls. The order detail page keeps Back to orders and Print above the scrollable
+content. Goods tables no longer repeat delivery addresses; the destination remains
+in delivery details. Draft/cancelled status is retained in printable output and
+printing never changes inventory. Bins & QR labels now exposes Add bin location,
+with entry links from product location search and the locator. A new bin can be
+used for stock immediately; map placement is configured separately in the layout
+editor.

@@ -106,3 +106,20 @@ normally uses an AirPrint-compatible printer on the same network. The browser do
 not silently enumerate or install printers. Use 100 × 30 mm paper, 100% scale, and
 no headers/footers. Check a single test label before printing a batch. The app
 cannot confirm physical output from the system dialog.
+
+
+## Separate Storeroom view
+
+The locator has three separate plans: **Warehouse**, **Yard & containers**, and
+**Storeroom**. Storeroom areas appear only on the Storeroom plan. Direct links use
+`/warehouse-map?wh=QLD&view=storeroom` (also `view=warehouse` or `view=yard`).
+A selected product, equipment home bin, or `bin_id` opens its location's matching
+plan automatically, including Storeroom. Switching view clears the selected target.
+The layout editor accepts the same `view` query and has three plan selectors;
+adding a storeroom opens its plan, with placement and overlap checked within that view.
+All plans retain the existing 1060 × 735 bounds. Codes remain unique across plans.
+
+Existing saved sections require no migration: an omitted kind remains a warehouse
+rack. Storeroom sections keep their saved coordinates and position codes. Whole-area
+and shelf positions remain separate real bin identities; this view change does not
+move stock, rename bins, or combine shelf and stock storage locations.

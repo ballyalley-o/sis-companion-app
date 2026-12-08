@@ -44,3 +44,17 @@ The manifest includes the automatic ID, representative, customer/rig, dispatch d
 Before collection/dispatch, **Cancel order & return allocations** restores deducted stock to its original bins once. Cancelling a waiting order with no allocation does not change stock. After collection/dispatch, cancellation is blocked; arrange a reviewed goods-return process instead.
 
 If processing was interrupted, retry the pending operation from that order. Do not create a duplicate. If the app reports a retained operation lock after a server crash, contact an administrator: recovery requires the API to be stopped first.
+
+## Print and return from a manifest
+
+Open an order and use the **Print manifest / PDF** button above its details. The
+preview has **Back to order**, **Choose printer / Print manifest**, **Share / Save
+PDF**, and **Open PDF** controls. On an iPhone Home Screen app, use the PDF share
+option, then Print, or open the file in Files. On desktop, use the print button.
+Back to order closes the preview, and **Back to orders** returns to the order list.
+
+The delivery address is shown once in the delivery details, not repeated as a
+goods-table column. Draft and unnumbered manifests remain marked NOT READY;
+cancelled manifests show NOT FOR DISPATCH. Printing never dispatches an order or
+changes stock. Long PDF manifests paginate with repeated goods headings and page
+status.
