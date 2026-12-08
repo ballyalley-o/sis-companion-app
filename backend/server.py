@@ -299,16 +299,32 @@ async def list_rigs(user=Depends(current_user)):
 
 class RigIn(BaseModel):
     number: str = Field(min_length=1, max_length=80)
+    base_area: str = Field(default="", max_length=200)
+
+    @field_validator("number")
+    @classmethod
+    def valid_rig_number(cls, value):
+        value = value.strip().upper()
+        if not value:
+            raise ValueError("Enter a rig number")
+        return value
     warehouse_id: Optional[Literal["QLD", "NSW"]] = None
 
 
 @api.post("/rigs")
 async def add_rig(body: RigIn, user=Depends(roles("admin", "manager"))):
-    num = body.number.strip().upper()
-    if await db.rigs.find_one({"number": num}):
+    num = body.number
+    warehouse = scope_wh(user, body.warehouse_id)
+    if warehouse not in ("QLD", "NSW"):
+        raise HTTPException(422, "Choose the rig's home state: QLD or NSW")
+    if await db.rigs.find_one({"number": {"$regex": f"^{re.escape(num)}$", "$options": "i"}}):
         raise HTTPException(409, "Rig already exists")
-    doc = {"id": nid(), "number": num, "warehouse_id": scope_wh(user, body.warehouse_id), "base_area": "", "supervisor_id": None}
-    await db.rigs.insert_one(dict(doc))
+    doc = {"id": nid(), "number": num, "warehouse_id": warehouse, "base_area": body.base_area.strip(), "supervisor_id": None}
+    try:
+        await db.rigs.insert_one({"_id": f"rig-number:{num}", **doc})
+    except DuplicateKeyError:
+        raise HTTPException(409, "Rig already exists")
+    await audit(user, "rig.create", "rig", doc["id"], {"number": num, "warehouse_id": warehouse})
     return doc
 
 
