@@ -7,7 +7,21 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
 import { fmtDate, useApi } from "lib/hook"
-import { Body, Button, Card, ErrorState, Field, H3, Header, Label, Loading, Mono, Row, StatusPill, useToast } from "component/ui"
+import {
+  Body,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  H3,
+  Header,
+  Label,
+  Loading,
+  Mono,
+  Row,
+  StatusPill,
+  useToast,
+} from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
 import { useDecision } from "component/decision"
 
@@ -33,7 +47,10 @@ export default function RequestDetail() {
     if (purchaseBusy) return
     setPurchaseBusy(true)
     try {
-      await api(`/requests/${id}/purchase${link ? "/link" : ""}`, { method: "POST", ...(link ? { body: { reference } } : {}) })
+      await api(`/requests/${id}/purchase${link ? "/link" : ""}`, {
+        method: "POST",
+        ...(link ? { body: { reference } } : {}),
+      })
       await qc.invalidateQueries()
       toast(link ? "Zoho purchase order linked" : "Purchase draft prepared for warehouse review")
     } catch (error) {
@@ -55,85 +72,181 @@ export default function RequestDetail() {
 
   return (
     <View style={s.root} testID="request-detail-screen">
-      <Header title={r?.number || "Request"} subtitle={r ? `${r.type} · ${r.warehouse_id}` : undefined} />
-      {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={(q.error as Error).message} onRetry={q.refetch} /> : r && (
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl }}>
-          <Card style={{ gap: spacing.sm }}>
-            <Row style={{ justifyContent: "space-between" }}>
-              <StatusPill status={r.type} />
-              <StatusPill status={r.status} testID="request-detail-status" />
-            </Row>
-            <H3>{r.driller_name}</H3>
-            <Body>{requestAssignmentLabel(r)} · submitted by {r.submitted_by}</Body>
-            <Label>{fmtDate(r.created_at)}</Label>
-            {!!r.notes && <Body style={{ color: colors.onSurface }}>“{r.notes}”</Body>}
-          </Card>
-          <Card style={{ gap: spacing.md }}>
-            <Label>Items</Label>
-            {r.items.map((it: any) => (
-              <Row key={it.product_id + it.bin_id} style={{ justifyContent: "space-between" }}>
-                <View style={{ flex: 1 }}>
-                  <Mono>{it.sku}</Mono>
-                  <Body>{it.name} · bin {it.bin_code}</Body>
-                </View>
-                <Body style={{ color: colors.onSurface, fontSize: 22, fontWeight: "800" }}>{r.type === "take" ? "−" : "+"}{it.qty}</Body>
+      <Header
+        title={r?.number || "Request"}
+        subtitle={r ? `${r.type} · ${r.warehouse_id}` : undefined}
+      />
+      {q.isLoading ? (
+        <Loading />
+      ) : q.isError ? (
+        <ErrorState message={(q.error as Error).message} onRetry={q.refetch} />
+      ) : (
+        r && (
+          <ScrollView
+            contentContainerStyle={{
+              padding: spacing.lg,
+              gap: spacing.lg,
+              paddingBottom: insets.bottom + spacing.xl,
+            }}
+          >
+            <Card style={{ gap: spacing.sm }}>
+              <Row style={{ justifyContent: "space-between" }}>
+                <StatusPill status={r.type} />
+                <StatusPill status={r.status} testID="request-detail-status" />
               </Row>
-            ))}
-          </Card>
-          {(r.shortage?.length > 0 || r.purchase) && (
-            <Card style={{ gap: spacing.md }} testID="request-purchase-review">
-              <H3>{r.purchase ? "Awaiting purchase" : "Stock shortage"}</H3>
-              <Body>Warehouse totals are checked across all bins. Stock is not reserved until fulfilment.</Body>
-              {(r.purchase?.items || r.shortage).map((item: any) => (
-                <View key={item.product_id} style={{ gap: spacing.xs }}>
-                  <Mono>{item.sku}</Mono>
-                  <Body>{item.name}</Body>
-                  <Body>Requested {item.requested_qty} · on hand at review {item.available_qty} · purchase {item.qty} {item.unit}</Body>
-                </View>
+              <H3>{r.driller_name}</H3>
+              <Body>
+                {requestAssignmentLabel(r)} · submitted by {r.submitted_by}
+              </Body>
+              {r.request_date && <Body>Request date: {r.request_date}</Body>}
+              <Label>Submitted {fmtDate(r.created_at)}</Label>
+              {!!r.notes && <Body style={{ color: colors.onSurface }}>“{r.notes}”</Body>}
+            </Card>
+            <Card style={{ gap: spacing.md }}>
+              <Label>Items</Label>
+              {r.items.map((it: any) => (
+                <Row key={it.product_id + it.bin_id} style={{ justifyContent: "space-between" }}>
+                  <View style={{ flex: 1 }}>
+                    <Mono>{it.sku}</Mono>
+                    <Body>
+                      {it.name} · bin {it.bin_code}
+                    </Body>
+                  </View>
+                  <Body style={{ color: colors.onSurface, fontSize: 22, fontWeight: "800" }}>
+                    {r.type === "take" ? "−" : "+"}
+                    {it.qty}
+                  </Body>
+                </Row>
               ))}
-              {r.purchase && <>
-                <Mono>{r.purchase.number}</Mono>
-                <Body>{internal ? "This internal purchase draft has not been sent to a supplier. Arrange the purchase, receive stock into the requested bin, then return here to approve the request." : "This SIS purchase draft has not been sent to a supplier. Create and approve the PO in Zoho, then link its reference below."}</Body>
-                {r.purchase.zoho_number && <Body>Zoho PO: {r.purchase.zoho_number}</Body>}
-                <Body>Receive the delivery into the requested bins, then approve the original request. No partial issue is recorded.</Body>
-              </>}
-              {canReviewRequest(user, r) && r.status === "pending" && !r.purchase && <Button title="Request purchase" icon="cart-plus" loading={purchaseBusy} onPress={() => purchase()} />}
-              {!internal && features.enabled("zoho_purchase_orders") && isStaff(user) && r.status === "awaiting_purchase" && !r.purchase?.zoho_id && <>
-                <Field label="Zoho PO reference" value={reference} onChangeText={setReference} placeholder="PO number or reference" />
-                <Button title="Link Zoho PO" loading={purchaseBusy} disabled={reference.trim().length < 2} onPress={() => purchase(true)} />
-              </>}
             </Card>
-          )}
-          {r.zoho_txn_id && (
-            <Card testID="request-zoho-txn">
-              <Label>{r.zoho_mode === "internal" ? "Internal inventory movement" : "Zoho inventory adjustment"}</Label>
-              <Mono>{r.zoho_txn_id}</Mono>
-              <Label>{r.zoho_mode === "internal" ? "Recorded in SIS only" : r.zoho_mode === "mock" ? "Simulated (mock mode)" : "Posted to Zoho"}</Label>
+            {(r.shortage?.length > 0 || r.purchase) && (
+              <Card style={{ gap: spacing.md }} testID="request-purchase-review">
+                <H3>{r.purchase ? "Awaiting purchase" : "Stock shortage"}</H3>
+                <Body>
+                  Warehouse totals are checked across all bins. Stock is not reserved until
+                  fulfilment.
+                </Body>
+                {(r.purchase?.items || r.shortage).map((item: any) => (
+                  <View key={item.product_id} style={{ gap: spacing.xs }}>
+                    <Mono>{item.sku}</Mono>
+                    <Body>{item.name}</Body>
+                    <Body>
+                      Requested {item.requested_qty} · on hand at review {item.available_qty} ·
+                      purchase {item.qty} {item.unit}
+                    </Body>
+                  </View>
+                ))}
+                {r.purchase && (
+                  <>
+                    <Mono>{r.purchase.number}</Mono>
+                    <Body>
+                      {internal
+                        ? "This internal purchase draft has not been sent to a supplier. Arrange the purchase, receive stock into the requested bin, then return here to approve the request."
+                        : "This SIS purchase draft has not been sent to a supplier. Create and approve the PO in Zoho, then link its reference below."}
+                    </Body>
+                    {r.purchase.zoho_number && <Body>Zoho PO: {r.purchase.zoho_number}</Body>}
+                    <Body>
+                      Receive the delivery into the requested bins, then approve the original
+                      request. No partial issue is recorded.
+                    </Body>
+                  </>
+                )}
+                {canReviewRequest(user, r) && r.status === "pending" && !r.purchase && (
+                  <Button
+                    title="Request purchase"
+                    icon="cart-plus"
+                    loading={purchaseBusy}
+                    onPress={() => purchase()}
+                  />
+                )}
+                {!internal &&
+                  features.enabled("zoho_purchase_orders") &&
+                  isStaff(user) &&
+                  r.status === "awaiting_purchase" &&
+                  !r.purchase?.zoho_id && (
+                    <>
+                      <Field
+                        label="Zoho PO reference"
+                        value={reference}
+                        onChangeText={setReference}
+                        placeholder="PO number or reference"
+                      />
+                      <Button
+                        title="Link Zoho PO"
+                        loading={purchaseBusy}
+                        disabled={reference.trim().length < 2}
+                        onPress={() => purchase(true)}
+                      />
+                    </>
+                  )}
+              </Card>
+            )}
+            {r.zoho_txn_id && (
+              <Card testID="request-zoho-txn">
+                <Label>
+                  {r.zoho_mode === "internal"
+                    ? "Internal inventory movement"
+                    : "Zoho inventory adjustment"}
+                </Label>
+                <Mono>{r.zoho_txn_id}</Mono>
+                <Label>
+                  {r.zoho_mode === "internal"
+                    ? "Recorded in SIS only"
+                    : r.zoho_mode === "mock"
+                      ? "Simulated (mock mode)"
+                      : "Posted to Zoho"}
+                </Label>
+              </Card>
+            )}
+            <Card style={{ gap: spacing.sm }}>
+              <Label>Audit trail</Label>
+              {r.history.map((h: any, i: number) => (
+                <Row key={i} style={{ alignItems: "flex-start" }}>
+                  <StatusPill status={h.status} />
+                  <View style={{ flex: 1 }}>
+                    <Body style={{ color: colors.onSurface }}>{h.by}</Body>
+                    <Label>{fmtDate(h.at)}</Label>
+                    {!!h.note && <Body>{h.note}</Body>}
+                  </View>
+                </Row>
+              ))}
             </Card>
-          )}
-          <Card style={{ gap: spacing.sm }}>
-            <Label>Audit trail</Label>
-            {r.history.map((h: any, i: number) => (
-              <Row key={i} style={{ alignItems: "flex-start" }}>
-                <StatusPill status={h.status} />
-                <View style={{ flex: 1 }}>
-                  <Body style={{ color: colors.onSurface }}>{h.by}</Body>
-                  <Label>{fmtDate(h.at)}</Label>
-                  {!!h.note && <Body>{h.note}</Body>}
-                </View>
+            {canReviewRequest(user, r) && ["pending", "awaiting_purchase"].includes(r.status) && (
+              <Row>
+                <Button
+                  testID="request-detail-approve"
+                  title="Approve"
+                  variant="success"
+                  icon="check-bold"
+                  large
+                  style={{ flex: 1 }}
+                  loading={d.busy === r.id + "a"}
+                  onPress={() => d.approve(r)}
+                />
+                {r.status === "pending" && (
+                  <Button
+                    testID="request-detail-reject"
+                    title="Reject"
+                    variant="danger"
+                    icon="close-thick"
+                    large
+                    style={{ flex: 1 }}
+                    onPress={() => d.startReject(r)}
+                  />
+                )}
               </Row>
-            ))}
-          </Card>
-          {canReviewRequest(user, r) && ["pending", "awaiting_purchase"].includes(r.status) && (
-            <Row>
-              <Button testID="request-detail-approve" title="Approve" variant="success" icon="check-bold" large style={{ flex: 1 }} loading={d.busy === r.id + "a"} onPress={() => d.approve(r)} />
-              {r.status === "pending" && <Button testID="request-detail-reject" title="Reject" variant="danger" icon="close-thick" large style={{ flex: 1 }} onPress={() => d.startReject(r)} />}
-            </Row>
-          )}
-          {r.status === "pending" && r.submitted_by_id === user?.id && (
-            <Button testID="request-detail-cancel" title="Cancel request" variant="secondary" icon="cancel" onPress={cancel} />
-          )}
-        </ScrollView>
+            )}
+            {r.status === "pending" && r.submitted_by_id === user?.id && (
+              <Button
+                testID="request-detail-cancel"
+                title="Cancel request"
+                variant="secondary"
+                icon="cancel"
+                onPress={cancel}
+              />
+            )}
+          </ScrollView>
+        )
       )}
       {d.sheet}
     </View>

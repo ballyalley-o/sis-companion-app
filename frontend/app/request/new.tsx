@@ -1,3 +1,5 @@
+import { newRequestDraft, RequestDraft } from "feature/request/model/draft"
+import { SelectedProductList } from "feature/request/component/selected-product-list"
 import { RigPicker, RequestRig } from "feature/request/component/rig-picker"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
 import { useFeatures } from "lib/feature"
@@ -23,25 +25,11 @@ import {
   Loading,
   Sheet,
   Icon,
-  IconButton,
   Label,
-  Mono,
   Row,
-  Stepper,
   useToast,
 } from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
-
-type Line = {
-  product_id: string
-  sku: string
-  name: string
-  unit: string
-  bin_id: string
-  bin_code: string
-  qty: number
-  avail: number
-}
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
@@ -94,17 +82,28 @@ export default function NewRequest() {
   )
   const [driller, setDriller] = useState(user?.name || "")
   const canSubmitForRig = isStaff(user)
-  const [rigChoice, setRig] = useState("")
-  const [assignmentChoice, setAssignmentType] = useState<"rig" | "department">("rig")
-  const [departmentChoice, setDepartment] = useState("")
+  const [drafts, setDrafts] = useState<Record<string, RequestDraft>>(() => ({
+    QLD: newRequestDraft(),
+    NSW: newRequestDraft(),
+  }))
+  const draft = drafts[wh] || newRequestDraft()
+  const lines = draft.lines
+  const rigChoice = draft.rig
+  const assignmentChoice = draft.assignment
+  const departmentChoice = draft.department
+  const setDraft = (patch: Partial<RequestDraft>) =>
+    setDrafts((current) => ({ ...current, [wh]: { ...current[wh], ...patch } }))
+  const setLines = (lines: RequestDraft["lines"]) => setDraft({ lines })
+  const setRig = (rig: string) => setDraft({ rig })
+  const setAssignmentType = (assignment: RequestDraft["assignment"]) => setDraft({ assignment })
+  const setDepartment = (department: string) => setDraft({ department })
   const [notes, setNotes] = useState("")
-  const [lines, setLines] = useState<Line[]>([])
   const [search, setSearch] = useState("")
   const [unlocated, setUnlocated] = useState<any>(null)
   const [binSearch, setBinSearch] = useState("")
   const targetBins = useApi<any[]>(unlocated ? `/bins?warehouse_id=${wh}` : null)
   const [busy, setBusy] = useState(false)
-  const clientRef = useRef(uid())
+  const clientRef = useRef<Record<string, string>>({ QLD: uid(), NSW: uid() })
   const drillers = useApi<any[]>("/drillers")
   const options = useApi<{
     rigs: RequestRig[]
@@ -153,21 +152,30 @@ export default function NewRequest() {
       .then((b) => {
         const it = b.items.find((x: any) => x.product_id === p.product_id)
         if (it)
-          setLines([
-            {
-              product_id: it.product_id,
-              sku: it.sku,
-              name: it.name,
-              unit: it.unit,
-              bin_id: b.id,
-              bin_code: b.code,
-              qty: 1,
-              avail: it.qty,
-            },
-          ])
+          setDrafts((current) => {
+            const warehouse = b.warehouse_id || p.wh || user?.warehouse_id || "QLD"
+            return {
+              ...current,
+              [warehouse]: {
+                ...(current[warehouse] || newRequestDraft()),
+                lines: [
+                  {
+                    product_id: it.product_id,
+                    sku: it.sku,
+                    name: it.name,
+                    unit: it.unit,
+                    bin_id: b.id,
+                    bin_code: b.code,
+                    qty: 1,
+                    avail: it.qty,
+                  },
+                ],
+              },
+            }
+          })
       })
       .catch(() => {})
-  }, [p.bin_id, p.product_id])
+  }, [p.bin_id, p.product_id, p.wh, user?.warehouse_id])
 
   const drillerOpts = useMemo(() => {
     const names = (drillers.data || []).map((d) => d.name)
@@ -227,6 +235,8 @@ export default function NewRequest() {
   }
 
   const submit = async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(Date.parse(draft.date)))
+      return toast("Enter a valid request date as YYYY-MM-DD", "error")
     if (!driller.trim()) return toast("Select the person collecting / returning", "error")
     if (!options.data || options.isError)
       return toast("Request assignments could not be loaded", "error")
@@ -247,7 +257,8 @@ export default function NewRequest() {
           rig_number: rigNumber,
           department: assignmentType === "department" ? department : null,
           notes,
-          client_ref: clientRef.current,
+          client_ref: clientRef.current[wh],
+          request_date: draft.date,
           items: lines.map((l) => ({ product_id: l.product_id, bin_id: l.bin_id, qty: l.qty })),
         },
       })
@@ -309,19 +320,38 @@ export default function NewRequest() {
                 value={wh}
                 onChange={(v) => {
                   setWh(v)
-                  setLines([])
-                  setRig("")
-                  setDepartment("")
+                  setSearch("")
+                  setUnlocated(null)
                 }}
                 options={[
-                  { label: "Queensland", value: "QLD" },
-                  { label: "New South Wales", value: "NSW" },
+                  {
+                    label: `Queensland${drafts.QLD.lines.length ? ` (${drafts.QLD.lines.length})` : ""}`,
+                    value: "QLD",
+                  },
+                  {
+                    label: `New South Wales${drafts.NSW.lines.length ? ` (${drafts.NSW.lines.length})` : ""}`,
+                    value: "NSW",
+                  },
                 ]}
               />
             </View>
           </View>
         )}
 
+        <Field
+          testID="request-date-input"
+          label="Request date (YYYY-MM-DD)"
+          value={draft.date}
+          onChangeText={(date) => setDraft({ date })}
+          maxLength={10}
+          placeholder="YYYY-MM-DD"
+        />
+        {!isRegionalManager(user) && (
+          <Body>
+            One request per warehouse. Your selected products and quantities are kept when you
+            switch states.
+          </Body>
+        )}
         <View style={s.section}>
           <Field
             testID="request-person-input"
@@ -428,41 +458,7 @@ export default function NewRequest() {
         )}
 
         <View style={s.section}>
-          <Label>Items ({lines.length})</Label>
-          {lines.map((l, i) => (
-            <Card
-              key={l.product_id + l.bin_id}
-              testID={`request-line-${l.sku}`}
-              style={{ gap: spacing.md }}
-            >
-              <Row style={{ alignItems: "flex-start" }}>
-                <View style={{ flex: 1 }}>
-                  <Mono>{l.sku}</Mono>
-                  <Body style={{ color: colors.onSurface }}>{l.name}</Body>
-                  <Label>
-                    Bin {l.bin_code} · {l.avail} {l.unit} on hand
-                  </Label>
-                </View>
-                <IconButton
-                  testID={`request-line-remove-${l.sku}`}
-                  icon="trash-can-outline"
-                  onPress={() => setLines(lines.filter((_, j) => j !== i))}
-                />
-              </Row>
-              {type === "take" && l.qty > l.avail && (
-                <Body style={{ color: colors.warning }}>
-                  Selected bin is short by {l.qty - l.avail}. Warehouse staff will review stock and
-                  arrange a purchase if needed.
-                </Body>
-              )}
-              <Stepper
-                testID={`request-line-qty-${l.sku}`}
-                value={l.qty}
-                max={9999}
-                onChange={(n) => setLines(lines.map((x, j) => (j === i ? { ...x, qty: n } : x)))}
-              />
-            </Card>
-          ))}
+          <SelectedProductList lines={lines} warehouse={wh} type={type} onChange={setLines} />
           {!search && (
             <CommonItems
               wh={wh}
