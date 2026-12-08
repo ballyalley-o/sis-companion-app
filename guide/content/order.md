@@ -59,3 +59,9 @@ cancelled manifests show NOT FOR DISPATCH. Printing never dispatches an order or
 changes stock. Printouts use a compact A4 landscape layout and scale to one page. All item
 rows, totals, notes and signature fields are retained. Longer orders use a smaller
 scale; printer headers and footers should be disabled for the intended fit.
+
+## Edit an order
+
+Open an order and choose **Edit order**, then **Review & save changes**. Update its recipient, dispatch details, warehouse, items, quantities, packaging and notes. The manifest ID stays the same. Ready, On hold and Waiting for stock orders can be edited; dispatched, completed and cancelled orders are locked.
+
+Changing items or the warehouse returns the previous allocation to its original bins and checks the complete revised order. Confirm **Waiting for stock** if anything is short; no stock is deducted until the whole order is available. Detail-only changes preserve allocations. If another person changes the order first, reopen it before saving. Edits record the previous and revised values in order history. Reprint the manifest after saving.
