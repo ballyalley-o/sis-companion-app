@@ -57,11 +57,11 @@ class Collection:
     async def update_one(self, query, update):
         doc = next((d for d in self.rows if matches(d, query)), None)
         if doc is None:
-            return SimpleNamespace(modified_count=0)
+            return SimpleNamespace(modified_count=0, matched_count=0)
         doc.update(update.get("$set", {}))
         for key, value in update.get("$inc", {}).items():
             doc[key] = doc.get(key, 0) + value
-        return SimpleNamespace(modified_count=1)
+        return SimpleNamespace(modified_count=1, matched_count=1)
 
 
 class AccountTest(unittest.TestCase):
