@@ -1,3 +1,4 @@
+from common_item import register_common_items, preferred_products
 from domain.product.location import visible_stock
 from domain.product.route import register_product_routes
 from feature_setting import register_feature_setting, feature_response
@@ -447,6 +448,9 @@ async def common_products(warehouse_id: Optional[str] = None, rig: Optional[str]
                           user=Depends(current_user)):
     """Most frequently requested (or received) items, optionally for a rig; padded with low-stock/seed items."""
     wh = scope_wh(user, warehouse_id)
+    preferred = await preferred_products(db, user, wh, kind, product_with_stock)
+    if preferred is not None:
+        return preferred
     since = (now() - timedelta(days=120)).isoformat()
     coll = db.receipts if kind == "receive" else db.stock_requests
     match = {"created_at": {"$gte": since}, **({"warehouse_id": wh} if wh else {})}
@@ -465,6 +469,8 @@ async def common_products(warehouse_id: Optional[str] = None, rig: Optional[str]
     prods = {p["id"]: p for p in await db.products.find({"id": {"$in": ids}, "archived": {"$ne": True}}, NOPROJ).to_list(50)}
     return [{**(await product_with_stock(prods[i], wh)), "uses": uses.get(i, 0)} for i in ids if i in prods]
 
+
+register_common_items(api, db, current_user, scope_wh, product_with_stock)
 
 register_product_routes(api, db, current_user, roles, product_with_stock, ensure_wh_access, audit, iso, nid)
 
@@ -638,6 +644,16 @@ class ReqItem(BaseModel):
 
 
 class StockRequestIn(BaseModel):
+    request_date: Optional[str] = Field(default=None, max_length=10)
+
+    @field_validator("request_date")
+    @classmethod
+    def valid_request_date(cls, value):
+        if value is None:
+            return value
+        from datetime import date
+        return date.fromisoformat(value).isoformat()
+
     type: Literal["take", "return"]
     warehouse_id: Literal["QLD", "NSW"]
     driller_name: str = Field(min_length=1, max_length=100)
@@ -666,6 +682,7 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
         same_lines = [(it["product_id"], it["bin_id"], it["qty"]) for it in existing["items"]] == [(it.product_id, it.bin_id, it.qty) for it in body.items]
         if (not same_lines or existing["type"] != body.type or existing["warehouse_id"] != body.warehouse_id
                 or existing.get("rig_number", "") != recipient["rig_number"] or existing.get("department") != recipient["department"]
+                or existing.get("request_date") != body.request_date
                 or existing.get("driller_name") != body.driller_name or existing.get("notes", "") != body.notes):
             raise HTTPException(409, "This request was already submitted with different details")
         return existing
@@ -680,7 +697,7 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
         items.append({"product_id": p["id"], "sku": p["sku"], "name": p["name"], "unit": p["unit"],
                       "bin_id": b["id"], "bin_code": b["code"], "qty": it.qty})
     doc = {"id": nid(), "number": f"SR-{now().strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}", "type": body.type,
-           "warehouse_id": body.warehouse_id, "driller_name": body.driller_name, **recipient,
+           "warehouse_id": body.warehouse_id, "request_date": body.request_date, "driller_name": body.driller_name, **recipient,
            "submitted_by_id": user["id"], "submitted_by": user["name"], "items": items, "notes": body.notes,
            "status": "pending", "client_ref": body.client_ref, "created_at": iso(), "decided_at": None,
            "decided_by": None, "decision_note": None, "zoho_txn_id": None, "zoho_mode": None,
