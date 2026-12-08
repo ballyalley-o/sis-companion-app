@@ -6,7 +6,15 @@ export type ProductDraft = {
   unit: string
   reorder: string
 }
-export type VariantDraft = { key: string; value: string; sku: string; quantity: string }
+export type VariantDraft = {
+  key: string
+  value: string
+  sku: string
+  quantity: string
+  bin_id?: string
+  bin_search?: string
+  bin_open?: boolean
+}
 export type StockDraft = { bin: string; quantity: string; expected: number }
 export type BinLocation = {
   id: string
@@ -25,6 +33,10 @@ export type ProductRecord = {
   description?: string
   unit: string
   reorder_level: number
+  variant_group_id?: string
+  variant_group_name?: string
+  variant_option?: string
+  variant_value?: string
   locations: { bin_id: string; bin_code?: string; warehouse_id?: string; qty: number }[]
 }
 
@@ -33,4 +45,21 @@ export type OpeningLocation = {
   bin_id: string
   bin_code: string
   quantity: number
+}
+
+export type SkuConflict = {
+  id: string
+  sku: string
+  name: string
+  archived?: boolean
+  unit?: string
+  variant_group_id?: string
+  variant_group_name?: string
+  variant_option?: string
+  variant_value?: string
+}
+export type SkuCheck = {
+  conflict: SkuConflict | null
+  can_archive: boolean
+  archive_blocker: string | null
 }

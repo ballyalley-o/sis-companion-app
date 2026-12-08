@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native"
-import { isRegionalManager } from "state/auth"
+import { isRegionalManager, isStaff } from "state/auth"
 import { PATH } from "route/path"
 import { Body, Button, ChipRow, ErrorState, Field, Label, Loading } from "component/ui"
 import { useTheme } from "design/theme"
@@ -122,6 +122,15 @@ export function StockLocation({
             )}
           </View>
         )
+      )}
+      {isStaff(user) && suggestionsOpen && !bins.isLoading && !bins.isError && !filtered.length && (
+        <Button
+          testID="stock-add-bin-location"
+          title="Add bin location"
+          icon="plus"
+          variant="secondary"
+          onPress={() => router.push({ pathname: PATH.BIN, params: { wh: warehouse, create: "1", code: search.trim() } })}
+        />
       )}
       {!!bin && (
         <Body>

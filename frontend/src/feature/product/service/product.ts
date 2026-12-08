@@ -1,18 +1,37 @@
 import { api } from "lib/api"
-import type { ProductRecord } from "feature/product/model/type"
+import type { ProductRecord, SkuCheck } from "feature/product/model/type"
 import { productDetails } from "feature/product/model/form"
 
 type Details = ReturnType<typeof productDetails>
 export type Opening = { warehouse_id: string; bin_id: string | null; quantity: number }
 type VariantRequest = Details & {
+  parent_product_id?: string
+  base_value?: string
   option: string
   warehouse_id: string
   bin_id: string | null
   client_ref: string
-  variants: { value: string; sku: string; quantity: number }[]
+  variants: { value: string; sku: string; quantity: number; bin_id?: string }[]
 }
 
 export const productService = {
+  checkSku: (sku: string, exclude?: string) =>
+    api<SkuCheck>(
+      `/product-sku?sku=${encodeURIComponent(sku)}${exclude ? `&exclude_product_id=${encodeURIComponent(exclude)}` : ""}`,
+    ),
+  archive: (id: string, body: { expected_sku: string; reason: string; confirm: true }) =>
+    api(`/products/${id}/archive-for-replacement`, { method: "POST", body }),
+  link: (
+    id: string,
+    body: {
+      other_product_id: string
+      option: string
+      group_name: string
+      product_value: string
+      other_value: string
+      confirm: true
+    },
+  ) => api(`/products/${id}/variant-link`, { method: "POST", body }),
   create: (
     body: Details & {
       sku: string
@@ -21,8 +40,10 @@ export const productService = {
       opening_locations?: Opening[]
     },
   ) => api<ProductRecord>("/products", { method: "POST", body }),
-  update: (id: string, body: Details) =>
-    api<{ ok: boolean }>(`/products/${id}`, { method: "PATCH", body }),
+  update: (
+    id: string,
+    body: Details & { sku?: string; expected_sku?: string; confirm_sku_change?: true },
+  ) => api<{ ok: boolean }>(`/products/${id}`, { method: "PATCH", body }),
   createVariant: (body: VariantRequest) => api("/product-variant", { method: "POST", body }),
   correctStock: (id: string, body: Opening & { expected_quantity: number; reason: string }) =>
     api(`/products/${id}/stock`, { method: "PUT", body }),

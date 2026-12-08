@@ -88,4 +88,12 @@ export function findLayoutSpace(sections: { x: number; y: number; width: number;
     return null
 }
 
-export const isIndoor = (section: { kind?: string }) => !section.kind || section.kind === "rack" || section.kind === "storeroom"
+export type LocatorView = "warehouse" | "yard" | "storeroom"
+export const locatorViews = [
+    { value: "warehouse", label: "Warehouse" },
+    { value: "yard", label: "Yard & containers" },
+    { value: "storeroom", label: "Storeroom" },
+]
+export const locatorView = (value?: string): LocatorView => value === "yard" || value === "storeroom" ? value : "warehouse"
+export const sectionView = (section: { kind?: string }): LocatorView => section.kind === "storeroom" ? "storeroom" : section.kind === "container" || section.kind === "yard" ? "yard" : "warehouse"
+export const isIndoor = (section: { kind?: string }) => sectionView(section) === "warehouse"

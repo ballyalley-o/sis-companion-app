@@ -2,7 +2,7 @@ import type { WarehouseLayout } from "lib/tool/warehouse-map"
 import { PATH } from "route/path"
 import { useState } from "react"
 import { FlatList, Platform, RefreshControl, View } from "react-native"
-import { useRouter } from "expo-router"
+import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
@@ -13,7 +13,7 @@ import {
   type LabelPrintJob,
   type LabelPrinter,
 } from "lib/tool/label"
-import { useAuth } from "state/auth"
+import { isRegionalManager, isStaff, useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import {
   Body,
@@ -48,10 +48,26 @@ export default function Bins() {
   const toast = useToast()
   const qc = useQueryClient()
   const { user } = useAuth()
-  const [wh, setWh] = useState(user?.warehouse_id || "QLD")
+  const params = useLocalSearchParams<{ wh?: string; create?: string; code?: string }>()
+  const [warehouse, setWarehouse] = useState(user?.warehouse_id || "QLD")
+  const wh = isRegionalManager(user)
+    ? user.warehouse_id || "QLD"
+    : ["QLD", "NSW"].includes(params.wh || "")
+      ? params.wh!
+      : warehouse
+  const setWh = (value: string) => {
+    setWarehouse(value)
+    router.setParams({ wh: value })
+  }
   const q = useApi<any[]>(`/bins?warehouse_id=${wh}`)
   const [open, setOpen] = useState(false)
-  const [code, setCode] = useState("")
+  const [codeDraft, setCode] = useState<string | null>(null)
+  const code = codeDraft ?? (params.create === "1" ? params.code || "" : "")
+  const closeForm = () => {
+    setOpen(false)
+    setCode(null)
+    router.setParams({ create: undefined, code: undefined })
+  }
   const [zone, setZone] = useState("")
   const [desc, setDesc] = useState("")
   const [name, setName] = useState("")
@@ -129,6 +145,7 @@ export default function Bins() {
     }
   }
   const create = async () => {
+    if (busy || !isStaff(user)) return
     if (!code.trim()) return toast("Enter a bin code", "error")
     setBusy(true)
     try {
@@ -137,8 +154,7 @@ export default function Bins() {
         body: { code, warehouse_id: wh, zone, description: desc, name },
       })
       toast(`Bin ${code.toUpperCase()} created`)
-      setOpen(false)
-      setCode("")
+      closeForm()
       setZone("")
       setDesc("")
       setName("")
@@ -164,9 +180,13 @@ export default function Bins() {
       <Header
         title="Bins"
         subtitle="Locations & QR labels"
-        right={<IconButton testID="bins-new-button" icon="plus" onPress={() => setOpen(true)} />}
+        right={
+          isStaff(user) ? (
+            <IconButton testID="bins-new-button" icon="plus" onPress={() => setOpen(true)} />
+          ) : undefined
+        }
       />
-      {user?.role === "admin" && (
+      {isStaff(user) && !isRegionalManager(user) && (
         <View style={s.chips}>
           <ChipRow
             testIDPrefix="bins-wh"
@@ -180,6 +200,14 @@ export default function Bins() {
         </View>
       )}
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm }}>
+        {isStaff(user) && (
+          <Button
+            testID="bins-add-location"
+            title="Add bin location"
+            icon="plus"
+            onPress={() => setOpen(true)}
+          />
+        )}
         <Field
           testID="bins-search-input"
           label="Find bin or label"
@@ -315,8 +343,26 @@ export default function Bins() {
           )}
         />
       )}
-      <Sheet visible={open} onClose={() => setOpen(false)} testID="new-bin-sheet">
-        <H3>New bin · {wh}</H3>
+      <Sheet
+        visible={isStaff(user) && (open || params.create === "1")}
+        onClose={() => {
+          if (!busy) closeForm()
+        }}
+        testID="new-bin-sheet"
+      >
+        <H3>Add bin location · {wh}</H3>
+        <Body>
+          Creates a stock location without changing stock. To show it on the warehouse map,
+          configure its area in the layout editor.
+        </Body>
+        <Button
+          title="Open layout editor"
+          variant="ghost"
+          onPress={() => {
+            setOpen(false)
+            router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })
+          }}
+        />
         <Field
           testID="bin-code-input"
           label="Bin code"
@@ -349,7 +395,7 @@ export default function Bins() {
         />
         <Button
           testID="bin-create-button"
-          title="Create bin"
+          title="Add bin location"
           icon="plus"
           loading={busy}
           onPress={create}

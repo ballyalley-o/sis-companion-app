@@ -5,14 +5,14 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
 import { useApi } from "lib/hook"
-import { isIndoor, findLayoutSpace, type WarehouseLayout } from "lib/tool/warehouse-map"
+import { locatorView, locatorViews, sectionView, findLayoutSpace, type WarehouseLayout } from "lib/tool/warehouse-map"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Row, useToast } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
 type Section = WarehouseLayout["sections"][number]
 export default function WarehouseLayoutEditor() {
-  const params = useLocalSearchParams<{ wh?: string }>()
+  const params = useLocalSearchParams<{ wh?: string; view?: string }>()
   const { user } = useAuth()
   const [warehouse, setWarehouse] = useState(isRegionalManager(user) ? user.warehouse_id || "QLD" : params.wh || "QLD")
   const query = useApi<WarehouseLayout>(isStaff(user) ? `/warehouse-layout/${warehouse}` : null)
@@ -20,18 +20,19 @@ export default function WarehouseLayoutEditor() {
   return <View style={{ flex: 1, backgroundColor: colors.surface }}><Header title="Warehouse layout" />
     {!isStaff(user) ? <Body>Warehouse staff access is required.</Body> : <>
       {!isRegionalManager(user) && <ChipRow testIDPrefix="layout-warehouse" value={warehouse} onChange={setWarehouse} options={["QLD", "NSW"].map(value => ({ value, label: value }))} />}
-      {query.isLoading ? <Loading /> : query.isError ? <ErrorState message={query.error.message} onRetry={query.refetch} /> : query.data && <LayoutForm key={warehouse} layout={query.data} />}
+      {query.isLoading ? <Loading /> : query.isError ? <ErrorState message={query.error.message} onRetry={query.refetch} /> : query.data && <LayoutForm key={warehouse} layout={query.data} initialView={params.view} />}
     </>}
   </View>
 }
-function LayoutForm({ layout }: { layout: WarehouseLayout }) {
+function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialView?: string }) {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const query = useQueryClient()
   const toast = useToast()
   const [draft, setDraft] = useState(() => JSON.parse(JSON.stringify(layout)) as WarehouseLayout)
-  const [selected, setSelected] = useState(0)
+  const [view, setView] = useState(locatorView(initialView))
+  const [selected, setSelected] = useState(() => layout.sections.findIndex(row => sectionView(row) === locatorView(initialView)))
   const [counts, setCounts] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState(false)
   const section = draft.sections[selected]
@@ -39,7 +40,7 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
   const move = (x: number, y: number) => update({ x: Math.max(0, Math.min(1060 - section.width, section.x + x)), y: Math.max(0, Math.min(735 - section.height, section.y + y)) })
   const add = (kind: "rack" | "container" | "yard" | "storeroom") => {
     const size = kind === "yard" ? { width: 380, height: 140 } : { width: 240, height: 140 }
-    const position = findLayoutSpace(draft.sections.filter(row => isIndoor(row) === (kind === "rack" || kind === "storeroom")), size.width, size.height)
+    const position = findLayoutSpace(draft.sections.filter(row => sectionView(row) === sectionView({ kind })), size.width, size.height)
     if (!position) return toast("No free map space. Resize or move an area before adding another.", "error")
     const prefix = kind === "rack" ? "SEC" : kind === "container" ? "CON" : kind === "storeroom" ? "STOREROOM" : "YARD"
     let number = 1
@@ -51,13 +52,14 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
     const row: Section = { code, kind, name: kind === "yard" ? "Yard" : kind === "storeroom" ? "Storeroom" : "", size: "", area: kind === "rack" ? "Consumables" : kind === "yard" ? "Outdoor storage" : kind === "storeroom" ? "Storeroom" : "Container storage", aisle: "", color: kind === "yard" ? "#128153" : "#2865df", ...position, ...size, orientation: "horizontal", bays_per_level: kind === "rack" ? [6, 6] : [1] }
     setDraft(current => ({ ...current, sections: [...current.sections, row] }))
     setSelected(draft.sections.length)
+    setView(sectionView({ kind }))
   }
   const addPreset = () => {
     const sections = [...draft.sections]
     for (const code of layout.container_presets || []) {
       if (sections.some(section => section.code === code)) continue
       if (sections.length >= 50) return toast("A warehouse supports at most 50 areas.", "error")
-      const position = findLayoutSpace(sections.filter(row => !isIndoor(row)), 110, 90)
+      const position = findLayoutSpace(sections.filter(row => sectionView(row) === "yard"), 110, 90)
       if (!position) return toast("Not enough free space for the container set. Resize or move areas first.", "error")
       sections.push({ code, kind: "container", name: code, size: "", area: "Container storage", aisle: "Yard container access", ...position, width: 110, height: 90, color: "#607D8B", orientation: "horizontal", bays_per_level: [1] })
     }
@@ -79,11 +81,17 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
   return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl, maxWidth: 1050, width: "100%", alignSelf: "center" }}>
     <Body>Each warehouse has its own plan. Add racks, containers and yard areas; change names, size, storage positions and placement when you move. Saving creates missing bin positions and keeps existing bin IDs, stock and history.</Body>
     <Field label="Warehouse / layout name" value={draft.title} onChangeText={title => setDraft(current => ({ ...current, title }))} maxLength={120} />
-    <Label>{!isIndoor(section) ? "Yard & containers" : "Warehouse"} · tap a location to edit it</Label>
+    <ChipRow testIDPrefix="layout-view" value={view} options={locatorViews} onChange={value => {
+      const next = locatorView(value)
+      setView(next)
+      setSelected(draft.sections.findIndex(row => sectionView(row) === next))
+      router.setParams({ view: next })
+    }} />
+    <Label>{locatorViews.find(option => option.value === view)?.label} · tap a location to edit it</Label>
     <View style={{ width: "100%", aspectRatio: 1060 / 735, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border }}>
-      {draft.sections.map((row, index) => isIndoor(row) === isIndoor(section) && <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Edit ${row.code}`} onPress={() => setSelected(index)} style={{ position: "absolute", left: `${row.x / 1060 * 100}%`, top: `${row.y / 735 * 100}%`, width: `${row.width / 1060 * 100}%`, height: `${row.height / 735 * 100}%`, borderWidth: index === selected ? 3 : 1, borderColor: /^#[a-fA-F0-9]{6}$/.test(row.color) ? row.color : colors.border, backgroundColor: colors.surfaceTertiary, padding: 5, overflow: "hidden" }}><Icon name={row.kind === "container" ? "shipping-pallet" : row.kind === "yard" ? "map-marker" : "view-column"} size={14} color={row.color} /><Label>{row.name || row.code}</Label><Body style={{ fontSize: 10 }}>{row.area}</Body></Pressable>)}
+      {draft.sections.map((row, index) => sectionView(row) === view && <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Edit ${row.code}`} onPress={() => setSelected(index)} style={{ position: "absolute", left: `${row.x / 1060 * 100}%`, top: `${row.y / 735 * 100}%`, width: `${row.width / 1060 * 100}%`, height: `${row.height / 735 * 100}%`, borderWidth: index === selected ? 3 : 1, borderColor: /^#[a-fA-F0-9]{6}$/.test(row.color) ? row.color : colors.border, backgroundColor: colors.surfaceTertiary, padding: 5, overflow: "hidden" }}><Icon name={row.kind === "container" ? "shipping-pallet" : row.kind === "yard" ? "map-marker" : "view-column"} size={14} color={row.color} /><Label>{row.name || row.code}</Label><Body style={{ fontSize: 10 }}>{row.area}</Body></Pressable>)}
     </View>
-    <ChipRow testIDPrefix="layout-section" value={String(selected)} onChange={value => setSelected(Number(value))} options={draft.sections.map((row, index) => ({ value: String(index), label: row.code }))} />
+    <ChipRow testIDPrefix="layout-section" value={String(selected)} onChange={value => setSelected(Number(value))} options={draft.sections.flatMap((row, index) => sectionView(row) === view ? [{ value: String(index), label: row.code }] : [])} />
     <Row style={{ flexWrap: "wrap" }}>
       <Button title="Add rack" icon="plus" variant="secondary" disabled={draft.sections.length >= 50} onPress={() => add("rack")} />
       <Button testID="layout-add-container" title="Add container" icon="plus" variant="secondary" disabled={draft.sections.length >= 50} onPress={() => add("container")} />
@@ -101,6 +109,7 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
       <ChipRow testIDPrefix="layout-kind" value={section.kind || "rack"} options={[{ value: "rack", label: "Rack" }, { value: "container", label: "Container" }, { value: "yard", label: "Yard" }, { value: "storeroom", label: "Storeroom" }]} onChange={kind => {
         const bays = kind === "yard" ? [section.bays_per_level[0]] : section.bays_per_level
         setCounts(current => ({ ...current, [selected]: bays.join(", ") }))
+        setView(sectionView({ kind }))
         update({ kind, bays_per_level: bays, first_bay_per_level: [], spanning_bays: [] })
       }} />
       <Field label="Display name" value={section.name || ""} onChangeText={name => update({ name })} placeholder={section.kind === "yard" ? "Yard / outdoor storage" : "Container name or rack label"} maxLength={120} />
@@ -117,10 +126,10 @@ function LayoutForm({ layout }: { layout: WarehouseLayout }) {
       <Label>Position</Label><Row style={{ flexWrap: "wrap" }}><Button title="Left" variant="secondary" onPress={() => move(-20, 0)} /><Button title="Right" variant="secondary" onPress={() => move(20, 0)} /><Button title="Up" variant="secondary" onPress={() => move(0, -20)} /><Button title="Down" variant="secondary" onPress={() => move(0, 20)} /></Row>
       {([['x', 'Left position (%)', 1060], ['y', 'Top position (%)', 735], ['width', 'Width (%)', 1060], ['height', 'Height (%)', 735]] as const).map(([key, label, extent]) => <Field key={key} label={label} keyboardType="decimal-pad" value={String(Math.round(section[key] / extent * 10000) / 100)} onChangeText={value => { if (/^\d*(\.\d*)?$/.test(value)) update({ [key]: Number(value) / 100 * extent }) }} />)}
       <Field label="Section colour (hex)" value={section.color} onChangeText={color => update({ color })} maxLength={7} />
-      <Button title="Remove section from plan" variant="ghost" disabled={draft.sections.length === 1} onPress={() => { setDraft(current => ({ ...current, sections: current.sections.filter((_, index) => index !== selected) })); setCounts({}); setSelected(0) }} />
+      <Button title="Remove section from plan" variant="ghost" disabled={draft.sections.length === 1} onPress={() => { const remaining = draft.sections.filter((_, index) => index !== selected); setDraft(current => ({ ...current, sections: remaining })); setCounts({}); setSelected(remaining.findIndex(row => sectionView(row) === view)) }} />
     </Card>}
     <Body>Removing a position from the drawing does not delete or relocate its contents. Old locations remain available for review; move their contents before archiving them. Publishing cannot overwrite a newer layout revision.</Body>
     <Button title={`Save layout & set up bins · revision ${draft.revision + 1}`} icon="content-save" loading={busy} onPress={save} />
-    <Button title="Reload saved layout" variant="ghost" disabled={busy} onPress={() => { setDraft(JSON.parse(JSON.stringify(layout))); setCounts({}); setSelected(0) }} />
+    <Button title="Reload saved layout" variant="ghost" disabled={busy} onPress={() => { setDraft(JSON.parse(JSON.stringify(layout))); setCounts({}); setSelected(layout.sections.findIndex(row => sectionView(row) === view)) }} />
   </ScrollView>
 }

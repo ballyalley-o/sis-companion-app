@@ -9,7 +9,7 @@ import { useAuth }                                                              
 import { useApi }                                                                                                      from "lib/hook"
 import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Icon, Label, Loading, Mono }                      from "component/ui"
 import { useTheme }                                                                                                    from "design/theme"
-import { isIndoor, bayNumbers, baySpan, bayLeft, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout } from "lib/tool/warehouse-map"
+import { locatorView, locatorViews, sectionView, bayNumbers, baySpan, bayLeft, binCode, binEmphasis, layoutSections, locateBin, rackOffset, detailWidth, type WarehouseLayout } from "lib/tool/warehouse-map"
 import { formatText }                                                                                                  from "util/format/format-text"
 
 function Radar({ small = false }: { small?: boolean }) {
@@ -43,13 +43,13 @@ function AreaChip({ area, color, compact = false }: { area: string; color: strin
 }
 
 export default function WarehouseMap() {
-  const params = useLocalSearchParams<{ product_id?: string; equipment_id?: string; wh?: string; bin_id?: string }>()
+  const params = useLocalSearchParams<{ product_id?: string; equipment_id?: string; wh?: string; bin_id?: string; view?: string }>()
   const { user } = useAuth()
-  return <WarehouseMapContent key={JSON.stringify([params.product_id, params.equipment_id, params.wh, params.bin_id, user?.warehouse_id])} />
+  return <WarehouseMapContent key={JSON.stringify([params.product_id, params.equipment_id, params.wh, params.bin_id, params.view, user?.warehouse_id])} />
 }
 
 function WarehouseMapContent() {
-  const params                        = useLocalSearchParams<{ product_id?: string; equipment_id?: string; wh?: string; bin_id?: string }>()
+  const params                        = useLocalSearchParams<{ product_id?: string; equipment_id?: string; wh?: string; bin_id?: string; view?: string }>()
   const { user, ready }               = useAuth()
   const router                        = useRouter()
   const { colors }                    = useTheme()
@@ -61,7 +61,7 @@ function WarehouseMapContent() {
   const [debounced, setDebounced]     = useState("")
   const [pick, setPick]               = useState<Pick | null>(params.equipment_id ? { kind: "equipment", id: params.equipment_id } : params.product_id ? { kind: "product", id: params.product_id } : null)
   const [chosen, setChosen]           = useState(params.bin_id)
-  const [view, setView] = useState("warehouse")
+  const [view, setView] = useState(locatorView(params.view))
   const [locationOpen, setLocationOpen] = useState(false)
   const [locationSearch, setLocationSearch] = useState("")
   const [sectionCode, setSectionCode] = useState("SEC1")
@@ -83,8 +83,8 @@ function WarehouseMapContent() {
   const selectedBin = !pick && chosen ? bins.data?.find(b => b.id === chosen) : null
   const selected = locations.find(l => l.bin_id === chosen) || locations[0] || (selectedBin ? { bin_id: selectedBin.id, bin_code: selectedBin.code } : undefined)
   const target = locate(selected?.bin_code)
-  const activeView = target ? (isIndoor(target.section) ? "warehouse" : "yard") : view
-  const visibleSections = sections.filter(s => isIndoor(s) === (activeView === "warehouse"))
+  const activeView = target ? sectionView(target.section) : view
+  const visibleSections = sections.filter(s => sectionView(s) === activeView)
   const section = target?.section || visibleSections.find(s => s.code === sectionCode) || visibleSections[0]
   const away = pick?.kind === "equipment" && (item?.status === "checked_out" || item?.registry_status === "In transit")
   const phrase = debounced.toLowerCase()
@@ -117,7 +117,8 @@ function WarehouseMapContent() {
       >
         <View style={{ flexDirection: desktop ? 'row' : 'column', gap: 20, alignItems: 'flex-start' }}>
           <View style={{ width: desktop ? 340 : '100%', gap: 14 }}>
-            {isStaff(user) && <Button title='Edit warehouse layout' variant='secondary' onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })} />}
+            {isStaff(user) && <Button testID='locator-add-bin-location' title='Add bin location' icon='plus' onPress={() => router.push({ pathname: PATH.BIN, params: { wh, create: '1' } })} />}
+            {isStaff(user) && <Button title='Edit warehouse layout' variant='secondary' onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh, view: activeView } })} />}
             {!!layout.data?.title && <Body>{layout.data.title}</Body>}
             {layout.isError && <ErrorState message={layout.error.message} onRetry={layout.refetch} />}
             {!layout.data?.configured && <Body>Reference layout — confirm or edit this warehouse plan before setting up its bins.</Body>}
@@ -246,17 +247,18 @@ function WarehouseMapContent() {
               ) : (
                 <>
                   <H3>Where is it stored?</H3>
-                  <Body>Choose a search result to light up its rack, container or yard location. You can also explore the sections below.</Body>
+                  <Body>Choose a search result to light up its rack, storeroom, container or yard location. You can also explore the sections below.</Body>
                 </>
               )}
               {bins.isError && <ErrorState message={(bins.error as Error).message} onRetry={bins.refetch} />}
             </Card>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon name='radar' size={22} color={colors.brandPrimary} />
-              <Label>{activeView === 'yard' ? 'Yard & containers' : 'Warehouse floor'}</Label>
+              <Label>{locatorViews.find(option => option.value === activeView)?.label}</Label>
             </View>
-            <ChipRow testIDPrefix='map-view' value={activeView} options={[{ value: 'warehouse', label: 'Warehouse' }, { value: 'yard', label: 'Yard & containers' }]} onChange={value => {
-              setView(value)
+            <ChipRow testIDPrefix='map-view' value={activeView} options={locatorViews} onChange={value => {
+              setView(locatorView(value))
+              router.setParams({ view: value, product_id: undefined, equipment_id: undefined, bin_id: undefined })
               setPick(null)
               setChosen(undefined)
               setLocationOpen(false)

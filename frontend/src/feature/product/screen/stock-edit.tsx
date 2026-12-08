@@ -1,3 +1,4 @@
+import { SkuResolution } from "feature/product/component/sku-resolution"
 import { RemoveLocation } from "feature/product/component/remove-location"
 import { OpeningLocation } from "feature/product/component/opening-location"
 import { Platform, ScrollView, View } from "react-native"
@@ -81,16 +82,21 @@ export function StockEditScreen(props: ProductFormProps) {
             {(!withVariant || !!id) && (
               <Field
                 label="SKU"
-                value={field.sku}
+                value={withVariant && id ? product.data?.sku || field.sku : field.sku}
                 onChangeText={(value) => change("sku", value)}
-                editable={!id}
+                editable={!busy && !withVariant}
                 maxLength={80}
                 autoCapitalize="characters"
               />
             )}
             <Field
               label="Name"
-              value={field.name}
+              value={
+                withVariant && product.data?.variant_group_id
+                  ? product.data.variant_group_name || ""
+                  : field.name
+              }
+              editable={!busy && !(withVariant && !!product.data?.variant_group_id)}
               onChangeText={(value) => change("name", value)}
               maxLength={withVariant ? 110 : 200}
             />
@@ -104,6 +110,7 @@ export function StockEditScreen(props: ProductFormProps) {
             <Field
               label="Unit"
               value={field.unit}
+              editable={!busy && !(withVariant && !!id)}
               onChangeText={(value) => change("unit", value)}
               maxLength={30}
             />
@@ -113,17 +120,63 @@ export function StockEditScreen(props: ProductFormProps) {
               onChangeText={(value) => change("reorder", value)}
               keyboardType="number-pad"
             />
-            {id && <Button title="Save product" onPress={saveProduct} loading={busy} />}
+            {id && !withVariant && (
+              <Button title="Save product" onPress={() => saveProduct()} loading={busy} />
+            )}
           </Card>
-          {!id && withVariant && <VariantField model={model} />}
+          {!!id && (
+            <Button
+              title={withVariant ? "Back to product details" : "Add variants to this product"}
+              variant="secondary"
+              disabled={busy}
+              onPress={() => setWithVariant(!withVariant)}
+            />
+          )}
+          {withVariant && (
+            <>
+              {!!id && (
+                <Card>
+                  <H3>Add variants</H3>
+                  <Body>
+                    The existing SKU and stock stay with this product. Name, description and reorder
+                    level apply to new variants only. The parent’s unit stays fixed. Only new rows
+                    receive starting stock.
+                  </Body>
+                  {!product.data?.variant_group_id && (
+                    <Field
+                      label="Existing product option value (required)"
+                      value={model.baseValue}
+                      onChangeText={model.setBaseValue}
+                    />
+                  )}
+                </Card>
+              )}
+              <VariantField model={model} />
+              {!!id && (
+                <Button
+                  title="Add variants & starting stock"
+                  loading={busy}
+                  onPress={() => saveProduct()}
+                />
+              )}
+            </>
+          )}
           <Card style={{ gap: spacing.md }}>
-            <H3>{id ? "Quantity & bin location" : "Starting stock"}</H3>
+            <H3>
+              {withVariant
+                ? "Default bin for new variants"
+                : id
+                  ? "Quantity & bin location"
+                  : "Starting stock"}
+            </H3>
             <Body>
-              {id
-                ? "Enter the quantity physically in the selected bin. Changes record a movement and reason. For new deliveries, use Receive stock."
-                : "Enter your current stock and its location now. Leave the quantity at zero if you do not have any yet."}
+              {withVariant
+                ? "Choose a shared bin, or select a different bin in each variant row. Existing stock is not changed."
+                : id
+                  ? "Enter the quantity physically in the selected bin. Changes record a movement and reason. For new deliveries, use Receive stock."
+                  : "Enter your current stock and its location now. Leave the quantity at zero if you do not have any yet."}
             </Body>
-            {id && !!product.data?.locations?.length && (
+            {id && !withVariant && !!product.data?.locations?.length && (
               <View style={{ gap: spacing.sm }}>
                 <H3>Stock by location</H3>
                 {product.data.locations.map((location) => (
@@ -141,57 +194,59 @@ export function StockEditScreen(props: ProductFormProps) {
             )}
             <StockLocation model={model} />
             {id ? (
-              <>
-                <Body>
-                  Current recorded quantity: {expected} {field.unit}
-                </Body>
-                <Field
-                  label="Total quantity in this bin"
-                  value={quantity}
-                  onChangeText={(value) =>
-                    setStockDraft({
-                      bin,
-                      expected: stockDraft?.bin === bin ? stockDraft.expected : expected,
-                      quantity: value,
-                    })
-                  }
-                  keyboardType="number-pad"
-                />
-                <Field
-                  label="Reason for change"
-                  value={reason}
-                  onChangeText={setReason}
-                  maxLength={500}
-                />
-                <Button
-                  title="Update bin stock"
-                  onPress={saveStock}
-                  disabled={busy || !bin || !reason.trim()}
-                />
-                {(user?.role === "admin" || user?.role === "manager") &&
-                  product.data?.locations.some((location) => location.bin_id === bin) && (
-                    <Button
-                      testID="product-remove-location"
-                      title="Remove product from this bin"
-                      icon="delete-outline"
-                      variant="danger"
-                      disabled={busy || model.removing}
-                      onPress={model.openRemoval}
-                    />
-                  )}
-                {bin && (
-                  <Button
-                    title="View bin on map"
-                    variant="ghost"
-                    onPress={() =>
-                      router.push({
-                        pathname: PATH.WAREHOUSE_MAP,
-                        params: { product_id: id, bin_id: bin, wh: warehouse },
+              !withVariant && (
+                <>
+                  <Body>
+                    Current recorded quantity: {expected} {field.unit}
+                  </Body>
+                  <Field
+                    label="Total quantity in this bin"
+                    value={quantity}
+                    onChangeText={(value) =>
+                      setStockDraft({
+                        bin,
+                        expected: stockDraft?.bin === bin ? stockDraft.expected : expected,
+                        quantity: value,
                       })
                     }
+                    keyboardType="number-pad"
                   />
-                )}
-              </>
+                  <Field
+                    label="Reason for change"
+                    value={reason}
+                    onChangeText={setReason}
+                    maxLength={500}
+                  />
+                  <Button
+                    title="Update bin stock"
+                    onPress={saveStock}
+                    disabled={busy || !bin || !reason.trim()}
+                  />
+                  {(user?.role === "admin" || user?.role === "manager") &&
+                    product.data?.locations.some((location) => location.bin_id === bin) && (
+                      <Button
+                        testID="product-remove-location"
+                        title="Remove product from this bin"
+                        icon="delete-outline"
+                        variant="danger"
+                        disabled={busy || model.removing}
+                        onPress={model.openRemoval}
+                      />
+                    )}
+                  {bin && (
+                    <Button
+                      title="View bin on map"
+                      variant="ghost"
+                      onPress={() =>
+                        router.push({
+                          pathname: PATH.WAREHOUSE_MAP,
+                          params: { product_id: id, bin_id: bin, wh: warehouse },
+                        })
+                      }
+                    />
+                  )}
+                </>
+              )
             ) : (
               <>
                 {!withVariant && (
@@ -206,14 +261,14 @@ export function StockEditScreen(props: ProductFormProps) {
                 {!withVariant && <OpeningLocation model={model} />}
                 {withVariant && (
                   <Body>
-                    The selected warehouse and bin apply to all starting variant quantities.
-                    Quantities remain separate for each SKU. If a save is interrupted, retry with
-                    the same details to complete remaining variants.
+                    Each row uses its own bin or falls back to the shared bin. Quantities remain
+                    separate for each SKU. If a save is interrupted, retry with the same details to
+                    complete remaining variants.
                   </Body>
                 )}
                 <Button
                   title={withVariant ? "Create variants & stock" : "Create product & stock"}
-                  onPress={saveProduct}
+                  onPress={() => saveProduct()}
                   loading={busy}
                   disabled={(!withVariant && !field.sku.trim()) || !field.name.trim()}
                 />
@@ -223,6 +278,7 @@ export function StockEditScreen(props: ProductFormProps) {
         </ScrollView>
       )}
       <RemoveLocation model={model} />
+      <SkuResolution model={model} />
     </View>
   )
 }

@@ -28,7 +28,7 @@ export function setUnauthorizedHandler(fn: () => void) {
 function errMessage(data: any, status: number) {
     const d = data?.detail
     if (Array.isArray(d)) return d.map((x) => x.msg).join(", ")
-    return d || `Request failed (${status})`
+    return (d && typeof d === "object" ? d.message : d) || `Request failed (${status})`
 }
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: any } = {}): Promise<T> {
@@ -47,7 +47,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     }
     const data = await res.json().catch(() => ({}))
     if (res.status === 401 && token && onUnauthorized) onUnauthorized()
-    if (!res.ok) throw new Error(errMessage(data, res.status))
+    if (!res.ok) throw Object.assign(new Error(errMessage(data, res.status)), { detail: data?.detail, status: res.status })
     return data as T
 }
 

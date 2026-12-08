@@ -1,3 +1,4 @@
+import { suggestBin } from "lib/tool/bin-search"
 import { uid } from "lib/api"
 import { Body, Button, Card, Field, H3, Label } from "component/ui"
 import { spacing } from "design/theme"
@@ -8,7 +9,15 @@ export function VariantField({
 }: {
   model: Pick<
     ProductForm,
-    "option" | "setOption" | "variants" | "setVariants" | "updateVariant" | "busy"
+    | "option"
+    | "setOption"
+    | "variants"
+    | "setVariants"
+    | "updateVariant"
+    | "busy"
+    | "bins"
+    | "warehouse"
+    | "product"
   >
 }) {
   const { option, setOption, variants, setVariants, updateVariant, busy } = model
@@ -20,6 +29,7 @@ export function VariantField({
         Change the suggested lengths to suit your product.
       </Body>
       <Field
+        editable={!busy && !model.product.data?.variant_group_id}
         label="Option name"
         value={option}
         onChangeText={setOption}
@@ -51,6 +61,38 @@ export function VariantField({
             onChangeText={(quantity) => updateVariant(row.key, { quantity })}
             keyboardType="number-pad"
           />
+          <Field
+            testID={`variant-bin-${index}`}
+            label={`Bin in ${model.warehouse} (optional override)`}
+            value={row.bin_search || ""}
+            onFocus={() => updateVariant(row.key, { bin_open: true })}
+            onChangeText={(bin_search) =>
+              updateVariant(row.key, { bin_search, bin_id: undefined, bin_open: true })
+            }
+          />
+          {row.bin_open &&
+            suggestBin(model.bins.data || [], row.bin_search || "")
+              .slice(0, 12)
+              .map((location) => (
+                <Button
+                  key={location.id}
+                  title={location.code}
+                  variant="ghost"
+                  disabled={busy}
+                  onPress={() =>
+                    updateVariant(row.key, {
+                      bin_id: location.id,
+                      bin_search: location.code,
+                      bin_open: false,
+                    })
+                  }
+                />
+              ))}
+          <Body>
+            {row.bin_id
+              ? `Selected: ${row.bin_search}`
+              : "Uses shared bin when no row bin is selected"}
+          </Body>
           <Button
             title={`Remove variant ${index + 1}`}
             variant="ghost"

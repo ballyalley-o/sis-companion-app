@@ -10,6 +10,9 @@ import { suggestBin } from "lib/tool/bin-search"
 import type { WarehouseLayout } from "lib/tool/warehouse-map"
 import { productService } from "feature/product/service/product"
 import {
+  normalizeSku,
+  skuFailure,
+  variantRows,
   isQuantity,
   productDetails,
   validateProduct,
@@ -23,6 +26,7 @@ import type {
   BinLocation,
   ProductRecord,
   OpeningLocation,
+  SkuCheck,
 } from "feature/product/model/type"
 
 export function useProductForm({ id, wh }: ProductFormProps, service = productService) {
@@ -51,9 +55,25 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const [search, setSearch] = useState("")
   const [suggestionsOpen, setSuggestionsOpen] = useState(true)
   const [withVariant, setWithVariant] = useState(false)
+  const [baseValue, setBaseValue] = useState("")
+  const [skuConfirm, setSkuConfirm] = useState(false)
+  const [collision, setCollision] = useState<SkuCheck | null>(null)
+  const [collisionSku, setCollisionSku] = useState("")
+  const [collisionRow, setCollisionRow] = useState<string | null>(null)
+  const [archiveReason, setArchiveReason] = useState("")
+  const [groupName, setGroupName] = useState("")
+  const [collisionOption, setCollisionOption] = useState("Length")
+  const [otherValue, setOtherValue] = useState("")
+  const [newValue, setNewValue] = useState("")
+  const [newSku, setNewSku] = useState("")
   const [option, setOption] = useState("Length")
-  const [variants, setVariants] = useState(() =>
-    ["1m", "1.5m", "3m"].map((value) => ({ key: uid(), value, sku: "", quantity: "0" })),
+  const [variants, setVariants] = useState<VariantDraft[]>(() =>
+    (id ? [""] : ["1m", "1.5m", "3m"]).map((value) => ({
+      key: uid(),
+      value,
+      sku: "",
+      quantity: "0",
+    })),
   )
   const updateVariant = (key: string, change: Partial<VariantDraft>) =>
     setVariants((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)))
@@ -61,12 +81,15 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const [opening, setOpening] = useState<OpeningLocation[]>([])
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
-  const [reference] = useState(() => uid())
+  const [reference, setReference] = useState(() => uid())
   const expected = product.data?.locations?.find((location) => location.bin_id === bin)?.qty || 0
   const [stockDraft, setStockDraft] = useState<StockDraft | null>(null)
   const quantity = stockDraft?.bin === bin ? stockDraft.quantity : String(expected)
   const filtered = suggestBin(bins.data || [], search)
   const chooseWarehouse = (value: string) => {
+    setVariants((rows) =>
+      rows.map((row) => ({ ...row, bin_id: undefined, bin_search: "", bin_open: false })),
+    )
     setWarehouse(value)
     setBin("")
     setSearch("")
@@ -105,9 +128,11 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const removeOpening = (identity: string) =>
     setOpening((current) => current.filter((location) => location.bin_id !== identity))
   const chooseProductMode = (enabled: boolean) => {
+    if (enabled && id && draft) return toast("Save product details before adding variants", "error")
     if (enabled && opening.length)
       return toast("Remove the saved starting locations before switching to variant entry", "error")
     setWithVariant(enabled)
+    if (enabled && product.data?.variant_option) setOption(product.data.variant_option)
   }
   const chooseExistingLocation = (location: ProductRecord["locations"][number]) => {
     setWarehouse(location.warehouse_id || warehouse)
@@ -116,7 +141,25 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     setStockDraft(null)
     setSuggestionsOpen(false)
   }
-  const saveProduct = async () => {
+  const saveProduct = async (confirmed = false) => {
+    if (busy) return
+    if (id && withVariant && !product.data?.variant_group_id && !baseValue.trim())
+      return toast("Enter the existing product’s option value before adding variants", "error")
+    const existingValue = product.data?.variant_group_id ? product.data.variant_value : baseValue
+    if (
+      id &&
+      withVariant &&
+      existingValue &&
+      variants.some((row) => row.value.trim().toLowerCase() === existingValue.trim().toLowerCase())
+    )
+      return toast(
+        "Add only new options; the existing product already has that option value",
+        "error",
+      )
+    if (id && !withVariant && normalizeSku(form.sku) !== product.data?.sku && !confirmed) {
+      setSkuConfirm(true)
+      return
+    }
     const error =
       validateProduct(form, withVariant) ||
       (!id && !withVariant && (!isQuantity(starting) || (Number(starting) > 0 && !bin))
@@ -136,27 +179,73 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
       )
     setBusy(true)
     try {
-      if (withVariant && !id) {
+      const checks = withVariant
+        ? variants.map((row) => ({ sku: row.sku, key: row.key }))
+        : [{ sku: form.sku, key: null }]
+      for (const entry of checks) {
+        const result = await service.checkSku(normalizeSku(entry.sku), withVariant ? undefined : id)
+        if (result.conflict) {
+          setGroupName(
+            product.data?.variant_group_name || result.conflict.variant_group_name || form.name,
+          )
+          setCollisionOption(
+            product.data?.variant_option || result.conflict.variant_option || option,
+          )
+          setOtherValue(result.conflict.variant_value || "")
+          setNewValue(product.data?.variant_value || "")
+          setArchiveReason("")
+          setArchiveReason("")
+          setNewSku("")
+          setCollision(result)
+          setCollisionSku(normalizeSku(entry.sku))
+          setCollisionRow(entry.key)
+          setSkuConfirm(false)
+          return
+        }
+      }
+      if (withVariant) {
         await service.createVariant({
           ...productDetails(form),
-          option: option.trim(),
+          ...(product.data?.variant_group_id
+            ? { name: product.data.variant_group_name!, unit: product.data.unit }
+            : {}),
+          ...(id
+            ? {
+                parent_product_id: id,
+                base_value: product.data?.variant_group_id
+                  ? product.data.variant_value
+                  : baseValue.trim(),
+              }
+            : {}),
+          option: product.data?.variant_group_id ? product.data.variant_option! : option.trim(),
           warehouse_id: warehouse,
           bin_id: bin || null,
           client_ref: reference,
-          variants: variants.map(({ value, sku, quantity }) => ({
-            value: value.trim(),
-            sku: sku.trim().toUpperCase(),
-            quantity: Number(quantity),
-          })),
+          variants: variantRows(variants),
         })
         await query.invalidateQueries()
         toast(`${variants.length} variants created with separate SKUs and stock balances`)
-        router.replace(PATH.TAB_STOCK)
+        if (id) {
+          setReference(uid())
+          setBaseValue("")
+          setWithVariant(false)
+          setVariants([{ key: uid(), value: "", sku: "", quantity: "0" }])
+        } else router.replace(PATH.TAB_STOCK)
         return
       }
       const body = productDetails(form)
       let created: ProductRecord | undefined
-      if (id) await service.update(id, body)
+      if (id)
+        await service.update(id, {
+          ...body,
+          ...(normalizeSku(form.sku) !== product.data?.sku
+            ? {
+                sku: normalizeSku(form.sku),
+                expected_sku: product.data?.sku,
+                confirm_sku_change: true as const,
+              }
+            : {}),
+        })
       else
         created = await service.create({
           ...body,
@@ -184,6 +273,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
               }),
         })
       await query.invalidateQueries()
+      if (id) setDraft(null)
       toast(
         id
           ? "Product updated"
@@ -192,6 +282,29 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
       if (created)
         router.replace({ pathname: PATH.STOCK_EDIT, params: { id: created.id, wh: warehouse } })
     } catch (error) {
+      const conflict = skuFailure(error)
+      if (conflict) {
+        const check = await service.checkSku(conflict.sku, id).catch(() => ({
+          conflict,
+          can_archive: false,
+          archive_blocker: "Refresh availability before archiving",
+        }))
+        setGroupName(product.data?.variant_group_name || conflict.variant_group_name || form.name)
+        setCollisionOption(product.data?.variant_option || conflict.variant_option || option)
+        setOtherValue(conflict.variant_value || "")
+        setNewValue(product.data?.variant_value || "")
+        setArchiveReason("")
+        setArchiveReason("")
+        setNewSku("")
+        setCollision({ ...check, conflict })
+        setCollisionSku(conflict.sku)
+        setCollisionRow(
+          withVariant
+            ? variants.find((row) => normalizeSku(row.sku) === conflict.sku)?.key || null
+            : null,
+        )
+        return
+      }
       toast(
         error instanceof Error
           ? error.message
@@ -201,6 +314,79 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     } finally {
       setBusy(false)
     }
+  }
+  const resolveCollision = async (action: "archive" | "link") => {
+    if (!collision?.conflict || busy) return
+    const old = collision.conflict
+    setBusy(true)
+    let retry = false
+    try {
+      if (action === "archive") {
+        if (user?.role !== "admin" || !collision.can_archive || archiveReason.trim().length < 3)
+          return
+        await service.archive(old.id, {
+          expected_sku: collisionSku,
+          reason: archiveReason.trim(),
+          confirm: true,
+        })
+        retry = true
+      } else {
+        if (withVariant || opening.length) return
+        if (
+          !collisionOption.trim() ||
+          !groupName.trim() ||
+          !newValue.trim() ||
+          !otherValue.trim() ||
+          newValue.trim().toLowerCase() === otherValue.trim().toLowerCase()
+        )
+          return toast("Enter a group name, option and two distinct option values", "error")
+        if (id) {
+          await service.link(id, {
+            other_product_id: old.id,
+            option: collisionOption.trim(),
+            group_name: groupName.trim(),
+            product_value: newValue.trim(),
+            other_value: otherValue.trim(),
+            confirm: true,
+          })
+          setDraft(null)
+        } else {
+          if (!normalizeSku(newSku)) return toast("Enter a unique new SKU", "error")
+          const check = await service.checkSku(normalizeSku(newSku))
+          if (check.conflict) return toast("The new SKU is also in use. Choose another.", "error")
+          await service.createVariant({
+            ...productDetails(form),
+            parent_product_id: old.id,
+            base_value: otherValue.trim(),
+            name: groupName.trim(),
+            option: collisionOption.trim(),
+            warehouse_id: warehouse,
+            bin_id: bin || null,
+            client_ref: reference,
+            variants: [
+              {
+                value: newValue.trim(),
+                sku: normalizeSku(newSku),
+                quantity: Number(starting),
+                ...(bin ? { bin_id: bin } : {}),
+              },
+            ],
+          })
+          router.replace(PATH.TAB_STOCK)
+        }
+        await query.invalidateQueries()
+        toast("Products kept as variants with distinct SKUs. Existing stock is retained.")
+      }
+      setCollision(null)
+      setArchiveReason("")
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not resolve SKU collision", "error")
+      const check = await service.checkSku(collisionSku, id).catch(() => null)
+      if (check?.conflict) setCollision(check)
+    } finally {
+      setBusy(false)
+    }
+    if (retry) await saveProduct(true)
   }
   const saveStock = async () => {
     if (!/^\d+$/.test(quantity) || reason.trim().length < 3 || !bin)
@@ -298,6 +484,28 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     }
   }
   return {
+    baseValue,
+    setBaseValue,
+    skuConfirm,
+    setSkuConfirm,
+    collision,
+    setCollision: (value: SkuCheck | null) => {
+      if (!busy) setCollision(value)
+    },
+    collisionOption,
+    setCollisionOption,
+    collisionRow,
+    archiveReason,
+    setArchiveReason,
+    groupName,
+    setGroupName,
+    otherValue,
+    setOtherValue,
+    newValue,
+    setNewValue,
+    newSku,
+    setNewSku,
+    resolveCollision,
     id,
     user,
     router,
