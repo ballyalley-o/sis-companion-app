@@ -61,6 +61,7 @@ def native_event(loan, returned=False):
         "received_by": loan.get("return_received_by", loan.get("returned_by", "")) if returned else loan.get("checkout_received_by", loan.get("driller_name", "")),
         "rig_number": loan.get("rig_number", ""), "destination": destination, "destination_raw": destination,
         "warehouse_id": loan.get("warehouse_id", ""), "due_back": loan.get("due_at") or "", "condition": loan.get(f"{prefix}_condition") or "Not checked",
+        "kit_checklist": loan.get(f"{prefix}_kit_checklist", []),
         "accessory_check": loan.get(f"{prefix}_accessory_check", "Not checked"), "missing_items_damage": loan.get(f"{prefix}_missing_items_damage", "Not checked"),
         "photo_reference": "; ".join(photos), "notes": loan.get(f"{prefix}_notes") or "", "photos": photos,
         "collector_signed": bool(loan.get("collector_signature")) if not returned else False,
@@ -109,6 +110,7 @@ def native_projection():
             "equipment_id": "$equipment_id", "equipment_code": "$equipment_code", "equipment_name": "$equipment_name", "action": action,
             "event_time": f"${p}_at", "at": f"${p}_at", "handed_over_by": {"$ifNull": ["$return_handed_over_by", "$driller_name"]} if returned else {"$ifNull": ["$checkout_handed_over_by", "$checked_out_by"]}, "received_by": {"$ifNull": ["$return_received_by", "$returned_by"]} if returned else {"$ifNull": ["$checkout_received_by", "$driller_name"]},
             "rig_number": "$rig_number", "destination": {"$ifNull": [f"${p}_destination", ""]}, "destination_raw": {"$ifNull": [f"${p}_destination", ""]}, "warehouse_id": "$warehouse_id", "due_back": "$due_at",
+            "kit_checklist": {"$ifNull": [f"${p}_kit_checklist", []]},
             "condition": f"${p}_condition", "accessory_check": {"$ifNull": [f"${p}_accessory_check", "Not checked"]}, "missing_items_damage": {"$ifNull": [f"${p}_missing_items_damage", "Not checked"]},
             "photos": photos, "photo_reference": {"$reduce": {"input": photos, "initialValue": "", "in": {"$concat": ["$$value", {"$cond": [{"$eq": ["$$value", ""]}, "", "; "]}, "$$this"]}}}, "notes": f"${p}_notes", "collector_signed": False if returned else {"$gt": [{"$size": {"$ifNull": ["$collector_signature", []]}}, 0]}, "recorded_by": "$returned_by" if returned else "$checked_out_by", "driller_name": "$driller_name", "source": {"$literal": "app"}, "date_precision": {"$literal": "datetime"},
         }

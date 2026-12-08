@@ -22,7 +22,18 @@ class RegistryField(BaseModel):
     registration_number: str = Field(default="", max_length=100)
     storage_location_text: str = Field(default="", max_length=200)
     last_serviced: str = Field(default="", max_length=10)
+    kit_contents: list[str] | None = Field(default=None, max_length=100)
     asset_status: str = Field(default="Active", min_length=1, max_length=80)
+
+    @field_validator("kit_contents")
+    @classmethod
+    def contents(cls, value):
+        if value is None:
+            return None
+        cleaned = [name.strip() for name in value]
+        if any(not name or len(name) > 160 for name in cleaned) or len({name.casefold() for name in cleaned}) != len(cleaned):
+            raise ValueError("Use unique kit item names of 1–160 characters")
+        return cleaned
 
     @field_validator("asset_status")
     @classmethod
@@ -107,6 +118,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
             raise HTTPException(422, "Sign out the kit with a collector signature; these statuses are automatic")
         changes = {"name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
         changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced") if key in body.model_fields_set})
+        if body.kit_contents is not None:
+            changes["kit_contents"] = body.kit_contents
         if body.asset_status is not None:
             changes["asset_status"] = body.asset_status
         asset_status = changes.get("asset_status", equipment.get("asset_status", "Active"))

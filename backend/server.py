@@ -15,6 +15,7 @@ from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
 from catalogue_delete import register_delete_routes
 from equipment_registry import RegistryField, register_equipment_registry
+from equipment_checklist import KitCheck, check_contents, return_contents
 from equipment_record import register_equipment_record
 from equipment_csv import register_equipment_csv
 from equipment_link_csv import register_equipment_link_csv
@@ -1739,7 +1740,7 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         raise HTTPException(422, "Enter the Kit ID and equipment name")
     if await db.equipment.find_one({"code": code}):
         raise HTTPException(409, "Equipment ID already exists")
-    doc = {**body.model_dump(include={"legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status"}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
+    doc = {**body.model_dump(include={"kit_contents", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status"}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
            "status": "available" if body.asset_status == "Active" else "maintenance", "registry_status": "Available", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
            "serial_number": (body.serial_number or "").strip() or None}
     try:
@@ -1824,6 +1825,8 @@ SignatureStroke = Annotated[list[SignaturePoint], Field(min_length=1, max_length
 
 
 class CheckoutIn(BaseModel):
+    contents_confirmed: bool = False
+    kit_checklist: list[KitCheck] = Field(default_factory=list, max_length=100)
     collector_signature: list[SignatureStroke] = Field(min_length=1, max_length=32)
     driller_name: str = Field(min_length=1, max_length=160)
     rig_number: str = Field(min_length=1, max_length=80)
@@ -1853,8 +1856,11 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     if not candidate:
         raise HTTPException(409, "Equipment is not available")
     ensure_wh_access(user, candidate["warehouse_id"])
+    if not body.contents_confirmed:
+        raise HTTPException(422, "Confirm the equipment contents checklist before signing out")
+    accessory_summary, missing_note = check_contents(candidate.get("kit_contents") or [], body.kit_checklist, body.missing_items_damage)
     rn = await next_record_number(db, f"{loan_id}:Sign out", eid)
-    e = await db.equipment.find_one_and_update({"id": eid, "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
+    e = await db.equipment.find_one_and_update({"id": eid, "kit_contents": candidate.get("kit_contents"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
                                                {"$set": {"status": "checked_out", "current_loan_id": loan_id}})
     if not e:
         raise HTTPException(409, "Equipment is not available")
@@ -1863,13 +1869,15 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
             "checkout_at": iso(), "due_at": (now() + timedelta(days=body.due_days)).isoformat(),
             "checkout_condition": body.condition, "checkout_notes": body.notes, "checkout_photos": body.photos,
             "return_at": None, "return_condition": None, "return_notes": None, "return_photos": [], "status": "out",
-            "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_accessory_check": body.accessory_check, "checkout_missing_items_damage": body.missing_items_damage}
+            "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_contents_confirmed": True, "checkout_kit_checklist": [item.model_dump() for item in body.kit_checklist], "checkout_accessory_check": accessory_summary or "No separate kit contents", "checkout_missing_items_damage": missing_note}
     await db.equipment_loans.insert_one(dict(loan))
     await audit(user, "equipment.checkout", "equipment", eid, {"code": e["code"], "rig": body.rig_number})
     return loan
 
 
 class ReturnIn(BaseModel):
+    contents_confirmed: bool = False
+    kit_checklist: list[KitCheck] = Field(default_factory=list, max_length=100)
     handed_over_by: str = Field(default="", max_length=160)
     received_by: str = Field(default="", max_length=160)
     destination: str = Field(default="", max_length=1000)
@@ -1886,14 +1894,22 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     if not e:
         raise HTTPException(409, "Equipment is not checked out")
     ensure_wh_access(user, e["warehouse_id"])
+    current = await db.equipment_loans.find_one({"id": e["current_loan_id"], "status": "out"}, NOPROJ)
+    if not current:
+        raise HTTPException(409, "Loan already closed")
+    if not body.contents_confirmed:
+        raise HTTPException(422, "Confirm the equipment contents checklist before returning")
+    accessory_summary, missing_note = check_contents(return_contents(e, current), body.kit_checklist, body.missing_items_damage)
+    missing = any(item.status == "missing" for item in body.kit_checklist)
+    needs_inspection = body.condition == "damaged" or missing
     rn = await next_record_number(db, f"{e['current_loan_id']}:Return", eid)
     loan = await db.equipment_loans.find_one_and_update({"id": e["current_loan_id"], "status": "out"}, {"$set": {
         "status": "returned", "return_at": iso(), "return_condition": body.condition, "return_notes": body.notes,
-        "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_accessory_check": body.accessory_check, "return_missing_items_damage": body.missing_items_damage}})
+        "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_contents_confirmed": True, "return_kit_checklist": [item.model_dump() for item in body.kit_checklist], "return_accessory_check": accessory_summary or "No separate kit contents", "return_missing_items_damage": missing_note}})
     if not loan:
         raise HTTPException(409, "Loan already closed")
-    new_status = "maintenance" if body.condition == "damaged" or e.get("asset_status", "Active") != "Active" else "available"
-    await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if body.condition == "damaged" else "Available", "current_loan_id": None}})
+    new_status = "maintenance" if needs_inspection or e.get("asset_status", "Active") != "Active" else "available"
+    await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if needs_inspection else "Available", "current_loan_id": None}})
     await audit(user, "equipment.return", "equipment", eid, {"code": e["code"], "condition": body.condition})
     if body.condition == "damaged":
         await notify(f"{e['code']} returned damaged", f"{e['name']} returned by {loan['driller_name']}: {body.notes or 'no notes'}",
