@@ -15,7 +15,7 @@ function load(file, dependencies, globals={}){
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/feature/order/service',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exported,require:dependencies,...globals})
  return exported
 }
-const web=load('print-manifest.web.ts',()=>({manifestPdf:()=>new Promise((resolve,reject)=>{resolvePdf=resolve;rejectPdf=reject})}),{window:{open(){opened++;return preview},location:{origin:'https://app.test'}},navigator:device,File:class File{constructor(parts,name){this.name=name}},URL:{createObjectURL:()=> 'blob:manifest',revokeObjectURL(){}}})
+const web=load('print-manifest.web.ts',name=>name.includes('manifest-layout')?{fitManifest:()=>1}:({manifestPdf:()=>new Promise((resolve,reject)=>{resolvePdf=resolve;rejectPdf=reject})}),{window:{open(){opened++;return preview},location:{origin:'https://app.test'}},navigator:device,File:class File{constructor(parts,name){this.name=name}},URL:{createObjectURL:()=> 'blob:manifest',revokeObjectURL(){}}})
 const toolbar=()=>preview.document.body.children[0]
 const button=label=>toolbar().children.find(node=>node.textContent===label)
 async function main(){
@@ -38,7 +38,7 @@ async function main(){
  assert.equal(button('Open PDF').hidden,true)
  button('Choose printer / Print manifest').onclick();assert.equal(printed,2,'PDF failure does not disable printing')
  const nativeCalls=[]
- const native=load('print-manifest.ts',()=>({Orientation:{landscape:'landscape'},printAsync:async options=>nativeCalls.push(options)}))
+ const native=load('print-manifest.ts',name=>name.includes('manifest-layout')?{manifestFitScript:'<script>fit()</script>'}:({Orientation:{landscape:'landscape'},printAsync:async options=>nativeCalls.push(options)}))
  await native.printManifest({},'native HTML')
  assert.equal(nativeCalls[0].orientation,'landscape')
  assert.equal(nativeCalls[0].html,'native HTML')
