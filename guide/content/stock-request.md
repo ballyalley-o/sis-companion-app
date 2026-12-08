@@ -46,3 +46,13 @@ their original rig details. Submission still requires normal warehouse approval.
 Administrators and general managers can select QLD or NSW and request stock for any rig based in that warehouse. Senior drilling managers can request for any rig in their assigned state. In **New stock request**, choose Take or Return, select **Rig** under **Submit on behalf of**, search for the rig number and select it. Enter the actual collecting or returning person, add items, review the rig summary and submit. The request records both the selected rig and the signed-in person who submitted it, and still follows the approval workflow.
 
 Drillers and senior drillers continue to see only their assigned rigs. If a rig was just added, select **Refresh assignments**.
+
+## Request date and selected products
+
+Set **Request date** (YYYY-MM-DD); it defaults to today on your device and is saved separately from the submission timestamp. Review the numbered **Selected products** list, which shows product names, SKUs, bins, units and editable quantities.
+
+Switching between QLD and NSW preserves each warehouse’s product selection, quantities, rig/department selection and request date while the form stays open. State chips show the number of selected lines. Submit one request per warehouse; stock bins from another warehouse are never mixed into that submission.
+
+## Customize common items
+
+Choose **Customize** beside Common items. Search products, tick up to 20 shortcuts, remove unwanted choices and save. These preferences belong to your account and the selected warehouse, and follow you across devices. Receiving shortcuts are separate from request shortcuts. Saving no shortcuts hides automatic common suggestions; **Use automatic suggestions** restores the normal frequently-used list. This changes shortcuts only, not stock quantities.
