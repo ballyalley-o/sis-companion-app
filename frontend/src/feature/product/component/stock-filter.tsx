@@ -1,0 +1,54 @@
+import { View } from "react-native"
+import { Button, ChipRow, Field, Label, Row } from "component/ui"
+import { spacing } from "design/theme"
+import { StockFilter as Filter } from "feature/product/model/stock-list"
+
+export function StockFilter({
+  value,
+  onChange,
+  onReset,
+}: {
+  value: Filter
+  onChange: (filter: Filter) => void
+  onReset: () => void
+}) {
+  return (
+    <View style={{ gap: spacing.sm }} testID="stock-filter-tools">
+      <ChipRow
+        testIDPrefix="stock-availability"
+        value={value.availability}
+        onChange={(availability) => onChange({ ...value, availability })}
+        options={[
+          { value: "all", label: "All stock" },
+          { value: "available", label: "In stock" },
+          { value: "low", label: "Low stock" },
+          { value: "empty", label: "Out of stock" },
+        ]}
+      />
+      <Row style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
+        <View style={{ flex: 1, minWidth: 200 }}>
+          <Field
+            label="Filter by location"
+            placeholder="Bin, yard or container"
+            value={value.location}
+            onChangeText={(location) => onChange({ ...value, location })}
+          />
+        </View>
+        <View style={{ flex: 1, minWidth: 240, gap: spacing.sm }}>
+          <Label>Sort by</Label>
+          <ChipRow
+            testIDPrefix="stock-sort"
+            value={value.sort}
+            onChange={(sort) => onChange({ ...value, sort })}
+            options={[
+              { value: "name", label: "Product name" },
+              { value: "sku", label: "SKU" },
+              { value: "quantity", label: "Quantity" },
+            ]}
+          />
+        </View>
+        <Button title="Reset filters" variant="ghost" onPress={onReset} />
+      </Row>
+    </View>
+  )
+}

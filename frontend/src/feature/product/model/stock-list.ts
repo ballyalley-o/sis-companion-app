@@ -1,0 +1,54 @@
+import { ProductRecord } from "feature/product/model/type"
+
+export type StockProduct = ProductRecord & { totals: Record<string, number> }
+export type StockFilter = { availability: string; location: string; sort: string }
+export const initialStockFilter: StockFilter = { availability: "all", location: "", sort: "name" }
+
+export function stockQuantity(product: StockProduct, warehouse: string) {
+  return warehouse
+    ? product.totals[warehouse] || 0
+    : Object.values(product.totals).reduce((sum, qty) => sum + qty, 0)
+}
+
+export function selectStock(products: StockProduct[], warehouse: string, filter: StockFilter) {
+  const location = filter.location.trim().toLowerCase()
+  const quantity = (product: StockProduct) => stockQuantity(product, warehouse)
+  return products
+    .filter((product) => {
+      const qty = quantity(product)
+      const availability =
+        filter.availability === "all" ||
+        (filter.availability === "available" && qty > 0) ||
+        (filter.availability === "low" && qty > 0 && qty <= product.reorder_level) ||
+        (filter.availability === "empty" && qty === 0)
+      return (
+        availability &&
+        (!location ||
+          product.locations.some(
+            (bin) =>
+              (!warehouse || !bin.warehouse_id || bin.warehouse_id === warehouse) &&
+              (bin.bin_code || "").toLowerCase().includes(location),
+          ))
+      )
+    })
+    .sort((a, b) => {
+      const tie =
+        a.name.localeCompare(b.name, undefined, { numeric: true }) || a.sku.localeCompare(b.sku)
+      if (filter.sort === "quantity") return quantity(a) - quantity(b) || tie
+      if (filter.sort === "sku")
+        return a.sku.localeCompare(b.sku, undefined, { numeric: true }) || tie
+      return tie
+    })
+}
+
+export function stockLocation(product: StockProduct, warehouse: string) {
+  return (
+    product.locations
+      .filter((bin) => !warehouse || !bin.warehouse_id || bin.warehouse_id === warehouse)
+      .map(
+        (bin) =>
+          `${!warehouse && bin.warehouse_id ? `${bin.warehouse_id} · ` : ""}${bin.bin_code || "Unlabelled bin"} (${bin.qty})`,
+      )
+      .join(" · ") || "No bin assigned"
+  )
+}
