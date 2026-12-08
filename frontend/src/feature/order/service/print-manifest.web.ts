@@ -1,4 +1,5 @@
 import type { Order } from "lib/type/order"
+import { fitManifest } from "feature/order/model/manifest-layout"
 import { manifestPdf } from "./manifest-pdf.web"
 
 export async function printManifest(order: Order, html: string) {
@@ -37,6 +38,7 @@ export async function printManifest(order: Order, html: string) {
   let printed = false
   print.onclick = () => {
     printed = true
+    fitManifest(document)
     preview.focus()
     preview.print()
   }
@@ -53,6 +55,8 @@ export async function printManifest(order: Order, html: string) {
     "Preparing PDF… Desktop: choose Print. iPhone Home Screen app: Share / Save PDF, then Print, or open the PDF in Files."
   toolbar.append(back, print, share, file, feedback)
   document.body.prepend(toolbar)
+  fitManifest(document)
+  preview.addEventListener("beforeprint", () => fitManifest(document))
   let pdf: Blob | undefined
   let pdfUrl: string | undefined
   share.onclick = () => {
@@ -94,6 +98,7 @@ export async function printManifest(order: Order, html: string) {
   }
   if (preview.closed) return
   await document.fonts?.ready
+  fitManifest(document)
   preview.focus()
   const ios =
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
