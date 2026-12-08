@@ -56,3 +56,7 @@ Switching between QLD and NSW preserves each warehouse’s product selection, qu
 ## Customize common items
 
 Choose **Customize** beside Common items. Search products, tick up to 20 shortcuts, remove unwanted choices and save. These preferences belong to your account and the selected warehouse, and follow you across devices. Receiving shortcuts are separate from request shortcuts. Saving no shortcuts hides automatic common suggestions; **Use automatic suggestions** restores the normal frequently-used list. This changes shortcuts only, not stock quantities.
+
+## Add a rig
+
+Administrators can open **More → Rig accounts → Add rig**, enter its number/name, choose QLD or NSW, optionally add a base area and select **Create rig**. Duplicate rig numbers are rejected. The new rig appears in crew-assignment and request choices for its home state. Open the rig account to configure its senior drilling manager and other details.
