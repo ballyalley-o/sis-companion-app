@@ -1686,23 +1686,9 @@ def notif_filter(user):
                      **({"warehouse_id": {"$in": [user["warehouse_id"], None]}} if user["role"] in STATE_ROLES else {})}]}
 
 
-@api.get("/notifications")
-async def list_notifs(user=Depends(current_user)):
-    docs = await db.notifications.find(notif_filter(user), NOPROJ).sort("at", -1).to_list(200)
-    for d in docs:
-        d["read"] = user["id"] in d.pop("read_by", [])
-    return docs
+from notification_api import register_notification_routes
 
-
-@api.get("/notifications/unread-count")
-async def unread(user=Depends(current_user)):
-    return {"count": await db.notifications.count_documents({**notif_filter(user), "read_by": {"$ne": user["id"]}})}
-
-
-@api.post("/notifications/read-all")
-async def read_all(user=Depends(current_user)):
-    await db.notifications.update_many(notif_filter(user), {"$addToSet": {"read_by": user["id"]}})
-    return {"ok": True}
+register_notification_routes(api, db, current_user, notif_filter)
 
 
 # ---------------------------------------------------------------- equipment
