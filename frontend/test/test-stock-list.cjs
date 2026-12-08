@@ -29,4 +29,9 @@ assert.equal(selectStock(products, "", initialStockFilter).length, 3)
 assert.equal(selectStock(products, "", {...initialStockFilter, location:"yard"})[0].id, "1")
 assert.equal(stockLocation(products[0], ""), "NSW · YARD (8)")
 
+for (const sort of ['name', 'sku', 'quantity']) {
+ const ascending = ids({sort, direction:'asc'})
+ assert.deepEqual(ids({sort, direction:'desc'}), [...ascending].reverse())
+}
+assert.deepEqual(ids({availability:'available', sort:'quantity', direction:'desc'}), ['3','2'])
 console.log('Unfiltered all-warehouse defaults, totals, location scope and stock filters passed.')
