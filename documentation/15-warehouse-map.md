@@ -91,3 +91,20 @@ Validation uses the bay count for the specific level: e.g. SEC4-L1-B9 is unmappe
 while SEC4-L3-B14 is mapped. Pulse animation honours reduced-motion settings.
 
 Not included: indoor GPS, aisle routing, a layout editor, validated physical coordinates or Figma integration.
+
+
+## Separate Storeroom view
+
+The locator has three separate plans: **Warehouse**, **Yard & containers**, and
+**Storeroom**. Storeroom areas appear only on the Storeroom plan. Direct links use
+`/warehouse-map?wh=QLD&view=storeroom` (also `view=warehouse` or `view=yard`).
+A selected product, equipment home bin, or `bin_id` opens its location's matching
+plan automatically, including Storeroom. Switching view clears the selected target.
+The layout editor accepts the same `view` query and has three plan selectors;
+adding a storeroom opens its plan, with placement and overlap checked within that view.
+All plans retain the existing 1060 × 735 bounds. Codes remain unique across plans.
+
+Existing saved sections require no migration: an omitted kind remains a warehouse
+rack. Storeroom sections keep their saved coordinates and position codes. Whole-area
+and shelf positions remain separate real bin identities; this view change does not
+move stock, rename bins, or combine shelf and stock storage locations.
