@@ -1,3 +1,4 @@
+from domain.product.conflict import sku_conflict
 from domain.product.location import LocationRemoval, LocationRemovalIn, visible_stock
 """Internal stock maintenance and scoped Excel export routes."""
 from typing import Literal
@@ -20,6 +21,9 @@ class StockIn(BaseModel):
 
 class ProductEdit(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    sku: str | None = Field(default=None, min_length=1, max_length=80)
+    expected_sku: str | None = None
+    confirm_sku_change: bool = False
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(max_length=2000, default="")
     unit: str = Field(min_length=1, max_length=30)
@@ -35,11 +39,27 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
     async def edit_product(pid: str, body: ProductEdit, user=Depends(roles("admin", "manager"))):
         if not INTERNAL:
             raise HTTPException(409, "Product editing is available in internal inventory mode")
-        if not await db.products.find_one({"id": pid, "archived": {"$ne": True}}):
+        product = await db.products.find_one({"id": pid, "archived": {"$ne": True}})
+        if not product:
             raise HTTPException(404, "Product not found")
-        await db.products.update_one({"id": pid}, {"$set": body.model_dump()})
-        await audit(user, "product.update", "product", pid, {"fields": list(body.model_dump())})
-        return {"ok": True}
+        values = body.model_dump(exclude={"sku", "expected_sku", "confirm_sku_change"})
+        sku = body.sku.upper() if body.sku else product["sku"]
+        if sku != product["sku"]:
+            if not body.confirm_sku_change or body.expected_sku != product["sku"]:
+                raise HTTPException(409, "Confirm the SKU change after reviewing the current SKU")
+            conflict = await db.products.find_one({"sku": sku, "id": {"$ne": pid}})
+            if conflict:
+                raise HTTPException(409, sku_conflict(conflict))
+            values["sku"] = sku
+        try:
+            result = await db.products.update_one({"id": pid, "archived": {"$ne": True}, "sku": product["sku"]}, {"$set": values})
+        except DuplicateKeyError:
+            conflict = await db.products.find_one({"sku": sku})
+            raise HTTPException(409, sku_conflict(conflict) if conflict else "SKU changed; refresh before retrying")
+        if not result.matched_count:
+            raise HTTPException(409, "Product changed; refresh before saving")
+        await audit(user, "product.update", "product", pid, {"fields": list(values), "previous_sku": product["sku"], "sku": sku})
+        return {"ok": True, "sku": sku}
 
     @api.delete("/products/{pid}/stock")
     async def remove_location(pid: str, body: LocationRemovalIn, user=Depends(roles("admin", "manager"))):

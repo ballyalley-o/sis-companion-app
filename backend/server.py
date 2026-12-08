@@ -2313,6 +2313,7 @@ async def startup():
     await db.equipment_loans.create_index([("warehouse_id", 1), ("status", 1), ("due_at", 1)])
     await db.pallet_allocations.create_index([("bin_id", 1), ("status", 1)])
     await db.products.create_index("sku", unique=True)
+    await db.products.create_index([("variant_group_id", 1), ("variant_value_key", 1)], unique=True, name="product_variant_value", partialFilterExpression={"archived": False, "variant_group_id": {"$type": "string"}, "variant_value_key": {"$type": "string"}})
     await db.products.create_index("creation_ref", unique=True, sparse=True)
     await db.users.create_index("rig_id")
     await db.pallet_allocations.create_index("id", unique=True)
