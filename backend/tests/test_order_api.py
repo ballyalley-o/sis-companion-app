@@ -14,7 +14,7 @@ import uuid
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from order_api import OrderIn, CreateIn, StatusIn, OrderService, register_order_routes
+from order_api import OrderIn, CreateIn, EditIn, StatusIn, OrderService, register_order_routes
 from account_policy import role_allowed
 
 
@@ -59,6 +59,8 @@ class ValidationTest(unittest.TestCase):
         app=FastAPI();app.include_router(api);client=TestClient(app)
         self.assertEqual(client.get('/orders').status_code,403)
         self.assertEqual(client.post('/orders',json=draft(client_ref='ref-12345')).status_code,403)
+        self.assertEqual(client.put('/orders/o',json=draft(client_ref='edit-ref-123',expected_updated_at='old')).status_code,403)
+        self.assertEqual(client.post('/orders/o/edit-preview',json=draft()).status_code,403)
         user['role']='manager'
         self.assertEqual(client.post('/orders/preview',json=draft(warehouse_id='NSW')).status_code,403)
 
@@ -87,6 +89,74 @@ class MongoOrderTest(unittest.IsolatedAsyncioTestCase):
         return sum(r['qty'] for r in await self.db.stock.find({'product_id':pid}).to_list(50))
     async def create(self,**changes):
         return await self.service.create(CreateIn(**draft(client_ref=uuid.uuid4().hex,**changes)),USER)
+    async def edit(self, order, **changes):
+        body = EditIn(**draft(client_ref=uuid.uuid4().hex, expected_updated_at=order["updated_at"], **changes))
+        return await self.service.operate(order["id"], "edit_" + body.client_ref, "edit", USER, edit=body)
+    async def test_edit_metadata_preserves_allocation_and_manifest(self):
+        order = await self.create()
+        updated = await self.edit(order, notes="Revised notes", pallet_count=2)
+        self.assertEqual(updated["manifest_id"], order["manifest_id"])
+        self.assertEqual(updated["notes"], "Revised notes")
+        self.assertEqual(updated["total_pallet_stillage"], 2)
+        self.assertEqual(await self.quantity(), 2)
+        self.assertEqual(await self.db.movements.count_documents({}), 1)
+        self.assertEqual(updated["history"][-1]["action"], "edit")
+        self.assertEqual(updated["history"][-1]["before"]["notes"], "")
+        with self.assertRaises(HTTPException): await self.edit(order, notes="Stale edit")
+    async def test_edit_quantity_and_product_then_cancel(self):
+        order = await self.create()
+        updated = await self.edit(order, items=[{"product_id":"p1", "qty":5}])
+        self.assertEqual(await self.quantity(), 1)
+        self.assertEqual(updated["total_item"], 5)
+        updated = await self.edit(updated, items=[{"product_id":"p2", "qty":2}])
+        self.assertEqual(await self.quantity(), 6)
+        self.assertEqual(await self.quantity("p2"), 0)
+        await self.service.operate(updated["id"], "cancel", "cancel", USER)
+        self.assertEqual(await self.quantity("p2"), 2)
+    async def test_edit_shortage_requires_confirmation_and_restores_stock(self):
+        order = await self.create()
+        with self.assertRaises(HTTPException): await self.edit(order, items=[{"product_id":"p1", "qty":10}])
+        self.assertEqual(await self.quantity(), 2)
+        updated = await self.edit(order, items=[{"product_id":"p1", "qty":10}], allow_waiting_stock=True)
+        self.assertEqual(updated["status"], "waiting_for_stock")
+        self.assertEqual(await self.quantity(), 6)
+        self.assertEqual(updated["items"][0]["allocated_qty"], 0)
+        self.assertEqual(updated["items"][0]["short_qty"], 4)
+    async def test_interrupted_edit_recovers_without_duplicate_returns(self):
+        order = await self.create()
+        restore = self.service.restore
+        async def interrupted(*args, **kwargs):
+            await restore(*args, **kwargs)
+            raise RuntimeError("Simulated interruption after durable return")
+        self.service.restore = interrupted
+        with self.assertRaises(HTTPException) as error:
+            await self.edit(order, items=[{"product_id":"p1", "qty":5}])
+        self.assertEqual(error.exception.status_code, 503)
+        self.assertEqual(await self.quantity(), 6)
+        self.service.restore = restore
+        interrupted_order = await self.service.record(order["id"])
+        pending = interrupted_order["pending_operation"]
+        updated = await self.service.operate(order["id"], pending["id"], pending["kind"], USER)
+        self.assertEqual(updated["status"], "ready")
+        self.assertEqual(await self.quantity(), 1)
+        self.assertEqual(updated["items"][0]["qty"], 5)
+    async def test_edit_warehouse_restores_original_location(self):
+        await self.db.bins.insert_one({"id":"nsw", "code":"SEC1-L1-B01", "warehouse_id":"NSW", "active":True})
+        await self.db.stock.insert_one({"id":"nsw-stock", "product_id":"p1", "bin_id":"nsw", "warehouse_id":"NSW", "qty":8})
+        order = await self.create()
+        updated = await self.edit(order, warehouse_id="NSW")
+        self.assertEqual(updated["warehouse_id"], "NSW")
+        self.assertEqual((await self.db.stock.find_one({"id":"s1"}))["qty"], 6)
+        self.assertEqual((await self.db.stock.find_one({"id":"nsw-stock"}))["qty"], 4)
+    async def test_edit_retry_does_not_double_allocate(self):
+        order = await self.create()
+        body = EditIn(**draft(client_ref="edit-retry", expected_updated_at=order["updated_at"], items=[{"product_id":"p1", "qty":5}]))
+        updated = await self.service.operate(order["id"], "edit_retry", "edit", USER, edit=body)
+        again = await self.service.operate(order["id"], "edit_retry", "edit", USER, edit=body)
+        self.assertEqual(updated["updated_at"], again["updated_at"])
+        self.assertEqual(await self.quantity(), 1)
+        await self.db.orders.update_one({"id":order["id"]}, {"$set":{"status":"dispatched"}})
+        with self.assertRaises(HTTPException): await self.edit(again, notes="No")
     async def test_sequence_and_no_double_debit_on_retry(self):
         body=CreateIn(**draft(client_ref='same-request-ref'))
         a=await self.service.create(body,USER)
