@@ -1,0 +1,149 @@
+import { useState } from "react"
+import { Pressable, View } from "react-native"
+import { Body, Button, Chip, Field, H3, Icon, Row } from "component/ui"
+import { spacing, useTheme } from "design/theme"
+
+export type KitItem = { name: string; status?: "present" | "missing"; reviewed?: boolean }
+export function KitChecklist({
+  items,
+  onChange,
+  returning = false,
+  emptyConfirmed,
+  onEmptyConfirm,
+}: {
+  items: KitItem[]
+  onChange: (items: KitItem[]) => void
+  returning?: boolean
+  emptyConfirmed: boolean
+  onEmptyConfirm: (checked: boolean) => void
+}) {
+  const { colors } = useTheme()
+  const [name, setName] = useState("")
+  return (
+    <View style={{ gap: spacing.md }} testID="equipment-kit-checklist">
+      <H3>{returning ? "Kit contents on return" : "Kit contents at sign-out"}</H3>
+      <Body>
+        Tick each item after physically checking it, then mark anything missing. Every listed item
+        must be checked before you can confirm.
+      </Body>
+      {!items.length && (
+        <Body>
+          No kit contents configured. Add any tools or accessories supplied with this equipment
+          below.
+        </Body>
+      )}
+      {!!items.length && (
+        <Body>
+          {items.filter((item) => item.reviewed).length} / {items.length} items checked
+        </Body>
+      )}
+      {items.map((item, index) => (
+        <View key={item.name} style={{ gap: spacing.sm }}>
+          <Pressable
+            testID={`kit-reviewed-${index}`}
+            accessibilityRole="checkbox"
+            accessibilityLabel={`Checked ${item.name}`}
+            accessibilityState={{ checked: Boolean(item.reviewed) }}
+            onPress={() =>
+              onChange(
+                items.map((entry, i) =>
+                  i === index
+                    ? { ...entry, reviewed: !entry.reviewed, status: entry.status || "present" }
+                    : entry,
+                ),
+              )
+            }
+            style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48 }}
+          >
+            <Icon
+              name={item.reviewed ? "checkbox-marked" : "checkbox-blank-outline"}
+              size={24}
+              color={colors.onSurface}
+            />
+            <Body style={{ fontWeight: "700" }}>{item.name}</Body>
+          </Pressable>
+          <Row>
+            <Chip
+              testID={`kit-present-${index}`}
+              label="Present"
+              selected={item.status === "present"}
+              onPress={() =>
+                onChange(
+                  items.map((entry, i) => (i === index ? { ...entry, status: "present" } : entry)),
+                )
+              }
+            />
+            <Chip
+              testID={`kit-missing-${index}`}
+              label="Missing"
+              selected={item.status === "missing"}
+              onPress={() =>
+                onChange(
+                  items.map((entry, i) => (i === index ? { ...entry, status: "missing" } : entry)),
+                )
+              }
+            />
+          </Row>
+        </View>
+      ))}
+      {!items.length && (
+        <Pressable
+          testID="kit-empty-confirmed"
+          accessibilityRole="checkbox"
+          accessibilityLabel="No separate kit contents to check"
+          accessibilityState={{ checked: emptyConfirmed }}
+          onPress={() => onEmptyConfirm(!emptyConfirmed)}
+          style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48 }}
+        >
+          <Icon
+            name={emptyConfirmed ? "checkbox-marked" : "checkbox-blank-outline"}
+            size={24}
+            color={colors.onSurface}
+          />
+          <Body>I confirm there are no separate kit contents to check.</Body>
+        </Pressable>
+      )}
+      <Field
+        testID="kit-item-name"
+        label="Additional tool / accessory"
+        placeholder="e.g. Power cable"
+        value={name}
+        onChangeText={setName}
+        maxLength={160}
+      />
+      <Button
+        title="Add checklist item"
+        variant="secondary"
+        disabled={
+          !name.trim() ||
+          items.length >= 100 ||
+          items.some((item) => item.name.toLowerCase() === name.trim().toLowerCase())
+        }
+        onPress={() => {
+          onChange([...items, { name: name.trim() }])
+          setName("")
+        }}
+      />
+    </View>
+  )
+}
+
+export function KitCheckRecord({
+  items,
+  returning = false,
+}: {
+  items?: KitItem[]
+  returning?: boolean
+}) {
+  if (!items?.length) return null
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <H3>{returning ? "Contents on return" : "Contents at sign-out"}</H3>
+      {items.map((item) => (
+        <Body key={item.name}>
+          • {item.name} — {item.status === "missing" ? "Missing" : "Present"}
+        </Body>
+      ))}
+    </View>
+  )
+}

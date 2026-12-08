@@ -13,6 +13,7 @@ export type EquipmentHandover = {
   warehouse_id: string
   due_back?: string
   condition?: string
+  kit_checklist?: { name: string; status: "present" | "missing"; reviewed?: boolean }[]
   accessory_check?: string
   missing_items_damage?: string
   photo_reference?: string
@@ -26,6 +27,17 @@ export type EquipmentHandover = {
 
 export function recordDate(value?: string | null) {
   if (!value) return "—"
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(`${value}T00:00:00`).toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" })
-  return new Date(value).toLocaleString("en-AU", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return new Date(`${value}T00:00:00`).toLocaleDateString("en-AU", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
+  return new Date(value).toLocaleString("en-AU", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
 }
