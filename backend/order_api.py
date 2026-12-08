@@ -71,6 +71,11 @@ class CreateIn(OrderIn):
     client_ref: str = Field(min_length=8, max_length=100)
     allow_waiting_stock: bool = False
 
+class EditIn(OrderIn):
+    client_ref: str = Field(min_length=8, max_length=100)
+    expected_updated_at: str
+    allow_waiting_stock: bool = False
+
 class OperationIn(BaseModel):
     client_ref: str = Field(min_length=8, max_length=100)
 
@@ -85,7 +90,7 @@ class OrderService:
         if not order:
             raise HTTPException(404, "Order not found")
         return order
-    async def preview(self, body):
+    async def preview(self, body, order=None):
         bins = await self.db.bins.find({"warehouse_id": body.warehouse_id, "active": True}, NOPROJ).to_list(10000)
         allowed = {b["id"] for b in bins}
         lines = []
@@ -95,6 +100,8 @@ class OrderService:
                 raise HTTPException(422, "An order product no longer exists; refresh your selection")
             rows = await self.db.stock.find({"warehouse_id": body.warehouse_id, "product_id": line.product_id, "bin_id": {"$in": list(allowed)}, "qty": {"$gt": 0}}, NOPROJ).to_list(10000)
             available = sum(max(0, int(row["qty"])) for row in rows)
+            if order and order["warehouse_id"] == body.warehouse_id:
+                available += sum(held["qty"] for row, held in await self.ledgers(order) if row["product_id"] == line.product_id and row["bin_id"] in allowed and not held.get("returned"))
             lines.append({"product_id": product["id"], "sku": product["sku"], "name": product["name"], "unit": product.get("unit", "ea"), "qty": line.qty, "available_qty": available, "short_qty": max(0, line.qty - available), "needs_po": line.qty > available})
         return {"items": lines, "needs_po": any(line["needs_po"] for line in lines), "total_item": sum(line["qty"] for line in lines), "item_line_count": len(lines), "total_pallet_stillage": body.pallet_count + body.stillage_count}
     async def next_manifest(self):
@@ -165,7 +172,7 @@ class OrderService:
     async def clean(self, oid):
         path = f"order_allocation.{oid}"
         await self.db.stock.update_many({path: {"$exists": True}}, {"$unset": {path: ""}})
-    async def operate(self, oid, op, kind, user, allow_waiting=True):
+    async def operate(self, oid, op, kind, user, allow_waiting=True, edit=None):
         owner = uuid.uuid4().hex
         try:
             await self.db.order_locks.insert_one({"_id": oid, "owner": owner, "at": self.iso()})
@@ -183,11 +190,39 @@ class OrderService:
             if kind == "allocate" and order["status"] not in ("waiting_for_stock", "processing") and not order.get("attention_required"):
                 raise HTTPException(409, "This order does not need another stock allocation")
             pending = order.get("pending_operation")
+            if kind == "edit" and not pending:
+                if order.get("attention_required"):
+                    raise HTTPException(409, "Finish the interrupted operation before editing")
+                if edit is None or order["updated_at"] != edit.expected_updated_at:
+                    raise HTTPException(409, "Order changed. Reload it before saving your edits")
+                if order["status"] not in {"ready", "on_hold", "waiting_for_stock"}:
+                    raise HTTPException(409, "Only open orders can be edited")
+                availability = await self.preview(edit, order)
+                if availability["needs_po"] and not edit.allow_waiting_stock:
+                    raise HTTPException(409, "NEEDS PO: confirm saving this order as Waiting for stock")
+                raw = edit.model_dump(exclude={"client_ref", "expected_updated_at", "allow_waiting_stock"})
+                before = {key: order.get(key) for key in raw}
+                same_stock = order["warehouse_id"] == raw["warehouse_id"] and sorted((line["product_id"], line["qty"]) for line in order["items"]) == sorted((line["product_id"], line["qty"]) for line in raw["items"])
+                if same_stock:
+                    at = self.iso()
+                    new_status = raw["status"] if order["status"] != "waiting_for_stock" else order["status"]
+                    await self.db.orders.update_one({"id": oid}, {"$set": {**raw, "items": order["items"], "requested_status": raw["status"], "status": new_status, "total_pallet_stillage": raw["pallet_count"] + raw["stillage_count"], "updated_at": at, f"operations.{op}": True}, "$push": {"history": {"at": at, "status": new_status, "by": user["name"], "action": "edit", "before": before, "after": raw}}})
+                    committed = True
+                    await self.audit(user, "order.edit", "order", oid, {"manifest_id": order["manifest_id"]})
+                    return await self.record(oid)
+                pending = {"id": op, "kind": kind, "allow_waiting": True, "phase": "restore_edit", "body": raw, "before": before, "preview": availability}
             if pending and (pending["id"] != op or pending["kind"] != kind) and kind != "cancel":
                 raise HTTPException(409, "Retry the interrupted operation before starting another")
             pending = pending if pending and pending["id"] == op and pending["kind"] == kind else {"id": op, "kind": kind, "allow_waiting": allow_waiting}
             allow_waiting = pending["allow_waiting"]
             await self.db.orders.update_one({"id": oid}, {"$set": {"pending_operation": pending, "attention_required": False}})
+            if kind == "edit" and pending.get("phase") == "restore_edit":
+                await self.restore(order, user, f"edit_{op}", "order_edit_return")
+                await self.clean(oid)
+                raw = pending["body"]
+                pending["phase"] = "allocate_edit"
+                await self.db.orders.update_one({"id": oid}, {"$set": {**raw, "requested_status": raw["status"], "status": "processing", "items": pending["preview"]["items"], "total_item": pending["preview"]["total_item"], "item_line_count": pending["preview"]["item_line_count"], "total_pallet_stillage": pending["preview"]["total_pallet_stillage"], "allocations": [], "pending_operation": pending}})
+                order = await self.record(oid)
             if not order.get("manifest_id"):
                 manifest = await self.next_manifest()
                 await self.db.orders.update_one({"id": oid}, {"$set": {"manifest_id": manifest}})
@@ -222,7 +257,7 @@ class OrderService:
                     lines = [{**line, "short_qty": 0, "needs_po": False} for line in lines]
                     status = order.get("requested_status", "ready")
             at = self.iso()
-            await self.db.orders.update_one({"id": oid}, {"$set": {"items": lines, "allocations": allocations, "status": status, "updated_at": at, "pending_operation": None, "attention_required": False, f"operations.{op}": True}, "$push": {"history": {"at": at, "status": status, "by": user["name"], "action": kind}}})
+            await self.db.orders.update_one({"id": oid}, {"$set": {"items": lines, "allocations": allocations, "status": status, "updated_at": at, "pending_operation": None, "attention_required": False, f"operations.{op}": True}, "$push": {"history": {"at": at, "status": status, "by": user["name"], "action": kind, **({"before": pending["before"], "after": pending["body"]} if kind == "edit" else {})}}})
             committed = True
             if status in ("cancelled", "aborted", "waiting_for_stock"):
                 await self.clean(oid)
@@ -297,6 +332,19 @@ def register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso
         if order.get("pending_operation") or order.get("attention_required"):
             order["items"], order["allocations"] = await service.summary(order)
         return order
+    @api.post("/orders/{oid}/edit-preview")
+    async def edit_preview(oid: str, body: OrderIn, user=Depends(roles("manager", "admin"))):
+        internal()
+        order = await scoped(oid, user)
+        ensure_wh_access(user, body.warehouse_id)
+        return await service.preview(body, order)
+    @api.put("/orders/{oid}")
+    async def edit_order(oid: str, body: EditIn, user=Depends(roles("manager", "admin"))):
+        internal()
+        await scoped(oid, user)
+        ensure_wh_access(user, body.warehouse_id)
+        op = "edit_" + hashlib.sha256((user["id"] + body.client_ref).encode()).hexdigest()
+        return await service.operate(oid, op, "edit", user, edit=body)
     @api.post("/orders/{oid}/allocate")
     async def allocate(oid: str, body: OperationIn, user=Depends(roles("manager", "admin"))):
         internal(); await scoped(oid, user)
