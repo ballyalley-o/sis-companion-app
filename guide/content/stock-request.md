@@ -40,3 +40,9 @@ affiliation. The request retains both the recipient and the person who submitted
 it. On approval, stock movement history records the recipient too; stock workbook
 exports include Rig and Department columns. Existing historical requests keep
 their original rig details. Submission still requires normal warehouse approval.
+
+## Submit on behalf of a rig
+
+Administrators and general managers can select QLD or NSW and request stock for any rig based in that warehouse. Senior drilling managers can request for any rig in their assigned state. In **New stock request**, choose Take or Return, select **Rig** under **Submit on behalf of**, search for the rig number and select it. Enter the actual collecting or returning person, add items, review the rig summary and submit. The request records both the selected rig and the signed-in person who submitted it, and still follows the approval workflow.
+
+Drillers and senior drillers continue to see only their assigned rigs. If a rig was just added, select **Refresh assignments**.

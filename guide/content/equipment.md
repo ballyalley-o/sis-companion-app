@@ -18,20 +18,21 @@ Use Export Excel for the three named tables suitable for Microsoft Lists staging
 1. Open Equipment and select the correct unit using its equipment code, name, photo, and serial details.
 2. Confirm it is available, then select Sign out.
 3. Enter the actual receiving person and rig, or choose an existing driller/rig, and set the expected return period.
-4. Record condition and notes; attach clear condition photos where needed.
-5. Have the collector draw their signature before confirming.
-6. Review the current loan and due date after saving.
+4. Tick every listed kit item after checking it, and mark it **Present** or **Missing**. Add any extra accessories supplied. If something is missing, explain it in **Missing tools note (required)**.
+5. Record condition and notes; attach clear condition photos where needed.
+6. Have the collector draw their signature before confirming.
+7. Review the current loan and due date after saving.
 
 The collector signature is required at sign-out. Record the actual recipient; do not sign on someone else's behalf.
 
 ## Return a unit
 
 1. Open the unit's current loan and select Sign in.
-2. Check the unit and its accessories.
+2. Tick each item in the return checklist and mark Present or Missing. This checklist uses the signed-out contents snapshot, with a registry fallback for older loans. Missing items require an explanatory note.
 3. Record the return condition, notes, and photos.
 4. Confirm the return and check the resulting status.
 
-Damaged returns go to maintenance. Good or fair returns become available under the current flow. Follow your warehouse's inspection process before issuing a unit again.
+Returns with damage or missing contents go to Needs inspection. Good or fair returns with complete contents become available under the current flow. Follow your warehouse's inspection process before issuing a unit again.
 
 ## Overdue equipment
 
@@ -74,3 +75,11 @@ Do not fill out all three lists separately. Register the unit once, then use Sig
 5. Confirm the import and review the resulting links. Repeat imports retain existing history; older files cannot replace newer app handovers.
 
 Your exports use month/day dates (MM/DD/YYYY). The app preserves date-only events without fabricating a time. Source location JSON is kept but shown as a readable place name. CSV/Excel exports retain the 12 registry, 9 tracker and 15 log columns, including the RN references. Photos/signatures still remain in the app rather than inside CSV files.
+
+## Configure and review kit contents
+
+Administrators can open a kit, choose **Edit equipment** and enter **Kit contents**, one tool or accessory per line. Save the equipment details before collection. No contents are invented for existing kits. During sign-out and return, each listed item must be individually ticked as reviewed; missing items require a meaningful note. Changing checklist selections or the missing-tools note clears any signature already drawn, so the collector signs the final record.
+
+Equipment details display expected contents as a bullet list. The loan and Handover Log retain separate item-by-item sign-out and return checklists and missing-tool notes. These are a snapshot of collection, even if an administrator later changes expected contents. If there are no separate kit contents, explicitly tick the confirmation stating this. Confirmation stays disabled until the checklist and any required missing-item note are complete.
+
+Existing CSV/Excel handover exports include the checklist summary under Accessory check and the explanatory note under Missing items or damage.
