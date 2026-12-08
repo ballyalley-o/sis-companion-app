@@ -71,6 +71,8 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
   return (
     <Pressable
       testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading) }}
       disabled={off}
       onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); onPress() }}
       style={({ pressed }) => [s.btn, large && s.btnLg, { backgroundColor: v.bg, borderWidth: 2, borderColor: v.bd, opacity: off ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}

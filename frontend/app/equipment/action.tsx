@@ -1,3 +1,4 @@
+import { KitChecklist, KitItem } from "feature/equipment/component/kit-checklist"
 import { useMemo, useState } from "react"
 import { Linking, Pressable, View } from "react-native"
 import { Image } from "expo-image"
@@ -10,7 +11,21 @@ import { api, uploadPhoto } from "lib/api"
 import { EquipmentSignature, hasInk, type Signature } from "component/equipment-signature"
 import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
-import { Body, Button, ChipRow, Field, H3, Header, Icon, Label, Loading, Row, Sheet, useToast } from "component/ui"
+import {
+  Body,
+  Button,
+  ChipRow,
+  ErrorState,
+  Field,
+  H3,
+  Header,
+  Icon,
+  Label,
+  Loading,
+  Row,
+  Sheet,
+  useToast,
+} from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
 const CONDITIONS = [
@@ -21,10 +36,34 @@ const CONDITIONS = [
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
-  cond: { flex: 1, minWidth: 100, minHeight: 72, borderRadius: radius.md, borderWidth: 2, alignItems: "center", justifyContent: "center", gap: 4 },
+  cond: {
+    flex: 1,
+    minWidth: 100,
+    minHeight: 72,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
   photo: { width: 88, height: 88, borderRadius: radius.sm },
-  addPhoto: { width: 88, height: 88, borderRadius: radius.sm, borderWidth: 2, borderStyle: "dashed", borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
-  footer: { backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.divider, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  addPhoto: {
+    width: 88,
+    height: 88,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: c.borderStrong,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  footer: {
+    backgroundColor: c.surface,
+    borderTopWidth: 1,
+    borderTopColor: c.divider,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+  },
 }))
 
 export default function EquipmentAction() {
@@ -43,8 +82,31 @@ export default function EquipmentAction() {
   const [rig, setRig] = useState("")
   const [cond, setCond] = useState("good")
   const [destination, setDestination] = useState("")
-  const [accessoryCheck, setAccessoryCheck] = useState("Not checked")
-  const [missingItems, setMissingItems] = useState("Not checked")
+  const [missingItems, setMissingItems] = useState("")
+  const [emptyConfirmed, setEmptyConfirmed] = useState(false)
+  const expectedContents: string[] =
+    mode === "checkout"
+      ? eq.data?.kit_contents || []
+      : (eq.data?.current_loan?.checkout_kit_checklist?.map((item: KitItem) => item.name) ??
+        eq.data?.kit_contents ??
+        [])
+  const [checkedItems, setCheckedItems] = useState<KitItem[]>([])
+  const kitItems: KitItem[] = [
+    ...expectedContents.map(
+      (name: string) => checkedItems.find((item) => item.name === name) || { name },
+    ),
+    ...checkedItems.filter((item) => !expectedContents.includes(item.name)),
+  ]
+  const contentsConfirmed = kitItems.length
+    ? kitItems.every((item) => item.reviewed && item.status)
+    : emptyConfirmed
+  const missingNoteRequired = kitItems.some((item) => item.status === "missing")
+  const validMissingNote =
+    !missingNoteRequired ||
+    Boolean(
+      missingItems.trim() &&
+        !["not checked", "none", "n/a"].includes(missingItems.trim().toLowerCase()),
+    )
   const [handoverFrom, setHandoverFrom] = useState<string | null>(null)
   const [handoverTo, setHandoverTo] = useState<string | null>(null)
   const [notes, setNotes] = useState("")
@@ -72,8 +134,15 @@ export default function EquipmentAction() {
           if (!req.granted) return setPermSheet(req.canAskAgain ? null : "settings")
         }
       }
-      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.5, allowsEditing: false }
-      const r = src === "camera" ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts)
+      const opts: ImagePicker.ImagePickerOptions = {
+        mediaTypes: ["images"],
+        quality: 0.5,
+        allowsEditing: false,
+      }
+      const r =
+        src === "camera"
+          ? await ImagePicker.launchCameraAsync(opts)
+          : await ImagePicker.launchImageLibraryAsync(opts)
       if (!r.canceled && r.assets[0]) setPhotos((p) => [...p, { uri: r.assets[0].uri }].slice(0, 4))
     } catch (e: any) {
       toast(e.message || "Could not open camera", "error")
@@ -81,15 +150,35 @@ export default function EquipmentAction() {
   }
 
   const submit = async () => {
+    if (!contentsConfirmed) return toast("Tick every kit item after checking it", "error")
+    if (!validMissingNote) return toast("Add a note explaining the missing tools", "error")
     if (checkout && (!driller || !rig)) return toast("Select driller name and rig number", "error")
-    if (checkout && !hasInk(signature)) return toast("Ask the collector to sign before confirming", "error")
+    if (checkout && !hasInk(signature))
+      return toast("Ask the collector to sign before confirming", "error")
     setBusy(true)
     try {
       const paths: string[] = []
       for (const ph of photos) paths.push(ph.path || (await uploadPhoto(ph.uri)))
-      const handover = { destination, accessory_check: accessoryCheck, missing_items_damage: missingItems, handed_over_by: handoverFrom ?? (checkout ? user?.name || "" : eq.data?.current_loan?.driller_name || ""), received_by: handoverTo ?? (checkout ? driller : user?.name || "") }
+      const handover = {
+        destination,
+        contents_confirmed: contentsConfirmed,
+        kit_checklist: kitItems,
+        missing_items_damage: missingItems,
+        handed_over_by:
+          handoverFrom ?? (checkout ? user?.name || "" : eq.data?.current_loan?.driller_name || ""),
+        received_by: handoverTo ?? (checkout ? driller : user?.name || ""),
+      }
       const body = checkout
-        ? { ...handover, collector_signature: signature, driller_name: driller, rig_number: rig, condition: cond, notes, photos: paths, due_days: Math.max(1, Math.min(90, parseInt(days, 10) || 7)) }
+        ? {
+            ...handover,
+            collector_signature: signature,
+            driller_name: driller,
+            rig_number: rig,
+            condition: cond,
+            notes,
+            photos: paths,
+            due_days: Math.max(1, Math.min(90, parseInt(days, 10) || 7)),
+          }
         : { ...handover, condition: cond, notes, photos: paths }
       await api(`/equipment/${id}/${checkout ? "checkout" : "return"}`, { method: "POST", body })
       qc.invalidateQueries()
@@ -102,97 +191,290 @@ export default function EquipmentAction() {
     }
   }
 
-  if (eq.isLoading) return <View style={s.root}><Header title="Equipment" /><Loading /></View>
+  if (eq.isLoading)
+    return (
+      <View style={s.root}>
+        <Header title="Equipment" />
+        <Loading />
+      </View>
+    )
+  if (eq.isError)
+    return (
+      <View style={s.root}>
+        <Header title="Equipment" />
+        <ErrorState message={eq.error.message} onRetry={eq.refetch} />
+      </View>
+    )
   const e = eq.data
 
   return (
     <View style={s.root} testID="equipment-action-screen">
-      <Header title={checkout ? "Sign out" : "Sign in"} subtitle={e ? `${e.code} · ${e.name}` : undefined} />
-      <KeyboardAwareScrollView bottomOffset={120} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl }}>
+      <Header
+        title={checkout ? "Sign out" : "Sign in"}
+        subtitle={e ? `${e.code} · ${e.name}` : undefined}
+      />
+      <KeyboardAwareScrollView
+        bottomOffset={120}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl }}
+      >
         {checkout ? (
           <>
             <View style={{ gap: spacing.sm }}>
-              <Field testID="equipment-collector-name" label="Collector / receiving person" value={driller} onChangeText={name => { setDriller(name); setSignature([]) }} maxLength={160} />
+              <Field
+                testID="equipment-collector-name"
+                label="Collector / receiving person"
+                value={driller}
+                onChangeText={(name) => {
+                  setDriller(name)
+                  setSignature([])
+                }}
+                maxLength={160}
+              />
               <Label>Or select an existing driller</Label>
-              <View style={{ marginHorizontal: -spacing.lg }}><ChipRow testIDPrefix="equip-driller" value={driller} onChange={(name) => { setDriller(name); setSignature([]) }} options={drillerOpts} /></View>
+              <View style={{ marginHorizontal: -spacing.lg }}>
+                <ChipRow
+                  testIDPrefix="equip-driller"
+                  value={driller}
+                  onChange={(name) => {
+                    setDriller(name)
+                    setSignature([])
+                  }}
+                  options={drillerOpts}
+                />
+              </View>
             </View>
             <View style={{ gap: spacing.sm }}>
-              <Field testID="equipment-rig-reference" label="Rig number" value={rig} onChangeText={setRig} maxLength={80} />
+              <Field
+                testID="equipment-rig-reference"
+                label="Rig number"
+                value={rig}
+                onChangeText={setRig}
+                maxLength={80}
+              />
               <Label>Or select an existing rig</Label>
-              <View style={{ marginHorizontal: -spacing.lg }}><ChipRow testIDPrefix="equip-rig" value={rig} onChange={setRig} options={(rigs.data || []).map((r) => ({ label: r.number, value: r.number }))} /></View>
+              <View style={{ marginHorizontal: -spacing.lg }}>
+                <ChipRow
+                  testIDPrefix="equip-rig"
+                  value={rig}
+                  onChange={setRig}
+                  options={(rigs.data || []).map((r) => ({ label: r.number, value: r.number }))}
+                />
+              </View>
             </View>
-            <Field testID="equip-due-days-input" label="Expected return (days)" value={days} onChangeText={setDays} keyboardType="number-pad" />
+            <Field
+              testID="equip-due-days-input"
+              label="Expected return (days)"
+              value={days}
+              onChangeText={setDays}
+              keyboardType="number-pad"
+            />
           </>
         ) : e?.current_loan ? (
           <View style={{ gap: 4 }}>
             <Label>Signed out to</Label>
-            <H3>{e.current_loan.driller_name} · {e.current_loan.rig_number}</H3>
-            <Body>{e.current_loan.tracking_import ? `Last confirmed condition: ${e.current_loan.confirmed_condition || "Not checked"} · original collection time/signature not supplied` : `Condition at checkout: ${e.current_loan.checkout_condition || "Not recorded"}`}</Body>
+            {!!e.current_loan.checkout_missing_items_damage && (
+              <Body>Recorded at sign-out: {e.current_loan.checkout_missing_items_damage}</Body>
+            )}
+            <H3>
+              {e.current_loan.driller_name} · {e.current_loan.rig_number}
+            </H3>
+            <Body>
+              {e.current_loan.tracking_import
+                ? `Last confirmed condition: ${e.current_loan.confirmed_condition || "Not checked"} · original collection time/signature not supplied`
+                : `Condition at checkout: ${e.current_loan.checkout_condition || "Not recorded"}`}
+            </Body>
           </View>
         ) : null}
 
-        <Field label="Handed over by" value={handoverFrom ?? (checkout ? user?.name || "" : e?.current_loan?.driller_name || "")} onChangeText={setHandoverFrom} maxLength={160} />
-        {!checkout && <Field label="Received by" value={handoverTo ?? user?.name ?? ""} onChangeText={setHandoverTo} maxLength={160} />}
-        <Field label="Destination / confirmed location" value={destination} onChangeText={setDestination} maxLength={1000} />
-        <Field label="Accessory check" value={accessoryCheck} onChangeText={setAccessoryCheck} maxLength={500} />
-        <Field label="Missing items or damage" value={missingItems} onChangeText={setMissingItems} multiline maxLength={2000} />
+        <Field
+          label="Handed over by"
+          value={
+            handoverFrom ?? (checkout ? user?.name || "" : e?.current_loan?.driller_name || "")
+          }
+          onChangeText={setHandoverFrom}
+          maxLength={160}
+        />
+        {!checkout && (
+          <Field
+            label="Received by"
+            value={handoverTo ?? user?.name ?? ""}
+            onChangeText={setHandoverTo}
+            maxLength={160}
+          />
+        )}
+        <Field
+          label="Destination / confirmed location"
+          value={destination}
+          onChangeText={setDestination}
+          maxLength={1000}
+        />
+        <KitChecklist
+          items={kitItems}
+          returning={!checkout}
+          emptyConfirmed={emptyConfirmed}
+          onEmptyConfirm={(checked) => {
+            setEmptyConfirmed(checked)
+            setSignature([])
+          }}
+          onChange={(items) => {
+            setCheckedItems(items)
+            setSignature([])
+          }}
+        />
+        <Field
+          testID="equipment-missing-note"
+          label={
+            kitItems.some((item) => item.status === "missing")
+              ? "Missing tools note (required)"
+              : "Missing items or damage"
+          }
+          value={missingItems}
+          onChangeText={(value) => {
+            setMissingItems(value)
+            if (checkout) setSignature([])
+          }}
+          multiline
+          maxLength={2000}
+        />
         <View style={{ gap: spacing.sm }}>
           <Label>Condition {checkout ? "at checkout" : "on return"}</Label>
           <Row style={{ flexWrap: "wrap" }}>
             {CONDITIONS.map((c) => {
               const on = cond === c.value
-              const tone = c.value === "good" ? colors.success : c.value === "fair" ? colors.warning : colors.error
+              const tone =
+                c.value === "good"
+                  ? colors.success
+                  : c.value === "fair"
+                    ? colors.warning
+                    : colors.error
               return (
-                <Pressable key={c.value} testID={`equip-condition-${c.value}`} onPress={() => setCond(c.value)}
-                  style={[s.cond, { borderColor: on ? tone : colors.border, backgroundColor: on ? tone : colors.surfaceSecondary }]}>
+                <Pressable
+                  key={c.value}
+                  testID={`equip-condition-${c.value}`}
+                  onPress={() => setCond(c.value)}
+                  style={[
+                    s.cond,
+                    {
+                      borderColor: on ? tone : colors.border,
+                      backgroundColor: on ? tone : colors.surfaceSecondary,
+                    },
+                  ]}
+                >
                   <Icon name={c.icon} size={26} color={on ? colors.onSuccess : colors.onSurface} />
-                  <Body style={{ fontWeight: "800", color: on ? colors.onSuccess : colors.onSurface }}>{c.label}</Body>
+                  <Body
+                    style={{ fontWeight: "800", color: on ? colors.onSuccess : colors.onSurface }}
+                  >
+                    {c.label}
+                  </Body>
                 </Pressable>
               )
             })}
           </Row>
         </View>
 
-        <Field testID="equip-notes-input" label="Notes" value={notes} onChangeText={setNotes} multiline placeholder="Hours, accessories, damage details…" />
+        <Field
+          testID="equip-notes-input"
+          label="Notes"
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          placeholder="Hours, accessories, damage details…"
+        />
 
         <View style={{ gap: spacing.sm }}>
           <Label>Photos (optional, up to 4)</Label>
           <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
             {photos.map((p, i) => (
-              <Pressable key={p.uri} testID={`equip-photo-${i}`} onPress={() => setPhotos(photos.filter((_, j) => j !== i))}>
+              <Pressable
+                key={p.uri}
+                testID={`equip-photo-${i}`}
+                onPress={() => setPhotos(photos.filter((_, j) => j !== i))}
+              >
                 <Image source={{ uri: p.uri }} style={s.photo} contentFit="cover" />
               </Pressable>
             ))}
             {photos.length < 4 && (
-              <Pressable testID="equip-add-photo" style={s.addPhoto} onPress={() => setPermSheet("ask")}>
+              <Pressable
+                testID="equip-add-photo"
+                style={s.addPhoto}
+                onPress={() => setPermSheet("ask")}
+              >
                 <Icon name="camera-plus" size={30} color={colors.brandPrimary} />
               </Pressable>
             )}
           </Row>
           {photos.length > 0 && <Label>Tap a photo to remove it</Label>}
         </View>
+        {checkout && kitItems.some((item) => item.status === "missing") && (
+          <Body>
+            Signing confirms the collector received this kit with the missing items and notes shown
+            above.
+          </Body>
+        )}
         {checkout && <EquipmentSignature value={signature} onChange={setSignature} />}
       </KeyboardAwareScrollView>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[s.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Button testID="equip-submit-button" large title={checkout ? "Confirm sign out" : "Confirm return"} icon="check-bold" variant={checkout ? "primary" : "success"} loading={busy} onPress={submit} />
+          <Button
+            testID="equip-submit-button"
+            large
+            title={checkout ? "Confirm sign out" : "Confirm return"}
+            icon="check-bold"
+            variant={checkout ? "primary" : "success"}
+            loading={busy}
+            disabled={!contentsConfirmed || !validMissingNote}
+            onPress={submit}
+          />
         </View>
       </KeyboardStickyView>
 
-      <Sheet visible={permSheet !== null} onClose={() => setPermSheet(null)} testID="photo-source-sheet">
+      <Sheet
+        visible={permSheet !== null}
+        onClose={() => setPermSheet(null)}
+        testID="photo-source-sheet"
+      >
         {permSheet === "settings" ? (
           <>
             <H3>Camera access is off</H3>
-            <Body>Enable camera in Settings to photograph equipment condition. You can still choose from your library.</Body>
-            <Button testID="photo-open-settings" title="Open settings" icon="cog" onPress={() => { setPermSheet(null); Linking.openSettings() }} />
-            <Button testID="photo-library-fallback" title="Choose from library" variant="secondary" icon="image" onPress={() => addFrom("library")} />
+            <Body>
+              Enable camera in Settings to photograph equipment condition. You can still choose from
+              your library.
+            </Body>
+            <Button
+              testID="photo-open-settings"
+              title="Open settings"
+              icon="cog"
+              onPress={() => {
+                setPermSheet(null)
+                Linking.openSettings()
+              }}
+            />
+            <Button
+              testID="photo-library-fallback"
+              title="Choose from library"
+              variant="secondary"
+              icon="image"
+              onPress={() => addFrom("library")}
+            />
           </>
         ) : (
           <>
             <H3>Add condition photo</H3>
             <Body>Photos protect you and the crew if equipment comes back damaged.</Body>
-            <Button testID="photo-take" title="Take photo" icon="camera" onPress={() => addFrom("camera")} />
-            <Button testID="photo-library" title="Choose from library" variant="secondary" icon="image" onPress={() => addFrom("library")} />
+            <Button
+              testID="photo-take"
+              title="Take photo"
+              icon="camera"
+              onPress={() => addFrom("camera")}
+            />
+            <Button
+              testID="photo-library"
+              title="Choose from library"
+              variant="secondary"
+              icon="image"
+              onPress={() => addFrom("library")}
+            />
           </>
         )}
       </Sheet>
