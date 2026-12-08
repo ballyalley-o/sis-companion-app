@@ -15,6 +15,7 @@ async function main() {
   for (const [origin, expected] of [[undefined, '/api'], ['', '/api'], ['https://example.test/', 'https://example.test/api'], ['http://localhost:8000///', 'http://localhost:8000/api']]) {
     const exports = {}
     const requests = []
+    let reply = { ok: true, status: 200, json: async () => ({ ok: true }) }
     const config = {}
     vm.runInNewContext(globalSource, { exports: config, process: { env: { EXPO_PUBLIC_BACKEND_URL: origin } } })
     vm.runInNewContext(source, {
@@ -27,7 +28,7 @@ async function main() {
       },
       fetch: async (url, options) => {
         requests.push({ url, options })
-        return { ok: true, status: 200, json: async () => ({ ok: true }) }
+        return reply
       },
     })
     assert.equal(exports.BASE, expected)
@@ -40,6 +41,8 @@ async function main() {
     assert.equal(requests[1].url, expected + '/export/workbook?warehouse_id=NSW')
     assert.equal(requests[1].options.headers.Authorization, 'Bearer test-export-token')
     assert.equal(requests[1].url.includes('test-export-token'), false)
+    reply = {ok:false,status:409,json:async()=>({detail:{code:'sku_conflict',message:'Review duplicate SKU',product:{id:'existing'}}})}
+    await assert.rejects(exports.api('/products'), error => error.message==='Review duplicate SKU' && error.status===409 && error.detail.product.id==='existing')
   }
   console.log('Login and workbook requests use the correct API origin; export credentials stay in headers, not URLs.')
 }

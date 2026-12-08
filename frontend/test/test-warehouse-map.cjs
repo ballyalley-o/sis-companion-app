@@ -65,3 +65,20 @@ assert.ok(helpers.detailWidth(outdoor[0]) < helpers.detailWidth(mapSections[0]))
 const space = helpers.findLayoutSpace(mapSections,110,90)
 assert.ok(space && space.x >= 0 && space.y >= 0)
 console.log('Container/yard IDs, internal positions, legacy-boundary safety and automatic non-overlapping placement passed.')
+
+const storeroom = helpers.layoutSections({sections:[{...outdoor[0],code:'STOREROOM',kind:'storeroom',bays_per_level:[3,2]}]})
+const all = [...mapSections,...outdoor,...storeroom]
+assert.equal(helpers.sectionView({}), 'warehouse', 'Legacy sections default to warehouse')
+for (const view of ['warehouse','yard','storeroom']) {
+  const visible = all.filter(s=>helpers.sectionView(s)===helpers.locatorView(view))
+  assert.ok(visible.length)
+  assert.equal(visible.some(s=>s.kind==='storeroom'),view==='storeroom')
+}
+assert.equal(helpers.locatorView('invalid'), 'warehouse')
+const target = locateBin('storeroom-l2-b2', all)
+assert.equal(helpers.sectionView(target.section),'storeroom')
+assert.equal(target.code,'STOREROOM-L2-B02')
+assert.equal(locateBin('STOREROOM-L2-B03',all),null)
+assert.equal(helpers.binCode({...storeroom[0],bays:1,levels:1},1,1),'STOREROOM')
+assert.deepEqual(helpers.findLayoutSpace(all.filter(s=>helpers.sectionView(s)==='storeroom'),240,140), helpers.findLayoutSpace(storeroom,240,140))
+console.log('Three independent locator views, direct-view parsing and unchanged storeroom position identities passed.')

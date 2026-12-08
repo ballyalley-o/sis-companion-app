@@ -15,7 +15,7 @@ vm.runInNewContext(compile('app/warehouse-layout.tsx'),{exports:output,require:n
  if(name==='react/jsx-runtime')return require(name)
  if(name==='react')return {useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
  if(name==='react-native')return {View:'View',ScrollView:'ScrollView',Pressable:'Pressable'}
- if(name==='expo-router')return {useLocalSearchParams:()=>({}),useRouter:()=>({back(){}})}
+ if(name==='expo-router')return {useLocalSearchParams:()=>({}),useRouter:()=>({back(){},setParams(){}})}
  if(name==='@tanstack/react-query')return {useQueryClient:()=>({invalidateQueries:async()=>{}})}
  if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({bottom:34})}
  if(name==='state/auth')return {useAuth:()=>({user:{role:'admin'}}),isStaff:()=>true,isRegionalManager:()=>false}
@@ -29,8 +29,16 @@ vm.runInNewContext(compile('app/warehouse-layout.tsx'),{exports:output,require:n
 function nodes(tree){if(Array.isArray(tree))return tree.flatMap(nodes);return React.isValidElement(tree)?[tree,...nodes(tree.props.children)]:[]}
 function render(){cursor=0;const root=output.default();const form=nodes(root).find(n=>typeof n.type==='function');return form.type(form.props)}
 function field(label){const node=nodes(render()).find(n=>n.props.label===label);assert.ok(node,'Missing '+label);return node.props}
-function byID(id){const node=nodes(render()).find(n=>n.props.testID===id);assert.ok(node,'Missing '+id);return node.props}
+function byID(id){const node=nodes(render()).find(n=>(n.props.testID===id || n.props.testIDPrefix===id));assert.ok(node,'Missing '+id);return node.props}
 async function main(){
+ byID('layout-view').onChange('storeroom')
+ assert.equal(nodes(render()).filter(n=>n.props.accessibilityLabel?.startsWith('Edit SEC')).length,0)
+ byID('layout-add-storeroom').onPress()
+ field('Positions on each level, bottom to top').onChangeText('3, 2')
+ assert.equal(byID('layout-view').value,'storeroom')
+ assert.equal(nodes(render()).filter(n=>n.props.accessibilityLabel?.startsWith('Edit SEC')).length,0)
+ byID('layout-view').onChange('warehouse')
+ assert.equal(nodes(render()).filter(n=>n.props.accessibilityLabel?.startsWith('Edit STOREROOM')).length,0)
  byID('layout-add-container').onPress()
  field('Location ID').onChangeText('gpc07')
  field('Display name').onChangeText('Satellite storage')
@@ -44,6 +52,8 @@ async function main(){
  const saved=calls[0]
  assert.equal(saved.url,'/warehouse-layout/QLD')
  assert.equal(saved.body.expected_revision,1)
+ assert.deepEqual(Array.from(saved.body.sections.find(s=>s.kind==='storeroom').bays_per_level),[3,2])
+ assert.deepEqual(JSON.parse(JSON.stringify(saved.body.sections.slice(0,4))),JSON.parse(JSON.stringify(layout.sections)),'Existing rack geometry stays unchanged')
  const container=saved.body.sections.find(s=>s.code==='GPC07')
  assert.equal(container.kind,'container')
  assert.equal(container.name,'Satellite storage')
@@ -54,7 +64,7 @@ async function main(){
  assert.ok(saved.body.sections.some(s=>s.code==='C01'))
  for(let i=0;i<saved.body.sections.length;i++)for(let j=i+1;j<saved.body.sections.length;j++){
   const a=saved.body.sections[i],b=saved.body.sections[j]
-  if ((a.kind || 'rack') === 'rack' !== ((b.kind || 'rack') === 'rack')) continue
+  if (helper.sectionView(a) !== helper.sectionView(b)) continue
   assert.ok(!(a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height),'New areas must not overlap existing ones')
  }
  console.log('Container/yard editor adds, custom IDs/names/sizes, internal positions, duplicate-safe presets and scoped publication passed.')

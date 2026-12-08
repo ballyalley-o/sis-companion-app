@@ -7,6 +7,8 @@ const compile = file => ts.transpileModule(fs.readFileSync(path.join(__dirname, 
 const types = {}
 vm.runInNewContext(compile('../src/lib/type/order.ts'), { exports: types })
 const exportsObject = {}
+const presentation = {}
+vm.runInNewContext(compile('../src/feature/order/model/manifest.ts'), {exports:presentation,require:name=>{assert.equal(name,'lib/type/order');return types}})
 const platform = { OS: 'web' }
 let opened = 0
 let printed = 0
@@ -14,7 +16,8 @@ let output = ''
 vm.runInNewContext(compile('../src/lib/tool/order-manifest.ts'), {
   exports: exportsObject,
   require: name => {
-    if (name === 'react-native') return { Platform: platform }
+    if (name === 'feature/order/model/manifest') return presentation
+    if (name === 'feature/order/service/print-manifest') return { printManifest: async (_, html) => { output=html;printed++;if(platform.OS==='web')opened++ } }
     if (name === 'lib/type/order') return types
     if (name === 'expo-print') return { printAsync: async ({ html }) => { output = html; printed++ } }
     throw new Error('Unexpected dependency: ' + name)
@@ -44,7 +47,12 @@ async function main() {
     assert.ok(template.includes(signature), dispatch_type + ' signature')
     assert.ok(template.includes('ABC-123'))
     assert.ok(template.includes('Total packages:</b> 7'))
-    if (dispatch_type === 'freight') assert.ok(template.includes('CN-42'))
+    if (dispatch_type === 'freight') {
+      assert.ok(template.includes('CN-42'))
+      const header=template.match(/<thead>([\s\S]*?)<\/thead>/)[1]
+      assert.ok(!header.includes('Delivery address'),'Destination is not a repeated goods column')
+      assert.ok(template.includes('<b>Delivery address</b>'),'Keep the destination in delivery details')
+    }
   }
   const job = exportsObject.printOrderManifest(order)
   assert.equal(opened, 1, 'print window must open immediately from the click')
@@ -56,6 +64,7 @@ async function main() {
   assert.equal(printed, 2)
   assert.ok(output.includes('0014'))
   assert.ok(exportsObject.manifestHtml({ ...order, status: 'cancelled' }).includes('CANCELLED — NOT FOR DISPATCH'))
+  assert.ok(exportsObject.manifestHtml({...order,manifest_id:undefined,status:'ready'}).includes('NOT READY'),'Unnumbered manifests stay draft')
   console.log('Manifest escaping, shortage watermark, totals, web popup timing and native print passed; printing does not change stock.')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

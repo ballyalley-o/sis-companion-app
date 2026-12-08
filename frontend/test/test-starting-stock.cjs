@@ -27,7 +27,7 @@ function resolve(name) {
   if (name === 'expo-router') return { useLocalSearchParams: () => ({}), useRouter: () => ({ replace() {}, push() {} }) }
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
   if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => {} }) }
-  if (name === 'lib/api') return { uid: () => 'creation-ref-'+counter++, api: async (url, options) => { calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
+  if (name === 'lib/api') return { uid: () => 'creation-ref-'+counter++, api: async (url, options) => { if (url.startsWith('/product-sku?')) return { conflict: null, can_archive: false, archive_blocker: null }; calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
   if (name === 'lib/hook') return { useApi: url => ({ refetch: async()=>{}, data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}, {id:'shelf',code:'STOREROOM-SHELF',on_map:true,location_kind:'storeroom'}, {id:'storage',code:'STOREROOM-STOCK',on_map:true,location_kind:'storeroom'}, ...Array.from({length:6}, (_,i)=>({id:'sec4-'+i,code:'SEC4-L2-B'+String(i+5).padStart(2,'0'),on_map:true}))] : url === '/inventory-mode' ? {provider:'internal'} : url?.startsWith('/warehouse-layout/') ? {revision:3,configured:true,sections:[{code:'SEC4',bays_per_level:[8,8,14,14]}]} : null }) }
   if (name === 'state/auth') return { useAuth: () => ({user:{role:'admin'}}), isStaff: () => true, isRegionalManager: () => false }
   if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
