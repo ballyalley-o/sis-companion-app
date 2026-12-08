@@ -80,6 +80,10 @@ class SectionIn(BaseModel):
         return self
 
 
+def section_view(kind: str) -> str:
+    return "storeroom" if kind == "storeroom" else "warehouse" if kind == "rack" else "yard"
+
+
 class LayoutIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=120)
@@ -95,7 +99,7 @@ class LayoutIn(BaseModel):
         for i, a in enumerate(self.sections):
             for b in self.sections[i + 1 :]:
                 if (
-                    (a.kind in ("rack", "storeroom")) == (b.kind in ("rack", "storeroom"))
+                    section_view(a.kind) == section_view(b.kind)
                     and a.x < b.x + b.width
                     and b.x < a.x + a.width
                     and a.y < b.y + b.height

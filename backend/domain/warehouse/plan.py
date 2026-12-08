@@ -86,9 +86,9 @@ def build_setup_plan(current, warehouse, body):
                         f"{location['code']} is already used by another area type. Review the layout first.",
                     )
                 continue
-            indoor = [row for row in sections if row.get("kind", "rack") in ("rack", "storeroom")]
+            rooms = [row for row in sections if row.get("kind") == "storeroom"]
             try:
-                position = free_space(indoor, 280, 130)
+                position = free_space(rooms, 280, 130)
             except ValueError as error:
                 raise HTTPException(400, str(error))
             sections.append(

@@ -5,11 +5,13 @@ from .schema import ProductIn
 from .creation import ProductCreation
 from .variant import ProductVariant
 from .variant_schema import VariantGroupIn
+from .conflict import ProductConflict, ArchiveReplacementIn, VariantLinkIn
 
 
 def register_product_routes(
     api, db, current_user, roles, product_with_stock, ensure_wh_access, audit, iso, nid
 ):
+    conflict = ProductConflict(db, audit, iso, ensure_wh_access)
     creation = ProductCreation(db, ensure_wh_access, audit, iso, nid)
     variant = ProductVariant(db, ensure_wh_access, audit, iso, nid, product_service=creation)
 
@@ -25,7 +27,7 @@ def register_product_routes(
                 {"_id": 0, "id": 1, "sku": 1, "name": 1, "variant_value": 1},
             )
             .sort("sku", 1)
-            .to_list(30)
+            .to_list(200)
             if p.get("variant_group_id")
             else []
         )
@@ -38,3 +40,17 @@ def register_product_routes(
     @api.post("/products")
     async def create_product(body: ProductIn, user=Depends(roles("admin", "manager"))):
         return await creation.create(body, user)
+
+    @api.get("/product-sku")
+    async def review_sku(
+        sku: str, exclude_product_id: str | None = None, user=Depends(roles("admin", "manager"))
+    ):
+        return await conflict.review(sku, user, exclude_product_id)
+
+    @api.post("/products/{pid}/archive-for-replacement")
+    async def archive_sku(pid: str, body: ArchiveReplacementIn, user=Depends(roles("admin"))):
+        return await conflict.archive(pid, body, user)
+
+    @api.post("/products/{pid}/variant-link")
+    async def link_variant(pid: str, body: VariantLinkIn, user=Depends(roles("admin", "manager"))):
+        return await conflict.link(pid, body, user)

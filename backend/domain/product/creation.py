@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 from inventory_mode import INTERNAL
 from .schema import OpeningIn, ProductIn
+from .conflict import sku_conflict
 
 
 class ProductCreation:
@@ -86,7 +87,8 @@ class ProductCreation:
                     else None
                 )
                 if not doc or doc.get("creation_fingerprint") != fingerprint:
-                    raise HTTPException(409, "SKU already exists")
+                    conflict = await self.db.products.find_one({"sku": raw["sku"]})
+                    raise HTTPException(409, sku_conflict(conflict) if conflict else "SKU already exists")
         if doc.get("opening_stock_state") == "pending":
             saved_balances = doc.get("opening_locations")
             for balance in saved_balances if saved_balances is not None else [doc["opening_stock"]]:
