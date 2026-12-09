@@ -1,3 +1,4 @@
+from count_extra import register_count_extra
 from common_item import register_common_items, preferred_products
 from domain.product.location import visible_stock
 from domain.product.route import register_product_routes
@@ -886,6 +887,12 @@ async def cancel_request(rid: str, user=Depends(current_user)):
 
 # ---------------------------------------------------------------- receiving (goods in)
 class ReceiptIn(BaseModel):
+    @field_validator("reference")
+    @classmethod
+    def po_prefix(cls, value):
+        suffix = re.sub(r"^(PO[-\s]*)+", "", value.strip(), flags=re.I).strip()
+        return "PO-" + suffix if suffix else ""
+
     warehouse_id: str
     supplier: str = ""
     reference: str = ""
@@ -1556,7 +1563,7 @@ async def product_trace(pid: str, warehouse_id: Optional[str] = None, user=Depen
 
 # ---------------------------------------------------------------- stock counts
 class CountIn(BaseModel):
-    warehouse_id: str
+    warehouse_id: Literal["QLD", "NSW"]
     type: Literal["stocktake", "cycle"]
     bin_ids: List[str] = []
     name: str = ""
@@ -1570,16 +1577,21 @@ async def create_count(body: CountIn, user=Depends(roles("manager", "admin"))):
         if not body.bin_ids:
             raise HTTPException(400, "Select at least one bin for a cycle count")
         filt["bin_id"] = {"$in": body.bin_ids}
+    if body.type == "cycle":
+        selected = set(body.bin_ids)
+        valid = await db.bins.count_documents({"id": {"$in": list(selected)}, "warehouse_id": body.warehouse_id, "active": {"$ne": False}})
+        if valid != len(selected):
+            raise HTTPException(422, "Select active bins in this warehouse")
     rows = visible_stock(await db.stock.find(filt, NOPROJ).to_list(10000))
     prods = {p["id"]: p for p in await db.products.find({"archived": {"$ne": True}}, NOPROJ).to_list(5000)}
     bins = {b["id"]: b for b in await db.bins.find({"warehouse_id": body.warehouse_id}, NOPROJ).to_list(5000)}
     lines = [{"id": nid(), "product_id": r["product_id"], "sku": prods[r["product_id"]]["sku"], "name": prods[r["product_id"]]["name"],
-              "bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "expected": r["qty"], "counted": None}
+              "bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "expected": r["qty"], "counted": None, "note": "", "found": False}
              for r in rows if r["product_id"] in prods]
     lines.sort(key=lambda x: (x["bin_code"] or "", x["sku"]))
     doc = {"id": nid(), "number": f"CC-{now().strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}", "type": body.type,
            "name": body.name or ("Full stocktake" if body.type == "stocktake" else "Cycle count"),
-           "warehouse_id": body.warehouse_id, "status": "open", "lines": lines, "created_by": user["name"],
+           "warehouse_id": body.warehouse_id, "bin_ids": list(dict.fromkeys(body.bin_ids)) if body.type == "cycle" else list(bins), "status": "open", "lines": lines, "created_by": user["name"],
            "created_at": iso(), "completed_at": None, "zoho_txn_id": None}
     await db.counts.insert_one(dict(doc))
     await audit(user, "count.create", "count", doc["id"], {"number": doc["number"], "type": body.type})
@@ -1609,20 +1621,33 @@ async def get_count(cid: str, user=Depends(roles("manager", "admin"))):
 
 class CountLineIn(BaseModel):
     line_id: str
-    counted: int = Field(ge=0)
+    counted: int = Field(ge=0, le=1000000)
+    note: Optional[str] = Field(default=None, max_length=2000)
+    expected_counted: Optional[int] = None
 
 
 @api.post("/counts/{cid}/lines")
 async def record_count(cid: str, body: CountLineIn, user=Depends(roles("manager", "admin"))):
     c = await db.counts.find_one({"id": cid}, NOPROJ)
-    if not c or c["status"] != "open":
-        raise HTTPException(400, "Count is not open")
+    if not c:
+        raise HTTPException(404, "Count not found")
     ensure_wh_access(user, c["warehouse_id"])
-    res = await db.counts.update_one({"id": cid, "lines.id": body.line_id},
-                                     {"$set": {"lines.$.counted": body.counted, "lines.$.counted_by": user["name"], "lines.$.counted_at": iso()}})
-    if res.matched_count == 0:
+    if not any(line["id"] == body.line_id for line in c["lines"]):
         raise HTTPException(404, "Line not found")
-    return {"ok": True}
+    match = {"id": cid, "status": "open", "lines.id": body.line_id}
+    if "expected_counted" in body.model_fields_set:
+        match["lines"] = {"$elemMatch": {"id": body.line_id, "counted": body.expected_counted}}
+    at = iso()
+    values = {"lines.$.counted": body.counted, "lines.$.counted_by": user["name"], "lines.$.counted_at": at}
+    if body.note is not None:
+        values["lines.$.note"] = body.note
+    result = await db.counts.update_one(match, {"$set": values})
+    if not result.matched_count:
+        raise HTTPException(409, "Count changed or closed. Refresh before saving")
+    return {"ok": True, "updated_at": at}
+
+
+register_count_extra(api, db, roles, ensure_wh_access, audit, iso, nid)
 
 
 @api.post("/counts/{cid}/complete")
@@ -1636,6 +1661,10 @@ async def complete_count(cid: str, user=Depends(roles("manager", "admin"))):
     locked = await db.counts.find_one_and_update({"id": cid, "status": "open"}, {"$set": {"status": "processing"}})
     if not locked:
         raise HTTPException(409, "Count already completed")
+    c = locked
+    if any(line["counted"] is None for line in c["lines"]):
+        await db.counts.update_one({"id": cid, "status": "processing"}, {"$set": {"status": "open"}})
+        raise HTTPException(409, "Save every line before completing the count")
     # variance against live stock at completion time
     adj = []
     for ln in c["lines"]:
@@ -1657,10 +1686,10 @@ async def complete_count(cid: str, user=Depends(roles("manager", "admin"))):
         p = await db.products.find_one({"id": a["product_id"], "archived": {"$ne": True}}, NOPROJ)
         await db.movements.insert_one({"id": nid(), "at": iso(), "type": "count_adjust", "warehouse_id": c["warehouse_id"], "bin_id": a["bin_id"],
                                        "bin_code": a["bin_code"], "product_id": a["product_id"], "sku": p["sku"], "product_name": p["name"],
-                                       "delta": a["delta"], "ref": {"type": "count", "id": cid, "number": c["number"]}, "user_name": user["name"]})
+                                       "delta": a["delta"], "ref": {"type": "count", "id": cid, "number": c["number"]}, "user_name": user["name"], "note": a.get("note", ""), "found": a.get("found", False)})
         await db.discrepancies.insert_one({"id": nid(), "at": iso(), "count_id": cid, "count_number": c["number"], "warehouse_id": c["warehouse_id"],
                                            "product_id": a["product_id"], "sku": a["sku"], "name": a["name"], "bin_code": a["bin_code"],
-                                           "expected": a["counted"] - a["delta"], "counted": a["counted"], "variance": a["delta"], "by": user["name"]})
+                                           "expected": a["counted"] - a["delta"], "counted": a["counted"], "variance": a["delta"], "by": user["name"], "note": a.get("note", ""), "found": a.get("found", False)})
     await db.counts.update_one({"id": cid}, {"$set": {"status": "completed", "completed_at": iso(), "zoho_txn_id": txn, "adjusted_lines": len(adj)}})
     await audit(user, "count.complete", "count", cid, {"number": c["number"], "adjusted": len(adj), "zoho_txn_id": txn})
     if adj:

@@ -19,6 +19,9 @@ class StockIn(BaseModel):
     expected_quantity: int = Field(ge=0)
     reason: str = Field(min_length=3, max_length=500)
 
+class FamilyEdit(BaseModel):
+    name: str = Field(min_length=1, max_length=110)
+
 class ProductEdit(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     sku: str | None = Field(default=None, min_length=1, max_length=80)
@@ -51,6 +54,7 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
             if conflict:
                 raise HTTPException(409, sku_conflict(conflict))
             values["sku"] = sku
+        values["updated_at"] = iso()
         try:
             result = await db.products.update_one({"id": pid, "archived": {"$ne": True}, "sku": product["sku"]}, {"$set": values})
         except DuplicateKeyError:
@@ -59,7 +63,22 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         if not result.matched_count:
             raise HTTPException(409, "Product changed; refresh before saving")
         await audit(user, "product.update", "product", pid, {"fields": list(values), "previous_sku": product["sku"], "sku": sku})
-        return {"ok": True, "sku": sku}
+        return {"ok": True, "sku": sku, "updated_at": values["updated_at"]}
+
+    @api.patch("/products/{pid}/family")
+    async def edit_family(pid: str, body: FamilyEdit, user=Depends(roles("admin", "manager"))):
+        if not INTERNAL:
+            raise HTTPException(409, "Product editing requires internal inventory mode")
+        product = await db.products.find_one({"id": pid, "archived": {"$ne": True}})
+        if not product or not product.get("variant_group_id"):
+            raise HTTPException(404, "Product family not found")
+        name = body.name.strip()
+        if not name:
+            raise HTTPException(422, "Enter a product family name")
+        at = iso()
+        await db.products.update_many({"variant_group_id": product["variant_group_id"]}, [{"$set": {"variant_group_name": {"$literal": name}, "name": {"$concat": [{"$literal": name}, " — ", {"$ifNull": ["$variant_value", ""]}]}, "updated_at": at}}])
+        await audit(user, "product.family_update", "product", pid, {"previous_name": product.get("variant_group_name"), "name": name})
+        return {"ok": True, "updated_at": at}
 
     @api.delete("/products/{pid}/stock")
     async def remove_location(pid: str, body: LocationRemovalIn, user=Depends(roles("admin", "manager"))):

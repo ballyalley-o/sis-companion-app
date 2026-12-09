@@ -70,6 +70,8 @@ class AssignmentIn(BaseModel):
 
 
 class RigProfileIn(BaseModel):
+    current_location: str = Field(default="", max_length=300)
+    senior_driller_id: Optional[str] = None
     warehouse_id: Literal["QLD", "NSW"]
     base_area: str = Field(default="", max_length=200)
     supervisor_id: Optional[str] = None
@@ -218,7 +220,15 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
             supervisor = await db.users.find_one({"id": body.supervisor_id, "role": "senior_drilling_manager", "active": True, "warehouse_id": body.warehouse_id}, NOPROJ)
             if not supervisor:
                 raise HTTPException(422, "Select an active Senior Drilling Manager in this warehouse")
-        await db.rigs.update_one({"id": rig_id}, {"$set": body.model_dump()})
+        if body.senior_driller_id:
+            senior = await db.users.find_one({"id": body.senior_driller_id, "role": "senior_driller", "active": True, "warehouse_id": body.warehouse_id}, NOPROJ)
+            if not senior or rig_id not in assigned_rig_ids(senior):
+                raise HTTPException(422, "Choose an active senior driller assigned to this rig")
+        changes = body.model_dump(exclude_unset=True)
+        changes["updated_at"] = iso()
+        if "current_location" in body.model_fields_set and body.current_location.strip() != rig.get("current_location", ""):
+            changes["location_updated_at"] = iso()
+        await db.rigs.update_one({"id": rig_id}, {"$set": changes})
         await audit(user, "rig.profile", "rig", rig_id, body.model_dump())
         return await db.rigs.find_one({"id": rig_id}, NOPROJ)
 
