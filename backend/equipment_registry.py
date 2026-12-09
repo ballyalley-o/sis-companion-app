@@ -51,6 +51,8 @@ class RegistryField(BaseModel):
 
 
 class RegistryIn(RegistryField):
+    code: str | None = Field(default=None, min_length=1, max_length=100)
+    expected_code: str | None = Field(default=None, max_length=100)
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
     serial_number: str = Field(default="", max_length=100)
@@ -100,6 +102,13 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         equipment = await db.equipment.find_one({"id": eid, "archived": {"$ne": True}})
         if not equipment:
             raise HTTPException(404, "Equipment not found")
+        code = body.code.upper() if body.code is not None else equipment["code"]
+        if code != equipment["code"]:
+            if body.expected_code != equipment["code"]:
+                raise HTTPException(409, "Kit ID changed; refresh before saving")
+            conflict = await db.equipment.find_one({"code": code})
+            if conflict and conflict["id"] != eid:
+                raise HTTPException(409, "This Kit ID is already used by another equipment record")
         types = await option_list("type")
         statuses = await option_list("status")
         if body.equipment_type not in types or body.registry_status not in statuses:
@@ -116,7 +125,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
                 raise HTTPException(409, "Return the kit before changing its loan status, home base or storage location")
         elif body.registry_status in ("Signed out", "Overdue"):
             raise HTTPException(422, "Sign out the kit with a collector signature; these statuses are automatic")
-        changes = {"name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
+        changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
         changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced") if key in body.model_fields_set})
         if body.kit_contents is not None:
             changes["kit_contents"] = body.kit_contents
@@ -125,8 +134,11 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         asset_status = changes.get("asset_status", equipment.get("asset_status", "Active"))
         if not active_loan:
             changes.update({"registry_status": body.registry_status, "status": "available" if body.registry_status == "Available" and asset_status == "Active" else "maintenance"})
-        result = await db.equipment.update_one({"id": eid, "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id")}, {"$set": changes})
+        try:
+            result = await db.equipment.update_one({"id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id")}, {"$set": changes})
+        except DuplicateKeyError:
+            raise HTTPException(409, "This Kit ID is already used by another equipment record")
         if not result.matched_count:
             raise HTTPException(409, "Equipment changed; refresh before saving")
-        await audit(user, "equipment.registry_update", "equipment", eid, {"fields": list(changes)})
+        await audit(user, "equipment.registry_update", "equipment", eid, {"fields": list(changes), "previous_code": equipment["code"], "code": code})
         return {"ok": True}

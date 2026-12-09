@@ -3,7 +3,7 @@ HEADER = ["Kit ID", "Legion ID", "Home Base", "Serial no.", "Equipment Type", "M
 
 
 def registry_values(equipment, bins):
-    count = max(equipment.get("csv_attachment_count", 0), int(bool(equipment.get("photo_path"))))
+    count = max(equipment.get("csv_attachment_count", 0), len(equipment.get("reference_photos") or []) or int(bool(equipment.get("photo_path"))))
     return [equipment["code"], equipment.get("legion_id", ""), equipment.get("warehouse_id", ""), equipment.get("serial_number", ""), equipment.get("equipment_type") or equipment.get("category", ""), equipment.get("make_model", ""), equipment.get("name", ""), equipment.get("asset_status", "Active"), bins.get(equipment.get("home_bin_id"), {}).get("code") or equipment.get("storage_location_text", ""), equipment.get("registration_number", ""), count, equipment.get("last_serviced", "")]
 
 TRACKER_HEADER = ["Kit ID", "Status", "Current holder", "Last confirmed location", "Due back", "Condition", "Missing items", "Latest Record no. (RN)", "Last confirmed at"]

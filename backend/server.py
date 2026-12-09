@@ -1787,7 +1787,19 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
     return out
 
 
+from equipment_reference import ReferencePhotoIn, reference_paths, validate_reference_photos, register_reference_photos
+
+register_reference_photos(api, db, roles, ensure_wh_access, audit, iso)
+
+
 class EquipmentIn(RegistryField):
+    reference_photos: List[str] = Field(default_factory=list, max_length=12)
+
+    @field_validator("reference_photos")
+    @classmethod
+    def valid_reference_photos(cls, values):
+        return ReferencePhotoIn(paths=values).paths
+
     code: str = Field(min_length=1, max_length=100)
     serial_number: Optional[str] = Field(default=None, max_length=100)
     name: str = Field(min_length=1, max_length=160)
@@ -1807,7 +1819,8 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         raise HTTPException(422, "Enter the Kit ID and equipment name")
     if await db.equipment.find_one({"code": code}):
         raise HTTPException(409, "Equipment ID already exists")
-    doc = {**body.model_dump(include={"kit_contents", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status"}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
+    await validate_reference_photos(db, body.reference_photos, user)
+    doc = {"reference_photos": body.reference_photos, "photo_path": body.reference_photos[0] if body.reference_photos else None, **body.model_dump(include={"kit_contents", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status"}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
            "status": "available" if body.asset_status == "Active" else "maintenance", "registry_status": "Available", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
            "serial_number": (body.serial_number or "").strip() or None}
     try:
@@ -1875,7 +1888,7 @@ async def set_equipment_photo(eid: str, body: EquipmentPhotoIn, user=Depends(rol
         photo_filter["photo_path"] = None
     result = await db.equipment.update_one(
         photo_filter,
-        {"$set": {"photo_path": body.path}},
+        {"$set": {"photo_path": body.path, "reference_photos": [body.path, *[path for path in reference_paths(equipment)[1:] if path != body.path]]}},
     )
     if not result.matched_count:
         raise HTTPException(409, "Equipment already has a photo")
@@ -1934,7 +1947,7 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     loan = {"id": loan_id, "equipment_id": eid, "equipment_code": e["code"], "equipment_name": e["name"], "warehouse_id": e["warehouse_id"],
             "driller_id": user["id"], "driller_name": body.driller_name, "rig_number": body.rig_number,
             "checkout_at": iso(), "due_at": (now() + timedelta(days=body.due_days)).isoformat(),
-            "checkout_condition": body.condition, "checkout_notes": body.notes, "checkout_photos": body.photos,
+            "checkout_condition": body.condition, "checkout_notes": body.notes, "checkout_photos": body.photos, "reference_photos_at_checkout": reference_paths(e),
             "return_at": None, "return_condition": None, "return_notes": None, "return_photos": [], "status": "out",
             "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_contents_confirmed": True, "checkout_kit_checklist": [item.model_dump() for item in body.kit_checklist], "checkout_accessory_check": accessory_summary or "No separate kit contents", "checkout_missing_items_damage": missing_note}
     await db.equipment_loans.insert_one(dict(loan))
