@@ -1,3 +1,4 @@
+import { ReferencePhoto } from "feature/equipment/component/reference-photo"
 import { TabStrip } from "component/tab-strip"
 import { EquipmentLinkedImport } from "component/equipment-linked-import"
 import { recordDate } from "lib/type/equipment-handover"
@@ -20,7 +21,7 @@ type ViewKind = "registry" | "loan" | "handover"
 type RecordRow = {
   id: string; code?: string; name?: string; serial_number?: string; equipment_type?: string; category?: string; make_model?: string
   legion_id?: string; registration_number?: string; asset_status?: string; last_serviced?: string; csv_attachment_count?: number
-  warehouse_id: string; storage_location?: string; display_status?: string; photo_path?: string; created_by?: string; status?: string
+  warehouse_id: string; storage_location?: string; display_status?: string; reference_photos?: string[]; photo_path?: string; created_by?: string; status?: string
   current_loan?: { driller_name: string; rig_number: string; checkout_at: string; due_at: string }; last_holder?: string
   equipment_id?: string; equipment_code?: string; equipment_name?: string; loan_id?: string; action?: string; at?: string; condition?: string
   tracker_status?: string; current_holder?: string; last_confirmed_location?: string; due_back?: string; missing_items?: string
@@ -42,7 +43,7 @@ const columns: Record<ViewKind, Column[]> = {
     { label: "Status", value: r => r.asset_status || "Active" },
     { label: "Storage Location", value: r => r.storage_location },
     { label: "Registration no.", value: r => r.registration_number },
-    { label: "Attachments", value: r => `${Math.max(r.csv_attachment_count || 0, r.photo_path ? 1 : 0)}${r.photo_path ? " · photo available" : r.csv_attachment_count ? " reported in CSV · upload files separately" : ""}` },
+    { label: "Attachments", value: r => `${Math.max(r.csv_attachment_count || 0, r.reference_photos?.length || (r.photo_path ? 1 : 0))}${r.photo_path ? " · photo available" : r.csv_attachment_count ? " reported in CSV · upload files separately" : ""}` },
     { label: "Last Serviced", value: r => r.last_serviced },
   ],
   loan: [
@@ -79,6 +80,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState(initialFilter)
   const [creating, setCreating] = useState(false)
+  const [referencePhotos, setReferencePhotos] = useState<string[]>([])
+  const [contents, setContents] = useState("")
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({ warehouse_id: user?.warehouse_id || "QLD" })
   const [expanded, setExpanded] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -97,12 +101,14 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     {view !== "handover" && row.status === "checked_out" && <Button title="Return kit" onPress={() => router.push({ pathname: PATH.EQUIPMENT_ACTION, params: { id: row.id, mode: "return" } })} />}
   </View>
   const save = async () => {
-    if (busy || !draft.code?.trim() || !draft.name?.trim() || !draft.category) return
+    if (busy || photoBusy || !draft.code?.trim() || !draft.name?.trim() || !draft.category) return
     setBusy(true)
     try {
-      const result = await api<{ id: string }>("/equipment", { method: "POST", body: { legion_id: draft.legion_id || "", registration_number: draft.registration_number || "", storage_location_text: draft.storage_location_text || "", last_serviced: draft.last_serviced || "", asset_status: draft.asset_status || "Active", code: draft.code.trim(), name: draft.name.trim(), serial_number: draft.serial_number || "", category: draft.category, make_model: draft.make_model || "", warehouse_id: draft.warehouse_id, home_bin_id: draft.home_bin_id || null } })
+      const result = await api<{ id: string }>("/equipment", { method: "POST", body: { reference_photos: referencePhotos, kit_contents: contents.split("\n").map(value => value.trim()).filter(Boolean), legion_id: draft.legion_id || "", registration_number: draft.registration_number || "", storage_location_text: draft.storage_location_text || "", last_serviced: draft.last_serviced || "", asset_status: draft.asset_status || "Active", code: draft.code.trim(), name: draft.name.trim(), serial_number: draft.serial_number || "", category: draft.category, make_model: draft.make_model || "", warehouse_id: draft.warehouse_id, home_bin_id: draft.home_bin_id || null } })
       await query.invalidateQueries()
       setCreating(false)
+      setReferencePhotos([])
+      setContents("")
       setDraft({ warehouse_id: user?.warehouse_id || "QLD" })
       toast("Kit added to Equipment Register")
       router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: result.id } })
@@ -157,10 +163,12 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}><Button title="Previous" variant="secondary" disabled={page === 1 || data.isLoading} onPress={() => setPage(value => value - 1)} /><Body>Page {page}</Body><Button title="Next" variant="secondary" disabled={!data.data?.has_more || data.isLoading} onPress={() => setPage(value => value + 1)} /></Row>
       <Body>Excel export contains all three tables for Microsoft Lists staging imports. It does not sync to Microsoft Lists automatically.</Body>
     </ScrollView>
-    <Sheet visible={creating} onClose={() => { if (!busy) setCreating(false) }}>
+    <Sheet visible={creating} onClose={() => { if (!busy && !photoBusy) setCreating(false) }}>
       <View style={{ gap: spacing.lg }}>
         <H3>Add equipment to register</H3>
-        {([['code', 'Kit ID'], ['name', 'Equipment name'], ['legion_id', 'Legion ID'], ['serial_number', 'Serial no.'], ['make_model', 'Make / Model'], ['registration_number', 'Registration no.'], ['last_serviced', 'Last Serviced (YYYY-MM-DD)']] as const).map(([key, label]) => <Field key={key} label={label} value={draft[key] || ""} maxLength={key === "code" || key === "serial_number" ? 100 : 160} onChangeText={value => setDraft(current => ({ ...current, [key]: value }))} />)}
+        {([['code', 'Kit ID'], ['name', 'Equipment name'], ['legion_id', 'Legion ID'], ['serial_number', 'Serial no.'], ['make_model', 'Make / Model'], ['registration_number', 'Registration no.'], ['last_serviced', 'Last Serviced (YYYY-MM-DD)']] as const).map(([key, label]) => <Field key={key} testID={`equipment-create-${key}`} label={label} value={draft[key] || ""} maxLength={key === "code" || key === "serial_number" ? 100 : 160} onChangeText={value => setDraft(current => ({ ...current, [key]: value }))} />)}
+        <Field testID="equipment-create-contents" label="Kit contents (one item per line)" value={contents} onChangeText={setContents} multiline placeholder="Coupling lock\nSpare wheel\nTie-down straps" maxLength={16000} />
+        <ReferencePhoto paths={referencePhotos} onChange={setReferencePhotos} onBusyChange={setPhotoBusy} disabled={busy} />
         <Label>Equipment type</Label>{options.isError ? <ErrorState message={options.error.message} onRetry={options.refetch} /> : <ChipRow testIDPrefix="equipment-create-type" value={draft.category || ""} onChange={category => setDraft(current => ({ ...current, category }))} options={(options.data?.type || []).map(value => ({ value, label: value }))} />}
         {user?.role === "admin" && <><Field label="New equipment type (optional)" value={newType} onChangeText={setNewType} maxLength={80} /><Button title="Add type" variant="secondary" disabled={!newType.trim() || busy} onPress={async () => {
           setBusy(true)
@@ -172,8 +180,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <Label>Home base</Label><ChipRow testIDPrefix="equipment-create-warehouse" value={draft.warehouse_id} onChange={warehouse_id => setDraft(current => ({ ...current, warehouse_id, home_bin_id: "" }))} options={(isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["QLD", "NSW"]).map(value => ({ value, label: value }))} />
         <Label>Storage location</Label>{bins.isError ? <ErrorState message={bins.error.message} onRetry={bins.refetch} /> : <ChipRow testIDPrefix="equipment-create-bin" value={draft.home_bin_id || ""} onChange={home_bin_id => setDraft(current => ({ ...current, home_bin_id }))} options={[{ value: "", label: "Not assigned" }, ...(bins.data || []).map(bin => ({ value: bin.id, label: bin.code }))]} />}
         <Field label="Other storage location (if no rack bin)" value={draft.storage_location_text || ""} onChangeText={storage_location_text => setDraft(current => ({ ...current, storage_location_text }))} editable={!draft.home_bin_id} maxLength={200} placeholder="Carpark 2, Storeroom, Yard…" />
-        <Body>Active kits start as Available. Inactive kits cannot be loaned. After saving, open the kit to upload/capture a photo or edit its status. Signed out and Overdue are set by loan activity.</Body>
-        <Button title="Create equipment" loading={busy} disabled={!draft.code?.trim() || !draft.name?.trim() || !draft.category} onPress={save} />
+        <Body>Active kits start as Available. Inactive kits cannot be loaned. Add reference photos and expected contents before saving, or update them afterward. Signed out and Overdue are set by loan activity.</Body>
+        <Button title="Create equipment" loading={busy} disabled={photoBusy || !draft.code?.trim() || !draft.name?.trim() || !draft.category} onPress={save} />
       </View>
     </Sheet>
   </View>

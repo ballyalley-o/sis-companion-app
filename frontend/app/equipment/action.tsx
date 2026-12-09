@@ -1,3 +1,7 @@
+import {
+  ReferencePhoto,
+  equipmentReferencePaths,
+} from "feature/equipment/component/reference-photo"
 import { KitChecklist, KitItem } from "feature/equipment/component/kit-checklist"
 import { useMemo, useState } from "react"
 import { Linking, Pressable, View } from "react-native"
@@ -218,6 +222,21 @@ export default function EquipmentAction() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl }}
       >
+        <ReferencePhoto
+          paths={
+            !checkout && e?.current_loan?.reference_photos_at_checkout
+              ? e.current_loan.reference_photos_at_checkout
+              : equipmentReferencePaths(e)
+          }
+        />
+        {!!expectedContents.length && (
+          <View style={{ gap: spacing.sm }}>
+            <H3>Expected kit contents</H3>
+            {expectedContents.map((item) => (
+              <Body key={item}>• {item}</Body>
+            ))}
+          </View>
+        )}
         {checkout ? (
           <>
             <View style={{ gap: spacing.sm }}>

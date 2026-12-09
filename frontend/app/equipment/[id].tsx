@@ -1,3 +1,7 @@
+import {
+  ReferencePhoto,
+  equipmentReferencePaths,
+} from "feature/equipment/component/reference-photo"
 import { KitCheckRecord } from "feature/equipment/component/kit-checklist"
 import { DeleteCatalogue } from "component/delete-catalogue"
 import { PATH } from "route/path"
@@ -73,6 +77,7 @@ export default function EquipmentDetail() {
   const [editing, setEditing] = useState(false)
   const [kitContents, setKitContents] = useState("")
   const [name, setName] = useState("")
+  const [kitId, setKitId] = useState("")
   const [serialNumber, setSerialNumber] = useState("")
   const [equipmentType, setEquipmentType] = useState("")
   const [makeModel, setMakeModel] = useState("")
@@ -133,7 +138,7 @@ export default function EquipmentDetail() {
       user.warehouse_id === e?.warehouse_id)
 
   async function saveDetails() {
-    if (!name.trim() || savingDetails) return
+    if (!name.trim() || !kitId.trim() || savingDetails) return
     setSavingDetails(true)
     try {
       await api(`/equipment/${id}/registry`, {
@@ -144,6 +149,8 @@ export default function EquipmentDetail() {
             .split("\n")
             .map((item) => item.trim())
             .filter(Boolean),
+          code: kitId.trim().toUpperCase(),
+          expected_code: e.code,
           name: name.trim(),
           serial_number: serialNumber.trim(),
           equipment_type: equipmentType,
@@ -338,7 +345,12 @@ export default function EquipmentDetail() {
                     loading={busy}
                     onPress={pickPhoto}
                   />
-                  <Button title="Take photo" icon="camera" disabled={busy} onPress={openCamera} />
+                  <Button
+                    title="Take cover photo"
+                    icon="camera"
+                    disabled={busy}
+                    onPress={openCamera}
+                  />
                 </Row>
               )}
               {canEdit &&
@@ -387,6 +399,18 @@ export default function EquipmentDetail() {
                       multiline
                       placeholder="Power cable\nRouter\nMounting bracket"
                     />
+                    <Field
+                      testID="equipment-edit-kit-id"
+                      label="Kit ID"
+                      value={kitId}
+                      onChangeText={setKitId}
+                      autoCapitalize="characters"
+                      maxLength={100}
+                    />
+                    <Body style={{ fontSize: 12 }}>
+                      Changing the Kit ID updates its QR code. Reprint and replace the old QR
+                      labels.
+                    </Body>
                     <Field
                       label="Equipment name"
                       value={name}
@@ -524,7 +548,7 @@ export default function EquipmentDetail() {
                       <Button
                         title="Save details"
                         loading={savingDetails}
-                        disabled={!name.trim() || !equipmentType || optionBusy}
+                        disabled={!name.trim() || !kitId.trim() || !equipmentType || optionBusy}
                         onPress={saveDetails}
                       />
                       <Button
@@ -549,6 +573,7 @@ export default function EquipmentDetail() {
                         asset_status: e.asset_status || "Active",
                       })
                       setKitContents((e.kit_contents || []).join("\n"))
+                      setKitId(e.code)
                       setName(e.name)
                       setSerialNumber(e.serial_number || "")
                       setEquipmentType(e.equipment_type || e.category || "")
@@ -590,6 +615,23 @@ export default function EquipmentDetail() {
               }
             />
 
+            <Card style={{ gap: spacing.sm }}>
+              <ReferencePhoto
+                paths={equipmentReferencePaths(e)}
+                onChange={
+                  canEdit
+                    ? async (paths) => {
+                        await api(`/equipment/${id}/reference-photos`, {
+                          method: "PUT",
+                          body: { paths, expected_paths: equipmentReferencePaths(e) },
+                        })
+                        await qc.invalidateQueries()
+                        toast("Reference photos updated")
+                      }
+                    : undefined
+                }
+              />
+            </Card>
             {!!e.kit_contents?.length && (
               <Card style={{ gap: spacing.sm }}>
                 <H3>Expected kit contents</H3>
