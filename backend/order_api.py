@@ -24,6 +24,14 @@ class OrderLineIn(BaseModel):
     product_id: str = Field(min_length=1, max_length=100)
     qty: int = Field(ge=1, le=1000000)
 
+class PackageDimensionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["pallet", "carton", "stillage", "other"]
+    package_number: int = Field(ge=1, le=10000)
+    length_mm: float = Field(gt=0, le=100000, allow_inf_nan=False)
+    width_mm: float = Field(gt=0, le=100000, allow_inf_nan=False)
+    height_mm: float = Field(gt=0, le=100000, allow_inf_nan=False)
+
 class OrderIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     recipient_type: Literal["rig", "customer"]
@@ -47,6 +55,7 @@ class OrderIn(BaseModel):
     pallet_count: int = Field(default=0, ge=0, le=10000)
     stillage_count: int = Field(default=0, ge=0, le=10000)
     notes: str = Field(default="", max_length=4000)
+    package_dimensions: list[PackageDimensionIn] = Field(default_factory=list, max_length=1000)
     items: list[OrderLineIn] = Field(min_length=1, max_length=100)
     @model_validator(mode="after")
     def recipient(self):
@@ -65,6 +74,13 @@ class OrderIn(BaseModel):
             self.delivery_address = ""
         if len({line.product_id for line in self.items}) != len(self.items):
             raise ValueError("Use one line per product and adjust its quantity")
+        counts = {"pallet": self.pallet_count, "carton": self.box_count, "stillage": self.stillage_count, "other": self.other_package_count}
+        seen = set()
+        for package in self.package_dimensions:
+            key = (package.kind, package.package_number)
+            if key in seen or package.package_number > counts[package.kind]:
+                raise ValueError("Each package needs a unique number within its packing count")
+            seen.add(key)
         return self
 
 class CreateIn(OrderIn):
