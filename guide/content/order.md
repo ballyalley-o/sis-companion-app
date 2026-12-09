@@ -69,3 +69,15 @@ Changing items or the warehouse returns the previous allocation to its original 
 ## Browse orders
 
 Desktop displays orders in a table with the order number as the main link and the manifest ID underneath. Customer/rig, warehouse, dispatch type, status, totals and creation date appear in separate columns. Phones retain cards with the same order-number-first hierarchy. If an optional order number has not been entered, the list says **Order number not provided**; the manifest reference remains visible. Search, status/warehouse filters and pagination continue to apply.
+
+## Scan a consignment number
+
+In a new or editable order, choose **Scan barcode / QR** beside **Consignment / connote number**. Select **Start camera**, allow camera access, point at the carrier label, review or correct the captured text and choose **Use this consignment number**. Cancel leaves the existing number unchanged. Leading zeros are preserved. Scan results fill this field only; they do not open carrier links or submit the order.
+
+Camera scanning uses the phone app or a browser with camera access (HTTPS, or localhost for local preview). Manual entry and USB/Bluetooth scanners remain available. If a QR code contains a tracking URL or multiple fields, enter just the actual consignment number before confirming.
+
+## Individual package dimensions
+
+In **Manifest totals**, enter the pallet, carton/box, stillage and other-package counts. Under **Package dimensions (mm)**, choose the relevant **Measure** action for each individual package. Enter length, width and height in millimetres; different packages may have different sizes. Recorded dimensions include calculated volume in cubic metres. Measurements are optional, but any measurement row needs all three positive values.
+
+Removing measurements does not change packing counts. If counts are reduced, remove measurements for package numbers that no longer exist. Measurements remain visible in order details, can be edited on open orders and appear in the printed/PDF manifest. Older orders remain usable without dimensions. The complete manifest continues to fit a single A4 landscape sheet.
