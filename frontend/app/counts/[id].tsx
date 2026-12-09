@@ -1,6 +1,6 @@
 import { FeatureGate } from "component/feature-gate"
 import { useState } from "react"
-import { ScrollView, View } from "react-native"
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { api } from "lib/api"
@@ -8,7 +8,6 @@ import { useApi } from "lib/hook"
 import {
   Body,
   Button,
-  Card,
   ErrorState,
   Field,
   Header,
@@ -22,6 +21,7 @@ import {
 import { spacing, useTheme } from "design/theme"
 import { BinSelector, BinOption } from "feature/warehouse/component/bin-selector"
 import { CountLine, CountRecord } from "feature/count/model/report"
+import { CountItemDrawer } from "feature/count/component/item-drawer"
 import { printCount } from "feature/count/service/print-count"
 
 type Draft = { quantity: string; note: string }
@@ -34,6 +34,9 @@ const changed = (line: CountLine, draft: Draft) =>
 
 function CountDetail() {
   const { colors } = useTheme()
+  const desktop = useWindowDimensions().width >= 900
+  const [selected, setSelected] = useState<string | null>(null)
+  const [filter, setFilter] = useState("")
   const toast = useToast()
   const qc = useQueryClient()
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -53,6 +56,11 @@ function CountDetail() {
       : null,
   )
   const c = q.data
+  const active = c?.lines.find((line) => line.id === selected)
+  const visibleLines =
+    c?.lines.filter((line) =>
+      `${line.name} ${line.sku} ${line.bin_code}`.toLowerCase().includes(filter.toLowerCase()),
+    ) || []
   const dirty = c?.lines.some((line) => draft[line.id] && changed(line, draft[line.id])) || false
   const done = c?.lines.filter((line) => line.counted !== null).length || 0
   const run = async (key: string, action: () => Promise<void>) => {
@@ -102,73 +110,146 @@ function CountDetail() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 48 }}
           >
-            <Row style={{ flexWrap: "wrap" }}>
+            <Row
+              style={{
+                flexWrap: "wrap",
+                backgroundColor: colors.surfaceTertiary,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 8,
+                padding: spacing.sm,
+              }}
+            >
               <Label>
                 {done}/{c.lines.length} items recorded
               </Label>
               <Button
                 title="Print / save PDF"
+                variant="ghost"
+                icon="printer-outline"
                 disabled={dirty || !!busy}
                 onPress={() => {
                   void printCount(c).catch((error) => toast(error.message, "error"))
                 }}
               />
               {c.status === "open" && (
-                <Button title="Add found item" onPress={() => setAdding(true)} />
+                <Button
+                  variant="ghost"
+                  icon="plus"
+                  title="Add found item"
+                  onPress={() => setAdding(true)}
+                />
               )}
             </Row>
             {dirty && <Body>Save your changed items before printing or posting.</Body>}
-            {c.lines.map((line) => {
-              const value = draft[line.id] || initial(line)
-              const edit = (part: Partial<Draft>) =>
-                setDraft((current) => ({ ...current, [line.id]: { ...value, ...part } }))
-              return (
-                <Card key={line.id} style={{ gap: spacing.sm }} testID={`count-line-${line.sku}-${line.bin_code}`}>
-                  <Body style={{ fontWeight: "700" }}>{line.name}</Body>
-                  <Label>
-                    {line.sku} · {line.bin_code}
-                    {line.found ? " · Found item" : ""}
-                  </Label>
-                  <Body>
-                    System: {line.expected} · Variance:{" "}
-                    {value.quantity === "" ? "Not counted" : Number(value.quantity) - line.expected}
-                  </Body>
-                  {c.status === "open" ? (
-                    <>
-                      <Field
-                        editable={!busy}
-                        label="Counted quantity"
-                        keyboardType="number-pad"
-                        value={value.quantity}
-                        onChangeText={(text) => edit({ quantity: text.replace(/\D/g, "") })}
-                      />
-                      <Field
-                        editable={!busy}
-                        label="Notes / missing or misplaced item"
-                        multiline
-                        value={value.note}
-                        onChangeText={(text) => edit({ note: text })}
-                        maxLength={2000}
-                      />
-                      <Button
-                        title="Save item"
-                        loading={busy === line.id}
-                        disabled={!!busy || value.quantity === "" || !changed(line, value)}
-                        onPress={() => save(line)}
-                      />
-                      {line.counted_at && !changed(line, value) && (
-                        <Label>Updated {new Date(line.counted_at).toLocaleString()}</Label>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <Body>Counted: {line.counted}</Body>
-                      {!!line.note && <Body>{line.note}</Body>}
-                    </>
-                  )}
-                </Card>
-              )
-            })}
+            <View
+              style={{
+                backgroundColor: colors.surfaceSecondary,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 8,
+                overflow: "hidden",
+              }}
+            >
+              <View
+                style={{
+                  padding: spacing.md,
+                  backgroundColor: colors.surfaceTertiary,
+                  gap: spacing.sm,
+                }}
+              >
+                <Label>Count inventory · {visibleLines.length} items</Label>
+                <Field
+                  placeholder="Search product, SKU or bin"
+                  value={filter}
+                  onChangeText={setFilter}
+                  testID="count-search"
+                />
+              </View>
+              {desktop && (
+                <Row
+                  style={{ padding: spacing.md, borderBottomWidth: 1, borderColor: colors.border }}
+                >
+                  <Label style={{ flex: 3 }}>Product / SKU</Label>
+                  <Label style={{ flex: 2 }}>Location</Label>
+                  <Label style={{ flex: 1 }}>System</Label>
+                  <Label style={{ flex: 1 }}>Counted</Label>
+                  <Label style={{ flex: 1 }}>Variance</Label>
+                  <Label style={{ flex: 1 }}>Status</Label>
+                </Row>
+              )}
+              {visibleLines.map((line) => {
+                const value = draft[line.id] || initial(line)
+                const unsaved = changed(line, value)
+                const variance =
+                  value.quantity === "" ? null : Number(value.quantity) - line.expected
+                const status = unsaved
+                  ? "Unsaved"
+                  : line.counted === null
+                    ? "Pending"
+                    : variance
+                      ? "Variance"
+                      : "Recorded"
+                return (
+                  <Pressable
+                    key={line.id}
+                    testID={`count-line-${line.sku}-${line.bin_code}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${line.name}, ${line.bin_code}, ${status}`}
+                    onPress={() => setSelected(line.id)}
+                    style={({ pressed, hovered }) => ({
+                      padding: spacing.md,
+                      borderBottomWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor:
+                        pressed || hovered ? colors.surfaceTertiary : colors.surfaceSecondary,
+                      gap: spacing.sm,
+                    })}
+                  >
+                    <Row style={{ alignItems: "center" }}>
+                      <View style={{ flex: 3, gap: 4 }}>
+                        <Body style={{ fontWeight: "700" }}>{line.name}</Body>
+                        <Label>
+                          {line.sku}
+                          {line.found ? " · Found item" : ""}
+                          {line.note ? " · Note" : ""}
+                        </Label>
+                      </View>
+                      {desktop ? (
+                        <>
+                          <Body style={{ flex: 2 }}>{line.bin_code}</Body>
+                          <Body style={{ flex: 1 }}>{line.expected}</Body>
+                          <Body style={{ flex: 1 }}>{value.quantity || "—"}</Body>
+                          <Body
+                            style={{ flex: 1, color: variance ? colors.warning : colors.muted }}
+                          >
+                            {variance === null ? "—" : variance > 0 ? `+${variance}` : variance}
+                          </Body>
+                        </>
+                      ) : null}
+                      <Label
+                        style={{
+                          flex: desktop ? 1 : undefined,
+                          color: unsaved || variance ? colors.warning : colors.muted,
+                        }}
+                      >
+                        {status} ›
+                      </Label>
+                    </Row>
+                    {!desktop && (
+                      <Label>
+                        {line.bin_code} · System {line.expected} · Counted {value.quantity || "—"}
+                      </Label>
+                    )}
+                  </Pressable>
+                )
+              })}
+              {!visibleLines.length && (
+                <View style={{ padding: spacing.lg }}>
+                  <Body>No matching count items.</Body>
+                </View>
+              )}
+            </View>
             {c.status === "open" && (
               <Button
                 title="Complete & post"
@@ -186,6 +267,76 @@ function CountDetail() {
           </ScrollView>
         )
       )}
+      <CountItemDrawer
+        visible={!!active}
+        onClose={() => setSelected(null)}
+        title={active?.name || "Item details"}
+        subtitle={active ? `${active.sku} · ${active.bin_code}` : ""}
+      >
+        {active &&
+          (() => {
+            const value = draft[active.id] || initial(active)
+            const edit = (part: Partial<Draft>) =>
+              setDraft((current) => ({ ...current, [active.id]: { ...value, ...part } }))
+            return (
+              <>
+                <Row>
+                  <View style={{ flex: 1 }}>
+                    <Label>System quantity</Label>
+                    <Body>{active.expected}</Body>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Label>Variance</Label>
+                    <Body>
+                      {value.quantity === ""
+                        ? "Not counted"
+                        : Number(value.quantity) - active.expected}
+                    </Body>
+                  </View>
+                </Row>
+                {active.found && <Label>Found item</Label>}
+                {c?.status === "open" ? (
+                  <>
+                    <Field
+                      label="Counted quantity"
+                      testID="count-item-quantity"
+                      editable={!busy}
+                      keyboardType="number-pad"
+                      value={value.quantity}
+                      onChangeText={(text) => edit({ quantity: text.replace(/\D/g, "") })}
+                    />
+                    <Field
+                      label="Notes / missing or misplaced item"
+                      testID="count-item-note"
+                      editable={!busy}
+                      multiline
+                      value={value.note}
+                      onChangeText={(text) => edit({ note: text })}
+                      maxLength={2000}
+                    />
+                    <Button
+                      title="Save item"
+                      loading={busy === active.id}
+                      disabled={!!busy || value.quantity === "" || !changed(active, value)}
+                      onPress={() => save(active)}
+                    />
+                    {changed(active, value) && (
+                      <Label>Unsaved changes · kept while you review another item</Label>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Body>Counted: {active.counted}</Body>
+                    <Body>{active.note || "No notes recorded."}</Body>
+                  </>
+                )}
+                {active.counted_at && !changed(active, value) && (
+                  <Label>Updated {new Date(active.counted_at).toLocaleString()}</Label>
+                )}
+              </>
+            )
+          })()}
+      </CountItemDrawer>
       <Sheet visible={adding} onClose={() => setAdding(false)}>
         <Body style={{ fontWeight: "700" }}>Record a found item</Body>
         <Body>
