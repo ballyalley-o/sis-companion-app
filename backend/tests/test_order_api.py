@@ -33,6 +33,14 @@ class ValidationTest(unittest.TestCase):
         with self.assertRaises(ValidationError): OrderIn(**draft(dispatch_type='delivery'))
         customer=OrderIn(**draft(recipient_type='customer',customer_name='Customer',rig_number='hidden',dispatch_type='delivery',delivery_address='Address'))
         self.assertEqual(customer.rig_number,'')
+    def test_per_package_dimensions(self):
+        row = {"kind":"pallet", "package_number":1, "length_mm":1200, "width_mm":1000, "height_mm":900}
+        order = OrderIn(**draft(pallet_count=2, package_dimensions=[row, {**row, "package_number":2, "height_mm":1200}]))
+        self.assertEqual(order.package_dimensions[1].height_mm, 1200)
+        for rows in [[{**row, "length_mm":0}], [row, row], [{**row, "package_number":3}], [{**row, "height_mm":float("inf")}]]:
+            with self.assertRaises(ValidationError):
+                OrderIn(**draft(pallet_count=2, package_dimensions=rows))
+        self.assertEqual(OrderIn(**draft()).package_dimensions, [])
     def test_manifest_fields(self):
         with self.assertRaises(ValidationError): OrderIn(**draft(dispatch_type='freight'))
         with self.assertRaises(ValidationError): OrderIn(**draft(dispatch_date='2026-02-30'))
@@ -103,6 +111,15 @@ class MongoOrderTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated["history"][-1]["action"], "edit")
         self.assertEqual(updated["history"][-1]["before"]["notes"], "")
         with self.assertRaises(HTTPException): await self.edit(order, notes="Stale edit")
+    async def test_dimensions_saved_and_edited_without_stock_changes(self):
+        row = {"kind":"pallet", "package_number":1, "length_mm":1200, "width_mm":1000, "height_mm":900}
+        order = await self.create(pallet_count=1, package_dimensions=[row])
+        self.assertEqual(order["package_dimensions"][0]["length_mm"], 1200)
+        edited = await self.edit(order, pallet_count=1, package_dimensions=[{**row, "height_mm":1100}])
+        self.assertEqual(edited["package_dimensions"][0]["height_mm"], 1100)
+        self.assertEqual(edited["history"][-1]["before"]["package_dimensions"][0]["height_mm"], 900)
+        self.assertEqual(await self.quantity(), 2)
+        self.assertEqual(await self.db.movements.count_documents({}), 1)
     async def test_edit_quantity_and_product_then_cancel(self):
         order = await self.create()
         updated = await self.edit(order, items=[{"product_id":"p1", "qty":5}])
