@@ -1,3 +1,4 @@
+import { TabStrip } from "component/tab-strip"
 import { EquipmentLinkedImport } from "component/equipment-linked-import"
 import { recordDate } from "lib/type/equipment-handover"
 import { EquipmentCsvImport } from "component/equipment-csv-import"
@@ -114,7 +115,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <Button title="Add equipment" icon="plus" onPress={() => setCreating(true)} /><Button title="Export Excel" icon="file-excel" variant="secondary" onPress={() => router.push(PATH.EXPORT)} />
         <Button title="Scan QR" icon="qrcode-scan" variant="ghost" onPress={() => router.push(PATH.SCAN)} />
       </Row>
-      <ChipRow testIDPrefix="equipment-view" value={view} onChange={changeView} options={[{ label: "Equipment Register", value: "registry" }, { label: "Equipment Loan Tracker", value: "loan" }, { label: "Equipment Handover Log", value: "handover" }]} />
+      <TabStrip testIDPrefix="equipment-view" value={view} onChange={changeView} options={[{ label: "Equipment Register", value: "registry" }, { label: "Equipment Loan Tracker", value: "loan" }, { label: "Equipment Handover Log", value: "handover" }]} />
       <View style={{ flexDirection: desktop ? "row" : "column", gap: spacing.md }}>
         <View style={{ flex: 1 }}><Field label="Find equipment" placeholder="Kit ID, equipment name or serial no. (log: kit, holder or rig)" value={search} onChangeText={value => { setSearch(value); setPage(1) }} maxLength={200} /></View>
         <ChipRow testIDPrefix="equipment-warehouse" value={warehouse} onChange={value => { setWarehouse(value); setPage(1) }} options={(isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["", "QLD", "NSW"]).map(value => ({ value, label: value || "All warehouses" }))} />

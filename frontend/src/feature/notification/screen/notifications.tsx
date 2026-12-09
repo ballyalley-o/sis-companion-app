@@ -8,8 +8,6 @@ import { api } from "lib/api"
 import { fmtDate, useApi } from "lib/hook"
 import {
   Body,
-  Button,
-  Card,
   EmptyState,
   ErrorState,
   Header,
@@ -17,7 +15,6 @@ import {
   IconName,
   Label,
   Loading,
-  Row,
   useToast,
 } from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
@@ -54,6 +51,7 @@ export default function Notifications() {
 
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const [expanded, setExpanded] = useState<string | null>(null)
   const markRead = async (id?: string) => {
     if (busy) return false
     setBusy(true)
@@ -70,6 +68,7 @@ export default function Notifications() {
   }
   const open = async (n: Notification) => {
     if (!n.read && !(await markRead(n.id))) return
+    if (!n.ref) setExpanded((current) => (current === n.id ? null : n.id))
     if (n.ref?.type === "request")
       router.push({ pathname: PATH.REQUEST_DETAIL, params: { id: n.ref.id } })
     else if (n.ref?.type === "equipment")
@@ -88,17 +87,25 @@ export default function Notifications() {
       <Header
         title="Notifications"
         right={
-          <Button
+          <Pressable
             testID="notifications-read-all"
-            title="Mark all read"
-            icon="check-all"
-            variant="ghost"
-            loading={busy}
-            disabled={!q.data?.some((n) => !n.read)}
+            accessibilityRole="button"
+            accessibilityLabel="Mark all notifications as read"
+            accessibilityState={{ disabled: busy || !q.data?.some((n) => !n.read) }}
+            disabled={busy || !q.data?.some((n) => !n.read)}
             onPress={() => {
               void markRead()
             }}
-          />
+            style={{
+              width: 44,
+              height: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: busy || !q.data?.some((n) => !n.read) ? 0.4 : 1,
+            }}
+          >
+            <Icon name="check-all" size={21} color={colors.onSurfaceSecondary} />
+          </Pressable>
         }
       />
       {q.isLoading ? (
@@ -108,8 +115,8 @@ export default function Notifications() {
       ) : (
         <ScrollView
           contentContainerStyle={{
-            padding: spacing.lg,
-            gap: spacing.md,
+            padding: spacing.md,
+            gap: spacing.xs,
             paddingBottom: insets.bottom + spacing.xl,
           }}
           refreshControl={
@@ -126,7 +133,19 @@ export default function Notifications() {
           {(q.data || []).map((n) => {
             const k = KIND[n.kind] || KIND.info
             return (
-              <View key={n.id}>
+              <View
+                key={n.id}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  backgroundColor: n.read ? colors.surface : colors.surfaceSecondary,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  borderLeftWidth: n.read ? 1 : 3,
+                  borderLeftColor: n.read ? colors.border : colors[k.color],
+                  borderRadius: 4,
+                }}
+              >
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Open ${n.title}`}
@@ -135,36 +154,62 @@ export default function Notifications() {
                     void open(n)
                   }}
                   testID={`notification-${n.id}`}
+                  style={{
+                    flex: 1,
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    gap: 10,
+                    padding: 12,
+                  }}
                 >
-                  <Card
-                    style={
-                      !n.read ? { borderLeftWidth: 4, borderLeftColor: colors[k.color] } : undefined
-                    }
-                  >
-                    <Row style={{ alignItems: "flex-start" }}>
-                      <Icon name={k.icon} size={28} color={colors[k.color]} />
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Body
-                          style={{ color: colors.onSurface, fontWeight: n.read ? "500" : "800" }}
-                        >
-                          {n.title}
-                        </Body>
-                        <Body style={{ fontSize: 13 }}>{n.body}</Body>
-                        <Label>{fmtDate(n.at)}</Label>
-                      </View>
-                    </Row>
-                  </Card>
+                  <View style={{ paddingTop: 1 }}>
+                    <Icon name={k.icon} size={18} color={n.read ? colors.muted : colors[k.color]} />
+                  </View>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Body
+                      style={{
+                        color: colors.onSurface,
+                        fontSize: 14,
+                        lineHeight: 19,
+                        fontWeight: n.read ? "500" : "700",
+                      }}
+                    >
+                      {n.title}
+                    </Body>
+                    {!!n.body && (
+                      <Body
+                        numberOfLines={expanded === n.id ? undefined : 2}
+                        style={{ color: colors.muted, fontSize: 12, lineHeight: 17 }}
+                      >
+                        {n.body}
+                      </Body>
+                    )}
+                    <Label style={{ fontSize: 10, lineHeight: 14 }}>{fmtDate(n.at)}</Label>
+                  </View>
                 </Pressable>
                 {!n.read && (
-                  <Button
-                    title="Mark as read"
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Mark ${n.title} as read`}
                     testID={`notification-read-${n.id}`}
-                    variant="ghost"
                     disabled={busy}
+                    accessibilityState={{ disabled: busy }}
                     onPress={() => {
                       void markRead(n.id)
                     }}
-                  />
+                    style={({ pressed, hovered }) => ({
+                      width: 44,
+                      minHeight: 44,
+                      marginRight: 4,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      opacity: busy ? 0.4 : 1,
+                      backgroundColor: hovered || pressed ? colors.surfaceTertiary : "transparent",
+                      borderRadius: 4,
+                    })}
+                  >
+                    <Icon name="check" size={19} color={colors.onSurfaceSecondary} />
+                  </Pressable>
                 )}
               </View>
             )
