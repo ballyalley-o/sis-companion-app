@@ -1,3 +1,5 @@
+import { ProductFamilyEditor } from "feature/product/component/family-editor"
+import { fmtDate } from "lib/hook"
 import { SkuResolution } from "feature/product/component/sku-resolution"
 import { RemoveLocation } from "feature/product/component/remove-location"
 import { OpeningLocation } from "feature/product/component/opening-location"
@@ -5,7 +7,18 @@ import { Platform, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { isStaff } from "state/auth"
 import { PATH } from "route/path"
-import { Body, Button, Card, ChipRow, ErrorState, Field, H3, Header, Loading } from "component/ui"
+import {
+  Body,
+  Button,
+  Card,
+  ChipRow,
+  ErrorState,
+  Field,
+  H3,
+  Header,
+  Label,
+  Loading,
+} from "component/ui"
 import { spacing, useTheme } from "design/theme"
 import { useProductForm } from "feature/product/hook/use-product-form"
 import { StockLocation } from "feature/product/component/stock-location"
@@ -121,9 +134,27 @@ export function StockEditScreen(props: ProductFormProps) {
               keyboardType="number-pad"
             />
             {id && !withVariant && (
-              <Button title="Save product" onPress={() => saveProduct()} loading={busy} />
+              <View style={{ gap: spacing.sm }}>
+                <Button
+                  testID="product-save-button"
+                  title="Save product"
+                  onPress={() => saveProduct()}
+                  loading={busy}
+                  disabled={!model.productDirty}
+                />
+                {!model.productDirty && (model.savedAt || product.data?.updated_at) && (
+                  <Label>Just updated · {fmtDate(model.savedAt || product.data?.updated_at)}</Label>
+                )}
+              </View>
             )}
           </Card>
+          {!!id && !!product.data?.variant_group_id && (
+            <ProductFamilyEditor
+              key={id}
+              id={id}
+              name={product.data.variant_group_name || product.data.name}
+            />
+          )}
           {!!id && (
             <Button
               title={withVariant ? "Back to product details" : "Add variants to this product"}
@@ -220,7 +251,7 @@ export function StockEditScreen(props: ProductFormProps) {
                   <Button
                     title="Update bin stock"
                     onPress={saveStock}
-                    disabled={busy || !bin || !reason.trim()}
+                    disabled={busy || !bin || !reason.trim() || Number(quantity) === expected}
                   />
                   {(user?.role === "admin" || user?.role === "manager") &&
                     product.data?.locations.some((location) => location.bin_id === bin) && (

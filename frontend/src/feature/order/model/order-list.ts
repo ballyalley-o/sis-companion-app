@@ -1,9 +1,7 @@
 import { Order } from "lib/type/order"
 
 export function orderTitle(order: Pick<Order, "order_number">) {
-  return order.order_number?.trim()
-    ? `Order ${order.order_number.trim()}`
-    : "Order number not provided"
+  return order.order_number?.trim() ? order.order_number.trim() : "Order number not provided"
 }
 
 export function dispatchLabel(order: Pick<Order, "dispatch_type">) {

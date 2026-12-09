@@ -27,6 +27,7 @@ export type BinLocation = {
   location_kind?: "rack" | "container" | "yard" | "storeroom"
 }
 export type ProductRecord = {
+  updated_at?: string
   id: string
   sku: string
   name: string

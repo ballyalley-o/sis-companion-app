@@ -43,7 +43,7 @@ export const productService = {
   update: (
     id: string,
     body: Details & { sku?: string; expected_sku?: string; confirm_sku_change?: true },
-  ) => api<{ ok: boolean }>(`/products/${id}`, { method: "PATCH", body }),
+  ) => api<{ ok: boolean; updated_at?: string }>(`/products/${id}`, { method: "PATCH", body }),
   createVariant: (body: VariantRequest) => api("/product-variant", { method: "POST", body }),
   correctStock: (id: string, body: Opening & { expected_quantity: number; reason: string }) =>
     api(`/products/${id}/stock`, { method: "PUT", body }),

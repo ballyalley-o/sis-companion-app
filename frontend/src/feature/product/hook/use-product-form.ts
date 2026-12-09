@@ -43,13 +43,28 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const layout = useApi<WarehouseLayout>(`/warehouse-layout/${warehouse}`)
   const [settingUp, setSettingUp] = useState(false)
   const [draft, setDraft] = useState<ProductDraft | null>(null)
-  const form = draft || {
+  const baseline = {
     sku: product.data?.sku || "",
     name: product.data?.name || "",
     description: product.data?.description || "",
     unit: product.data?.unit || "ea",
     reorder: String(product.data?.reorder_level || 0),
   }
+  const form = draft || baseline
+  const productDirty = Boolean(
+    id &&
+      JSON.stringify({
+        ...form,
+        sku: normalizeSku(form.sku),
+        reorder: String(Number(form.reorder)),
+      }) !==
+        JSON.stringify({
+          ...baseline,
+          sku: normalizeSku(baseline.sku),
+          reorder: String(Number(baseline.reorder)),
+        }),
+  )
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const change = (key: keyof ProductDraft, value: string) => setDraft({ ...form, [key]: value })
   const [bin, setBin] = useState("")
   const [search, setSearch] = useState("")
@@ -142,7 +157,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     setSuggestionsOpen(false)
   }
   const saveProduct = async (confirmed = false) => {
-    if (busy) return
+    if (busy || (id && !withVariant && !productDirty)) return
     if (id && withVariant && !product.data?.variant_group_id && !baseValue.trim())
       return toast("Enter the existing product’s option value before adding variants", "error")
     const existingValue = product.data?.variant_group_id ? product.data.variant_value : baseValue
@@ -235,8 +250,9 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
       }
       const body = productDetails(form)
       let created: ProductRecord | undefined
-      if (id)
-        await service.update(id, {
+      let updatedAt: string | undefined
+      if (id) {
+        const saved = await service.update(id, {
           ...body,
           ...(normalizeSku(form.sku) !== product.data?.sku
             ? {
@@ -246,7 +262,8 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
               }
             : {}),
         })
-      else
+        updatedAt = saved?.updated_at
+      } else
         created = await service.create({
           ...body,
           sku: form.sku.trim().toUpperCase(),
@@ -273,7 +290,10 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
               }),
         })
       await query.invalidateQueries()
-      if (id) setDraft(null)
+      if (id) {
+        setDraft(null)
+        setSavedAt(updatedAt || new Date().toISOString())
+      }
       toast(
         id
           ? "Product updated"
@@ -508,6 +528,8 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     resolveCollision,
     id,
     user,
+    productDirty,
+    savedAt,
     router,
     mode,
     product,
