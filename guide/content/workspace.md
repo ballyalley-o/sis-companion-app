@@ -37,3 +37,11 @@ Administrator 2 has operational access without user, integration or feature-sett
 ## Help on web and mobile
 
 **More > Help centre** opens the configured documentation website in a browser. The documentation host may ask for a separate staff sign-in. Do not send your app password or session token in a support link.
+
+### Rig operational detail
+
+Rig accounts show the current recorded location and its confirmation time, assigned
+Senior driller, Senior drilling manager, current equipment loans and existing
+pallet/trip history. Authorized staff can update the location and select a Senior
+driller already assigned to that rig in the same state. The request tab includes
+All, Pending, Approved and Rejected views.

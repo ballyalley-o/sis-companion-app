@@ -29,3 +29,26 @@ If the order replenishes a stock request, receive into its requested bins and re
 ## Internal stock receiving
 
 In internal inventory mode, supplier/Zoho PO lookup is disabled. Use **More > Receive stock**, record the supplier/docket reference, and choose a put-away bin for every item. To fulfill a [rig or customer order](../order/), return to it after receiving and select **Allocate received stock**; waiting orders are not fulfilled automatically.
+
+### Reference and location search
+
+The reference field keeps a fixed **PO-** prefix. Enter the remaining number once;
+already-prefixed references are normalized without duplicating the prefix.
+Search each item's putaway selector by bin code, yard, container or storeroom name,
+then select the matching location in the receiving warehouse.
+
+## Stocktake and cycle count
+
+Choose a full warehouse stocktake or select bins for a cycle count. Search the bin
+selector, select individual locations, or select matching bins together.
+
+Record the physical quantity and an optional note on each item, then **Save item**.
+Unchanged items keep Save disabled and display their last update time.
+Use **Add found item** to record an existing SKU discovered in a selected bin,
+including misplaced items. Register a new product first if its SKU does not exist.
+Recording a found item does not immediately change stock.
+
+Save all changed items before **Complete & post**, which applies the final count
+and records variance notes in stock history. Completed counts are read-only.
+Use **Print / save PDF** for a printable report, printer selection or PDF download.
+Printing never posts stock adjustments; unfinished reports are marked in progress.
