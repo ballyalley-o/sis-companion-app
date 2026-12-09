@@ -52,3 +52,11 @@ Save all changed items before **Complete & post**, which applies the final count
 and records variance notes in stock history. Completed counts are read-only.
 Use **Print / save PDF** for a printable report, printer selection or PDF download.
 Printing never posts stock adjustments; unfinished reports are marked in progress.
+
+### Review count items
+
+Count items start collapsed. Desktop shows a compact inventory table; phones show
+summary rows. Search by product, SKU or bin, then select a row to open its detail
+drawer. Enter quantity and notes there and save the item. Unsaved edits remain
+when you close the drawer or review another item; printing and posting remain
+unavailable until those edits are saved.
