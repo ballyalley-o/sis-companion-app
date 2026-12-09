@@ -83,3 +83,28 @@ Administrators can open a kit, choose **Edit equipment** and enter **Kit content
 Equipment details display expected contents as a bullet list. The loan and Handover Log retain separate item-by-item sign-out and return checklists and missing-tool notes. These are a snapshot of collection, even if an administrator later changes expected contents. If there are no separate kit contents, explicitly tick the confirmation stating this. Confirmation stays disabled until the checklist and any required missing-item note are complete.
 
 Existing CSV/Excel handover exports include the checklist summary under Accessory check and the explanatory note under Missing items or damage.
+
+### Change a Kit ID
+
+An administrator can open an equipment record, choose **Edit equipment**, and edit
+**Kit ID**. IDs are normalized to uppercase and must be unique. Save the details
+to update the displayed ID and QR code. Reprint and replace old QR labels afterward.
+The internal equipment record, loan links and historical handover evidence remain
+attached to the same equipment; historical ID snapshots are retained.
+
+### Reference photos and expected contents
+
+While adding equipment, enter **Kit contents** with one item per line. Upload
+multiple reference photos or capture them with the camera (up to 12). The first
+photo becomes the cover. Saved equipment shows a gallery; select a thumbnail to
+view it larger. Administrators can add or remove reference photos afterward and
+edit the contents through **Edit equipment**.
+
+Before sign-out, the collector sees the reference gallery and contents list, then
+completes the existing item-by-item checklist. Reference photos describe the
+complete registered kit; separate sign-out and return photos record its actual
+condition. A copy of the reference-photo links is retained with the sign-out
+record so later changes to the gallery do not replace that reference.
+
+Photos use the app's existing managed file storage. Removing a photo from the
+reference gallery does not delete stored files or historical loan evidence.
