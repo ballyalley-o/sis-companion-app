@@ -6,6 +6,8 @@ const ts = require('typescript')
 const compile = file => ts.transpileModule(fs.readFileSync(path.join(__dirname, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
 const types = {}
 vm.runInNewContext(compile('../src/lib/type/order.ts'), { exports: types })
+const packageModel = {}
+vm.runInNewContext(compile("../src/feature/order/model/package-dimension.ts"), {exports:packageModel})
 const exportsObject = {}
 const presentation = {}
 vm.runInNewContext(compile('../src/feature/order/model/manifest.ts'), {exports:presentation,require:name=>{assert.equal(name,'lib/type/order');return types}})
@@ -16,6 +18,7 @@ let output = ''
 vm.runInNewContext(compile('../src/lib/tool/order-manifest.ts'), {
   exports: exportsObject,
   require: name => {
+    if (name === 'feature/order/model/package-dimension') return packageModel
     if (name === 'feature/order/model/manifest') return presentation
     if (name === 'feature/order/service/print-manifest') return { printManifest: async (_, html) => { output=html;printed++;if(platform.OS==='web')opened++ } }
     if (name === 'lib/type/order') return types
@@ -28,9 +31,11 @@ const order = {
   id: 'o', manifest_id: '0014', recipient_type: 'customer', warehouse_id: 'QLD', order_number: '<script>bad()</script>', representative_name: 'Collector', dispatch_type: 'delivery', freight_handler: 'Carrier', rig_number: '', customer_name: 'Customer & Co', delivery_address: '<img src=x onerror=bad()>', status: 'waiting_for_stock', pallet_count: 2, stillage_count: 1, total_item: 10, item_line_count: 1, total_pallet_stillage: 3, notes: 'Handle <carefully>', items: [{ product_id: 'p', sku: 'SKU', name: 'Item', unit: 'ea', qty: 10, available_qty: 6, short_qty: 4, allocated_qty: 0, remaining_qty: 10, needs_po: true }], allocations: [], created_at: '2026-12-03T00:00:00Z', created_by: 'Warehouse', history: [],
 }
 async function main() {
+  order.package_dimensions = [{kind:"pallet", package_number:1, length_mm:1200, width_mm:1000, height_mm:900}]
   const before = JSON.stringify(order)
   const html = exportsObject.manifestHtml(order)
   assert.ok(html.includes('0014'))
+  assert.ok(html.includes('Pallet 1: 1200 x 1000 x 900 mm (1.08 m3)'))
   assert.ok(html.includes('NOT READY'))
   assert.ok(html.includes('NEEDS PO: 4'))
   assert.ok(html.includes('&lt;script&gt;'))

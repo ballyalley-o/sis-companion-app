@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const vm=require('node:vm')
+const ts=require('typescript')
+const exportsValue={}
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/feature/order/model/consignment.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exportsValue})
+const {consignmentValue}=exportsValue
+assert.equal(consignmentValue('  0000123456-X\r\n'),'0000123456-X')
+assert.equal(consignmentValue('CN-QR/0042'),'CN-QR/0042')
+assert.equal(consignmentValue('https://carrier.example/track/00001'),'https://carrier.example/track/00001')
+assert.throws(()=>consignmentValue('  '),/Enter or scan/)
+assert.throws(()=>consignmentValue('A'.repeat(161)),/too long/)
+assert.throws(()=>consignmentValue('A\nB'),/multiple fields/)
+assert.throws(()=>consignmentValue('A\x1dB'),/multiple fields/)
+console.log('Consignment scan validation, leading zeros, punctuation and safe raw-text handling passed.')
