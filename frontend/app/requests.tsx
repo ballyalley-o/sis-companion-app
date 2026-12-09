@@ -1,3 +1,4 @@
+import { TabStrip } from "component/tab-strip"
 import { requestAssignmentLabel, isRegionalManager, canReviewRequest, useAuth } from "state/auth"
 import { PATH } from "route/path"
 import { useState } from "react"
@@ -70,7 +71,7 @@ export default function Requests() {
             { value: "return", label: "Return stock" },
           ]}
         />
-        <ChipRow
+        <TabStrip
           testIDPrefix="requests-filter"
           value={status}
           onChange={setStatus}

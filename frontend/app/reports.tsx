@@ -1,10 +1,10 @@
-import { isRegionalManager } from "state/auth"
+import { TabStrip } from "component/tab-strip"
 import { useState } from "react"
 import { FlatList, RefreshControl, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { isStaff, useAuth } from "state/auth"
+import { isRegionalManager, isStaff, useAuth } from "state/auth"
 import { fmtDate, useApi } from "lib/hook"
-import { Body, Card, ChipRow, EmptyState, ErrorState, Header, Label, Loading, Mono, Row, StatusPill } from "component/ui"
+import { Body, Card, EmptyState, ErrorState, Header, Label, Loading, Mono, Row, StatusPill } from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
 
 type Tab = "low" | "disc" | "moves" | "audit" | "receipts"
@@ -73,7 +73,7 @@ export default function Reports() {
   return (
     <View style={s.root} testID="reports-screen">
       <Header title="Reports" subtitle={isRegionalManager(user) ? `${user.warehouse_id} warehouse` : "All warehouses"} />
-      <View style={s.chips}><ChipRow testIDPrefix="reports-tab" value={tab} onChange={setTab} options={opts} /></View>
+      <View style={s.chips}><TabStrip testIDPrefix="reports-tab" value={tab} onChange={setTab} options={opts} /></View>
       {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={(q.error as Error).message} onRetry={q.refetch} /> : (
         <FlatList data={q.data} keyExtractor={(x, i) => x.id || `${x.product_id}-${x.warehouse_id}-${i}`} renderItem={render}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
