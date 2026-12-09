@@ -1,3 +1,4 @@
+import { TransferStock } from "feature/product/component/transfer-stock"
 import { ProductFamilyEditor } from "feature/product/component/family-editor"
 import { fmtDate } from "lib/hook"
 import { SkuResolution } from "feature/product/component/sku-resolution"
@@ -306,6 +307,9 @@ export function StockEditScreen(props: ProductFormProps) {
               </>
             )}
           </Card>
+          {id && product.data && !withVariant && (
+            <TransferStock product={product.data} warehouse={warehouse} selectedBin={bin} />
+          )}
         </ScrollView>
       )}
       <RemoveLocation model={model} />
