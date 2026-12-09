@@ -150,3 +150,20 @@ Edit an existing product's details or use **Root product / family** to rename th
 shared name across its variants. This preserves each variant's ID, SKU, location
 and history. After saving, Save stays disabled until a field changes again and
 the last update timestamp is shown.
+
+### Transfer stock
+
+Open an existing product in **Edit stock**, then choose **Transfer stock**.
+Select a source location with stock, the destination warehouse and bin, a quantity
+and a reason. Review the details, then confirm. The source quantity decreases and
+the destination increases by the same amount; both movements share a transfer
+reference in stock history. Existing bin and product IDs remain unchanged.
+
+Warehouse transfers post immediately rather than waiting for a receiving step.
+Regional managers can transfer within their assigned warehouse. Staff with access
+to both warehouses can transfer between them; stock reserved for trips cannot be
+transferred out of its warehouse. Transfers require internal inventory mode.
+
+If confirmation is interrupted, retry the same transfer without changing its
+details. Retry protection prevents a second deduction or credit, and pending
+transfers are recovered when the backend restarts.
