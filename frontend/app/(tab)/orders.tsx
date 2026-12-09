@@ -1,3 +1,4 @@
+import { TabStrip } from "component/tab-strip"
 import { OrderTable } from "feature/order/component/order-table"
 import { orderTitle, dispatchLabel, orderAttention } from "feature/order/model/order-list"
 import { HelpLink } from "component/help-link"
@@ -102,7 +103,7 @@ export default function Orders() {
                 ]}
               />
             )}
-            <ChipRow
+            <TabStrip
               testIDPrefix="order-status"
               value={status}
               onChange={(value) => {

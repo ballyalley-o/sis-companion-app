@@ -1,3 +1,4 @@
+import { TabStrip } from "component/tab-strip"
 import { useState } from "react"
 import { ScrollView, View, useWindowDimensions } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
@@ -97,7 +98,7 @@ export default function RigAccount() {
       ) : (
         d && (
           <>
-            <ChipRow
+            <TabStrip
               testIDPrefix="rig-account-tab"
               value={tab}
               onChange={setTab}
