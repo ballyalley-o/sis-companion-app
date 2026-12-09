@@ -1292,6 +1292,11 @@ async def reserved_qty(product_id, warehouse_id, exclude_trip=None):
     return rows[0]["q"] if rows else 0
 
 
+from domain.product.transfer import register_transfer
+
+resume_stock_transfers = register_transfer(api, db, roles, ensure_wh_access, iso, nid, reserved_qty)
+
+
 async def enrich_trip(t):
     totals = await warehouse_totals(t["warehouse_id"])
     items = []
@@ -2392,6 +2397,7 @@ async def startup():
     await db.stock_requests.create_index("client_ref", unique=True)
     await db.receipts.create_index("client_ref", unique=True)
     await db.stock.create_index([("product_id", 1), ("bin_id", 1)], unique=True)
+    await resume_stock_transfers()
     if os.environ.get("SEED_DEMO_DATA", "false").lower() == "true":
         if APP_ENV != "development":
             raise RuntimeError("SEED_DEMO_DATA can only be enabled in development")
