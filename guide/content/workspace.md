@@ -45,3 +45,14 @@ Senior driller, Senior drilling manager, current equipment loans and existing
 pallet/trip history. Authorized staff can update the location and select a Senior
 driller already assigned to that rig in the same state. The request tab includes
 All, Pending, Approved and Rejected views.
+
+### Tabs and notifications
+
+In-page tabs use a connected strip. Swipe the strip on a phone; on desktop,
+Left/Right, Home and End navigate focused tabs. Selected tabs are visually distinct.
+Warehouse and form selections remain separate chips.
+
+Notifications use compact rows. Tap the tick at the right to mark a notification
+read without opening its linked record. The double tick in the header marks all
+read. Open a notification to follow its record; notices without a link expand
+in place when their message is longer than the compact preview.
