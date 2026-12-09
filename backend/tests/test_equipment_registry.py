@@ -94,4 +94,19 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(book['SIS Equipment Register']['H2'].value, 'Active')
         self.assertEqual(book['SIS Equipment Loan Tracker']['B2'].value, 'Overdue')
 
+
+    def test_admin_renames_kit_id_and_preserves_record(self):
+        self.assertEqual(self.edit(code=' trailer-01 ', expected_code='KIT1').status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['code'],'TRAILER-01')
+        self.assertEqual(self.db.equipment.rows[0]['id'],'e')
+        self.assertEqual(self.edit(code='TRAILER-02',expected_code='KIT1').status_code,409)
+        self.assertEqual(self.db.equipment.rows[0]['code'],'TRAILER-01')
+
+    def test_kit_id_duplicate_blank_and_non_admin_rejected(self):
+        self.db.equipment.rows.append({'id':'other','code':'TRAILER-01'})
+        self.assertEqual(self.edit(code='trailer-01',expected_code='KIT1').status_code,409)
+        self.assertEqual(self.edit(code='  ',expected_code='KIT1').status_code,422)
+        self.user['role']='manager'
+        self.assertEqual(self.edit(code='NEW-ID',expected_code='KIT1').status_code,403)
+
 if __name__ == '__main__': unittest.main()
