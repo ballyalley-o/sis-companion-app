@@ -1,3 +1,12 @@
+export type PackageKind = "pallet" | "carton" | "stillage" | "other"
+export type PackageDimension = {
+  kind: PackageKind
+  package_number: number
+  length_mm: number
+  width_mm: number
+  height_mm: number
+}
+
 export type OrderStatus =
   | "processing"
   | "waiting_for_stock"
@@ -30,6 +39,7 @@ export type OrderLine = {
   needs_po: boolean
 }
 export type Order = {
+  package_dimensions?: PackageDimension[]
   requested_status?: "ready" | "on_hold"
   id: string
   manifest_id?: string

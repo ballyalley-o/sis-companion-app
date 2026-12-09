@@ -1,3 +1,4 @@
+import { PackageDimensionRecord } from "feature/order/component/package-dimension"
 import { useRef, useState } from "react"
 import { ScrollView, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
@@ -238,6 +239,7 @@ export default function OrderDetail() {
                 Pallets: {order.pallet_count} · Stillages: {order.stillage_count} · Total:{" "}
                 {order.total_pallet_stillage}
               </Body>
+              <PackageDimensionRecord rows={order.package_dimensions} />
               <Body>{order.notes || "No notes"}</Body>
             </Card>
             {!order.pending_operation && !order.attention_required && (

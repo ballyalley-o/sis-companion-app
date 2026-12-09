@@ -1,3 +1,4 @@
+import { packageDimensionLabel } from "feature/order/model/package-dimension"
 import { printManifest } from "feature/order/service/print-manifest"
 import { manifestNotice, manifestTitle } from "feature/order/model/manifest"
 import { Order } from "lib/type/order"
@@ -54,6 +55,7 @@ export function manifestHtml(order: Order) {
     ${heading(freight ? "Goods / consignment details" : collection ? "Goods / collection details" : "Goods / delivery details")}
     <table><thead><tr>${freight ? "<th>Consignment ID</th><th>Service</th>" : ""}<th style="width:${freight ? "22" : "40"}%">Item / product description</th><th>SKU</th><th>Ordered qty</th><th>Allocated qty</th><th>Weight (kg)</th>${freight ? "<th>Volume (m³)</th>" : ""}<th>DG</th></tr></thead><tbody>${goods}<tr>${freight ? "<td></td><td></td>" : ""}<td><strong>TOTAL</strong></td><td></td><td class="numeric">${requested}</td><td class="numeric">${allocated}</td><td></td>${freight ? "<td></td>" : ""}<td></td></tr></tbody></table>
     ${heading("Packing summary")}<div class="packing"><span><b>Pallets:</b> ${e(order.pallet_count)}</span><span><b>Stillages:</b> ${e(order.stillage_count)}</span><span><b>Boxes / cartons:</b> ${e(order.box_count || 0)}</span><span><b>Other:</b> ${e(order.other_package_description || "________________")} (${e(order.other_package_count || 0)})</span><span><b>Total packages:</b> ${e(packages)}</span></div>
+    ${(order.package_dimensions || []).length ? `${heading("Package dimensions (L x W x H)")}<div>${order.package_dimensions!.map((row) => `<div>${e(packageDimensionLabel(row))}</div>`).join("")}</div>` : ""}
     ${heading(collection ? "Collection confirmation" : freight ? "Carrier collection confirmation" : "Delivery confirmation")}
     <p>${collection ? "I acknowledge that the goods listed above have been collected on behalf of the customer." : freight ? "The carrier acknowledges collection of the allocated goods for delivery to the destination shown above." : "I acknowledge receipt of the goods listed above at the delivery address, subject to the remarks below."}</p>
     <div class="grid signature-grid">${signature(collection || freight ? "Released by — Site Investigation Supply" : "Delivered by — Site Investigation Supply")}${signature(collection ? "Collected by — customer / authorised representative" : freight ? "Collected by — carrier / driver" : "Received by — customer / authorised representative", collection ? order.representative_name : undefined)}</div>

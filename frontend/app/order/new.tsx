@@ -1,3 +1,6 @@
+import { PackageDimensionEditor } from "feature/order/component/package-dimension"
+import { packageDraft, readPackageDimensions } from "feature/order/model/package-dimension"
+import { ConsignmentScanner } from "feature/order/component/consignment-scanner"
 import { useRef, useState } from "react"
 import { ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -115,6 +118,14 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
         qty: String(line.qty),
       })) || [],
   )
+  const [dimensions, setDimensions] = useState(() => packageDraft(original?.package_dimensions))
+  const packageCounts = {
+    pallet: Number(pallet),
+    stillage: Number(stillage),
+    carton: Number(manifest.box_count || 0),
+    other: Number(manifest.other_package_count || 0),
+  }
+  const [scannerOpen, setScannerOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirmation, setConfirmation] = useState<{
     preview: OrderPreview
@@ -173,8 +184,15 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
       !/^\d+$/.test(stillage)
     )
       return toast("Add items with whole quantities and valid pallet/stillage totals", "error")
+    let packageDimensions
+    try {
+      packageDimensions = readPackageDimensions(dimensions, packageCounts)
+    } catch (error) {
+      return toast(error instanceof Error ? error.message : "Check package dimensions", "error")
+    }
     setBusy(true)
     const body = {
+      package_dimensions: packageDimensions,
       ...manifest,
       box_count: Number(manifest.box_count || 0),
       other_package_count: Number(manifest.other_package_count || 0),
@@ -300,17 +318,26 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                 ["vehicle_registration", "Vehicle registration"],
                 ["connote_number", "Consignment / connote number"],
                 ["pickup_address", "Pickup warehouse address"],
-                ["box_count", "Boxes / cartons"],
-                ["other_package_count", "Other package count"],
-                ["other_package_description", "Other package description"],
               ] as const
             ).map(([key, label]) => (
-              <Field
-                key={key}
-                label={label}
-                value={manifest[key] || ""}
-                onChangeText={(value) => setManifest((current) => ({ ...current, [key]: value }))}
-              />
+              <View key={key} style={{ gap: spacing.sm }}>
+                <Field
+                  testID={key === "connote_number" ? "order-consignment-input" : undefined}
+                  label={label}
+                  value={manifest[key] || ""}
+                  maxLength={key === "connote_number" ? 160 : undefined}
+                  onChangeText={(value) => setManifest((current) => ({ ...current, [key]: value }))}
+                />
+                {key === "connote_number" && (
+                  <Button
+                    testID="order-scan-consignment"
+                    title="Scan barcode / QR"
+                    icon="barcode-scan"
+                    variant="secondary"
+                    onPress={() => setScannerOpen(true)}
+                  />
+                )}
+              </View>
             ))}
 
             <Field
@@ -431,16 +458,47 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               across {lines.length} product lines
             </Body>
             <Field
+              testID="order-package-count-pallet"
               label="Pallets"
               value={pallet}
               onChangeText={setPallet}
               keyboardType="number-pad"
             />
             <Field
+              testID="order-package-count-stillage"
               label="Stillages"
               value={stillage}
               onChangeText={setStillage}
               keyboardType="number-pad"
+            />
+            <Field
+              testID="order-package-count-carton"
+              label="Cartons / boxes"
+              value={manifest.box_count || "0"}
+              onChangeText={(box_count) => setManifest((current) => ({ ...current, box_count }))}
+              keyboardType="number-pad"
+            />
+            <Field
+              testID="order-package-count-other"
+              label="Other package count"
+              value={manifest.other_package_count || "0"}
+              onChangeText={(other_package_count) =>
+                setManifest((current) => ({ ...current, other_package_count }))
+              }
+              keyboardType="number-pad"
+            />
+            <Field
+              label="Other package description"
+              value={manifest.other_package_description || ""}
+              onChangeText={(other_package_description) =>
+                setManifest((current) => ({ ...current, other_package_description }))
+              }
+              maxLength={200}
+            />
+            <PackageDimensionEditor
+              value={dimensions}
+              counts={packageCounts}
+              onChange={setDimensions}
             />
             <Body>Total pallet/stillage: {(Number(pallet) || 0) + (Number(stillage) || 0)}</Body>
             <Field label="Notes" value={notes} onChangeText={setNotes} multiline maxLength={4000} />
@@ -459,6 +517,22 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
           </Card>
         </ScrollView>
       )}
+      <Sheet
+        visible={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        testID="order-consignment-scanner-sheet"
+      >
+        {scannerOpen && (
+          <ConsignmentScanner
+            initial={manifest.connote_number || ""}
+            onCancel={() => setScannerOpen(false)}
+            onUse={(value) => {
+              setManifest((current) => ({ ...current, connote_number: value }))
+              setScannerOpen(false)
+            }}
+          />
+        )}
+      </Sheet>
       <Sheet
         visible={Boolean(confirmation)}
         onClose={() => {

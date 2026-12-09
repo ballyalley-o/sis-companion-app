@@ -1,3 +1,4 @@
+import { packageDimensionLabel } from "feature/order/model/package-dimension"
 import type { Order } from "lib/type/order"
 import { manifestNotice, manifestTitle } from "feature/order/model/manifest"
 import { MANIFEST_LAYOUT } from "feature/order/model/manifest-layout"
@@ -49,15 +50,13 @@ export async function manifestPdf(order: Order): Promise<Blob> {
       const cell = width / count
       for (let index = 0; index < entries.length; index += count) {
         font(8)
-        const row = entries
-          .slice(index, index + count)
-          .map(([label, value]) => ({
-            label,
-            content: lines(
-              value === undefined || value === null || value === "" ? "____________" : value,
-              cell - 4,
-            ),
-          }))
+        const row = entries.slice(index, index + count).map(([label, value]) => ({
+          label,
+          content: lines(
+            value === undefined || value === null || value === "" ? "____________" : value,
+            cell - 4,
+          ),
+        }))
         const height = 4.5 + Math.max(...row.map((field) => field.content.length)) * 3.15
         row.forEach((field, column) => {
           font(6.5, true)
@@ -176,6 +175,16 @@ export async function manifestPdf(order: Order): Promise<Blob> {
     )
     write(packing, 0, y)
     y += packing.length * 3.15 + 2
+    if (order.package_dimensions?.length) {
+      heading("Package dimensions (L x W x H)")
+      font(8)
+      for (const row of order.package_dimensions) {
+        const text = lines(packageDimensionLabel(row), width)
+        write(text, 0, y)
+        y += text.length * 3.15
+      }
+      y += 2
+    }
     heading("Remarks / discrepancies")
     font(8)
     const notes = lines(
