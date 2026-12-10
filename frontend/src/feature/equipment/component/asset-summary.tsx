@@ -1,0 +1,144 @@
+import { View } from "react-native"
+import { Image } from "expo-image"
+import { Body, Card, H2, H3, Label, Row, StatusPill } from "component/ui"
+import { spacing, useTheme } from "design/theme"
+
+type Asset = {
+  code: string
+  name: string
+  category?: string
+  warehouse_id: string
+  legion_id?: string
+  identifier?: string
+  serial_number?: string
+  make_model?: string
+  make?: string
+  model?: string
+  created_by?: string
+  storage_location?: string
+  registration_number?: string
+  registration_expiry?: string
+  registration_expiry_note?: string
+  maintenance_status?: string
+  next_service_date?: string
+  last_serviced?: string
+  service_overdue?: boolean
+  registration_expired?: boolean
+  asset_status?: string
+  overdue?: boolean
+  status: string
+  csv_attachment_count?: number
+}
+
+export function AssetSummary({
+  asset: e,
+  desktop,
+  status,
+  qr,
+}: {
+  asset: Asset
+  desktop: boolean
+  status: string
+  qr?: string
+}) {
+  const { colors } = useTheme()
+  const groups = [
+    {
+      title: "Asset identification",
+      values: [
+        ["Legion ID", e.legion_id],
+        ["Identifier", e.identifier],
+        ["Serial / engine / VIN", e.serial_number],
+        ["Make / model", e.make_model || [e.make, e.model].filter(Boolean).join(" / ")],
+      ],
+    },
+    {
+      title: "Maintenance & registration",
+      values: [
+        ["Maintenance", e.maintenance_status],
+        ["Last serviced", e.last_serviced],
+        ["Next service", e.next_service_date],
+        ["Registration", e.registration_number],
+        ["Rego expiry", e.registration_expiry || e.registration_expiry_note],
+      ],
+    },
+    {
+      title: "Home & record",
+      values: [
+        ["Home base", e.warehouse_id],
+        ["Storage location", e.storage_location || "Not assigned"],
+        ["Created by", e.created_by],
+      ],
+    },
+  ]
+  return (
+    <View style={{ gap: spacing.md }} testID="equipment-summary">
+      <Row style={{ alignItems: "flex-start", gap: spacing.md }}>
+        <View style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
+          <Label>
+            {e.code} · {e.category || "Equipment"}
+          </Label>
+          <H2>{e.name}</H2>
+          <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
+            <StatusPill
+              testID="equipment-detail-status"
+              status={e.overdue ? "overdue" : e.status}
+              label={status}
+            />
+            <StatusPill
+              status={(e.asset_status || "Active") === "Active" ? "available" : "cancelled"}
+              label={e.asset_status || "Active"}
+            />
+            {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
+            {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
+          </Row>
+        </View>
+        {qr && (
+          <View style={{ padding: 6, backgroundColor: "#FFFFFF" }}>
+            <Image
+              source={{ uri: qr }}
+              accessibilityLabel="Equipment QR code"
+              style={{ width: desktop ? 100 : 72, height: desktop ? 100 : 72 }}
+              contentFit="contain"
+            />
+          </View>
+        )}
+      </Row>
+      <View
+        style={{
+          flexDirection: desktop ? "row" : "column",
+          alignItems: "stretch",
+          gap: spacing.md,
+        }}
+      >
+        {groups.map((group) => (
+          <Card
+            key={group.title}
+            style={{
+              flex: desktop ? 1 : undefined,
+              minWidth: 0,
+              padding: spacing.md,
+              gap: spacing.md,
+            }}
+          >
+            <H3>{group.title}</H3>
+            {group.values.map(([label, value]) => (
+              <View key={label} style={{ gap: 3 }}>
+                <Label>{label}</Label>
+                <Body style={{ color: value ? colors.onSurface : colors.muted }}>
+                  {value || "Not recorded"}
+                </Body>
+              </View>
+            ))}
+          </Card>
+        ))}
+      </View>
+      {!!e.csv_attachment_count && (
+        <Body style={{ fontSize: 12 }}>
+          {e.csv_attachment_count} attachments reported in the original CSV. Reference photos below
+          show files uploaded to the app.
+        </Body>
+      )}
+    </View>
+  )
+}

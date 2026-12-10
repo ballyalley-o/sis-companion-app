@@ -1,3 +1,4 @@
+import { printEquipmentLabel } from "feature/equipment/service/print-label"
 import { complianceField } from "feature/equipment/compliance-field"
 import { ReferencePhoto } from "feature/equipment/component/reference-photo"
 import { TabStrip } from "component/tab-strip"
@@ -178,6 +179,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     warehouse_id: user?.warehouse_id || "QLD",
   })
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [printing, setPrinting] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [newType, setNewType] = useState("")
   const data = useApi<Result>(
@@ -274,18 +276,57 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     ) : (
       <Body style={{ fontSize: 13 }}>{column.value(row) || "—"}</Body>
     )
+  const print = async (row: RecordRow) => {
+    if (printing) return
+    setPrinting(row.id)
+    try {
+      await printEquipmentLabel({ id: row.id, code: row.code || "", name: row.name || "Equipment" })
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not print equipment label", "error")
+    } finally {
+      setPrinting(null)
+    }
+  }
   const actions = (row: RecordRow) =>
     desktop ? (
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`Open ${row.code || row.equipment_code}`}
-        onPress={() => (view === "handover" ? openRecord(row) : open(row))}
-        style={{ padding: 8 }}
-      >
-        <Icon name="chevron-right" size={20} color={colors.onSurface} />
-      </Pressable>
+      <Row style={{ gap: 0 }}>
+        {view !== "handover" && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Print label for ${row.code}`}
+            accessibilityState={{ disabled: !!printing }}
+            disabled={!!printing}
+            onPress={() => {
+              void print(row)
+            }}
+            style={{ padding: 8, opacity: printing ? 0.5 : 1 }}
+          >
+            <Icon name="printer" size={20} color={colors.onSurface} />
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Open ${row.code || row.equipment_code}`}
+          onPress={() => (view === "handover" ? openRecord(row) : open(row))}
+          style={{ padding: 8 }}
+        >
+          <Icon name="chevron-right" size={20} color={colors.onSurface} />
+        </Pressable>
+      </Row>
     ) : (
       <View style={{ gap: spacing.sm }}>
+        {view !== "handover" && (
+          <Button
+            title="Print equipment label"
+            icon="printer"
+            variant="secondary"
+            loading={printing === row.id}
+            disabled={!!printing && printing !== row.id}
+            onPress={() => {
+              void print(row)
+            }}
+          />
+        )}
         <Button
           title={view === "handover" ? "View history & evidence" : "Open kit"}
           variant="secondary"
@@ -519,7 +560,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                 width: columns[view].reduce(
                   (total, column) =>
                     total + (["Equipment Name"].includes(column.label) ? 240 : 145),
-                  56,
+                  96,
                 ),
                 maxHeight: Math.max(280, height * 0.65),
               }}
@@ -547,7 +588,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     <Label>{column.label}</Label>
                   </View>
                 ))}
-                <View style={{ width: 56, padding: spacing.sm }}>
+                <View style={{ width: 96, padding: spacing.sm }}>
                   <Label>Open</Label>
                 </View>
               </Row>
@@ -583,7 +624,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                       {cell(row, column)}
                     </View>
                   ))}
-                  <View style={{ width: 56, padding: spacing.sm }}>{actions(row)}</View>
+                  <View style={{ width: 96, padding: spacing.sm }}>{actions(row)}</View>
                 </Row>
               ))}
             </ScrollView>
@@ -631,8 +672,12 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     </Row>
                     <View style={{ alignItems: "flex-start" }}>
                       <StatusPill status={tone(status)} label={status} />
-                      {row.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
-                      {row.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
+                      {row.service_overdue && (
+                        <StatusPill status="overdue" label="Service overdue" />
+                      )}
+                      {row.registration_expired && (
+                        <StatusPill status="overdue" label="Rego expired" />
+                      )}
                     </View>
                   </Pressable>
                   {isExpanded && (

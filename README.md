@@ -741,3 +741,14 @@ V20's literal `Expired` registration value is flagged; V21's invalid service dat
 Four shared engine/VIN pairs remain separate assets. Verified encrypted pre-import
 snapshot: `c13519fc`, including the database and all 5 photo objects. This manual
 backup does not enable the scheduled GitHub backup workflow by itself.
+
+### Equipment QR labels
+
+Open an equipment record and choose **Print equipment label**, or use the printer
+shortcut in the desktop equipment register (on mobile, expand the record first).
+The 100 × 30 mm label shows the Kit ID, equipment name and QR code. Printing from
+the register fetches the current equipment identity before preparing the label.
+On desktop, choose the printer in the system dialog. In an iPhone home-screen app,
+use **Share / Save PDF → Print**, or open the printable PDF in Files and print there.
+Use 100% scale, matching label stock, and disable browser headers/footers.
+Save or cancel equipment edits before printing, so the label reflects saved data.
