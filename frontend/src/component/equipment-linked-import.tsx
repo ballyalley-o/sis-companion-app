@@ -16,7 +16,7 @@ type Preview = {
   conflicts: { kit_id: string; record_number: string; tracker_status: string; handover_action: string }[]
 }
 
-export function EquipmentLinkedImport() {
+export function EquipmentLinkedImport({ compact = false }: { compact?: boolean }) {
   const toast = useToast()
   const query = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -62,7 +62,7 @@ export function EquipmentLinkedImport() {
     finally { setBusy(false) }
   }
   return <>
-    <Button title="Import linked CSVs" icon="upload" variant="secondary" onPress={() => setOpen(true)} />
+    <Button title="Import linked CSVs" style={compact ? { minHeight: 40, paddingVertical: 6, paddingHorizontal: 12 } : undefined} icon="upload" variant="secondary" onPress={() => setOpen(true)} />
     <Sheet visible={open} onClose={() => { if (!busy) setOpen(false) }}>
       <View style={{ gap: spacing.lg }}>
         <H3>Link handover log and loan tracker</H3>

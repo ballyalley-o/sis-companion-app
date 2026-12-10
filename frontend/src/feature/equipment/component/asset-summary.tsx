@@ -1,3 +1,4 @@
+import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
 import { View } from "react-native"
 import { Image } from "expo-image"
 import { Body, Card, H2, H3, Label, Row, StatusPill } from "component/ui"
@@ -89,7 +90,6 @@ export function AssetSummary({
               status={(e.asset_status || "Active") === "Active" ? "available" : "cancelled"}
               label={e.asset_status || "Active"}
             />
-            {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
             {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
           </Row>
         </View>
@@ -125,9 +125,13 @@ export function AssetSummary({
             {group.values.map(([label, value]) => (
               <View key={label} style={{ gap: 3 }}>
                 <Label>{label}</Label>
-                <Body style={{ color: value ? colors.onSurface : colors.muted }}>
-                  {value || "Not recorded"}
-                </Body>
+                {label === "Maintenance" ? (
+                  <MaintenanceStatus status={e.maintenance_status} overdue={e.service_overdue} />
+                ) : (
+                  <Body style={{ color: value ? colors.onSurface : colors.muted }}>
+                    {value || "Not recorded"}
+                  </Body>
+                )}
               </View>
             ))}
           </Card>
