@@ -1,16 +1,29 @@
-import { Text, View } from "react-native"
+import { PATH } from "route/path"
+import { useRouter, type Href } from "expo-router"
+import { Pressable, Text } from "react-native"
 import { RELEASE } from "config/release.config"
 import { fonts, spacing, useTheme } from "design/theme"
 
 export function VersionInfo({ compact = false }: { compact?: boolean }) {
+  const router = useRouter()
   const { colors } = useTheme()
   const build = RELEASE.commit ? RELEASE.commit.slice(0, 7) : "unidentified build"
   return (
-    <View testID="app-version" style={{ gap: spacing.xs }}>
+    <Pressable
+      testID="app-version"
+      accessibilityRole="button"
+      accessibilityLabel="View version and release history"
+      onPress={() => router.push(PATH.RELEASE as Href)}
+      style={{ gap: spacing.xs }}
+    >
       <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>
-        {`SIS Companion · v${RELEASE.version} · ${build}${RELEASE.dirty ? " · modified" : ""}`}
+        {`SIS Companion · v${RELEASE.version} · ${RELEASE.build} · ${build}${RELEASE.dirty ? " · modified" : ""}`}
       </Text>
-      {!compact && RELEASE.builtAt && <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>Built {RELEASE.builtAt} (UTC)</Text>}
-    </View>
+      {!compact && RELEASE.builtAt && (
+        <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>
+          Built {RELEASE.builtAt} (UTC)
+        </Text>
+      )}
+    </Pressable>
   )
 }
