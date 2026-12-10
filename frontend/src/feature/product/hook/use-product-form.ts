@@ -47,6 +47,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     sku: product.data?.sku || "",
     name: product.data?.name || "",
     description: product.data?.description || "",
+    terms: product.data?.terms || [],
     unit: product.data?.unit || "ea",
     reorder: String(product.data?.reorder_level || 0),
   }
@@ -65,7 +66,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
         }),
   )
   const [savedAt, setSavedAt] = useState<string | null>(null)
-  const change = (key: keyof ProductDraft, value: string) => setDraft({ ...form, [key]: value })
+  const change = (key: keyof ProductDraft, value: string | string[]) => setDraft({ ...form, [key]: value })
   const [bin, setBin] = useState("")
   const [search, setSearch] = useState("")
   const [suggestionsOpen, setSuggestionsOpen] = useState(true)

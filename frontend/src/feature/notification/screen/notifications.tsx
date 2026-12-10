@@ -8,6 +8,7 @@ import { api } from "lib/api"
 import { fmtDate, useApi } from "lib/hook"
 import {
   Body,
+  Row,
   EmptyState,
   ErrorState,
   Header,
@@ -41,7 +42,7 @@ const KIND: Record<
   info: { icon: "information", color: "info" },
 }
 
-export default function Notifications() {
+export default function Notifications({ embedded = false }: { embedded?: boolean }) {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -84,9 +85,9 @@ export default function Notifications() {
 
   return (
     <View style={s.root} testID="notifications-screen">
-      <Header
-        title="Notifications"
-        right={
+      {embedded ? (
+        <Row style={{ paddingHorizontal: spacing.md, justifyContent: "space-between" }}>
+          <Label>Recent activity</Label>{" "}
           <Pressable
             testID="notifications-read-all"
             accessibilityRole="button"
@@ -106,8 +107,33 @@ export default function Notifications() {
           >
             <Icon name="check-all" size={21} color={colors.onSurfaceSecondary} />
           </Pressable>
-        }
-      />
+        </Row>
+      ) : (
+        <Header
+          title="Notifications"
+          right={
+            <Pressable
+              testID="notifications-read-all"
+              accessibilityRole="button"
+              accessibilityLabel="Mark all notifications as read"
+              accessibilityState={{ disabled: busy || !q.data?.some((n) => !n.read) }}
+              disabled={busy || !q.data?.some((n) => !n.read)}
+              onPress={() => {
+                void markRead()
+              }}
+              style={{
+                width: 44,
+                height: 44,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: busy || !q.data?.some((n) => !n.read) ? 0.4 : 1,
+              }}
+            >
+              <Icon name="check-all" size={21} color={colors.onSurfaceSecondary} />
+            </Pressable>
+          }
+        />
+      )}
       {q.isLoading ? (
         <Loading />
       ) : q.isError ? (

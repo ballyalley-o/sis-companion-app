@@ -3,6 +3,7 @@ export type ProductDraft = {
   sku: string
   name: string
   description: string
+  terms?: string[]
   unit: string
   reorder: string
 }
@@ -32,6 +33,7 @@ export type ProductRecord = {
   sku: string
   name: string
   description?: string
+  terms?: string[]
   unit: string
   reorder_level: number
   variant_group_id?: string

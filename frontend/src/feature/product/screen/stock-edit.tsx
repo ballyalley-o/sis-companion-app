@@ -1,3 +1,4 @@
+import { TermEditor } from "component/term-editor"
 import { TransferStock } from "feature/product/component/transfer-stock"
 import { ProductFamilyEditor } from "feature/product/component/family-editor"
 import { fmtDate } from "lib/hook"
@@ -113,6 +114,12 @@ export function StockEditScreen(props: ProductFormProps) {
               editable={!busy && !(withVariant && !!product.data?.variant_group_id)}
               onChangeText={(value) => change("name", value)}
               maxLength={withVariant ? 110 : 200}
+            />
+            <TermEditor
+              label="Other names / search terms"
+              values={field.terms || []}
+              onChange={(values) => change("terms", values)}
+              disabled={busy}
             />
             <Field
               label="Description"

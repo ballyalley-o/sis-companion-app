@@ -7,6 +7,8 @@ export type BinOption = {
   id: string
   code: string
   name?: string
+  nicknames?: string[]
+  section_aliases?: string[]
   aliases?: string[]
   location_name?: string
   description?: string
@@ -110,7 +112,7 @@ export function BinSelector({
               <View style={{ flex: 1 }}>
                 <Body style={{ fontWeight: "700" }}>{bin.code}</Body>
                 <Label>
-                  {bin.location_name || bin.name || bin.description || "Storage location"}
+                  {bin.name || bin.location_name || bin.description || "Storage location"}
                 </Label>
               </View>
             </Pressable>

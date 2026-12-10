@@ -4,6 +4,7 @@ export const isWholeNumber = (value: string) => /^\d+$/.test(value)
 export const isQuantity = (value: string) => isWholeNumber(value) && Number(value) <= 100000000
 export const productDetails = (draft: ProductDraft) => ({
   name: draft.name.trim(),
+  ...(draft.terms ? { terms: draft.terms } : {}),
   description: draft.description,
   unit: draft.unit.trim(),
   reorder_level: Number(draft.reorder),
