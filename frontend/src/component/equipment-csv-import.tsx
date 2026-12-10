@@ -6,7 +6,7 @@ import { pickRegistryCsv, type RegistryCsvPreview, type RegistryCsvResult, type 
 import { Body, Button, H3, Label, Sheet, useToast } from "component/ui"
 import { spacing } from "design/theme"
 
-export function EquipmentCsvImport() {
+export function EquipmentCsvImport({ compact = false }: { compact?: boolean }) {
   const toast = useToast()
   const query = useQueryClient()
   const [busy, setBusy] = useState(false)
@@ -38,7 +38,7 @@ export function EquipmentCsvImport() {
     finally { setBusy(false) }
   }
   return <>
-    <Button title="Import CSV" icon="upload" variant="secondary" loading={busy} onPress={choose} />
+    <Button title="Import CSV" style={compact ? { minHeight: 40, paddingVertical: 6, paddingHorizontal: 12 } : undefined} icon="upload" variant="secondary" loading={busy} onPress={choose} />
     <Sheet visible={Boolean(preview)} onClose={() => { if (!busy) { setPreview(null); setSource(null); setResult(null) } }}>
       <View style={{ gap: spacing.lg }}>
         <H3>{result ? "CSV import result" : "Preview equipment import"}</H3>

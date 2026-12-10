@@ -1,3 +1,5 @@
+import { RecordTable } from "feature/equipment/component/record-table"
+import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
 import { printEquipmentLabel } from "feature/equipment/service/print-label"
 import { complianceField } from "feature/equipment/compliance-field"
 import { ReferencePhoto } from "feature/equipment/component/reference-photo"
@@ -156,6 +158,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
   const desktop = width >= 1000
+  const actionStyle = desktop
+    ? { minHeight: 40, paddingVertical: 6, paddingHorizontal: 12 }
+    : undefined
   const router = useRouter()
   const toast = useToast()
   const query = useQueryClient()
@@ -220,7 +225,10 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         accessibilityLabel={`Open handover RN ${column.value(row) || "legacy"}`}
         onPress={() => openRecord(row)}
       >
-        <Body style={{ color: colors.brandPrimary, fontWeight: "700" }}>
+        <Body
+          numberOfLines={2}
+          style={{ color: colors.onSurface, fontWeight: "600", fontSize: 13, lineHeight: 18 }}
+        >
           {column.value(row) || "Legacy record"}
         </Body>
       </Pressable>
@@ -232,15 +240,15 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         accessibilityLabel={`Open ${row.code || row.equipment_code}`}
         onPress={() => open(row)}
       >
-        <Body style={{ color: colors.brandPrimary, fontWeight: "700" }}>{column.value(row)}</Body>
+        <Body
+          numberOfLines={2}
+          style={{ color: colors.onSurface, fontWeight: "600", fontSize: 13, lineHeight: 18 }}
+        >
+          {column.value(row)}
+        </Body>
       </Pressable>
     ) : column.label === "Maintenance" ? (
-      <View style={{ gap: 3 }}>
-        <Body numberOfLines={1} style={{ fontSize: 12 }}>
-          {column.value(row) || "Not recorded"}
-        </Body>
-        {row.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
-      </View>
+      <MaintenanceStatus status={row.maintenance_status} overdue={row.service_overdue} />
     ) : column.label === "Rego expiry" && row.registration_expired ? (
       <View>
         <Body style={{ fontSize: 12 }}>{row.registration_expiry}</Body>
@@ -271,10 +279,10 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             contentFit="contain"
           />
         )}
-        <Body style={{ fontSize: 13 }}>{column.value(row)}</Body>
+        <Body style={{ fontSize: 13, lineHeight: 18 }}>{column.value(row)}</Body>
       </View>
     ) : (
-      <Body style={{ fontSize: 13 }}>{column.value(row) || "—"}</Body>
+      <Body style={{ fontSize: 13, lineHeight: 18 }}>{column.value(row) || "—"}</Body>
     )
   const print = async (row: RecordRow) => {
     if (printing) return
@@ -299,7 +307,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             onPress={() => {
               void print(row)
             }}
-            style={{ padding: 8, opacity: printing ? 0.5 : 1 }}
+            style={{ padding: 6, opacity: printing ? 0.5 : 1 }}
           >
             <Icon name="printer" size={20} color={colors.onSurface} />
           </Pressable>
@@ -308,7 +316,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           accessibilityRole="link"
           accessibilityLabel={`Open ${row.code || row.equipment_code}`}
           onPress={() => (view === "handover" ? openRecord(row) : open(row))}
-          style={{ padding: 8 }}
+          style={{ padding: 6 }}
         >
           <Icon name="chevron-right" size={20} color={colors.onSurface} />
         </Pressable>
@@ -415,17 +423,26 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             <Row style={{ justifyContent: "space-between" }}>
               <H1>Equipment</H1>
             </Row>
-            <Body>Register the kit → sign it out → record its return. No QR scan required.</Body>
+            {!desktop && (
+              <Body>Register the kit → sign it out → record its return. No QR scan required.</Body>
+            )}
           </View>
-          <Button title="Add equipment" icon="plus" onPress={() => setCreating(true)} />
+          <Button
+            title="Add equipment"
+            style={actionStyle}
+            icon="plus"
+            onPress={() => setCreating(true)}
+          />
           <Button
             title="Export Excel"
+            style={actionStyle}
             icon="file-excel"
             variant="secondary"
             onPress={() => router.push(PATH.EXPORT)}
           />
           <Button
             title="Scan QR"
+            style={actionStyle}
             icon="qrcode-scan"
             variant="ghost"
             onPress={() => router.push(PATH.SCAN)}
@@ -444,7 +461,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <View style={{ flexDirection: desktop ? "row" : "column", gap: spacing.md }}>
           <View style={{ flex: 1 }}>
             <Field
-              label="Find equipment"
+              label={desktop ? undefined : "Find equipment"}
+              accessibilityLabel="Find equipment"
+              style={desktop ? { minHeight: 40, height: 40, fontSize: 14 } : undefined}
               placeholder="Kit ID, equipment name or serial no. (log: kit, holder or rig)"
               value={search}
               onChangeText={(value) => {
@@ -467,7 +486,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             ).map((value) => ({ value, label: value || "All warehouses" }))}
           />
         </View>
-        {view !== "handover" && (
+        {!desktop && view !== "handover" && (
           <ChipRow
             testIDPrefix="equipment-record-filter"
             value={filter}
@@ -487,16 +506,22 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
           {view !== "handover" && (
             <Button
-              title={`Filter & sort${equipmentType || maintenance ? " •" : ""}`}
+              style={actionStyle}
+              title={`Filter & sort${equipmentType || maintenance || filter !== "all" ? " •" : ""}`}
               icon="filter-variant"
               variant="secondary"
               onPress={() => setTools(true)}
             />
           )}
           {user?.role === "admin" &&
-            (view === "registry" ? <EquipmentCsvImport /> : <EquipmentLinkedImport />)}
+            (view === "registry" ? (
+              <EquipmentCsvImport compact={desktop} />
+            ) : (
+              <EquipmentLinkedImport compact={desktop} />
+            ))}
           <Button
             title="Export CSV"
+            style={actionStyle}
             icon="download"
             variant="secondary"
             onPress={async () => {
@@ -508,20 +533,25 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }}
           />
         </Row>
-        <H3>{title}</H3>
-        <Body>
-          {view === "registry"
-            ? "Select an asset for specifications, reference photos, contents and loan history."
-            : view === "loan"
-              ? "Kit ID links to the register. Latest Record no. (RN) opens the exact handover record. Registry Active/Inactive remains separate from loan availability."
-              : "Every RN belongs to a registered kit. Confirmed tracking, sign-outs and returns retain their original action and evidence. Click an RN to inspect its details."}
-        </Body>
+        {!desktop && (
+          <>
+            <H3>{title}</H3>
+            <Body>
+              {view === "registry"
+                ? "Select an asset for specifications, reference photos, contents and loan history."
+                : view === "loan"
+                  ? "Kit ID links to the register. Latest Record no. (RN) opens the exact handover record. Registry Active/Inactive remains separate from loan availability."
+                  : "Every RN belongs to a registered kit. Confirmed tracking, sign-outs and returns retain their original action and evidence. Click an RN to inspect its details."}
+            </Body>
+          </>
+        )}
         <Row style={{ justifyContent: "space-between" }}>
           <Label>
             {data.data?.total ?? 0} {view === "handover" ? "events" : "kits"}
           </Label>
           <Button
             title="Refresh"
+            style={actionStyle}
             variant="ghost"
             onPress={() => {
               void data.refetch()
@@ -551,84 +581,30 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }
           />
         ) : desktop ? (
-          <ScrollView horizontal>
-            <ScrollView
-              testID="equipment-table-scroll"
-              nestedScrollEnabled
-              stickyHeaderIndices={[0]}
-              style={{
-                width: columns[view].reduce(
-                  (total, column) =>
-                    total + (["Equipment Name"].includes(column.label) ? 240 : 145),
-                  96,
-                ),
-                maxHeight: Math.max(280, height * 0.65),
-              }}
-            >
-              <Row
-                style={{ backgroundColor: colors.surfaceTertiary, alignItems: "stretch", gap: 0 }}
-              >
-                {columns[view].map((column) => (
-                  <View
-                    key={column.label}
-                    style={{
-                      width:
-                        column.label === "Kit ID / equipment" ||
-                        column.label === "Kit ID" ||
-                        column.label === "Equipment Name"
-                          ? column.label === "Equipment Name"
-                            ? 240
-                            : 145
-                          : 145,
-                      padding: spacing.sm,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                    }}
-                  >
-                    <Label>{column.label}</Label>
-                  </View>
-                ))}
-                <View style={{ width: 96, padding: spacing.sm }}>
-                  <Label>Open</Label>
-                </View>
-              </Row>
-              {data.data.items.map((row) => (
-                <Row
-                  key={row.id}
-                  testID={`equipment-record-${row.id}`}
-                  style={{
-                    alignItems: "stretch",
-                    gap: 0,
-                    backgroundColor: colors.surfaceSecondary,
-                  }}
-                >
-                  {columns[view].map((column) => (
-                    <View
-                      key={column.label}
-                      style={{
-                        width:
-                          column.label === "Kit ID / equipment" ||
-                          column.label === "Kit ID" ||
-                          column.label === "Equipment Name"
-                            ? column.label === "Equipment Name"
-                              ? 240
-                              : 145
-                            : 145,
-                        padding: spacing.sm,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        justifyContent: "center",
-                        alignItems: "flex-start",
-                      }}
-                    >
-                      {cell(row, column)}
-                    </View>
-                  ))}
-                  <View style={{ width: 96, padding: spacing.sm }}>{actions(row)}</View>
-                </Row>
-              ))}
-            </ScrollView>
-          </ScrollView>
+          <RecordTable
+            columns={[
+              ...columns[view].map((column) => ({
+                label: column.label,
+                width:
+                  (
+                    {
+                      "Kit ID": 112,
+                      "Equipment Name": 240,
+                      Identifier: 96,
+                      "Home Base": 88,
+                      Maintenance: 180,
+                      "Rego expiry": 120,
+                      "Loan status": 128,
+                    } as Record<string, number>
+                  )[column.label] || 170,
+                render: (row: RecordRow) => cell(row, column),
+              })),
+              { label: "Action", width: 96, render: actions },
+            ]}
+            rows={data.data.items}
+            rowKey={(row) => row.id}
+            maxHeight={Math.max(280, height * 0.65)}
+          />
         ) : (
           <View style={{ gap: spacing.sm }}>
             {data.data.items.map((row) => {
@@ -672,7 +648,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     </Row>
                     <View style={{ alignItems: "flex-start" }}>
                       <StatusPill status={tone(status)} label={status} />
-                      {row.service_overdue && (
+                      {row.service_overdue && !isExpanded && (
                         <StatusPill status="overdue" label="Service overdue" />
                       )}
                       {row.registration_expired && (
@@ -714,6 +690,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           <Button
             title="Previous"
+            style={actionStyle}
             variant="secondary"
             disabled={page === 1 || data.isLoading}
             onPress={() => setPage((value) => value - 1)}
@@ -721,6 +698,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <Body>Page {page}</Body>
           <Button
             title="Next"
+            style={actionStyle}
             variant="secondary"
             disabled={!data.data?.has_more || data.isLoading}
             onPress={() => setPage((value) => value + 1)}
@@ -734,6 +712,26 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       <Sheet visible={tools} onClose={() => setTools(false)}>
         <View style={{ gap: spacing.md }}>
           <H3>Filter & sort</H3>
+          {desktop && (
+            <>
+              <Label>Loan status</Label>
+              <ChipRow
+                testIDPrefix="equipment-record-filter"
+                value={filter}
+                onChange={(value) => {
+                  setFilter(value)
+                  setPage(1)
+                }}
+                options={[
+                  { value: "all", label: "All" },
+                  { value: "available", label: "Available" },
+                  { value: "out", label: "Signed out" },
+                  { value: "overdue", label: "Overdue" },
+                  { value: "mine", label: "With me" },
+                ]}
+              />
+            </>
+          )}
           <Label>Equipment type</Label>
           <ChipRow
             testIDPrefix="asset-type"
@@ -792,6 +790,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             title="Reset"
             variant="ghost"
             onPress={() => {
+              setFilter("all")
               setEquipmentType("")
               setMaintenance("")
               setSort("code")
