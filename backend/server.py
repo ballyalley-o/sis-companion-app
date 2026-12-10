@@ -16,6 +16,7 @@ from domain.warehouse.identity import canonical_location, layout_codes
 from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
 from catalogue_delete import register_delete_routes
+from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
 from equipment_checklist import KitCheck, check_contents, return_contents
 from equipment_record import register_equipment_record
@@ -320,9 +321,15 @@ async def add_rig(body: RigIn, user=Depends(roles("admin", "manager"))):
         raise HTTPException(422, "Choose the rig's home state: QLD or NSW")
     if await db.rigs.find_one({"number": {"$regex": f"^{re.escape(num)}$", "$options": "i"}}):
         raise HTTPException(409, "Rig already exists")
-    doc = {"id": nid(), "number": num, "warehouse_id": warehouse, "base_area": body.base_area.strip(), "supervisor_id": None}
     try:
-        await db.rigs.insert_one({"_id": f"rig-number:{num}", **doc})
+        rig_legion_id = legion_code("rig", num)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    if await db.rigs.find_one({"legion_id": rig_legion_id}):
+        raise HTTPException(409, "This Legion rig already exists")
+    doc = {"id": nid(), "legion_id": rig_legion_id, "number": num, "warehouse_id": warehouse, "base_area": body.base_area.strip(), "supervisor_id": None}
+    try:
+        await db.rigs.insert_one({"_id": f"rig-legion:{rig_legion_id}", **doc})
     except DuplicateKeyError:
         raise HTTPException(409, "Rig already exists")
     await audit(user, "rig.create", "rig", doc["id"], {"number": num, "warehouse_id": warehouse})
@@ -595,6 +602,18 @@ async def get_bin(bid: str, user=Depends(current_user)):
     return {**b, "equipment": equipment, "pallets": pallets, "title": bin_title(b), "items": sorted(items, key=lambda x: x["sku"]), "qr_payload": bin_qr_payload(b)}
 
 
+def current_qr_payload(payload: str, request: Request):
+    # Only known app resource paths are rewritten, and only to an allowed frontend.
+    parsed = urlparse(payload)
+    origin = request.headers.get("origin", "").rstrip("/")
+    if not origin:
+        ref = urlparse(request.headers.get("referer", ""))
+        origin = f"{ref.scheme}://{ref.netloc}" if ref.netloc else ""
+    if origin in CORS_ORIGINS and re.fullmatch(r"/(?:bin|equipment)/[^/]+", parsed.path):
+        return f"{origin}{parsed.path}" + (f"?{parsed.query}" if parsed.query else "")
+    return payload
+
+
 def qr_data_uri(payload: str) -> str:
     img = qrcode.make(payload, box_size=10, border=2)
     buf = io.BytesIO()
@@ -603,12 +622,13 @@ def qr_data_uri(payload: str) -> str:
 
 
 @api.get("/qr")
-async def qr(payload: str, user=Depends(current_user)):
+async def qr(request: Request, payload: str, user=Depends(current_user)):
+    payload = current_qr_payload(payload, request)
     return {"payload": payload, "data_uri": qr_data_uri(payload)}
 
 
 @api.get("/bins-labels")
-async def bin_labels(warehouse_id: Optional[str] = None, ids: str = "", user=Depends(current_user)):
+async def bin_labels(request: Request, warehouse_id: Optional[str] = None, ids: str = "", user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
     filt = {"active": True, **({"warehouse_id": wh} if wh else {})}
     if ids:
@@ -619,7 +639,7 @@ async def bin_labels(warehouse_id: Optional[str] = None, ids: str = "", user=Dep
         section_color[warehouse] = {code: section["color"] for code, section in layout_codes((await read_layout(db, warehouse))["sections"]).items()}
     return [{"id": b["id"], "code": b["code"], "title": bin_title(b), "warehouse_id": b["warehouse_id"], "zone": b.get("zone", ""),
              "color": section_color[b["warehouse_id"]].get(b["code"]),
-             "description": b.get("description", ""), "data_uri": qr_data_uri(bin_qr_payload(b))} for b in bins]
+             "description": b.get("description", ""), "data_uri": qr_data_uri(current_qr_payload(bin_qr_payload(b), request))} for b in bins]
 
 
 @api.get("/scan/{payload:path}")
@@ -628,6 +648,11 @@ async def resolve_scan(payload: str, warehouse_id: Optional[str] = None, user=De
     parsed = urlparse(raw)
     if parsed.scheme in {"http", "https"}:
         parts = [part for part in unquote(parsed.path).split("/") if part]
+        if len(parts) == 2 and parts[0] == "equipment":
+            e = await db.equipment.find_one({"id": parts[1], "archived": {"$ne": True}}, NOPROJ)
+            if e:
+                ensure_wh_access(user, e["warehouse_id"])
+                return {"type": "equipment", "id": e["id"], "code": e["code"]}
         if len(parts) == 2 and parts[0] == "bin":
             b = await resolve_bin_id(parts[1])
             if b and b.get("active"):
@@ -1786,6 +1811,7 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
             continue
         if status == "mine" and not (loan and loan["driller_id"] == user["id"]):
             continue
+        e.update(compliance_indicator(e))
         out.append(e)
     return out
 
@@ -1803,7 +1829,7 @@ class EquipmentIn(RegistryField):
     def valid_reference_photos(cls, values):
         return ReferencePhotoIn(paths=values).paths
 
-    code: str = Field(min_length=1, max_length=100)
+    code: str = Field(default="", max_length=100)
     serial_number: Optional[str] = Field(default=None, max_length=100)
     name: str = Field(min_length=1, max_length=160)
     category: str = Field(default="", max_length=80)
@@ -1817,15 +1843,21 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     ensure_wh_access(user, body.warehouse_id)
     if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
-    code = body.code.strip().upper()
+    try:
+        code = body.code.strip().upper() or legion_code(body.category + " " + body.name, body.identifier) or name_code(body.name)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
     if not code or not body.name.strip():
         raise HTTPException(422, "Enter the Kit ID and equipment name")
     if await db.equipment.find_one({"code": code}):
         raise HTTPException(409, "Equipment ID already exists")
     await validate_reference_photos(db, body.reference_photos, user)
-    doc = {"reference_photos": body.reference_photos, "photo_path": body.reference_photos[0] if body.reference_photos else None, **body.model_dump(include={"kit_contents", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status"}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
-           "status": "available" if body.asset_status == "Active" else "maintenance", "registry_status": "Available", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
+    can_issue = body.asset_status == "Active" and body.maintenance_status in ("", "Fit for use", "Due for service - Fit for use")
+    doc = {"reference_photos": body.reference_photos, "photo_path": body.reference_photos[0] if body.reference_photos else None, **body.model_dump(include={"kit_contents", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status", *COMPLIANCE_FIELD}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
+           "status": "available" if can_issue else "maintenance", "registry_status": "Available" if can_issue else "Needs inspection", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
            "serial_number": (body.serial_number or "").strip() or None}
+    if not doc.get("legion_id") and re.fullmatch(r"LGN[0-5]\d{2}", code):
+        doc["legion_id"] = code
     try:
         await db.equipment.insert_one(dict(doc))
     except DuplicateKeyError:
@@ -1848,7 +1880,7 @@ async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(cu
     loan = next((h for h in hist if h["id"] == e.get("current_loan_id")), None)
     location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
     handovers = await EquipmentHandover(db).list(equipment_id=eid, warehouse=scope_wh(user, None), size=100)
-    return {**e, "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
+    return {**e, **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
 
 
 class EquipmentDetailsIn(BaseModel):

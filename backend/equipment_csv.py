@@ -82,7 +82,7 @@ def parse_registry_csv(text):
                     asset_status=value("Status"), legion_id=value("Legion ID"), registration_number=value("Registration no."),
                     storage_location_text=value("Storage Location"), last_serviced=service_date(value("Last Serviced")),
                 ).model_dump()
-                rows.append({"row": number, "code": code, "csv_attachment_count": int(count), **record})
+                rows.append({**record, "row": number, "code": code, "csv_attachment_count": int(count)})
             except (ValueError, ValidationError) as exc:
                 message = "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in exc.errors()) if isinstance(exc, ValidationError) else str(exc)
                 errors.append({"row": number, "kit_id": code, "message": message})

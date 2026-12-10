@@ -1,12 +1,11 @@
 import { HelpLink } from "component/help-link"
 import { EquipmentWorkspace } from "component/equipment-workspace"
-import { isStaff, isRegionalManager } from "state/auth"
+import { isStaff, isRegionalManager, useAuth } from "state/auth"
 import { PATH } from 'route/path'
 import { useState } from "react"
 import { FlatList, RefreshControl, Pressable, useWindowDimensions, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useAuth } from "state/auth"
 import { fmtDate, useApi } from "lib/hook"
 import { usesNativeTab } from "config/navigation"
 import { Body, Button, Icon, Card, ChipRow, EmptyState, ErrorState, H1, IconButton, Label, Loading, Mono, Row, StatusPill } from "component/ui"
@@ -72,6 +71,8 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                   )}
                 </View>
                 <StatusPill status={e.overdue ? "overdue" : e.status} label={e.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e.display_status || e.registry_status} />
+                {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
+                {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
               </Row>
             </Card>
             )
@@ -80,7 +81,9 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
             return <Card testID={`equipment-card-${e.code}`} style={{ gap: spacing.md, ...(e.overdue ? { borderColor: colors.error, borderWidth: 2 } : {}) }}>
               <Pressable testID={`equipment-toggle-${e.id}`} accessibilityRole="button" accessibilityLabel={`${isExpanded ? "Collapse" : "Expand"} ${e.code}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded(isExpanded ? null : key)} style={{ minHeight: 48, gap: spacing.sm }}>
                 <Row style={{ alignItems: "flex-start" }}><View style={{ flex: 1, minWidth: 0, gap: 4 }}><Mono numberOfLines={1}>{e.code}</Mono><Body numberOfLines={1} style={{ color: colors.onSurface, fontWeight: "700" }}>{e.name}</Body></View><Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={22} color={colors.muted} /></Row>
-                <View style={{ alignItems: "flex-start" }}><StatusPill status={e.overdue ? "overdue" : e.status} label={e.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e.display_status || e.registry_status} /></View>
+                <View style={{ alignItems: "flex-start" }}><StatusPill status={e.overdue ? "overdue" : e.status} label={e.status === "checked_out" ? e.overdue ? "Overdue" : "Signed out" : e.display_status || e.registry_status} />
+                {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
+                {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}</View>
               </Pressable>
               {isExpanded && <View testID={`equipment-expanded-${e.id}`} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md, gap: spacing.md }}>
                 <Label>{e.category} · {e.warehouse_id}</Label>

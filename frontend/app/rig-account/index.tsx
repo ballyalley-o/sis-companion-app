@@ -25,7 +25,13 @@ import {
 } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
-type Rig = { id: string; number: string; warehouse_id?: string; base_area?: string }
+type Rig = {
+  id: string
+  number: string
+  legion_id?: string
+  warehouse_id?: string
+  base_area?: string
+}
 
 export default function RigAccountList() {
   const { colors } = useTheme()
@@ -111,7 +117,7 @@ export default function RigAccountList() {
               onPress={() => router.push({ pathname: PATH.RIG_DETAIL, params: { id: item.id } })}
               style={{ gap: spacing.sm }}
             >
-              <H3>{item.number}</H3>
+              <H3>{item.legion_id || item.number}</H3>
               <Label>{item.warehouse_id || "Warehouse not configured"}</Label>
               <Body>{item.base_area || "Base area not recorded"}</Body>
             </Card>
