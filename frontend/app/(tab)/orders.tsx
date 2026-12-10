@@ -29,7 +29,7 @@ import {
 import { spacing, useTheme } from "design/theme"
 import { usesNativeTab } from "config/navigation"
 
-export default function Orders() {
+export default function OrderScreen() {
   const features = useFeatures()
   const { colors } = useTheme()
   const { user } = useAuth()
@@ -72,7 +72,7 @@ export default function Orders() {
             <Row style={{ flexWrap: "wrap", justifyContent: "space-between" }}>
               <View>
                 <Row style={{ justifyContent: "space-between" }}>
-                  <H1>Orders</H1>
+                  <H1>Order</H1>
                   <HelpLink />
                 </Row>
                 <Body>Legion rig & customer dispatches</Body>
@@ -111,7 +111,7 @@ export default function Orders() {
                 setPage(1)
               }}
               options={[
-                { value: "", label: "All orders" },
+                { value: "", label: "All" },
                 ...(
                   [
                     "waiting_for_stock",
@@ -125,10 +125,10 @@ export default function Orders() {
               ]}
             />
             <Row style={{ flexWrap: "wrap" }}>
-              <Label>{q.data?.total || 0} orders</Label>
+              <Label>Order count: {q.data?.total || 0}</Label>
               {features.enabled("zoho_purchase_orders") && (
                 <Button
-                  title="Purchase orders"
+                  title="Purchase order"
                   variant="ghost"
                   onPress={() => router.push(PATH.PURCHASE_ORDER)}
                 />
@@ -144,7 +144,7 @@ export default function Orders() {
         ListEmptyComponent={
           !q.isLoading && !q.isError && !q.data?.items.length ? (
             <EmptyState
-              title="No orders yet"
+              title="No order recorded"
               text="Create a rig or customer order to allocate stock and print a manifest."
             />
           ) : undefined

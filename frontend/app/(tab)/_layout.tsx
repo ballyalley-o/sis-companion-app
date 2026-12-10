@@ -33,7 +33,7 @@ function DesktopSidebar({ state, descriptors, emitter, navigateToTab, user, coll
     more: PATH.TAB_MORE,
   } as const
   const items      = state.routes.filter((route) => route.name in destination
-    && !(!isStaff(user) && descriptors[route.key]?.options?.title === "Orders"))
+    && !(!isStaff(user) && descriptors[route.key]?.options?.title === "Order"))
   return (
     <View testID="desktop-sidebar" style={[s.root, { width: collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded, paddingHorizontal: collapsed ? spacing.sm : spacing.lg }]} >
       <View style={[s.brand, { paddingHorizontal: 0, flexDirection: collapsed ? "column" : "row", gap: spacing.sm }]}>
@@ -124,7 +124,7 @@ export default function TabsLayout() {
         </NativeTabs.Trigger>
         {isStaff(user) && <NativeTabs.Trigger name="orders">
           <NativeTabs.Trigger.Icon sf="list.clipboard.fill" />
-          <NativeTabs.Trigger.Label>Orders</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>Order</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>}
         <NativeTabs.Trigger name="more">
           <NativeTabs.Trigger.Icon sf="line.3.horizontal" />
@@ -153,7 +153,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Home", tabBarButtonTestID: "tab-home", tabBarIcon: ({ color }) => <Icon name="view-dashboard" size={26} color={color} /> }} />
       <Tabs.Screen name="stock" options={{ title: "Stock", tabBarButtonTestID: "tab-stock", tabBarIcon: ({ color }) => <Icon name="package-variant-closed" size={26} color={color} /> }} />
       <Tabs.Screen name="equipment" options={{ title: "Equipment", tabBarButtonTestID: "tab-equipment", tabBarIcon: ({ color }) => <Icon name="tools" size={26} color={color} /> }} />
-      <Tabs.Screen name="orders" options={{ title: "Orders", href: isStaff(user) ? PATH.TAB_ORDER : null, tabBarButtonTestID: "tab-orders", tabBarIcon: ({ color }) => <Icon name="clipboard-list-outline" size={26} color={color} /> }} />
+      <Tabs.Screen name="orders" options={{ title: "Order", href: isStaff(user) ? PATH.TAB_ORDER : null, tabBarButtonTestID: "tab-orders", tabBarIcon: ({ color }) => <Icon name="clipboard-list-outline" size={26} color={color} /> }} />
       <Tabs.Screen name="more" options={{ title: "More", tabBarButtonTestID: "tab-more", tabBarIcon: ({ color }) => <Icon name="menu" size={26} color={color} /> }} />
     </Tabs>
   )

@@ -153,12 +153,12 @@ function PurchaseOrder() {
 
   return (
     <View style={s.root} testID="purchase-order-screen">
-      <Header title="Purchase orders" />
+      <Header title="Purchase order" />
       <ScrollView contentContainerStyle={[s.content, !desktop && { padding: spacing.lg }]}>
         <View style={[s.heading, !desktop && { flexDirection: "column" }]}>
           <View style={{ flex: 1, gap: 4 }}>
             <Label>PROCUREMENT · GOODS IN</Label>
-            <H1>Purchase orders</H1>
+            <H1>Purchase order</H1>
             <Body style={{ color: colors.muted }}>Find a Zoho order, scan each arriving item, and post counted units into a bin.</Body>
           </View>
           <StatusPill status={order?.mode === "mock" ? "mock" : "live"}
@@ -178,7 +178,7 @@ function PurchaseOrder() {
             </View>
             {ordersQuery.isLoading ? <Loading text="Loading Zoho orders…" /> : ordersQuery.isError ? <ErrorState message={(ordersQuery.error as Error).message} onRetry={ordersQuery.refetch} /> : (
               <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-                <Row style={{ justifyContent: "space-between" }}><H3>Open orders</H3><Label>{ordersQuery.data?.length || 0} active</Label></Row>
+                <Row style={{ justifyContent: "space-between" }}><H3>Open order</H3><Label>{ordersQuery.data?.length || 0} active</Label></Row>
                 {!ordersQuery.data?.length ? <EmptyState icon="clipboard-text-outline" title="No open orders" text="Connect Zoho or scan a purchase order reference." /> : ordersQuery.data.map((item) => (
                   <Pressable key={item.id} testID={`po-open-${item.number}`} onPress={() => loadOrder(item.number)} style={s.result}>
                     <View style={{ flex: 1, gap: 3 }}>

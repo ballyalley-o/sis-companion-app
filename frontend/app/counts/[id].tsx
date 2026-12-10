@@ -34,7 +34,8 @@ const changed = (line: CountLine, draft: Draft) =>
 
 function CountDetail() {
   const { colors } = useTheme()
-  const desktop = useWindowDimensions().width >= 900
+  const { width, height } = useWindowDimensions()
+  const desktop = width >= 900
   const [selected, setSelected] = useState<string | null>(null)
   const [filter, setFilter] = useState("")
   const toast = useToast()
@@ -166,89 +167,101 @@ function CountDetail() {
                   testID="count-search"
                 />
               </View>
-              {desktop && (
-                <Row
-                  style={{ padding: spacing.md, borderBottomWidth: 1, borderColor: colors.border }}
-                >
-                  <Label style={{ flex: 3 }}>Product / SKU</Label>
-                  <Label style={{ flex: 2 }}>Location</Label>
-                  <Label style={{ flex: 1 }}>System</Label>
-                  <Label style={{ flex: 1 }}>Counted</Label>
-                  <Label style={{ flex: 1 }}>Variance</Label>
-                  <Label style={{ flex: 1 }}>Status</Label>
-                </Row>
-              )}
-              {visibleLines.map((line) => {
-                const value = draft[line.id] || initial(line)
-                const unsaved = changed(line, value)
-                const variance =
-                  value.quantity === "" ? null : Number(value.quantity) - line.expected
-                const status = unsaved
-                  ? "Unsaved"
-                  : line.counted === null
-                    ? "Pending"
-                    : variance
-                      ? "Variance"
-                      : "Recorded"
-                return (
-                  <Pressable
-                    key={line.id}
-                    testID={`count-line-${line.sku}-${line.bin_code}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open ${line.name}, ${line.bin_code}, ${status}`}
-                    onPress={() => setSelected(line.id)}
-                    style={({ pressed, hovered }) => ({
+              <ScrollView
+                testID="count-table-scroll"
+                nestedScrollEnabled
+                stickyHeaderIndices={desktop ? [0] : []}
+                style={desktop ? { maxHeight: Math.max(280, height * 0.65) } : undefined}
+              >
+                {desktop && (
+                  <Row
+                    style={{
                       padding: spacing.md,
                       borderBottomWidth: 1,
                       borderColor: colors.border,
-                      backgroundColor:
-                        pressed || hovered ? colors.surfaceTertiary : colors.surfaceSecondary,
-                      gap: spacing.sm,
-                    })}
+                      backgroundColor: colors.surfaceTertiary,
+                    }}
                   >
-                    <Row style={{ alignItems: "center" }}>
-                      <View style={{ flex: 3, gap: 4 }}>
-                        <Body style={{ fontWeight: "700" }}>{line.name}</Body>
-                        <Label>
-                          {line.sku}
-                          {line.found ? " · Found item" : ""}
-                          {line.note ? " · Note" : ""}
+                    <Label style={{ flex: 3 }}>Product / SKU</Label>
+                    <Label style={{ flex: 2 }}>Location</Label>
+                    <Label style={{ flex: 1 }}>System</Label>
+                    <Label style={{ flex: 1 }}>Counted</Label>
+                    <Label style={{ flex: 1 }}>Variance</Label>
+                    <Label style={{ flex: 1 }}>Status</Label>
+                  </Row>
+                )}
+                {visibleLines.map((line) => {
+                  const value = draft[line.id] || initial(line)
+                  const unsaved = changed(line, value)
+                  const variance =
+                    value.quantity === "" ? null : Number(value.quantity) - line.expected
+                  const status = unsaved
+                    ? "Unsaved"
+                    : line.counted === null
+                      ? "Pending"
+                      : variance
+                        ? "Variance"
+                        : "Recorded"
+                  return (
+                    <Pressable
+                      key={line.id}
+                      testID={`count-line-${line.sku}-${line.bin_code}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open ${line.name}, ${line.bin_code}, ${status}`}
+                      onPress={() => setSelected(line.id)}
+                      style={({ pressed, hovered }) => ({
+                        padding: spacing.md,
+                        borderBottomWidth: 1,
+                        borderColor: colors.border,
+                        backgroundColor:
+                          pressed || hovered ? colors.surfaceTertiary : colors.surfaceSecondary,
+                        gap: spacing.sm,
+                      })}
+                    >
+                      <Row style={{ alignItems: "center" }}>
+                        <View style={{ flex: 3, gap: 4 }}>
+                          <Body style={{ fontWeight: "700" }}>{line.name}</Body>
+                          <Label>
+                            {line.sku}
+                            {line.found ? " · Found item" : ""}
+                            {line.note ? " · Note" : ""}
+                          </Label>
+                        </View>
+                        {desktop ? (
+                          <>
+                            <Body style={{ flex: 2 }}>{line.bin_code}</Body>
+                            <Body style={{ flex: 1 }}>{line.expected}</Body>
+                            <Body style={{ flex: 1 }}>{value.quantity || "—"}</Body>
+                            <Body
+                              style={{ flex: 1, color: variance ? colors.warning : colors.muted }}
+                            >
+                              {variance === null ? "—" : variance > 0 ? `+${variance}` : variance}
+                            </Body>
+                          </>
+                        ) : null}
+                        <Label
+                          style={{
+                            flex: desktop ? 1 : undefined,
+                            color: unsaved || variance ? colors.warning : colors.muted,
+                          }}
+                        >
+                          {status} ›
                         </Label>
-                      </View>
-                      {desktop ? (
-                        <>
-                          <Body style={{ flex: 2 }}>{line.bin_code}</Body>
-                          <Body style={{ flex: 1 }}>{line.expected}</Body>
-                          <Body style={{ flex: 1 }}>{value.quantity || "—"}</Body>
-                          <Body
-                            style={{ flex: 1, color: variance ? colors.warning : colors.muted }}
-                          >
-                            {variance === null ? "—" : variance > 0 ? `+${variance}` : variance}
-                          </Body>
-                        </>
-                      ) : null}
-                      <Label
-                        style={{
-                          flex: desktop ? 1 : undefined,
-                          color: unsaved || variance ? colors.warning : colors.muted,
-                        }}
-                      >
-                        {status} ›
-                      </Label>
-                    </Row>
-                    {!desktop && (
-                      <Label>
-                        {line.bin_code} · System {line.expected} · Counted {value.quantity || "—"}
-                      </Label>
-                    )}
-                  </Pressable>
-                )
-              })}
-              {!visibleLines.length && (
-                <View style={{ padding: spacing.lg }}>
-                  <Body>No matching count items.</Body>
-                </View>
-              )}
+                      </Row>
+                      {!desktop && (
+                        <Label>
+                          {line.bin_code} · System {line.expected} · Counted {value.quantity || "—"}
+                        </Label>
+                      )}
+                    </Pressable>
+                  )
+                })}
+                {!visibleLines.length && (
+                  <View style={{ padding: spacing.lg }}>
+                    <Body>No matching count items.</Body>
+                  </View>
+                )}
+              </ScrollView>
             </View>
             {c.status === "open" && (
               <Button

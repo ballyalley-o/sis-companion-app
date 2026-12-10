@@ -81,7 +81,7 @@ export default function Home() {
           <Tile desktop={desktop} testID="quick-scan-bin" icon="qrcode-scan" label="Scan bin" primary onPress={() => router.push(PATH.SCAN)} />
           <Tile desktop={desktop} testID="quick-search-stock" icon="magnify" label="Search stock" onPress={() => router.push(PATH.TAB_STOCK)} />
           <Tile desktop={desktop} testID="quick-equipment" icon="tools" label="Equipment" onPress={() => router.push(PATH.TAB_EQUIPMENT)} />
-          {staff && <Tile desktop={desktop} testID="quick-order" icon="clipboard-list-outline" label="Orders" onPress={() => router.push(PATH.TAB_ORDER)} />}
+          {staff && <Tile desktop={desktop} testID="quick-order" icon="clipboard-list-outline" label="Order" onPress={() => router.push(PATH.TAB_ORDER)} />}
           <Tile desktop={desktop} testID="quick-new-stock-request" icon="clipboard-plus-outline" label="New stock request" onPress={() => router.push(PATH.REQUEST_NEW)} />
           {!staff && <Tile desktop={desktop} testID="quick-my-requests" icon="clipboard-list-outline" label="My requests" onPress={() => router.push(PATH.REQUEST)} />}
           <Tile desktop={desktop} testID="quick-trips" icon="calendar-month" label="Trips" onPress={() => router.push(PATH.TRIP)} />
