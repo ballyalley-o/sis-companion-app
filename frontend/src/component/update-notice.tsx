@@ -7,7 +7,8 @@ export function UpdateNotice() {
   const [available, setAvailable] = useState(false)
   const { colors } = useTheme()
   useEffect(() => {
-    if (__DEV__ || Platform.OS !== "web" || !RELEASE.build || RELEASE.build === "development") return
+    if (__DEV__ || Platform.OS !== "web" || !RELEASE.build || RELEASE.build === "development")
+      return
     let active = true
     const check = async () => {
       try {

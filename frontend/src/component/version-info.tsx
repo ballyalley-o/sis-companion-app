@@ -17,7 +17,9 @@ export function VersionInfo({ compact = false }: { compact?: boolean }) {
       style={{ gap: spacing.xs }}
     >
       <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>
-        {`SIS Companion · v${RELEASE.version} · ${RELEASE.build}${revision}${RELEASE.dirty ? " · modified" : ""}`}
+        {compact
+          ? `v${RELEASE.version} · Build ${RELEASE.build.slice(-6)}${RELEASE.dirty ? " · local" : ""}`
+          : `SIS Companion · v${RELEASE.version} · Build ${RELEASE.build}${revision}${RELEASE.dirty ? " · modified" : ""}`}
       </Text>
       {!compact && RELEASE.builtAt && (
         <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>

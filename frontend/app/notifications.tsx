@@ -25,6 +25,7 @@ export default function NotificationScreen() {
   return desktop ? (
     <DetailDrawer
       visible={open}
+      testID="notification-drawer"
       title="Notifications"
       subtitle="Approvals, stock and equipment activity"
       label="Activity"

@@ -109,7 +109,7 @@ export default function Bins() {
     )
   const words = phrase.split(/\s+/).filter(Boolean)
   const filtered = (q.data || []).filter((b) => {
-    const text = [b.code, b.name, b.zone, b.area, b.description, ...(b.aliases || []), ...(b.nicknames || []), ...(b.section_aliases || [])]
+    const text = [b.code, b.name, b.location_name, b.zone, b.area, b.description, ...(b.aliases || []), ...(b.nicknames || []), ...(b.section_aliases || [])]
       .filter(Boolean)
       .join(" ")
       .toLowerCase()

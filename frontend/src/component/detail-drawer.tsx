@@ -20,6 +20,7 @@ export function DetailDrawer({
   children,
   scroll = true,
   label = "Details",
+  testID = "detail-drawer",
 }: {
   visible: boolean
   onClose: () => void
@@ -28,6 +29,7 @@ export function DetailDrawer({
   children: ReactNode
   scroll?: boolean
   label?: string
+  testID?: string
 }) {
   const { colors } = useTheme()
   const { width } = useWindowDimensions()
@@ -68,14 +70,10 @@ export function DetailDrawer({
             opacity: progress,
           }}
         >
-          <Pressable
-            accessibilityLabel="Close item details"
-            onPress={onClose}
-            style={{ flex: 1 }}
-          />
+          <Pressable accessibilityLabel="Close details" onPress={onClose} style={{ flex: 1 }} />
         </Animated.View>
         <Animated.View
-          testID="count-item-drawer"
+          testID={testID}
           accessibilityViewIsModal
           style={{
             width: size,
