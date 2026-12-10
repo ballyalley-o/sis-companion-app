@@ -1,6 +1,7 @@
 export type MapSection = {
     code: string
     kind?: "rack" | "container" | "yard" | "storeroom"
+    aliases?: string[]
     name?: string
     size?: string
     area: string
