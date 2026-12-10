@@ -1,3 +1,4 @@
+import { TermEditor } from "component/term-editor"
 import { useState } from "react"
 import { Pressable, ScrollView, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
@@ -112,7 +113,8 @@ function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialV
         setView(sectionView({ kind }))
         update({ kind, bays_per_level: bays, first_bay_per_level: [], spanning_bays: [] })
       }} />
-      <Field label="Display name" value={section.name || ""} onChangeText={name => update({ name })} placeholder={section.kind === "yard" ? "Yard / outdoor storage" : "Container name or rack label"} maxLength={120} />
+      <TermEditor label="Section nicknames" values={section.aliases || []} onChange={aliases => update({aliases})} />
+      <Field label="Nickname / display name" value={section.name || ""} onChangeText={name => update({ name })} placeholder={section.kind === "yard" ? "Yard / outdoor storage" : "Container name or rack label"} maxLength={120} />
       {section.kind === "container" && <Field label="Container size / description" value={section.size || ""} onChangeText={size => update({ size })} placeholder="20 ft, 40 ft, refrigerated…" maxLength={60} />}
       <Field label={section.kind && section.kind !== "rack" ? "Location ID" : "Section code"} value={section.code} onChangeText={code => update({ code: code.toUpperCase() })} autoCapitalize="characters" placeholder="SEC5" />
       <Field label="Area / purpose" value={section.area} onChangeText={area => update({ area })} placeholder="Operations or Consumables" maxLength={80} />

@@ -1,3 +1,4 @@
+import { UpdateNotice } from "component/update-notice"
 import { bindWebViewport } from "lib/tool/web-viewport"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { useFonts } from "expo-font"
@@ -50,7 +51,8 @@ export default function RootLayout() {
             <AuthProvider>
               <ToastProvider>
                 <StatusBar style={scheme === "light" ? "dark" : "light"} />
-                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+                <UpdateNotice />
+                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}><Stack.Screen name="notifications" options={{ presentation: Platform.OS === "web" ? "transparentModal" : "card", animation: "none", contentStyle: { backgroundColor: "transparent" } }} /></Stack>
               </ToastProvider>
             </AuthProvider>
           </KeyboardProvider>
