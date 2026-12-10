@@ -42,9 +42,9 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       share.disabled = true
       const feedback = preview.document.createElement("p")
       share.onclick = () => {
-        const file = new File([pdfBlob!], "SIS-bin-labels.pdf", { type: "application/pdf" })
+        const file = new File([pdfBlob!], "SIS-QR-labels.pdf", { type: "application/pdf" })
         if (preview.navigator.canShare?.({ files: [file] })) {
-          preview.navigator.share({ files: [file], title: "SIS bin labels" }).catch((error) => {
+          preview.navigator.share({ files: [file], title: "SIS QR labels" }).catch((error) => {
             if (error.name !== "AbortError")
               feedback.textContent = "Open the printable PDF instead, then use Share → Print."
           })
