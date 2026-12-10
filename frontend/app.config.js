@@ -21,9 +21,10 @@ module.exports = ({ config }) => {
       ...config.extra,
       release: {
         version,
+        build: process.env.BUILD_ID || (knownCommit ? knownCommit.slice(0, 7) + (dirty ? "-local" : "") : "development"),
         commit: knownCommit,
         dirty,
-        builtAt: new Date().toISOString(),
+        builtAt: process.env.BUILD_TIME || null,
       },
     },
   }
