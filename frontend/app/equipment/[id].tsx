@@ -1,3 +1,4 @@
+import { complianceField } from "feature/equipment/compliance-field"
 import {
   ReferencePhoto,
   equipmentReferencePaths,
@@ -72,7 +73,9 @@ export default function EquipmentDetail() {
   const q = useApi<any>(
     `/equipment/${id}${loan_id ? `?loan_id=${encodeURIComponent(loan_id)}` : ""}`,
   )
-  const qr = useApi<any>(q.data ? `/qr?payload=${encodeURIComponent(q.data.code)}` : null)
+  const qr = useApi<any>(
+    q.data ? `/qr?payload=${encodeURIComponent(q.data.qr_payload || q.data.code)}` : null,
+  )
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
   const [kitContents, setKitContents] = useState("")
@@ -89,9 +92,12 @@ export default function EquipmentDetail() {
   const [newOption, setNewOption] = useState("")
   const [optionKind, setOptionKind] = useState("type")
   const [optionBusy, setOptionBusy] = useState(false)
-  const options = useApi<{ type: string[]; status: string[]; asset_status: string[] }>(
-    "/equipment-option",
-  )
+  const options = useApi<{
+    type: string[]
+    status: string[]
+    asset_status: string[]
+    maintenance: string[]
+  }>("/equipment-option")
   const bins = useApi<any[]>(editing ? `/bins?warehouse_id=${homeBase}` : null)
   const [savingDetails, setSavingDetails] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
@@ -115,6 +121,8 @@ export default function EquipmentDetail() {
       if (optionKind === "type") setEquipmentType(result.name)
       else if (optionKind === "asset_status")
         setRegistry((current) => ({ ...current, asset_status: result.name }))
+      else if (optionKind === "maintenance")
+        setRegistry((current) => ({ ...current, maintenance_status: result.name }))
       else setRegistryStatus(result.name)
       setNewOption("")
       toast("Option added")
@@ -287,7 +295,13 @@ export default function EquipmentDetail() {
                     {e.category} · {e.warehouse_id}
                   </Label>
                   <Body>Legion ID: {e.legion_id || "Not recorded"}</Body>
+                  <Body>Identifier: {e.identifier || "Not recorded"}</Body>
+                  <Body>Maintenance: {e.maintenance_status || "Not recorded"}</Body>
+                  {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
                   <Body>Registration no.: {e.registration_number || "Not recorded"}</Body>
+                  <Body>Rego expiry: {e.registration_expiry || e.registration_expiry_note || "Not recorded"}</Body>
+                  {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
+                  <Body>Next service: {e.next_service_date || "Not recorded"}</Body>
                   <Body>Last Serviced: {e.last_serviced || "Not recorded"}</Body>
                   <Body>
                     CSV attachment count: {e.csv_attachment_count ?? 0}
@@ -360,6 +374,7 @@ export default function EquipmentDetail() {
                       [
                         ["legion_id", "Legion ID"],
                         ["registration_number", "Registration no."],
+                        ...complianceField,
                         ["last_serviced", "Last Serviced (YYYY-MM-DD)"],
                       ] as const
                     ).map(([key, label]) => (
@@ -373,6 +388,21 @@ export default function EquipmentDetail() {
                         maxLength={key === "last_serviced" ? 10 : 100}
                       />
                     ))}
+                    <Label>Maintenance status</Label>
+                    <ChipRow
+                      testIDPrefix="asset-edit-maintenance"
+                      value={registry.maintenance_status || ""}
+                      onChange={(maintenance_status) =>
+                        setRegistry((current) => ({ ...current, maintenance_status }))
+                      }
+                      options={[
+                        { value: "", label: "Not recorded" },
+                        ...(options.data?.maintenance || []).map((value) => ({
+                          value,
+                          label: value,
+                        })),
+                      ]}
+                    />
                     <Label>Equipment status</Label>
                     {loan ? (
                       <Body>
@@ -525,6 +555,7 @@ export default function EquipmentDetail() {
                         { value: "type", label: "Equipment type" },
                         { value: "status", label: "Loan availability" },
                         { value: "asset_status", label: "Equipment status" },
+                        { value: "maintenance", label: "Maintenance status" },
                       ]}
                     />
                     <Field
@@ -570,6 +601,10 @@ export default function EquipmentDetail() {
                         registration_number: e.registration_number || "",
                         storage_location_text: e.storage_location_text || "",
                         last_serviced: e.last_serviced || "",
+                        identifier: e.identifier || "",
+                        registration_expiry: e.registration_expiry || "",
+                        next_service_date: e.next_service_date || "",
+                        maintenance_status: e.maintenance_status || "",
                         asset_status: e.asset_status || "Active",
                       })
                       setKitContents((e.kit_contents || []).join("\n"))

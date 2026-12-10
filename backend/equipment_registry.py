@@ -5,10 +5,12 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pymongo.errors import DuplicateKeyError
 from inventory_workbook import equipment_status
+from equipment_compliance import COMPLIANCE_FIELD, MAINTENANCE_STATUS
 
 DEFAULT_OPTION = {
     "asset_status": ["Active", "Inactive"],
-    "type": ["Satellite communications", "Air compressor", "Cable reel"],
+    "maintenance": MAINTENANCE_STATUS,
+    "type": ["Plant and equipment", "Satellite communications", "Air compressor", "Cable reel"],
     "status": ["Available", "Reserved", "Signed out", "Overdue", "In transit", "Needs inspection", "Retired"],
 }
 
@@ -18,6 +20,10 @@ class OptionIn(BaseModel):
 
 class RegistryField(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    identifier: str = Field(default="", max_length=100)
+    registration_expiry: str = Field(default="", max_length=10)
+    next_service_date: str = Field(default="", max_length=10)
+    maintenance_status: str = Field(default="", max_length=80)
     legion_id: str = Field(default="", max_length=100)
     registration_number: str = Field(default="", max_length=100)
     storage_location_text: str = Field(default="", max_length=200)
@@ -42,7 +48,7 @@ class RegistryField(BaseModel):
             return value
         return {"active": "Active", "inactive": "Inactive"}.get(value.casefold(), value)
 
-    @field_validator("last_serviced")
+    @field_validator("last_serviced", "registration_expiry", "next_service_date")
     @classmethod
     def service_date(cls, value):
         if value:
@@ -70,8 +76,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         for row in await db.equipment_options.find({"kind": kind}, {"_id": 0}).to_list(500):
             values.append(row["name"])
         # Preserve existing categories/status labels as selectable legacy choices.
-        for row in await db.equipment.find({}, {"category": 1, "equipment_type": 1, "registry_status": 1, "asset_status": 1}).to_list(5000):
-            value = (row.get("equipment_type") or row.get("category")) if kind == "type" else row.get("asset_status" if kind == "asset_status" else "registry_status")
+        for row in await db.equipment.find({}, {"category": 1, "equipment_type": 1, "registry_status": 1, "asset_status": 1, "maintenance_status": 1}).to_list(5000):
+            value = (row.get("equipment_type") or row.get("category")) if kind == "type" else row.get("maintenance_status" if kind == "maintenance" else "asset_status" if kind == "asset_status" else "registry_status")
             if value:
                 values.append(value)
         unique = {}
@@ -84,7 +90,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         return {kind: await option_list(kind) for kind in DEFAULT_OPTION}
 
     @api.post("/equipment-option/{kind}")
-    async def add_option(kind: Literal["type", "status", "asset_status"], body: OptionIn, user=Depends(roles("admin"))):
+    async def add_option(kind: Literal["type", "status", "asset_status", "maintenance"], body: OptionIn, user=Depends(roles("admin"))):
         existing = next((name for name in await option_list(kind) if name.casefold() == body.name.casefold()), None)
         if existing:
             return {"name": existing}
@@ -113,6 +119,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         statuses = await option_list("status")
         if body.equipment_type not in types or body.registry_status not in statuses:
             raise HTTPException(422, "Choose an existing option, or add it first")
+        if body.maintenance_status and body.maintenance_status not in await option_list("maintenance"):
+            raise HTTPException(422, "Choose a maintenance status, or add it first")
         if body.asset_status is not None and body.asset_status not in await option_list("asset_status"):
             raise HTTPException(422, "Choose an equipment status, or add it first")
         if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
@@ -126,7 +134,9 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         elif body.registry_status in ("Signed out", "Overdue"):
             raise HTTPException(422, "Sign out the kit with a collector signature; these statuses are automatic")
         changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
-        changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced") if key in body.model_fields_set})
+        changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced", *COMPLIANCE_FIELD) if key in body.model_fields_set})
+        if "registration_expiry" in body.model_fields_set and body.registration_expiry:
+            changes["registration_expiry_note"] = ""
         if body.kit_contents is not None:
             changes["kit_contents"] = body.kit_contents
         if body.asset_status is not None:

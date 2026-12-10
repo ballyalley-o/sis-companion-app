@@ -88,7 +88,7 @@ export default function RigAccount() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header
-        title={d?.rig.number || "Rig account"}
+        title={d?.rig.legion_id || d?.rig.number || "Rig account"}
         subtitle={d?.rig.warehouse_id || "Configure warehouse assignment"}
       />
       {q.isLoading ? (

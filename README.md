@@ -685,3 +685,59 @@ isolated encrypted backup repository, nightly at **02:00 Brisbane**, with
 until a separate private backup bucket, environment secrets and the repository
 variable `BACKUP_ENABLED=true` are configured. Local backup tooling or a committed
 workflow alone is not evidence that production backups are running.
+
+### Asset compliance register
+
+Equipment now records an optional identifier, registration expiry, next service
+and a maintenance status independently of loan availability. Administrators can
+add maintenance choices from **Equipment → open asset → Edit equipment → New
+option → Maintenance status**. Service overdue and expired registration have
+separate indicators. A missing service date is not interpreted as current servicing.
+
+Kit codes use `LGN0nn` for rigs, `LGN1nn` for vehicles, `LGN2nn` for rod presenters,
+`LGN3nn` for compressors, `LGN4nn` for vacuum units and `LGN5nn` for telehandlers.
+For ordinary equipment, leaving Kit ID blank generates a name-based code; duplicate
+codes are rejected so an administrator can choose a distinct identifier. Rig
+internal IDs and original numbers remain stable; Legion ID is shown on rig accounts.
+
+`backend/maintenance/import_asset.py` reviews the compliance workbook without
+writing by default. Run from the backend environment with `PYTHONPATH=/app`:
+
+```sh
+python maintenance/import_asset.py /private/assets.xlsx --warehouse QLD
+```
+
+The main register takes priority over repeated supplementary sheets. Original
+row values and source coordinates are retained for traceability. Unknown two-digit
+asset mappings retain their original identifier and are flagged for review; use
+`--override ND404=LGN504` only after that mapping is confirmed. No warehouse is
+inferred from vehicle registration plates. Existing imported rows are skipped on
+repeat runs; unrelated matching assets require manual reconciliation.
+
+Only after confirming the target database and warehouse, stop application writers
+and repeat with `--apply --confirm-db <DB_NAME> --backup-dir <new-private-directory>`.
+Before the first write this creates a full BSON Extended JSON database backup with
+index definitions, collection options, checksums and read-back verification. Keep
+that directory private: it includes account and loan records. This is a logical
+backup, not a point-in-time snapshot while other clients are writing. Back up photo
+storage separately; the asset import never modifies or removes photo objects.
+Test restoration into an isolated database before relying on a backup for recovery.
+No seed runs automatically during deployment.
+
+For QR links set Render's `PUBLIC_APP_URL` to the current HTTPS frontend origin
+and include that exact origin in `CORS_ORIGINS`. QR generation from an allowed web
+origin also replaces stale app origins for bin/equipment links. Equipment links use
+the stable internal ID and survive Kit ID changes. Already printed stickers require
+reprinting; existing plain-code scans remain supported. Deploy API and frontend
+changes together. The Microsoft Lists CSV schema remains unchanged.
+
+Import verification on 10 December 2026: 102 assets added to the deployed pilot
+(119 equipment records in total), with 20 rig assets and QLD as the default for
+new records. Original 17 equipment records, 6 loans, 9 handover records and 5 file
+records were compared with the pre-import backup and remained unchanged. A repeat
+preview found zero new assets. ND404 remains unchanged pending code confirmation.
+V20's literal `Expired` registration value is flagged; V21's invalid service date
+`20/27/2026` is retained in its source record without inventing a replacement date.
+Four shared engine/VIN pairs remain separate assets. Verified encrypted pre-import
+snapshot: `c13519fc`, including the database and all 5 photo objects. This manual
+backup does not enable the scheduled GitHub backup workflow by itself.
