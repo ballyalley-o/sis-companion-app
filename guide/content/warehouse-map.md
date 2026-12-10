@@ -123,3 +123,12 @@ Existing saved sections require no migration: an omitted kind remains a warehous
 rack. Storeroom sections keep their saved coordinates and position codes. Whole-area
 and shelf positions remain separate real bin identities; this view change does not
 move stock, rename bins, or combine shelf and stock storage locations.
+
+### Friendly location names
+
+Warehouse staff can open a bin and choose **Edit bin nicknames** to set a display
+name and optional alternate-name chips. In the layout editor, each section has a
+nickname/display name and optional **Section nicknames**. Publish the layout to
+save section changes. Location search matches canonical codes and these names.
+Changing a nickname preserves bin IDs, canonical bin codes, quantities, QR links
+and historical records.

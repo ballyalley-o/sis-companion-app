@@ -167,3 +167,11 @@ transferred out of its warehouse. Transfers require internal inventory mode.
 If confirmation is interrupted, retry the same transfer without changing its
 details. Retry protection prevents a second deduction or credit, and pending
 transfers are recovered when the backend restarts.
+
+### Other product names
+
+In Add/Edit stock, use **Other names / search terms** to add optional chips such as
+`PVC pipe`, `screen pipe` or `casing`. Add each term with Enter or **Add**. Remove a
+chip to stop matching that term. Terms supplement the product name and SKU; they
+never replace its identity, stock quantities or variant links. Stock search and
+product suggestions match the saved terms.

@@ -29,3 +29,24 @@ The initial help-centre release covers access, stock requests, approvals, shorta
 - Internal starting-stock guidance and current equipment storage labels.
 
 Local build checks do not publish the guide or update the deployed app. Link the help centre only after its staff access gate and production URL have been verified.
+
+## Build versions and release notes
+
+Open **More > What's new**, or select the version in the sidebar/More footer.
+The page shows the installed release version, build ID, source revision when
+available, build time and a versioned history of changes.
+
+Every web deployment built through `npm run build:web` receives a unique embedded
+build identifier. The export writes matching `release.json` metadata. Running web
+apps check this metadata when returning to the app and periodically while visible.
+When a different build is deployed, a notice offers **Reload app**; it does not
+force a reload or discard unsaved forms. Offline sessions keep working with their
+installed build.
+
+The human-readable release version is maintained in `frontend/package.json` and
+its lockfile; curated release notes live in
+`frontend/src/config/release-history.json`. Build identifiers increment
+independently on each export, including rebuilds of the same commit. Notes should
+be reviewed for the release rather than copied automatically from private commits.
+Native development builds use the configured release version and available source
+revision. This web update check is not an App Store/Play Store binary updater.
