@@ -16,7 +16,12 @@ class WarehouseLayout:
             current = await self.repository.read(warehouse)
             if current["revision"] != body.expected_revision:
                 raise HTTPException(409, "The layout changed. Refresh before saving your edits.")
-            sections = [s.model_dump() for s in body.sections]
+            sections = []
+            for section in body.sections:
+                document = section.model_dump()
+                if "aliases" not in section.model_fields_set:
+                    document["aliases"] = next((old.get("aliases", []) for old in current["sections"] if old["code"] == section.code), [])
+                sections.append(document)
             positions = layout_codes(sections)
             bins = await self.repository.bins(warehouse)
             by_code = {}

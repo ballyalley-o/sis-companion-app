@@ -1,3 +1,4 @@
+from search_terms import SearchTerms
 """Variant-group request validation."""
 
 from typing import Literal
@@ -21,6 +22,7 @@ class VariantGroupIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=110)
     option: str = Field(min_length=1, max_length=40, default="Length")
+    terms: SearchTerms = Field(default_factory=list)
     description: str = Field(default="", max_length=2000)
     unit: str = Field(default="ea", min_length=1, max_length=30)
     reorder_level: int = Field(default=0, ge=0)

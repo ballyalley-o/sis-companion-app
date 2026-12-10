@@ -146,6 +146,7 @@ class ProductVariant:
                 sku=row.sku,
                 name=f"{body.name} — {row.value}",
                 description=body.description,
+                terms=body.terms,
                 unit=body.unit,
                 reorder_level=body.reorder_level,
                 client_ref=self.row_reference(body, index),

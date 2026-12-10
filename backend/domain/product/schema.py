@@ -1,3 +1,4 @@
+from search_terms import SearchTerms
 """Single-SKU product and opening-balance validation."""
 
 from typing import Literal
@@ -21,6 +22,7 @@ class ProductIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     sku: str = Field(min_length=1, max_length=80)
     name: str = Field(min_length=1, max_length=200)
+    terms: SearchTerms = Field(default_factory=list)
     description: str = Field(max_length=2000, default="")
     unit: str = Field(min_length=1, max_length=30, default="ea")
     reorder_level: int = Field(ge=0, default=0)

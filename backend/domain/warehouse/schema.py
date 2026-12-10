@@ -1,3 +1,4 @@
+from search_terms import SearchTerms
 """Validation for warehouse geometry and setup requests."""
 
 import re
@@ -16,6 +17,7 @@ class SectionIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     code: str = Field(pattern=r"^[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)*$", max_length=40)
     kind: Literal["rack", "container", "yard", "storeroom"] = "rack"
+    aliases: SearchTerms = Field(default_factory=list)
     name: str = Field(default="", max_length=120)
     size: str = Field(default="", max_length=60)
     area: str = Field(min_length=1, max_length=80)
