@@ -1,0 +1,24 @@
+[
+  {
+    "version": "1.1.0",
+    "date": "2026-12-10",
+    "title": "A clearer workspace",
+    "notes": [
+      "Desktop notifications open in a drawer alongside your work.",
+      "Add optional product search terms and location nicknames.",
+      "Fixed table headers and consistent Order navigation.",
+      "Equipment reference galleries and contents guide sign-out checks.",
+      "Transfer stock between locations with linked history.",
+      "Build identification and release history are available in the app."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": null,
+    "title": "SIS Companion workspace",
+    "notes": [
+      "Stock, equipment, warehouse location and order workflows.",
+      "Account, rig and equipment handover records."
+    ]
+  }
+]

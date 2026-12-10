@@ -7,7 +7,7 @@ import { fonts, spacing, useTheme } from "design/theme"
 export function VersionInfo({ compact = false }: { compact?: boolean }) {
   const router = useRouter()
   const { colors } = useTheme()
-  const build = RELEASE.commit ? RELEASE.commit.slice(0, 7) : "unidentified build"
+  const revision = RELEASE.commit ? ` · ${RELEASE.commit.slice(0, 7)}` : ""
   return (
     <Pressable
       testID="app-version"
@@ -17,7 +17,7 @@ export function VersionInfo({ compact = false }: { compact?: boolean }) {
       style={{ gap: spacing.xs }}
     >
       <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>
-        {`SIS Companion · v${RELEASE.version} · ${RELEASE.build} · ${build}${RELEASE.dirty ? " · modified" : ""}`}
+        {`SIS Companion · v${RELEASE.version} · ${RELEASE.build}${revision}${RELEASE.dirty ? " · modified" : ""}`}
       </Text>
       {!compact && RELEASE.builtAt && (
         <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>
