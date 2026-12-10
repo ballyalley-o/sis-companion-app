@@ -56,3 +56,9 @@ Notifications use compact rows. Tap the tick at the right to mark a notification
 read without opening its linked record. The double tick in the header marks all
 read. Open a notification to follow its record; notices without a link expand
 in place when their message is longer than the compact preview.
+
+### Table scrolling
+
+Desktop Stock, Order, Equipment and stock-count tables keep their column headers
+visible while scrolling through rows. Wide equipment tables also scroll
+horizontally without losing the shared header alignment.

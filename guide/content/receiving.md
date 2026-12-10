@@ -4,7 +4,7 @@ For warehouse managers and administrators.
 
 ## Find the order
 
-1. Open More or Home, then Purchase orders (supplier/Zoho orders). The Orders tab is for rig/customer dispatches.
+1. Open More or Home, then Purchase order (supplier/Zoho orders). The Order tab is for rig/customer dispatches.
 2. Enter or scan the purchase-order number or supplier reference.
 3. Confirm the supplier, reference, and ordered items before counting.
 

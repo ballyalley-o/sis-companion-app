@@ -89,3 +89,7 @@ android-sdk/
 .env.deployed-reset
 
 .maintenance-backup/
+
+# Private backup credentials and restored database/photo data
+ops/backup/backup.env
+.backup-restore/

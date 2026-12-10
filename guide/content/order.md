@@ -4,7 +4,7 @@ For warehouse staff managing dispatches from QLD or NSW. Orders are separate fro
 
 ## Create an order
 
-1. Open **Orders**, then **New order**.
+1. Open **Order**, then **New order**.
 2. Choose **Internal** or **Customer**. The form changes: rig orders have an optional rig number; customer orders require the customer name.
 3. Enter the representative, optional order number and dispatch warehouse.
 4. Choose **Customer collection** or **Delivery**. Delivery requires an address. Record the freight handler if applicable.

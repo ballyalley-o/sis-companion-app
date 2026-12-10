@@ -30,7 +30,7 @@ Drillers submit take or return requests. Managers review requests within their a
 4. SIS creates an internal purchase draft with reference `PUR-<stock request number>`, changes the request to **Awaiting purchase**, records the action in history, and creates an in-app notification for the requester.
 5. An authorised person creates, approves, and sends the actual PO in Zoho outside SIS.
 6. Enter its number or reference in **Zoho PO reference** and select **Link Zoho PO**. The existing read-only lookup checks product quantities. Demo and cancelled orders cannot be linked.
-7. Receive the delivery through **Purchase orders** (or **Receive stock** in internal mode), putting stock into the requested bins.
+7. Receive the delivery through **Purchase order** (or **Receive stock** in internal mode), putting stock into the requested bins.
 8. Return to the original request and approve it after replenishment. Requests awaiting purchase require a linked Zoho PO and sufficient stock in their selected bins.
 
 Example: **10 requested − 6 available across the warehouse = 4 to purchase**. If enough stock exists in another bin, arrange that stock in the requested bins instead of purchasing more.
@@ -208,7 +208,7 @@ Administrator access changes return a replacement token for the current session 
 
 ## Mobile account, rig and warehouse access
 
-The iOS and Android app uses the same account, rig, pallet and warehouse APIs as the web app. Home provides **My account**, **Rig accounts** and **Warehouse map** shortcuts; these destinations also remain in **More**. Staff have an **Orders** tab on supported iOS native tabs as well as the existing Android/web tabs. Drillers reach their own stock requests and assigned rig through the same permission checks.
+The iOS and Android app uses the same account, rig, pallet and warehouse APIs as the web app. Home provides **My account**, **Rig accounts** and **Warehouse map** shortcuts; these destinations also remain in **More**. Staff have an **Order** tab on supported iOS native tabs as well as the existing Android/web tabs. Drillers reach their own stock requests and assigned rig through the same permission checks.
 
 - **My account:** edit your name, choose or take a profile photo, view role/status/warehouse, open your assigned rig and update your password. Select **Save profile** after changing the name or picture. Email and member-since remain read-only; access changes require an administrator.
 - **Rig accounts:** view crew, base area, senior drilling manager, Operations pallets, current/upcoming trips, equipment loans, stock requests and history. Warehouse staff can manage permitted rig/pallet records. **View rack location** opens the warehouse map at the pallet bin.
@@ -295,7 +295,7 @@ See [Microsoft sign-in setup and testing](documentation/microsoft-sign-in.md) fo
 
 ## Rig and customer Orders
 
-The **Orders** tab is now the dispatch-order workspace for Legion Drilling rigs and customers. The earlier supplier/Zoho receiving screen is preserved separately under **Purchase orders** in More and on Home. This is an internal dispatch/manifest module, not supplier PO creation, customer invoicing or an equipment-loan workflow.
+The **Order** tab is now the dispatch-order workspace for Legion Drilling rigs and customers. The earlier supplier/Zoho receiving screen is preserved separately under **Purchase order** in More and on Home. This is an internal dispatch/manifest module, not supplier PO creation, customer invoicing or an equipment-loan workflow.
 
 ### Create an order
 
@@ -676,3 +676,12 @@ printing never changes inventory. Bins & QR labels now exposes Add bin location,
 with entry links from product location search and the locator. A new bin can be
 used for stock immediately; map placement is configured separately in the layout
 editor.
+
+### Automatic database and photo backup
+
+The prepared [backup workflow and restore guide](ops/backup/README.md) use an
+isolated encrypted backup repository, nightly at **02:00 Brisbane**, with
+**15 days** of snapshots and last-copy protection. GitHub scheduling stays disabled
+until a separate private backup bucket, environment secrets and the repository
+variable `BACKUP_ENABLED=true` are configured. Local backup tooling or a committed
+workflow alone is not evidence that production backups are running.
