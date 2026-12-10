@@ -1,3 +1,5 @@
+import { AssetSummary } from "feature/equipment/component/asset-summary"
+import { printEquipmentLabel } from "feature/equipment/service/print-label"
 import { complianceField } from "feature/equipment/compliance-field"
 import {
   ReferencePhoto,
@@ -9,7 +11,7 @@ import { PATH } from "route/path"
 import { useRef, useState } from "react"
 import { CameraView, useCameraPermissions } from "expo-camera"
 import * as ImagePicker from "expo-image-picker"
-import { Modal, ScrollView, View } from "react-native"
+import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
 import { Image } from "expo-image"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
@@ -26,7 +28,6 @@ import {
   ChipRow,
   ErrorState,
   Field,
-  H2,
   H3,
   Header,
   Label,
@@ -63,6 +64,9 @@ function Photos({ paths }: { paths: string[] }) {
 
 export default function EquipmentDetail() {
   const s = useStyles()
+  const { width } = useWindowDimensions()
+  const desktop = width >= 1000
+  const [printing, setPrinting] = useState(false)
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const router = useRouter()
@@ -282,399 +286,439 @@ export default function EquipmentDetail() {
         e && (
           <ScrollView
             contentContainerStyle={{
-              padding: spacing.lg,
-              gap: spacing.lg,
+              padding: desktop ? spacing.xl : spacing.md,
+              maxWidth: 1280,
+              width: "100%",
+              alignSelf: "center",
+              gap: spacing.md,
               paddingBottom: insets.bottom + spacing.xl,
             }}
           >
-            <Card style={{ gap: spacing.sm }}>
-              <Row style={{ alignItems: "flex-start" }}>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <H2>{e.name}</H2>
-                  <Label>
-                    {e.category} · {e.warehouse_id}
-                  </Label>
-                  <Body>Legion ID: {e.legion_id || "Not recorded"}</Body>
-                  <Body>Identifier: {e.identifier || "Not recorded"}</Body>
-                  <Body>Maintenance: {e.maintenance_status || "Not recorded"}</Body>
-                  {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
-                  <Body>Registration no.: {e.registration_number || "Not recorded"}</Body>
-                  <Body>Rego expiry: {e.registration_expiry || e.registration_expiry_note || "Not recorded"}</Body>
-                  {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
-                  <Body>Next service: {e.next_service_date || "Not recorded"}</Body>
-                  <Body>Last Serviced: {e.last_serviced || "Not recorded"}</Body>
-                  <Body>
-                    CSV attachment count: {e.csv_attachment_count ?? 0}
-                    {e.csv_attachment_count && !e.photo_path
-                      ? " — photo files were not included in the CSV"
-                      : ""}
-                  </Body>
-                  <StatusPill
-                    status={(e.asset_status || "Active") === "Active" ? "available" : "cancelled"}
-                    label={e.asset_status || "Active"}
-                  />
-                  <Body>Serial number: {e.serial_number || "Not recorded"}</Body>
-                  <Body>
-                    Make/model:{" "}
-                    {e.make_model ||
-                      [e.make, e.model].filter(Boolean).join(" / ") ||
-                      "Not recorded"}
-                  </Body>
-                  <Body>Created by: {e.created_by || "Not recorded"}</Body>
-                  <Body>Storage location: {e.storage_location || "Not assigned"}</Body>
-                  <StatusPill
-                    testID="equipment-detail-status"
-                    status={e.overdue ? "overdue" : e.status}
-                    label={displayedStatus}
-                  />
-                </View>
-                {qr.data && (
-                  <Image
-                    source={{ uri: qr.data.data_uri }}
-                    style={{ width: 84, height: 84, borderRadius: radius.sm }}
-                    contentFit="contain"
-                  />
-                )}
-              </Row>
-              {equipmentPhoto ? (
-                <Image
-                  source={equipmentPhoto}
-                  accessibilityLabel={e.name + " equipment photo"}
-                  style={{
-                    width: "100%",
-                    maxWidth: 420,
-                    aspectRatio: 1.25,
-                    borderRadius: radius.sm,
-                  }}
-                  contentFit="contain"
-                />
-              ) : (
-                <Label>No equipment photo yet</Label>
-              )}
-              {canAddPhoto && (
-                <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
-                  <Button
-                    title={equipmentPhoto ? "Change photo" : "Upload photo"}
-                    icon="image-plus"
-                    loading={busy}
-                    onPress={pickPhoto}
-                  />
-                  <Button
-                    title="Take cover photo"
-                    icon="camera"
-                    disabled={busy}
-                    onPress={openCamera}
-                  />
-                </Row>
-              )}
-              {canEdit &&
-                (editing ? (
-                  <View style={{ gap: spacing.sm }}>
-                    {(
-                      [
-                        ["legion_id", "Legion ID"],
-                        ["registration_number", "Registration no."],
-                        ...complianceField,
-                        ["last_serviced", "Last Serviced (YYYY-MM-DD)"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <Field
-                        key={key}
-                        label={label}
-                        value={registry[key] || ""}
-                        onChangeText={(value) =>
-                          setRegistry((current) => ({ ...current, [key]: value }))
-                        }
-                        maxLength={key === "last_serviced" ? 10 : 100}
-                      />
-                    ))}
-                    <Label>Maintenance status</Label>
-                    <ChipRow
-                      testIDPrefix="asset-edit-maintenance"
-                      value={registry.maintenance_status || ""}
-                      onChange={(maintenance_status) =>
-                        setRegistry((current) => ({ ...current, maintenance_status }))
-                      }
-                      options={[
-                        { value: "", label: "Not recorded" },
-                        ...(options.data?.maintenance || []).map((value) => ({
-                          value,
-                          label: value,
-                        })),
-                      ]}
-                    />
-                    <Label>Equipment status</Label>
-                    {loan ? (
-                      <Body>
-                        {registry.asset_status || "Active"} — return the kit before changing
-                        equipment status.
-                      </Body>
-                    ) : (
-                      <ChipRow
-                        testIDPrefix="registry-asset-status"
-                        value={registry.asset_status || "Active"}
-                        onChange={(asset_status) =>
-                          setRegistry((current) => ({ ...current, asset_status }))
-                        }
-                        options={(options.data?.asset_status || ["Active", "Inactive"]).map(
-                          (value) => ({ value, label: value }),
-                        )}
-                      />
-                    )}
-                    <Field
-                      testID="equipment-kit-contents"
-                      label="Kit contents (one tool or accessory per line)"
-                      value={kitContents}
-                      onChangeText={setKitContents}
-                      multiline
-                      placeholder="Power cable\nRouter\nMounting bracket"
-                    />
-                    <Field
-                      testID="equipment-edit-kit-id"
-                      label="Kit ID"
-                      value={kitId}
-                      onChangeText={setKitId}
-                      autoCapitalize="characters"
-                      maxLength={100}
-                    />
-                    <Body style={{ fontSize: 12 }}>
-                      Changing the Kit ID updates its QR code. Reprint and replace the old QR
-                      labels.
-                    </Body>
-                    <Field
-                      label="Equipment name"
-                      value={name}
-                      onChangeText={setName}
-                      maxLength={160}
-                    />
-                    <Field
-                      label="Serial number"
-                      value={serialNumber}
-                      onChangeText={setSerialNumber}
-                      maxLength={100}
-                    />
-                    <Field
-                      label="Make/model"
-                      value={makeModel}
-                      onChangeText={setMakeModel}
-                      maxLength={160}
-                    />
-                    <Label>Equipment type</Label>
-                    {options.isError ? (
-                      <ErrorState message={options.error.message} onRetry={options.refetch} />
-                    ) : (
-                      <ChipRow
-                        testIDPrefix="registry-type"
-                        value={equipmentType}
-                        onChange={setEquipmentType}
-                        options={(options.data?.type || []).map((value) => ({
-                          value,
-                          label: value,
-                        }))}
-                      />
-                    )}
-                    <Label>Loan availability</Label>
-                    {loan ? (
-                      <Body>
-                        {displayedStatus} — return the kit before changing status or home location.
-                      </Body>
-                    ) : (
-                      <ChipRow
-                        testIDPrefix="registry-status"
-                        value={registryStatus}
-                        onChange={setRegistryStatus}
-                        options={(options.data?.status || [])
-                          .filter((value) => !["Signed out", "Overdue"].includes(value))
-                          .map((value) => ({ value, label: value }))}
-                      />
-                    )}
-                    <Label>Home base</Label>
-                    {loan ? (
-                      <Body>{homeBase}</Body>
-                    ) : (
-                      <ChipRow
-                        testIDPrefix="registry-home"
-                        value={homeBase}
-                        onChange={(value) => {
-                          setHomeBase(value)
-                          setStorageBin("")
-                        }}
-                        options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
-                      />
-                    )}
-                    {!loan && (
-                      <>
-                        <Field
-                          label="Find storage location"
-                          value={binSearch}
-                          onChangeText={setBinSearch}
-                          placeholder="SEC1-L1-B1"
-                        />
-                        {bins.isError ? (
-                          <ErrorState message={bins.error.message} onRetry={bins.refetch} />
-                        ) : (
-                          <ChipRow
-                            testIDPrefix="registry-bin"
-                            value={storageBin}
-                            onChange={setStorageBin}
-                            options={[
-                              { value: "", label: "Not assigned" },
-                              ...(bins.data || [])
-                                .filter(
-                                  (b) =>
-                                    b.id === storageBin ||
-                                    b.code.toLowerCase().includes(binSearch.toLowerCase()),
-                                )
-                                .slice(0, 30)
-                                .map((b) => ({ value: b.id, label: b.code })),
-                            ]}
-                          />
-                        )}
-                        <Field
-                          label="Other storage location (if no rack bin)"
-                          editable={!storageBin}
-                          value={registry.storage_location_text || ""}
-                          onChangeText={(storage_location_text) =>
-                            setRegistry((current) => ({ ...current, storage_location_text }))
-                          }
-                          maxLength={200}
-                          placeholder="Carpark 2, Storeroom, Yard…"
-                        />
-                        <Body>
-                          Search to narrow locations; showing up to 30 matches. Free-text locations
-                          are preserved without guessing map coordinates.
-                        </Body>
-                      </>
-                    )}
-                    <Label>Add a choice</Label>
-                    <ChipRow
-                      testIDPrefix="registry-option-kind"
-                      value={optionKind}
-                      onChange={setOptionKind}
-                      options={[
-                        { value: "type", label: "Equipment type" },
-                        { value: "status", label: "Loan availability" },
-                        { value: "asset_status", label: "Equipment status" },
-                        { value: "maintenance", label: "Maintenance status" },
-                      ]}
-                    />
-                    <Field
-                      label="New option"
-                      value={newOption}
-                      onChangeText={setNewOption}
-                      maxLength={80}
-                    />
-                    <Button
-                      title="Add option"
-                      variant="secondary"
-                      loading={optionBusy}
-                      disabled={!newOption.trim()}
-                      onPress={addOption}
-                    />
-                    <Body>
-                      Only Active equipment with Available loan status can be loaned. Other statuses
-                      hold the kit out of service. Signed out and Overdue are automatic.
-                    </Body>
-                    <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
-                      <Button
-                        title="Save details"
-                        loading={savingDetails}
-                        disabled={!name.trim() || !kitId.trim() || !equipmentType || optionBusy}
-                        onPress={saveDetails}
-                      />
-                      <Button
-                        title="Cancel"
-                        variant="ghost"
-                        disabled={savingDetails}
-                        onPress={() => setEditing(false)}
-                      />
-                    </Row>
-                  </View>
-                ) : (
-                  <Button
-                    title="Edit equipment"
-                    icon="pencil"
-                    variant="ghost"
-                    onPress={() => {
-                      setRegistry({
-                        legion_id: e.legion_id || "",
-                        registration_number: e.registration_number || "",
-                        storage_location_text: e.storage_location_text || "",
-                        last_serviced: e.last_serviced || "",
-                        identifier: e.identifier || "",
-                        registration_expiry: e.registration_expiry || "",
-                        next_service_date: e.next_service_date || "",
-                        maintenance_status: e.maintenance_status || "",
-                        asset_status: e.asset_status || "Active",
-                      })
-                      setKitContents((e.kit_contents || []).join("\n"))
-                      setKitId(e.code)
-                      setName(e.name)
-                      setSerialNumber(e.serial_number || "")
-                      setEquipmentType(e.equipment_type || e.category || "")
-                      setMakeModel(e.make_model || [e.make, e.model].filter(Boolean).join(" / "))
-                      setHomeBase(e.warehouse_id)
-                      setStorageBin(e.home_bin_id || "")
-                      setRegistryStatus(
-                        loan
-                          ? displayedStatus
-                          : e.registry_status ||
-                              (e.status === "available" ? "Available" : "Needs inspection"),
-                      )
-                      setBinSearch("")
-                      setEditing(true)
-                    }}
-                  />
-                ))}
-            </Card>
-
-            {canEdit && (
-              <DeleteCatalogue
-                kind="equipment"
-                id={e.id}
-                name={e.name}
-                onDeleted={() => router.replace(PATH.TAB_EQUIPMENT)}
+            <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
+              <Button
+                testID="equipment-print-label"
+                title="Print equipment label"
+                icon="printer"
+                variant="secondary"
+                loading={printing}
+                disabled={editing}
+                onPress={async () => {
+                  if (printing) return
+                  setPrinting(true)
+                  try {
+                    await printEquipmentLabel(e)
+                  } catch (error) {
+                    toast(
+                      error instanceof Error ? error.message : "Could not print equipment label",
+                      "error",
+                    )
+                  } finally {
+                    setPrinting(false)
+                  }
+                }}
               />
-            )}
-
-            <Button
-              testID="equipment-map-button"
-              title="View on warehouse map"
-              icon="map-marker"
-              variant="ghost"
-              onPress={() =>
-                router.push({
-                  pathname: PATH.WAREHOUSE_MAP,
-                  params: { equipment_id: e.id, wh: e.warehouse_id },
-                })
-              }
-            />
-
-            <Card style={{ gap: spacing.sm }}>
-              <ReferencePhoto
-                paths={equipmentReferencePaths(e)}
-                onChange={
-                  canEdit
-                    ? async (paths) => {
-                        await api(`/equipment/${id}/reference-photos`, {
-                          method: "PUT",
-                          body: { paths, expected_paths: equipmentReferencePaths(e) },
-                        })
-                        await qc.invalidateQueries()
-                        toast("Reference photos updated")
-                      }
-                    : undefined
+              <Button
+                testID="equipment-map-button"
+                title="View location"
+                icon="map-marker"
+                variant="ghost"
+                onPress={() =>
+                  router.push({
+                    pathname: PATH.WAREHOUSE_MAP,
+                    params: { equipment_id: e.id, wh: e.warehouse_id },
+                  })
                 }
               />
-            </Card>
-            {!!e.kit_contents?.length && (
-              <Card style={{ gap: spacing.sm }}>
-                <H3>Expected kit contents</H3>
-                {e.kit_contents.map((item: string) => (
-                  <Body key={item}>• {item}</Body>
-                ))}
+            </Row>
+            <View
+              style={{ gap: spacing.sm, alignItems: desktop ? "flex-start" : "stretch" }}
+              testID="equipment-loan-action"
+            >
+              {e.status === "available" && (
+                <Button
+                  testID="equipment-checkout-button"
+                  title="Sign out"
+                  icon="account-arrow-right"
+                  onPress={() =>
+                    router.push({
+                      pathname: PATH.EQUIPMENT_ACTION,
+                      params: { id: e.id, mode: "checkout" },
+                    })
+                  }
+                />
+              )}
+              {e.status === "checked_out" && (
+                <Button
+                  testID="equipment-return-button"
+                  title="Sign back in"
+                  icon="keyboard-return"
+                  variant="success"
+                  onPress={() =>
+                    router.push({
+                      pathname: PATH.EQUIPMENT_ACTION,
+                      params: { id: e.id, mode: "return" },
+                    })
+                  }
+                />
+              )}
+              {e.status === "maintenance" && (e.asset_status || "Active") === "Active" && (
+                <Card style={{ gap: spacing.md }}>
+                  <Body>
+                    This kit is held out of service. Check its condition and records before making
+                    it available.
+                  </Body>
+                  {isStaff(user) && (
+                    <Button
+                      testID="equipment-mark-available"
+                      title="Mark available"
+                      icon="wrench-check"
+                      onPress={markAvailable}
+                    />
+                  )}
+                </Card>
+              )}
+            </View>
+            <AssetSummary
+              asset={e}
+              desktop={desktop}
+              status={displayedStatus}
+              qr={qr.data?.data_uri}
+            />
+            <View
+              testID="equipment-media-grid"
+              style={{ flexDirection: desktop && !editing ? "row" : "column", gap: spacing.md }}
+            >
+              <Card style={{ width: desktop && !editing ? 320 : "100%", gap: spacing.md }}>
+                <H3>{editing ? "Edit equipment" : "Equipment photo"}</H3>
+                {equipmentPhoto ? (
+                  <Image
+                    source={equipmentPhoto}
+                    accessibilityLabel={e.name + " equipment photo"}
+                    style={{
+                      width: "100%",
+                      maxWidth: desktop ? 280 : 360,
+                      aspectRatio: 1.25,
+                      borderRadius: radius.sm,
+                    }}
+                    contentFit="contain"
+                  />
+                ) : (
+                  <Label>No equipment photo yet</Label>
+                )}
+                {canAddPhoto && !canEdit && (
+                  <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
+                    <Button
+                      title={equipmentPhoto ? "Change photo" : "Upload photo"}
+                      icon="image-plus"
+                      loading={busy}
+                      onPress={pickPhoto}
+                    />
+                    <Button
+                      title="Take cover photo"
+                      icon="camera"
+                      disabled={busy}
+                      onPress={openCamera}
+                    />
+                  </Row>
+                )}
+                {canEdit &&
+                  (editing ? (
+                    <View style={{ gap: spacing.sm }}>
+                      {(
+                        [
+                          ["legion_id", "Legion ID"],
+                          ["registration_number", "Registration no."],
+                          ...complianceField,
+                          ["last_serviced", "Last Serviced (YYYY-MM-DD)"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <Field
+                          key={key}
+                          label={label}
+                          value={registry[key] || ""}
+                          onChangeText={(value) =>
+                            setRegistry((current) => ({ ...current, [key]: value }))
+                          }
+                          maxLength={key === "last_serviced" ? 10 : 100}
+                        />
+                      ))}
+                      <Label>Maintenance status</Label>
+                      <ChipRow
+                        testIDPrefix="asset-edit-maintenance"
+                        value={registry.maintenance_status || ""}
+                        onChange={(maintenance_status) =>
+                          setRegistry((current) => ({ ...current, maintenance_status }))
+                        }
+                        options={[
+                          { value: "", label: "Not recorded" },
+                          ...(options.data?.maintenance || []).map((value) => ({
+                            value,
+                            label: value,
+                          })),
+                        ]}
+                      />
+                      <Label>Equipment status</Label>
+                      {loan ? (
+                        <Body>
+                          {registry.asset_status || "Active"} — return the kit before changing
+                          equipment status.
+                        </Body>
+                      ) : (
+                        <ChipRow
+                          testIDPrefix="registry-asset-status"
+                          value={registry.asset_status || "Active"}
+                          onChange={(asset_status) =>
+                            setRegistry((current) => ({ ...current, asset_status }))
+                          }
+                          options={(options.data?.asset_status || ["Active", "Inactive"]).map(
+                            (value) => ({ value, label: value }),
+                          )}
+                        />
+                      )}
+                      <Field
+                        testID="equipment-kit-contents"
+                        label="Kit contents (one tool or accessory per line)"
+                        value={kitContents}
+                        onChangeText={setKitContents}
+                        multiline
+                        placeholder="Power cable\nRouter\nMounting bracket"
+                      />
+                      <Field
+                        testID="equipment-edit-kit-id"
+                        label="Kit ID"
+                        value={kitId}
+                        onChangeText={setKitId}
+                        autoCapitalize="characters"
+                        maxLength={100}
+                      />
+                      <Body style={{ fontSize: 12 }}>
+                        Changing the Kit ID updates its QR code. Reprint and replace the old QR
+                        labels.
+                      </Body>
+                      <Field
+                        label="Equipment name"
+                        value={name}
+                        onChangeText={setName}
+                        maxLength={160}
+                      />
+                      <Field
+                        label="Serial number"
+                        value={serialNumber}
+                        onChangeText={setSerialNumber}
+                        maxLength={100}
+                      />
+                      <Field
+                        label="Make/model"
+                        value={makeModel}
+                        onChangeText={setMakeModel}
+                        maxLength={160}
+                      />
+                      <Label>Equipment type</Label>
+                      {options.isError ? (
+                        <ErrorState message={options.error.message} onRetry={options.refetch} />
+                      ) : (
+                        <ChipRow
+                          testIDPrefix="registry-type"
+                          value={equipmentType}
+                          onChange={setEquipmentType}
+                          options={(options.data?.type || []).map((value) => ({
+                            value,
+                            label: value,
+                          }))}
+                        />
+                      )}
+                      <Label>Loan availability</Label>
+                      {loan ? (
+                        <Body>
+                          {displayedStatus} — return the kit before changing status or home
+                          location.
+                        </Body>
+                      ) : (
+                        <ChipRow
+                          testIDPrefix="registry-status"
+                          value={registryStatus}
+                          onChange={setRegistryStatus}
+                          options={(options.data?.status || [])
+                            .filter((value) => !["Signed out", "Overdue"].includes(value))
+                            .map((value) => ({ value, label: value }))}
+                        />
+                      )}
+                      <Label>Home base</Label>
+                      {loan ? (
+                        <Body>{homeBase}</Body>
+                      ) : (
+                        <ChipRow
+                          testIDPrefix="registry-home"
+                          value={homeBase}
+                          onChange={(value) => {
+                            setHomeBase(value)
+                            setStorageBin("")
+                          }}
+                          options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
+                        />
+                      )}
+                      {!loan && (
+                        <>
+                          <Field
+                            label="Find storage location"
+                            value={binSearch}
+                            onChangeText={setBinSearch}
+                            placeholder="SEC1-L1-B1"
+                          />
+                          {bins.isError ? (
+                            <ErrorState message={bins.error.message} onRetry={bins.refetch} />
+                          ) : (
+                            <ChipRow
+                              testIDPrefix="registry-bin"
+                              value={storageBin}
+                              onChange={setStorageBin}
+                              options={[
+                                { value: "", label: "Not assigned" },
+                                ...(bins.data || [])
+                                  .filter(
+                                    (b) =>
+                                      b.id === storageBin ||
+                                      b.code.toLowerCase().includes(binSearch.toLowerCase()),
+                                  )
+                                  .slice(0, 30)
+                                  .map((b) => ({ value: b.id, label: b.code })),
+                              ]}
+                            />
+                          )}
+                          <Field
+                            label="Other storage location (if no rack bin)"
+                            editable={!storageBin}
+                            value={registry.storage_location_text || ""}
+                            onChangeText={(storage_location_text) =>
+                              setRegistry((current) => ({ ...current, storage_location_text }))
+                            }
+                            maxLength={200}
+                            placeholder="Carpark 2, Storeroom, Yard…"
+                          />
+                          <Body>
+                            Search to narrow locations; showing up to 30 matches. Free-text
+                            locations are preserved without guessing map coordinates.
+                          </Body>
+                        </>
+                      )}
+                      <Label>Add a choice</Label>
+                      <ChipRow
+                        testIDPrefix="registry-option-kind"
+                        value={optionKind}
+                        onChange={setOptionKind}
+                        options={[
+                          { value: "type", label: "Equipment type" },
+                          { value: "status", label: "Loan availability" },
+                          { value: "asset_status", label: "Equipment status" },
+                          { value: "maintenance", label: "Maintenance status" },
+                        ]}
+                      />
+                      <Field
+                        label="New option"
+                        value={newOption}
+                        onChangeText={setNewOption}
+                        maxLength={80}
+                      />
+                      <Button
+                        title="Add option"
+                        variant="secondary"
+                        loading={optionBusy}
+                        disabled={!newOption.trim()}
+                        onPress={addOption}
+                      />
+                      <Body>
+                        Only Active equipment with Available loan status can be loaned. Other
+                        statuses hold the kit out of service. Signed out and Overdue are automatic.
+                      </Body>
+                      <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
+                        <Button
+                          title="Save details"
+                          loading={savingDetails}
+                          disabled={!name.trim() || !kitId.trim() || !equipmentType || optionBusy}
+                          onPress={saveDetails}
+                        />
+                        <Button
+                          title="Cancel"
+                          variant="ghost"
+                          disabled={savingDetails}
+                          onPress={() => setEditing(false)}
+                        />
+                      </Row>
+                    </View>
+                  ) : (
+                    <Button
+                      title="Edit equipment"
+                      icon="pencil"
+                      variant="ghost"
+                      onPress={() => {
+                        setRegistry({
+                          legion_id: e.legion_id || "",
+                          registration_number: e.registration_number || "",
+                          storage_location_text: e.storage_location_text || "",
+                          last_serviced: e.last_serviced || "",
+                          identifier: e.identifier || "",
+                          registration_expiry: e.registration_expiry || "",
+                          next_service_date: e.next_service_date || "",
+                          maintenance_status: e.maintenance_status || "",
+                          asset_status: e.asset_status || "Active",
+                        })
+                        setKitContents((e.kit_contents || []).join("\n"))
+                        setKitId(e.code)
+                        setName(e.name)
+                        setSerialNumber(e.serial_number || "")
+                        setEquipmentType(e.equipment_type || e.category || "")
+                        setMakeModel(e.make_model || [e.make, e.model].filter(Boolean).join(" / "))
+                        setHomeBase(e.warehouse_id)
+                        setStorageBin(e.home_bin_id || "")
+                        setRegistryStatus(
+                          loan
+                            ? displayedStatus
+                            : e.registry_status ||
+                                (e.status === "available" ? "Available" : "Needs inspection"),
+                        )
+                        setBinSearch("")
+                        setEditing(true)
+                      }}
+                    />
+                  ))}
               </Card>
-            )}
+
+              <View
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  flexDirection: desktop && editing ? "row" : "column",
+                  gap: spacing.md,
+                  alignItems: "stretch",
+                }}
+              >
+                <Card style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
+                  <ReferencePhoto
+                    paths={equipmentReferencePaths(e)}
+                    onChange={
+                      canEdit
+                        ? async (paths) => {
+                            await api(`/equipment/${id}/reference-photos`, {
+                              method: "PUT",
+                              body: { paths, expected_paths: equipmentReferencePaths(e) },
+                            })
+                            await qc.invalidateQueries()
+                            toast("Reference photos updated")
+                          }
+                        : undefined
+                    }
+                  />
+                </Card>
+                {!!e.kit_contents?.length && (
+                  <Card style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
+                    <H3>Expected kit contents</H3>
+                    {e.kit_contents.map((item: string) => (
+                      <Body key={item}>• {item}</Body>
+                    ))}
+                  </Card>
+                )}
+              </View>
+            </View>
             {loan && (
               <Card
                 style={{
@@ -721,53 +765,8 @@ export default function EquipmentDetail() {
               </Card>
             )}
 
-            {e.status === "available" && (
-              <Button
-                testID="equipment-checkout-button"
-                large
-                title="Sign out"
-                icon="account-arrow-right"
-                onPress={() =>
-                  router.push({
-                    pathname: PATH.EQUIPMENT_ACTION,
-                    params: { id: e.id, mode: "checkout" },
-                  })
-                }
-              />
-            )}
-            {e.status === "checked_out" && (
-              <Button
-                testID="equipment-return-button"
-                large
-                title="Sign back in"
-                icon="keyboard-return"
-                variant="success"
-                onPress={() =>
-                  router.push({
-                    pathname: PATH.EQUIPMENT_ACTION,
-                    params: { id: e.id, mode: "return" },
-                  })
-                }
-              />
-            )}
-            {e.status === "maintenance" && (e.asset_status || "Active") === "Active" && (
-              <Card style={{ gap: spacing.md }}>
-                <Body>
-                  This kit is held out of service. Check its condition and records before making it
-                  available.
-                </Body>
-                {isStaff(user) && (
-                  <Button
-                    testID="equipment-mark-available"
-                    title="Mark available"
-                    icon="wrench-check"
-                    onPress={markAvailable}
-                  />
-                )}
-              </Card>
-            )}
-
-            <H3>Handover Log</H3>
+            <H3>Handover log</H3>
+            {!e.handovers?.length && <Body>No handover recorded yet.</Body>}
             {(e.handovers || []).map((record: any) => (
               <Card key={record.id} style={{ gap: spacing.sm }}>
                 <Label>
@@ -846,6 +845,14 @@ export default function EquipmentDetail() {
                 )}
               </Card>
             ))}
+            {canEdit && (
+              <DeleteCatalogue
+                kind="equipment"
+                id={e.id}
+                name={e.name}
+                onDeleted={() => router.replace(PATH.TAB_EQUIPMENT)}
+              />
+            )}
           </ScrollView>
         )
       )}
