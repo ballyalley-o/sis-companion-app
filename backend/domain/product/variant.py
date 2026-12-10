@@ -40,6 +40,8 @@ class ProductVariant:
         key = f"{user['id']}:{body.client_ref}"
         # Preserve retry hashes for submissions created before parent/row-bin support.
         payload = body.model_dump(exclude={"parent_product_id", "base_value"})
+        if not body.terms:
+            payload.pop("terms", None)
         if body.parent_product_id is not None:
             payload["parent_product_id"] = body.parent_product_id
         if body.base_value is not None:
@@ -47,6 +49,11 @@ class ProductVariant:
         payload["variants"] = [row.model_dump(exclude_none=True) for row in body.variants]
         fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         existing = await self.repository.batch(key)
+        if existing and not body.terms:
+            # Empty optional terms and an omitted field represent the same request.
+            expanded = {**payload, "terms": []}
+            if hashlib.sha256(json.dumps(expanded, sort_keys=True).encode()).hexdigest() == existing["fingerprint"]:
+                fingerprint = existing["fingerprint"]
         if existing and existing["fingerprint"] != fingerprint:
             raise HTTPException(
                 409,

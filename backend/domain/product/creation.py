@@ -23,6 +23,8 @@ class ProductCreation:
         if not body.sku or not body.name or not body.unit:
             raise HTTPException(422, "SKU, name and unit cannot be blank")
         raw = body.model_dump(exclude={"client_ref", "opening_locations"})
+        if not body.terms:
+            raw.pop("terms", None)
         if body.opening_locations is not None:
             raw["opening_locations"] = [row.model_dump() for row in body.opening_locations]
         raw["sku"] = raw["sku"].upper()
@@ -37,6 +39,10 @@ class ProductCreation:
             raise HTTPException(
                 409, "This product was archived; it cannot be recreated by retrying."
             )
+        if existing and not body.terms:
+            expanded = {**raw, "terms": []}
+            if hashlib.sha256(json.dumps(expanded, sort_keys=True).encode()).hexdigest() == existing.get("creation_fingerprint"):
+                fingerprint = existing["creation_fingerprint"]
         if existing and existing.get("creation_fingerprint") != fingerprint:
             raise HTTPException(
                 409,
