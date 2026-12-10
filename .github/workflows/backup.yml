@@ -1,0 +1,59 @@
+name: Database and photo backup
+on:
+  schedule:
+    - cron: '0 16 * * *' # 02:00 Australia/Brisbane (UTC+10), no daylight-saving shift
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Operation (initialize once before enabling scheduled backups)
+        required: true
+        default: backup
+        type: choice
+        options: [backup, initialize, check]
+permissions:
+  contents: read
+concurrency:
+  group: sis-companion-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.event_name == 'workflow_dispatch' || vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: backup
+    env:
+      BACKUP_MONGO_URL: ${{ secrets.BACKUP_MONGO_URL }}
+      BACKUP_DB_NAME: ${{ secrets.BACKUP_DB_NAME }}
+      BACKUP_SOURCE_BUCKET: ${{ secrets.BACKUP_SOURCE_BUCKET }}
+      BACKUP_SOURCE_ENDPOINT: ${{ secrets.BACKUP_SOURCE_ENDPOINT }}
+      BACKUP_SOURCE_ACCESS_KEY_ID: ${{ secrets.BACKUP_SOURCE_ACCESS_KEY_ID }}
+      BACKUP_SOURCE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SOURCE_SECRET_ACCESS_KEY }}
+      BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+      BACKUP_ENDPOINT: ${{ secrets.BACKUP_ENDPOINT }}
+      BACKUP_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+      BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+      RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+      BACKUP_ACTION: ${{ inputs.action || 'backup' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test backup safety and restore verification
+        run: python3 -m unittest discover -s ops/backup -p 'test_*.py'
+      - name: Build isolated backup runner
+        run: docker build -f ops/backup/Dockerfile -t sis-backup ops/backup
+      - name: Run encrypted backup operation
+        run: |
+          docker run --rm --name sis-backup --tmpfs /work:rw,noexec,nosuid,size=4g --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            -e BACKUP_MONGO_URL -e BACKUP_DB_NAME \
+            -e BACKUP_SOURCE_BUCKET -e BACKUP_SOURCE_ENDPOINT \
+            -e BACKUP_SOURCE_ACCESS_KEY_ID -e BACKUP_SOURCE_SECRET_ACCESS_KEY \
+            -e BACKUP_BUCKET -e BACKUP_ENDPOINT -e BACKUP_ACCESS_KEY_ID -e BACKUP_SECRET_ACCESS_KEY \
+            -e RESTIC_PASSWORD sis-backup "$BACKUP_ACTION"
+      - name: Write operational result
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          printf 'Backup operation: %s\nResult: %s\nSchedule: nightly 02:00 Brisbane\nRetention: 15 days, with last verified snapshot preserved\n' "$BACKUP_ACTION" "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          docker rm -f sis-backup 2>/dev/null || true
