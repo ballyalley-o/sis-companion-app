@@ -1,3 +1,4 @@
+import { BinNickname } from "feature/warehouse/component/bin-nickname"
 import { PATH } from 'route/path'
 import { useEffect } from "react"
 import { ScrollView, useWindowDimensions, View } from "react-native"
@@ -56,6 +57,9 @@ export default function BinDetail() {
               <Card style={{ gap: spacing.md }}>
                 <H3>Location</H3>
                 <Mono>{b.code}</Mono>
+                {!!b.name && <Body>{b.name}</Body>}
+                {!!b.nicknames?.length && <Body>{b.nicknames.join(" · ")}</Body>}
+                {isStaff(user) && <BinNickname bin={b} />}
                 <Row style={{ flexWrap: "wrap" }}><Label>{b.warehouse_id}</Label>{location && <Label>{location.section.area}</Label>}</Row>
                 {location && <Body>{location.section.name || location.section.code} · {location.section.kind === "yard" ? `Position ${String(location.bay).padStart(2, "0")}` : location.section.kind === "container" && location.section.bays === 1 && location.section.levels === 1 ? "Whole container" : `Level ${location.level} · Bay ${String(location.bay).padStart(2, "0")}`}</Body>}
                 {!!b.description && <Body style={{ fontSize: 13 }}>{b.description}</Body>}
