@@ -21,9 +21,12 @@ export function OrderTable({
   }
   const secondary = { color: colors.muted, fontSize: 12, marginTop: 5 }
   return (
-    <div style={{ width: "100%", overflowX: "auto" }}>
+    <div
+      data-testid="order-table-scroll"
+      style={{ width: "100%", overflow: "auto", maxHeight: "65vh" }}
+    >
       <table
-        aria-label="Orders"
+        aria-label="Order"
         style={{
           width: "100%",
           minWidth: 1000,
@@ -50,6 +53,10 @@ export function OrderTable({
                 scope="col"
                 style={{
                   ...cell,
+                  position: "sticky",
+                  top: 0,
+                  zIndex: 1,
+                  background: colors.surfaceTertiary,
                   whiteSpace: "nowrap",
                   width: ["18%", "18%", "10%", "11%", "17%", "13%", "13%"][index],
                 }}

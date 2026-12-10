@@ -70,7 +70,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const { colors } = useTheme()
   const { user } = useAuth()
   const insets = useSafeAreaInsets()
-  const desktop = useWindowDimensions().width >= 1000
+  const { width, height } = useWindowDimensions()
+  const desktop = width >= 1000
   const router = useRouter()
   const toast = useToast()
   const query = useQueryClient()
@@ -137,9 +138,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       <H3>{title}</H3><Body>{view === "registry" ? "The same 12 fields as your Microsoft Lists registry. Active/Inactive is separate from loan status. Attachment counts from CSV do not include the photo files." : view === "loan" ? "Kit ID links to the register. Latest Record no. (RN) opens the exact handover record. Registry Active/Inactive remains separate from loan availability." : "Every RN belongs to a registered kit. Confirmed tracking, sign-outs and returns retain their original action and evidence. Click an RN to inspect its details."}</Body>
       <Row style={{ justifyContent: "space-between" }}><Label>{data.data?.total ?? 0} {view === "handover" ? "events" : "kits"}</Label><Button title="Refresh" variant="ghost" onPress={() => { void data.refetch() }} /></Row>
       {data.isLoading ? <Loading /> : data.isError ? <ErrorState message={data.error.message} onRetry={data.refetch} /> : !data.data?.items.length ? <EmptyState icon="toolbox-outline" title={search ? "No matching records" : view === "handover" ? "No handovers recorded" : view === "loan" ? "No tracking records yet" : "No equipment registered"} text={view === "handover" ? "Sign out a kit or record a return to create a log entry." : "Add your equipment to get started."} /> : desktop ? <ScrollView horizontal>
-        <View><Row style={{ backgroundColor: colors.surfaceTertiary, alignItems: "stretch", gap: 0 }}>{columns[view].map(column => <View key={column.label} style={{ width: (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? 250 : 180, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}><Label>{column.label}</Label></View>)}<View style={{ width: 190, padding: spacing.md }}><Label>Actions</Label></View></Row>
+        <ScrollView testID="equipment-table-scroll" nestedScrollEnabled stickyHeaderIndices={[0]} style={{ width: columns[view].reduce((total, column) => total + (["Kit ID / equipment", "Kit ID", "Equipment Name"].includes(column.label) ? 250 : 180), 190), maxHeight: Math.max(280, height * 0.65) }}><Row style={{ backgroundColor: colors.surfaceTertiary, alignItems: "stretch", gap: 0 }}>{columns[view].map(column => <View key={column.label} style={{ width: (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? 250 : 180, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}><Label>{column.label}</Label></View>)}<View style={{ width: 190, padding: spacing.md }}><Label>Actions</Label></View></Row>
           {data.data.items.map(row => <Row key={row.id} testID={`equipment-record-${row.id}`} style={{ alignItems: "stretch", gap: 0, backgroundColor: colors.surfaceSecondary }}>{columns[view].map(column => <View key={column.label} style={{ width: (column.label === "Kit ID / equipment" || column.label === "Kit ID" || column.label === "Equipment Name") ? 250 : 180, padding: spacing.md, borderWidth: 1, borderColor: colors.border, justifyContent: "center", alignItems: "flex-start" }}>{cell(row, column)}</View>)}<View style={{ width: 190, padding: spacing.md }}>{actions(row)}</View></Row>)}
-        </View>
+        </ScrollView>
       </ScrollView> : <View style={{ gap: spacing.sm }}>{data.data.items.map(row => {
         const key = `${view}:${warehouse}:${row.id}`
         const isExpanded = expanded === key

@@ -20,7 +20,6 @@ export function TabStrip<T extends string>({
     <View
       style={{
         backgroundColor: colors.surfaceTertiary,
-        borderBottomWidth: 1,
         borderColor: colors.border,
       }}
     >
@@ -76,8 +75,8 @@ export function TabStrip<T extends string>({
                   borderTopRightRadius: 8,
                   borderWidth: 1,
                   borderColor: selected ? colors.border : "transparent",
-                  borderBottomColor: selected ? colors.surface : "transparent",
-                  marginBottom: -1,
+                  borderBottomWidth: 0,
+                  marginBottom: 0,
                   backgroundColor: selected
                     ? colors.surface
                     : hovered || pressed
