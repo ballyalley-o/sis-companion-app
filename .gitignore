@@ -93,3 +93,6 @@ android-sdk/
 # Private backup credentials and restored database/photo data
 ops/backup/backup.env
 .backup-restore/
+
+# Generated build metadata
+frontend/public/release.json
