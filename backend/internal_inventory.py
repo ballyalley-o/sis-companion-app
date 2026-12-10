@@ -1,3 +1,4 @@
+from search_terms import SearchTerms
 from domain.product.conflict import sku_conflict
 from domain.product.location import LocationRemoval, LocationRemovalIn, visible_stock
 """Internal stock maintenance and scoped Excel export routes."""
@@ -23,6 +24,7 @@ class FamilyEdit(BaseModel):
     name: str = Field(min_length=1, max_length=110)
 
 class ProductEdit(BaseModel):
+    terms: SearchTerms | None = None
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     sku: str | None = Field(default=None, min_length=1, max_length=80)
     expected_sku: str | None = None
@@ -46,6 +48,8 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         if not product:
             raise HTTPException(404, "Product not found")
         values = body.model_dump(exclude={"sku", "expected_sku", "confirm_sku_change"})
+        if body.terms is None:
+            values.pop("terms", None)
         sku = body.sku.upper() if body.sku else product["sku"]
         if sku != product["sku"]:
             if not body.confirm_sku_change or body.expected_sku != product["sku"]:

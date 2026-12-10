@@ -425,13 +425,13 @@ async def list_products(q: str = "", warehouse_id: Optional[str] = None, user=De
     filt = {"archived": {"$ne": True}}
     if q.strip():
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
-        filt["$or"] = [{"sku": rx}, {"name": rx}, {"description": rx}]
+        filt["$or"] = [{"sku": rx}, {"name": rx}, {"description": rx}, {"terms": rx}]
     prods = await db.products.find(filt, NOPROJ).sort("sku", 1).to_list(200)
     return [await product_with_stock(p, wh) for p in prods]
 
 
 def _vocab(p):
-    return set(re.findall(r"[a-z0-9]+", f"{p['sku']} {p['name']} {p.get('description', '')}".lower())) | {p["sku"].lower()}
+    return set(re.findall(r"[a-z0-9]+", f"{p['sku']} {p['name']} {p.get('description', '')} {' '.join(p.get('terms') or [])}".lower())) | {p["sku"].lower()}
 
 
 @api.get("/products/suggest")
@@ -505,9 +505,12 @@ async def list_bins(warehouse_id: Optional[str] = None, user=Depends(current_use
             section = positions[b["warehouse_id"]].get(canonical_location(b["code"]))
         except ValueError:
             section = None
-        result.append({**b, **counts[b["id"]], "on_map": bool(section), "area": (section or {}).get("area", ""), "location_kind": (section or {}).get("kind", b.get("location_kind", "rack")), "location_name": (section or {}).get("name", ""), "section_color": (section or {}).get("color"), "qr_payload": bin_qr_payload(b)})
+        result.append({**b, **counts[b["id"]], "on_map": bool(section), "area": (section or {}).get("area", ""), "location_kind": (section or {}).get("kind", b.get("location_kind", "rack")), "location_name": (section or {}).get("name", ""), "section_aliases": (section or {}).get("aliases", []), "section_color": (section or {}).get("color"), "qr_payload": bin_qr_payload(b)})
     return result
 
+
+from location_nickname import register_bin_nickname
+register_bin_nickname(api, db, roles, ensure_wh_access, audit, iso)
 
 class BinIn(BaseModel):
     code: str = Field(min_length=1, max_length=80)
