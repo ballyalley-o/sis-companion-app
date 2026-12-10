@@ -42,6 +42,7 @@ async function run() {
   assert.deepEqual(JSON.parse(JSON.stringify(getCalls()[0].body)), {
     name: "Pipe",
     description: "",
+    terms: [],
     unit: "ea",
     reorder_level: 0,
     sku: "RENAMED",

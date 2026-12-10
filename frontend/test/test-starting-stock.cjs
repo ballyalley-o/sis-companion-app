@@ -30,6 +30,7 @@ function resolve(name) {
   if (name === 'lib/api') return { uid: () => 'creation-ref-'+counter++, api: async (url, options) => { if (url.startsWith('/product-sku?')) return { conflict: null, can_archive: false, archive_blocker: null }; calls.push({url, ...options}); if (fail) throw Error('Interrupted'); return {id:'new'} } }
   if (name === 'lib/hook') return { useApi: url => ({ refetch: async()=>{}, data: url?.startsWith('/bins?') ? [{id:'b1',code:'SEC1-L1-B01',on_map:true}, {id:'shelf',code:'STOREROOM-SHELF',on_map:true,location_kind:'storeroom'}, {id:'storage',code:'STOREROOM-STOCK',on_map:true,location_kind:'storeroom'}, ...Array.from({length:6}, (_,i)=>({id:'sec4-'+i,code:'SEC4-L2-B'+String(i+5).padStart(2,'0'),on_map:true}))] : url === '/inventory-mode' ? {provider:'internal'} : url?.startsWith('/warehouse-layout/') ? {revision:3,configured:true,sections:[{code:'SEC4',bays_per_level:[8,8,14,14]}]} : null }) }
   if (name === 'state/auth') return { useAuth: () => ({user:{role:'admin'}}), isStaff: () => true, isRegionalManager: () => false }
+  if (name === 'component/term-editor') return {TermEditor:'TermEditor'}
   if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
   if (name === 'design/theme') return { spacing:{}, useTheme: () => ({colors:{}}) }
   if (name === 'route/path') return {PATH:{}}
