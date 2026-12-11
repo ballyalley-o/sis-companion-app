@@ -159,7 +159,13 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
         changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced", *COMPLIANCE_FIELD) if key in body.model_fields_set})
         if body.kit_items is not None:
-            changes["kit_items"] = [item.record() for item in body.kit_items]
+            previous = {item["name"].casefold(): item for item in equipment.get("kit_items") or []}
+            changes["kit_items"] = []
+            for item in body.kit_items:
+                record = item.record()
+                if not {"measurement_value", "measurement_unit"} & item.model_fields_set:
+                    record.update({key: value for key, value in previous.get(item.name.casefold(), {}).items() if key in ("measurement_value", "measurement_unit")})
+                changes["kit_items"].append(record)
         for field in ("track_registration", "track_service"):
             if getattr(body, field) is not None:
                 changes[field] = getattr(body, field)

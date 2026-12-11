@@ -3,6 +3,7 @@ import { KitEditor } from "feature/equipment/component/kit-editor"
 import { ProfileOption } from "feature/equipment/component/profile-option"
 import {
   kitDraft,
+  measurementLabel,
   validKit,
   kitPayload,
   equipmentProfile,
@@ -422,9 +423,19 @@ export default function EquipmentDetail() {
             />
             <View
               testID="equipment-media-grid"
-              style={{ flexDirection: desktop && !editing ? "row" : "column", flexShrink: 0, gap: spacing.md }}
+              style={{
+                flexDirection: desktop && !editing ? "row" : "column",
+                flexShrink: 0,
+                gap: spacing.md,
+              }}
             >
-              <Card style={{ width: desktop && !editing ? 320 : "100%", flexShrink: 0, gap: spacing.md }}>
+              <Card
+                style={{
+                  width: desktop && !editing ? 320 : "100%",
+                  flexShrink: 0,
+                  gap: spacing.md,
+                }}
+              >
                 <H3>{editing ? "Edit equipment" : "Equipment photo"}</H3>
                 {equipmentPhoto ? (
                   <Image
@@ -746,11 +757,14 @@ export default function EquipmentDetail() {
                       (item: {
                         name: string
                         quantity: number
+                        measurement_value?: number
+                        measurement_unit?: string
                         missing_quantity?: number
                         missing_note?: string
                       }) => (
                         <Body key={item.name}>
-                          • {item.name} × {item.quantity}
+                          • {item.name}
+                          {measurementLabel(item)} × {item.quantity}
                           {item.missing_quantity
                             ? ` — ${item.missing_quantity} missing: ${item.missing_note || "Review required"}`
                             : ""}

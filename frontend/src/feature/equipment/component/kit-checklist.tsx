@@ -1,3 +1,4 @@
+import { measurementLabel, type LengthUnit } from "feature/equipment/model/setup"
 import { useState } from "react"
 import { Pressable, View } from "react-native"
 import { Body, Button, Chip, Field, H3, Icon, Row } from "component/ui"
@@ -5,6 +6,8 @@ import { spacing, useTheme } from "design/theme"
 
 export type KitItem = {
   name: string
+  measurement_value?: number
+  measurement_unit?: LengthUnit
   expected_quantity?: number
   counted_quantity?: number
   status?: "present" | "missing"
@@ -74,7 +77,8 @@ export function KitChecklist({
               color={colors.onSurface}
             />
             <Body style={{ fontWeight: "700" }}>
-              {item.name} × {item.expected_quantity || 1}
+              {item.name}
+              {measurementLabel(item)} × {item.expected_quantity || 1}
             </Body>
           </Pressable>
           <Field
@@ -197,6 +201,7 @@ export function KitCheckRecord({
       {items.map((item) => (
         <Body key={item.name}>
           • {item.name}
+          {measurementLabel(item)}
           {item.expected_quantity !== undefined
             ? ` · ${item.counted_quantity ?? (item.status === "missing" ? 0 : item.expected_quantity)}/${item.expected_quantity}`
             : ""}{" "}

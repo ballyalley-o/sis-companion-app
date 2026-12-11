@@ -1,10 +1,11 @@
 """Kit-content snapshots recorded at collection, independent of later registry edits."""
+from equipment_setup import KitMeasurement
 from typing import Literal
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
 
-class KitCheck(BaseModel):
+class KitCheck(KitMeasurement):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
     expected_quantity: int | None = Field(default=None, ge=1, le=10000)
@@ -22,7 +23,15 @@ def check_contents(expected, checklist, note):
     quantities = {(item if isinstance(item, str) else item["name"]).casefold(): 1 if isinstance(item, str) else item["quantity"] for item in expected}
     if any(name not in names for name in quantities):
         raise HTTPException(422, "Check every configured kit item before confirming the handover; refresh if the contents changed")
+    definitions = {(item if isinstance(item, str) else item["name"]).casefold(): {} if isinstance(item, str) else item for item in expected}
     for item in checklist:
+        definition = definitions.get(item.name.casefold(), {})
+        if item.name.casefold() in definitions:
+            for field in ("measurement_value", "measurement_unit"):
+                value = definition.get(field)
+                if getattr(item, field) is not None and getattr(item, field) != value:
+                    raise HTTPException(422, "Kit measurements changed; refresh before confirming")
+                setattr(item, field, value)
         quantity = quantities.get(item.name.casefold(), item.expected_quantity or 1)
         if item.expected_quantity is not None and item.expected_quantity != quantity:
             raise HTTPException(422, "Kit quantities changed; refresh before confirming")
@@ -36,13 +45,13 @@ def check_contents(expected, checklist, note):
     missing = [item.name for item in checklist if item.status == "missing"]
     if missing and (not note.strip() or note.strip().casefold() in {"not checked", "none", "n/a"}):
         raise HTTPException(422, "Explain the missing kit items before confirming the handover")
-    summary = "; ".join(f"{item.name}: {item.status}" + (f" ({item.counted_quantity}/{item.expected_quantity})" if item.counted_quantity is not None else "") for item in checklist)
+    summary = "; ".join(f"{item.name}" + (f" ({item.measurement_value:g} {item.measurement_unit})" if item.measurement_value is not None else "") + f": {item.status}" + (f" ({item.counted_quantity}/{item.expected_quantity})" if item.counted_quantity is not None else "") for item in checklist)
     return summary, (f"Missing: {', '.join(missing)}. Notes: {note.strip()}" if missing else note.strip() or "None reported")
 
 
 def return_contents(equipment, loan):
     snapshot = loan.get("checkout_kit_checklist")
     if snapshot is not None:
-        return [{"name": item["name"], "quantity": item.get("expected_quantity") or 1} for item in snapshot]
+        return [{"name": item["name"], "quantity": item.get("expected_quantity") or 1, **{key: item[key] for key in ("measurement_value", "measurement_unit") if item.get(key) is not None}} for item in snapshot]
     from equipment_setup import configured_contents
     return configured_contents(equipment)

@@ -21,3 +21,11 @@ assert(validKit([{name:'Hose',quantity:'3',missing_quantity:'1',missing_note:'Aw
 const missing=kitPayload([{name:'Hose',quantity:'3',missing_quantity:'1',missing_note:' Awaiting replacement '}])[0]
 assert.equal(missing.missing_quantity,1)
 assert.equal(kitDraft({kit_items:[missing]})[0].missing_note,'Awaiting replacement')
+
+const measured = {name:'Hose',quantity:'2',measurement_value:'1.5',measurement_unit:'m'}
+assert(validKit([measured]))
+assert.equal(kitPayload([measured])[0].measurement_value,1.5)
+assert.equal(kitDraft({kit_items:kitPayload([measured])})[0].measurement_unit,'m')
+for (const value of ['', '0', '-2', 'Infinity', 'wrong']) assert(!validKit([{...measured,measurement_value:value}]))
+assert(!validKit([{...measured,measurement_unit:undefined}]))
+assert.equal(exportsValue.measurementLabel({measurement_value:1.5,measurement_unit:'m'}),' (1.5 m)')

@@ -1,7 +1,7 @@
 import { View } from "react-native"
-import { Body, Button, Field, H3, Row } from "component/ui"
+import { Body, Button, Field, H3, Row, ChipRow } from "component/ui"
 import { spacing } from "design/theme"
-import type { KitDraft } from "feature/equipment/model/setup"
+import { LENGTH_UNIT, type KitDraft } from "feature/equipment/model/setup"
 
 export function KitEditor({
   items,
@@ -68,6 +68,59 @@ export function KitEditor({
               onPress={() => onChange(items.filter((_, i) => i !== index))}
             />
           </Row>
+          <Button
+            testID={`kit-content-measurement-${index}`}
+            title={item.measurement_unit ? "Remove length" : "Add length (optional)"}
+            variant="ghost"
+            onPress={() =>
+              onChange(
+                items.map((value, i) =>
+                  i === index
+                    ? {
+                        ...value,
+                        measurement_unit: item.measurement_unit ? undefined : "m",
+                        measurement_value: "",
+                      }
+                    : value,
+                ),
+              )
+            }
+          />
+          {item.measurement_unit && (
+            <View style={{ gap: spacing.sm }}>
+              <Field
+                testID={`kit-content-length-${index}`}
+                label="Length per item"
+                keyboardType="decimal-pad"
+                value={item.measurement_value || ""}
+                onChangeText={(measurement_value) =>
+                  onChange(
+                    items.map((value, i) =>
+                      i === index ? { ...value, measurement_value } : value,
+                    ),
+                  )
+                }
+              />
+              <ChipRow
+                testIDPrefix={`kit-content-unit-${index}`}
+                value={item.measurement_unit}
+                onChange={(unit) =>
+                  onChange(
+                    items.map((value, i) =>
+                      i === index
+                        ? { ...value, measurement_unit: unit as KitDraft["measurement_unit"] }
+                        : value,
+                    ),
+                  )
+                }
+                options={LENGTH_UNIT.map((unit) => ({
+                  value: unit,
+                  label: unit === "in" ? "in (inch)" : unit,
+                }))}
+              />
+              <Body>Length describes each item. Quantity is the number of pieces to check.</Body>
+            </View>
+          )}
           {(item.missing_quantity ?? "0") !== "0" && (
             <View style={{ gap: spacing.sm }}>
               <Field

@@ -33,6 +33,11 @@ class ReferenceTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['kit_contents'],['Pressure hose'])
         self.assertFalse(result['track_registration'])
         self.assertFalse(result['track_service'])
+    async def test_create_preserves_measurement_separate_from_piece_count(self):
+        result=await self.create(kit_items=[{'name':'Hose','quantity':2,'measurement_value':1.5,'measurement_unit':'m'}])
+        stored=await self.db.equipment.find_one({'id':result['id']})
+        self.assertEqual(stored['kit_items'],[{'name':'Hose','quantity':2,'measurement_value':1.5,'measurement_unit':'m'}])
+
     async def test_preview_serial_saves_exact_value_and_shortage(self):
         from equipment_setup import preview_serial, kit_shortage
         preview=preview_serial(self.user['id'],server.JWT_SECRET)

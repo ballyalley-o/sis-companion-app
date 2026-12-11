@@ -5,7 +5,8 @@
     "title": "Equipment settings and mobile layout fixes",
     "notes": [
       "Manage equipment type and status choices in administrator Settings instead of equipment forms.",
-      "Long equipment contents lists grow within their panel on mobile, keeping handover and loan history below the list."
+      "Long equipment contents lists grow within their panel on mobile, keeping handover and loan history below the list.",
+      "Add optional lengths in metres, centimetres, millimetres, inches or feet to kit contents, separate from the piece quantity."
     ]
   },
   {

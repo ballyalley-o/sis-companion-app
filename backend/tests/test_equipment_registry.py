@@ -109,4 +109,11 @@ class RegistryTest(unittest.TestCase):
         self.user['role']='manager'
         self.assertEqual(self.edit(code='NEW-ID',expected_code='KIT1').status_code,403)
 
+    def test_legacy_edits_preserve_measurement_and_explicit_clear_removes_it(self):
+        self.db.equipment.rows[0]['kit_items']=[{'name':'Hose','quantity':2,'measurement_value':1.5,'measurement_unit':'m'}]
+        self.assertEqual(self.edit(kit_items=[{'name':'Hose','quantity':2}]).status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['kit_items'][0]['measurement_value'],1.5)
+        self.assertEqual(self.edit(kit_items=[{'name':'Hose','quantity':2,'measurement_value':None,'measurement_unit':None}]).status_code,200)
+        self.assertNotIn('measurement_value',self.db.equipment.rows[0]['kit_items'][0])
+
 if __name__ == '__main__': unittest.main()
