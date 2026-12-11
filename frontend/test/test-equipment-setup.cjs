@@ -13,3 +13,11 @@ assert.equal(equipmentProfile({name:'Packer testing unit'}).registration,false)
 assert.equal(equipmentProfile({name:'Packer testing unit'}).service,false)
 assert.equal(equipmentProfile({name:'Truck',track_registration:false}).registration,false)
 console.log('Kit quantities, legacy names, duplicate validation and optional equipment records passed.')
+
+assert(!validKit([{name:'Hose',quantity:'3',missing_quantity:'1'}]))
+assert(!validKit([{name:'Hose',quantity:'3',missing_quantity:'4',missing_note:'Lost'}]))
+assert(!validKit([{name:'Hose',quantity:'3',missing_quantity:''}]))
+assert(validKit([{name:'Hose',quantity:'3',missing_quantity:'1',missing_note:'Awaiting replacement'}]))
+const missing=kitPayload([{name:'Hose',quantity:'3',missing_quantity:'1',missing_note:' Awaiting replacement '}])[0]
+assert.equal(missing.missing_quantity,1)
+assert.equal(kitDraft({kit_items:[missing]})[0].missing_note,'Awaiting replacement')

@@ -71,3 +71,11 @@ loans and movements retain the number originally recorded. Matching activity is
 included within your existing rig/state permissions. If a previous number has
 been reused by another rig, ambiguous number-only records are not automatically
 assigned; records with a stable rig ID remain linked correctly.
+
+## Open a notification's record
+
+Select a notification to open its linked request, equipment, order or other source
+record. On desktop, the drawer closes as the record opens. Marking the notification
+read runs separately and cannot block navigation. Notifications without a supported
+record link expand their message instead. The tick marks a notification read without
+opening it. Access still follows your role and warehouse permissions.

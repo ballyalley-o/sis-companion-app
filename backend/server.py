@@ -18,7 +18,7 @@ from account_api import register_account_routes
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
-from equipment_setup import configured_contents, equipment_profile, internal_serial
+from equipment_setup import configured_contents, equipment_profile, resolve_serial, kit_shortage
 from equipment_checklist import KitCheck, check_contents, return_contents
 from equipment_record import register_equipment_record
 from equipment_csv import register_equipment_csv
@@ -978,6 +978,15 @@ async def list_receipts(warehouse_id: Optional[str] = None, user=Depends(roles("
     return await db.receipts.find({"warehouse_id": wh} if wh else {}, NOPROJ).sort("created_at", -1).to_list(200)
 
 
+@api.get("/receipts/{receipt_id}")
+async def receipt_detail(receipt_id: str, user=Depends(roles("manager", "admin"))):
+    receipt = await db.receipts.find_one({"id": receipt_id}, NOPROJ)
+    if not receipt:
+        raise HTTPException(404, "Receipt not found")
+    ensure_wh_access(user, receipt["warehouse_id"])
+    return receipt
+
+
 # ------------------------------------------------------ Zoho purchase receiving
 def _demo_purchase_order():
     return {
@@ -1797,6 +1806,8 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
         equipment_filter["warehouse_id"] = wh
     eqs = await db.equipment.find(equipment_filter, NOPROJ).sort("code", 1).to_list(1000)
     loans = {ln["id"]: ln for ln in await db.equipment_loans.find({"status": "out"}, NOPROJ).to_list(1000)}
+    from equipment_link_csv import latest_loans
+    recent = await latest_loans(db, [e["id"] for e in eqs])
     out = []
     nowi = iso()
     for e in eqs:
@@ -1813,6 +1824,7 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
         if status == "mine" and not (loan and loan["driller_id"] == user["id"]):
             continue
         e.update(compliance_indicator(e))
+        e.update(kit_shortage(e, loan or recent.get(e["id"])))
         out.append(e)
     return out
 
@@ -1842,8 +1854,7 @@ class EquipmentIn(RegistryField):
 @api.post("/equipment")
 async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
-    if body.generate_serial and body.serial_number:
-        raise HTTPException(422, "Clear the manufacturer serial before generating an internal reference")
+    serial = resolve_serial(body.generate_serial, body.serial_number, body.serial_reference_token, user["id"], JWT_SECRET)
     if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
     try:
@@ -1861,9 +1872,9 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
            "serial_number": (body.serial_number or "").strip() or None}
     doc.update(equipment_profile({**doc, "track_registration": body.track_registration, "track_service": body.track_service}))
     if body.kit_items is not None:
-        doc["kit_items"] = [item.model_dump() for item in body.kit_items]
+        doc["kit_items"] = [item.record() for item in body.kit_items]
     if body.generate_serial:
-        doc.update(serial_number=internal_serial(), serial_source="internal")
+        doc.update(serial_number=serial, serial_source="internal")
     if not doc.get("legion_id") and re.fullmatch(r"LGN[0-5]\d{2}", code):
         doc["legion_id"] = code
     try:
@@ -1881,6 +1892,7 @@ async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(cu
         raise HTTPException(404, "Equipment not found")
     hist = await db.equipment_loans.find({"equipment_id": eid}, NOPROJ).sort("checkout_at", -1).to_list(200)
     ensure_wh_access(user, e["warehouse_id"])
+    latest_loan = hist[0] if hist else None
     if loan_id:
         selected_loan = next((h for h in hist if h["id"] == loan_id), None) or await db.equipment_loans.find_one({"id": loan_id, "equipment_id": eid}, NOPROJ)
         if selected_loan:
@@ -1888,7 +1900,7 @@ async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(cu
     loan = next((h for h in hist if h["id"] == e.get("current_loan_id")), None)
     location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
     handovers = await EquipmentHandover(db).list(equipment_id=eid, warehouse=scope_wh(user, None), size=100)
-    return {**e, **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
+    return {**e, **kit_shortage(e, loan or latest_loan), **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
 
 
 class EquipmentDetailsIn(BaseModel):
@@ -2395,7 +2407,7 @@ register_microsoft_routes(api, db, current_user, public_user, make_token, audit,
 register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso)
 register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, audit, iso, nid)
 register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_access, audit, iso, nid)
-register_equipment_registry(api, db, current_user, roles, audit, iso, nid)
+register_equipment_registry(api, db, current_user, roles, audit, iso, nid, JWT_SECRET)
 register_equipment_record(api, db, roles, scope_wh, iso, current_user)
 register_equipment_csv(api, db, roles, scope_wh, audit, iso, nid)
 register_equipment_link_csv(api, db, roles, scope_wh, audit, iso)

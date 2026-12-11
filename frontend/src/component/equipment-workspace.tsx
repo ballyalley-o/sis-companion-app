@@ -1,3 +1,4 @@
+import { SerialField } from "feature/equipment/component/serial-field"
 import { KitEditor } from "feature/equipment/component/kit-editor"
 import { ProfileOption } from "feature/equipment/component/profile-option"
 import {
@@ -50,6 +51,8 @@ type RecordRow = {
   id: string
   code?: string
   name?: string
+  kit_missing_total?: number
+  kit_incomplete?: boolean
   serial_number?: string
   equipment_type?: string
   category?: string
@@ -199,11 +202,13 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     track_service: draft.track_service === undefined ? undefined : draft.track_service === "yes",
   })
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [serialBusy, setSerialBusy] = useState(false)
+  const [locationSearch, setLocationSearch] = useState("")
   const [printing, setPrinting] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [newType, setNewType] = useState("")
   const data = useApi<Result>(
-    `/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&page=${page}&status=${encodeURIComponent(filter)}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(maintenance)}&sort=${sort}&direction=${direction}`,
+    `/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&location=${encodeURIComponent(locationSearch)}&page=${page}&status=${encodeURIComponent(filter)}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(maintenance)}&sort=${sort}&direction=${direction}`,
   )
   const bins = useApi<{ id: string; code: string }[]>(
     creating ? `/bins?warehouse_id=${draft.warehouse_id}` : null,
@@ -261,6 +266,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         >
           {column.value(row)}
         </Body>
+        {column.label === "Equipment Name" && row.kit_incomplete && (
+          <Body style={{ fontSize: 12, color: colors.error }}>
+            {row.kit_missing_total} missing from kit
+          </Body>
+        )}
       </Pressable>
     ) : column.label === "Maintenance" ? (
       row.track_service === false ? (
@@ -331,6 +341,18 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             <Icon name="printer" size={20} color={colors.onSurface} />
           </Pressable>
         )}
+        {view === "registry" && user?.role === "admin" && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${row.code}`}
+            onPress={() =>
+              router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: row.id, edit: "1" } })
+            }
+            style={{ padding: 6 }}
+          >
+            <Icon name="pencil" size={18} color={colors.onSurface} />
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Open ${row.code || row.equipment_code}`}
@@ -342,6 +364,16 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       </Row>
     ) : (
       <View style={{ gap: spacing.sm }}>
+        {view === "registry" && user?.role === "admin" && (
+          <Button
+            title="Edit equipment"
+            icon="pencil"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: row.id, edit: "1" } })
+            }
+          />
+        )}
         {view !== "handover" && (
           <Button
             title="Print equipment label"
@@ -384,7 +416,15 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       </View>
     )
   const save = async () => {
-    if (busy || photoBusy || !validKit(contents) || !draft.name?.trim() || !draft.category) return
+    if (
+      busy ||
+      photoBusy ||
+      serialBusy ||
+      !validKit(contents) ||
+      !draft.name?.trim() ||
+      !draft.category
+    )
+      return
     setBusy(true)
     try {
       const result = await api<{ id: string }>("/equipment", {
@@ -395,6 +435,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           track_registration: profile.registration,
           track_service: profile.service,
           generate_serial: draft.generate_serial === "yes",
+          serial_reference_token: draft.serial_reference_token || null,
           legion_id: draft.legion_id || "",
           registration_number: draft.registration_number || "",
           storage_location_text: draft.storage_location_text || "",
@@ -505,6 +546,20 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             ).map((value) => ({ value, label: value || "All warehouses" }))}
           />
         </View>
+        {view !== "handover" && (
+          <Field
+            testID="equipment-location-search"
+            accessibilityLabel="Search equipment location"
+            placeholder="Location: bin, yard, container or storeroom"
+            value={locationSearch}
+            onChangeText={(value) => {
+              setLocationSearch(value)
+              setPage(1)
+            }}
+            maxLength={200}
+            style={desktop ? { minHeight: 40, height: 40, fontSize: 14 } : undefined}
+          />
+        )}
         {!desktop && view !== "handover" && (
           <ChipRow
             testIDPrefix="equipment-record-filter"
@@ -618,7 +673,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   )[column.label] || 170,
                 render: (row: RecordRow) => cell(row, column),
               })),
-              { label: "Action", width: 96, render: actions },
+              { label: "Action", width: 128, render: actions },
             ]}
             rows={data.data.items}
             rowKey={(row) => row.id}
@@ -665,7 +720,12 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                         color={colors.muted}
                       />
                     </Row>
-                    <View style={{ alignItems: "flex-start" }}>
+                    <View style={{ alignItems: "flex-start", gap: 4 }}>
+                      {row.kit_incomplete && (
+                        <Body style={{ fontSize: 12, color: colors.error }}>
+                          {row.kit_missing_total} missing from kit
+                        </Body>
+                      )}
                       <StatusPill status={tone(status)} label={status} />
                       {row.service_overdue && !isExpanded && (
                         <StatusPill status="overdue" label="Service overdue" />
@@ -830,7 +890,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               title="Close"
               icon="close"
               variant="ghost"
-              disabled={busy || photoBusy}
+              disabled={busy || photoBusy || serialBusy}
               onPress={() => setCreating(false)}
             />
           </Row>
@@ -840,13 +900,19 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             <Button
               title="Create equipment"
               loading={busy}
-              disabled={photoBusy || !validKit(contents) || !draft.name?.trim() || !draft.category}
+              disabled={
+                photoBusy ||
+                serialBusy ||
+                !validKit(contents) ||
+                !draft.name?.trim() ||
+                !draft.category
+              }
               onPress={save}
             />
           </Row>
         }
         onClose={() => {
-          if (!busy && !photoBusy) setCreating(false)
+          if (!busy && !photoBusy && !serialBusy) setCreating(false)
         }}
       >
         <View style={{ gap: spacing.lg }}>
@@ -859,7 +925,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                 ["code", "Kit ID (optional for ordinary equipment)"],
                 ["name", "Equipment name"],
                 ["legion_id", "Legion ID"],
-                ["serial_number", "Serial no."],
                 ["make_model", "Make / Model"],
                 ["identifier", "Identifier (optional)"],
                 ...(profile.registration
@@ -890,29 +955,28 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               </View>
             ))}
           </View>
-          <Button
-            testID="equipment-generate-serial"
-            disabled={draft.generate_serial !== "yes" && Boolean(draft.serial_number?.trim())}
-            title={
-              draft.generate_serial === "yes"
-                ? "Use manufacturer serial instead"
-                : "Generate internal serial"
-            }
-            variant="secondary"
-            onPress={() =>
+          <SerialField
+            testID="equipment-create-serial_number"
+            value={draft.serial_number || ""}
+            generated={draft.generate_serial === "yes"}
+            onBusyChange={setSerialBusy}
+            onChange={(serial_number) =>
               setDraft((current) => ({
                 ...current,
-                serial_number: "",
-                generate_serial: current.generate_serial === "yes" ? "no" : "yes",
+                serial_number,
+                generate_serial: "no",
+                serial_reference_token: "",
+              }))
+            }
+            onGenerated={(serial_number, serial_reference_token) =>
+              setDraft((current) => ({
+                ...current,
+                serial_number,
+                serial_reference_token,
+                generate_serial: "yes",
               }))
             }
           />
-          {draft.generate_serial === "yes" && (
-            <Body>
-              An internal SIS reference will be generated on save. It is not a manufacturer serial
-              or VIN.
-            </Body>
-          )}
           <ProfileOption
             registration={profile.registration}
             service={profile.service}

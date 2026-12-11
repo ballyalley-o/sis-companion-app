@@ -29,6 +29,8 @@ type Asset = {
   last_serviced?: string
   service_overdue?: boolean
   registration_expired?: boolean
+  kit_missing_total?: number
+  kit_incomplete?: boolean
   asset_status?: string
   overdue?: boolean
   status: string
@@ -106,6 +108,12 @@ export function AssetSummary({
               status={(e.asset_status || "Active") === "Active" ? "available" : "cancelled"}
               label={e.asset_status || "Active"}
             />
+            {e.kit_incomplete && (
+              <StatusPill
+                status="maintenance"
+                label={`${e.kit_missing_total || 1} missing from kit`}
+              />
+            )}
             {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
           </Row>
         </View>

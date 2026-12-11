@@ -6,6 +6,7 @@ from inventory_workbook import equipment_status
 from equipment_handover import EquipmentHandover, tracker_row
 from equipment_link_csv import latest_loans
 from equipment_compliance import compliance_indicator
+from equipment_setup import kit_shortage
 
 NOPROJ = {"_id": 0}
 
@@ -16,6 +17,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
                       status: Literal["all", "available", "out", "overdue", "mine"] = "all",
                       equipment_type: str = Query(default="", max_length=80), maintenance: str = Query(default="", max_length=80),
                       sort: Literal["code", "name", "equipment_type", "warehouse_id", "registration_expiry", "next_service_date", "maintenance_status"] = "code", direction: Literal["asc", "desc"] = "asc",
+                      location: str = Query(default="", max_length=200),
                       equipment_id: str | None = None, q: str = Query(default="", max_length=200), page: int = Query(default=1, ge=1, le=10000),
                       user=Depends(roles("admin", "manager"))):
         wh = scope_wh(user, warehouse_id)
@@ -28,6 +30,10 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
             query = {"archived": {"$ne": True}, **wh_filter}
             if q.strip():
                 query["$or"] = [{key: search} for key in ("code", "name", "serial_number", "equipment_type", "category", "make_model", "legion_id", "registration_number", "storage_location_text", "identifier", "maintenance_status")]
+            if location.strip():
+                location_search = {"$regex": re.escape(location.strip()), "$options": "i"}
+                locations = await db.bins.find({**wh_filter, "$or": [{field: location_search} for field in ("code", "name", "aliases", "nicknames", "zone", "description")]}, {"id": 1}).to_list(10000)
+                query.setdefault("$and", []).append({"$or": [{"home_bin_id": {"$in": [row["id"] for row in locations]}}, {"storage_location_text": location_search}]})
             if equipment_type:
                 query["equipment_type"] = equipment_type
             if maintenance:
@@ -36,7 +42,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
                 query["id"] = equipment_id
             if view == "loan":
                 history_ids = await db.equipment_loans.distinct("equipment_id", wh_filter)
-                query["$and"] = [{"$or": [{"loan_tracker": {"$exists": True}}, {"id": {"$in": history_ids}}]}]
+                query.setdefault("$and", []).append({"$or": [{"loan_tracker": {"$exists": True}}, {"id": {"$in": history_ids}}]})
             if status == "available":
                 query["status"] = "available"
             elif status == "out":
@@ -57,7 +63,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
             holders = {row["_id"]: row.get("holder", "") for row in last}
             bins = {b["id"]: b for b in await db.bins.find({"id": {"$in": [e.get("home_bin_id") for e in equipment]}, **wh_filter}, NOPROJ).to_list(size)}
             recent = await latest_loans(db, ids)
-            rows = [{**e, **compliance_indicator(e), **tracker_row(e, recent.get(e["id"]), iso()), "display_status": equipment_status(e, current.get(e.get("current_loan_id")), iso()), "current_loan": current.get(e.get("current_loan_id")), "last_holder": holders.get(e["id"], ""), "storage_location": bins.get(e.get("home_bin_id"), {}).get("code") or e.get("storage_location_text", "")} for e in equipment]
+            rows = [{**e, **kit_shortage(e, current.get(e.get("current_loan_id")) or recent.get(e["id"])), **compliance_indicator(e), **tracker_row(e, recent.get(e["id"]), iso()), "display_status": equipment_status(e, current.get(e.get("current_loan_id")), iso()), "current_loan": current.get(e.get("current_loan_id")), "last_holder": holders.get(e["id"], ""), "storage_location": bins.get(e.get("home_bin_id"), {}).get("code") or e.get("storage_location_text", "")} for e in equipment]
         return {"items": rows, "total": total, "page": page, "has_more": offset + len(rows) < total}
 
     @api.get("/equipment-handover/{identifier}")

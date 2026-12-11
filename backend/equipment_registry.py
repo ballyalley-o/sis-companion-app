@@ -5,7 +5,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pymongo.errors import DuplicateKeyError
 from inventory_workbook import equipment_status
-from equipment_setup import KitContent, internal_serial
+from equipment_setup import KitContent, preview_serial, resolve_serial
 from equipment_compliance import COMPLIANCE_FIELD, MAINTENANCE_STATUS
 
 DEFAULT_OPTION = {
@@ -25,6 +25,7 @@ class RegistryField(BaseModel):
     track_registration: bool | None = None
     track_service: bool | None = None
     generate_serial: bool = False
+    serial_reference_token: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
     def kit_definition(self):
@@ -85,7 +86,13 @@ class RegistryIn(RegistryField):
     asset_status: str | None = Field(default=None, min_length=1, max_length=80)
 
 
-def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
+def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, serial_secret=""):
+    @api.post("/equipment/serial-reference")
+    async def serial_reference(user=Depends(roles("admin", "manager"))):
+        if not serial_secret:
+            raise HTTPException(503, "Serial previews are not configured")
+        return preview_serial(user["id"], serial_secret)
+
     async def option_list(kind):
         values = list(DEFAULT_OPTION[kind])
         for row in await db.equipment_options.find({"kind": kind}, {"_id": 0}).to_list(500):
@@ -123,8 +130,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         equipment = await db.equipment.find_one({"id": eid, "archived": {"$ne": True}})
         if not equipment:
             raise HTTPException(404, "Equipment not found")
-        if body.generate_serial and body.serial_number:
-            raise HTTPException(422, "Clear the manufacturer serial before generating an internal reference")
+        serial = resolve_serial(body.generate_serial, body.serial_number, body.serial_reference_token, user["id"], serial_secret)
         code = body.code.upper() if body.code is not None else equipment["code"]
         if code != equipment["code"]:
             if body.expected_code != equipment["code"]:
@@ -153,12 +159,12 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
         changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced", *COMPLIANCE_FIELD) if key in body.model_fields_set})
         if body.kit_items is not None:
-            changes["kit_items"] = [item.model_dump() for item in body.kit_items]
+            changes["kit_items"] = [item.record() for item in body.kit_items]
         for field in ("track_registration", "track_service"):
             if getattr(body, field) is not None:
                 changes[field] = getattr(body, field)
         if body.generate_serial:
-            changes.update(serial_number=internal_serial(), serial_source="internal")
+            changes.update(serial_number=serial, serial_source="internal")
         elif body.serial_number != (equipment.get("serial_number") or ""):
             changes["serial_source"] = "manual"
         if "registration_expiry" in body.model_fields_set and body.registration_expiry:
@@ -166,8 +172,10 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         if body.kit_contents is not None:
             changes["kit_contents"] = body.kit_contents
             if body.kit_items is None and equipment.get("kit_items") is not None:
-                existing = {item["name"].casefold(): item["quantity"] for item in equipment["kit_items"]}
-                changes["kit_items"] = [{"name": name, "quantity": existing.get(name.casefold(), 1)} for name in body.kit_contents]
+                existing = {item["name"].casefold(): item for item in equipment["kit_items"]}
+                changes["kit_items"] = [{**existing.get(name.casefold(), {"quantity": 1}), "name": name} for name in body.kit_contents]
+        if "kit_items" in changes and changes["kit_items"] != equipment.get("kit_items"):
+            changes["kit_updated_at"] = iso()
         if body.asset_status is not None:
             changes["asset_status"] = body.asset_status
         asset_status = changes.get("asset_status", equipment.get("asset_status", "Active"))
@@ -179,5 +187,5 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
             raise HTTPException(409, "This Kit ID is already used by another equipment record")
         if not result.matched_count:
             raise HTTPException(409, "Equipment changed; refresh before saving")
-        await audit(user, "equipment.registry_update", "equipment", eid, {"fields": list(changes), "previous_code": equipment["code"], "code": code})
+        await audit(user, "equipment.registry_update", "equipment", eid, {"fields": list(changes), "previous_code": equipment["code"], "code": code, **({"kit_before": equipment.get("kit_items") or equipment.get("kit_contents"), "kit_after": changes["kit_items"]} if "kit_items" in changes else {})})
         return {"ok": True}

@@ -1,13 +1,30 @@
 """Optional equipment records and quantity-aware kit definitions."""
 import re
 import uuid
-from datetime import datetime, timezone
-from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime, timezone, timedelta
+import jwt
+import hashlib
+import hmac
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class KitContent(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
     quantity: int = Field(default=1, ge=1, le=10000, strict=True)
+    missing_quantity: int = Field(default=0, ge=0, le=10000, strict=True)
+    missing_note: str = Field(default="", max_length=1000)
+
+    def record(self):
+        return {"name": self.name, "quantity": self.quantity, **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
+
+    @model_validator(mode="after")
+    def shortage(self):
+        if self.missing_quantity > self.quantity:
+            raise ValueError("Missing quantity cannot exceed the kit quantity")
+        if self.missing_quantity and not self.missing_note.strip():
+            raise ValueError("Explain which kit contents are missing")
+        return self
 
 
 def internal_serial():
@@ -26,3 +43,41 @@ def equipment_profile(equipment):
 
 def configured_contents(equipment):
     return equipment.get("kit_items") if equipment.get("kit_items") is not None else equipment.get("kit_contents") or []
+
+
+def serial_key(secret):
+    return hmac.new(secret.encode(), b"equipment-serial-reference", hashlib.sha256).digest()
+
+
+def preview_serial(user_id, secret):
+    serial = internal_serial()
+    token = jwt.encode({"sub": user_id, "kind": "equipment_serial", "serial_number": serial, "exp": datetime.now(timezone.utc) + timedelta(hours=2)}, serial_key(secret), algorithm="HS256")
+    return {"serial_number": serial, "serial_reference_token": token}
+
+
+def resolve_serial(generate, serial, token, user_id, secret):
+    if not generate:
+        return serial or None
+    if token:
+        try:
+            value = jwt.decode(token, serial_key(secret), algorithms=["HS256"])
+            if value.get("kind") != "equipment_serial" or value.get("sub") != user_id or value.get("serial_number") != serial:
+                raise ValueError()
+            return serial
+        except (jwt.PyJWTError, ValueError):
+            raise HTTPException(422, "Serial reference expired or changed; generate it again")
+    if serial:
+        raise HTTPException(422, "Clear the manufacturer serial before generating an internal reference")
+    return internal_serial()
+
+
+def kit_shortage(equipment, loan=None):
+    missing = {item["name"].casefold(): int(item.get("missing_quantity") or 0) for item in equipment.get("kit_items") or []}
+    returned = bool(loan and (loan.get("status") == "returned" or loan.get("return_at")))
+    reviewed_after_return = bool(returned and equipment.get("kit_updated_at") and loan.get("return_at") and equipment["kit_updated_at"] >= loan["return_at"])
+    if loan and not reviewed_after_return:
+        snapshot = loan.get("return_kit_checklist") if loan.get("status") == "returned" or loan.get("return_at") else loan.get("checkout_kit_checklist")
+        for item in snapshot or []:
+            count = max(0, (item.get("expected_quantity") or 1) - (item.get("counted_quantity") if item.get("counted_quantity") is not None else (0 if item.get("status") == "missing" else item.get("expected_quantity") or 1)))
+            missing[item["name"].casefold()] = max(missing.get(item["name"].casefold(), 0), count)
+    return {"kit_missing_total": sum(missing.values()), "kit_incomplete": any(missing.values())}

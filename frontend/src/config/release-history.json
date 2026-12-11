@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.2.1",
+    "date": "2026-12-11",
+    "title": "Linked activity and clearer equipment records",
+    "notes": [
+      "Open the specific source record from a notification, even if marking it read fails.",
+      "Search equipment by bin name or code and yard, container or storeroom location.",
+      "Preview generated serials beside Serial no., edit registry details directly, and record known missing kit quantities with notes."
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-11",
     "title": "Equipment kits and clearer warehouse controls",
