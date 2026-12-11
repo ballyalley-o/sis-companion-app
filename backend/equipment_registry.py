@@ -36,6 +36,7 @@ class RegistryField(BaseModel):
             self.kit_contents = names
         return self
 
+    nickname: str = Field(default="", max_length=80)
     identifier: str = Field(default="", max_length=100)
     registration_expiry: str = Field(default="", max_length=10)
     next_service_date: str = Field(default="", max_length=10)
@@ -157,7 +158,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         elif body.registry_status in ("Signed out", "Overdue"):
             raise HTTPException(422, "Sign out the kit with a collector signature; these statuses are automatic")
         changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
-        changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced", *COMPLIANCE_FIELD) if key in body.model_fields_set})
+        changes.update({key: getattr(body, key) for key in ("nickname", "legion_id", "registration_number", "storage_location_text", "last_serviced", *COMPLIANCE_FIELD) if key in body.model_fields_set})
         if body.kit_items is not None:
             previous = {item["name"].casefold(): item for item in equipment.get("kit_items") or []}
             changes["kit_items"] = []

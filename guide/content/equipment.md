@@ -166,3 +166,36 @@ The amount, unit and checks are kept in each handover snapshot. Changing the
 registry later does not rewrite that history. Existing piece counts and older
 per-piece length snapshots retain their original meaning. The registry editor
 uses the new Quantity/Measurement choice for future definitions.
+
+## Equipment identity, contents list and location search
+
+The equipment header shows the serial number and optional equipment nickname.
+Administrators can edit the nickname in **Edit equipment**; warehouse staff can
+set it when adding a unit. Search the register by its name, nickname, Kit ID or
+serial. Nicknames do not replace the permanent internal ID or Kit ID.
+
+In Add equipment, type a storage location to reveal up to five closest saved
+matches in the selected warehouse. Matches include codes and location nicknames.
+Select a result to keep the real bin link. If no saved location applies, explicitly
+choose **Use … as a location note**; a note is not a mapped bin. Clearing the
+field removes the selected location; changing warehouse clears its selection.
+
+Add each kit content, then choose **Add to list** to place it in the compact contents
+list. Use **Edit**, then **Update item**, or **Remove** to maintain an entered item. Finish the current
+item before adding another. Quantity and Measurement retain their separate meaning.
+
+## Print a kit-contents checklist
+
+Open the equipment record and choose **Print contents checklist**. The form shows
+Kit ID, name/nickname, serial, warehouse, expected contents and known
+shortages, with blank sign-out/return checks, amount fields, notes and receiver signature.
+
+In a browser, use **Choose printer / Print checklist** or **Open printable PDF**.
+On iPhone/home-screen web use **Share / Save PDF**, then the system Share > Print
+action. In the native app, the system print sheet opens. Long lists continue onto
+additional pages. Printing does not loan or return the equipment: record the
+completed action in SIS Companion afterward. The layout follows the supplied SIS Equipment Loan Form: Record no. at the top
+right, paired allocation/handover fields, condition/notes, receipt acknowledgement
+and receiver signature/date. The kit-contents checklist and serial field supplement
+the original form. Record numbers, people and planned dates are left blank rather
+than inventing an allocation or handover.

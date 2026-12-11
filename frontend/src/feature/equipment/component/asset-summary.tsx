@@ -8,6 +8,7 @@ import { spacing, useTheme } from "design/theme"
 type Asset = {
   code: string
   name: string
+  nickname?: string
   category?: string
   warehouse_id: string
   legion_id?: string
@@ -56,10 +57,7 @@ export function AssetSummary({
       values: [
         ["Legion ID", e.legion_id],
         ["Identifier", e.identifier],
-        [
-          e.serial_source === "internal" ? "Internal serial reference" : "Serial / engine / VIN",
-          e.serial_number,
-        ],
+
         ["Make / model", e.make_model || [e.make, e.model].filter(Boolean).join(" / ")],
       ],
     },
@@ -98,6 +96,15 @@ export function AssetSummary({
             {e.code} · {e.category || "Equipment"}
           </Label>
           <H2>{e.name}</H2>
+          {!!e.nickname && <Body style={{ fontSize: 16 }}>{e.nickname}</Body>}
+          <View testID="equipment-serial-summary" style={{ paddingVertical: spacing.sm, gap: 4 }}>
+            <Label>
+              {e.serial_source === "internal" ? "Internal serial reference" : "Serial no."}
+            </Label>
+            <Body style={{ fontWeight: "700", color: colors.onSurface }}>
+              {e.serial_number || "Not recorded"}
+            </Body>
+          </View>
           <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
             <StatusPill
               testID="equipment-detail-status"

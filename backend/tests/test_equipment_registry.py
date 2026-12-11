@@ -116,4 +116,13 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.edit(kit_items=[{'name':'Hose','quantity':2,'measurement_value':None,'measurement_unit':None}]).status_code,200)
         self.assertNotIn('measurement_value',self.db.equipment.rows[0]['kit_items'][0])
 
+    def test_equipment_nickname_can_be_edited_and_legacy_edits_preserve_it(self):
+        self.assertEqual(self.edit(nickname=' Packer blue ').status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['nickname'],'Packer blue')
+        self.assertEqual(self.edit().status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['nickname'],'Packer blue')
+        self.assertEqual(self.edit(nickname='x'*81).status_code,422)
+        self.assertEqual(self.edit(nickname='').status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['nickname'],'')
+
 if __name__ == '__main__': unittest.main()

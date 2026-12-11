@@ -1,3 +1,4 @@
+import { EquipmentLocation } from "feature/equipment/component/equipment-location"
 import { SerialField } from "feature/equipment/component/serial-field"
 import { KitEditor } from "feature/equipment/component/kit-editor"
 import { ProfileOption } from "feature/equipment/component/profile-option"
@@ -53,6 +54,7 @@ type RecordRow = {
   name?: string
   kit_missing_total?: number
   kit_incomplete?: boolean
+  nickname?: string
   serial_number?: string
   equipment_type?: string
   category?: string
@@ -116,6 +118,7 @@ const columns: Record<ViewKind, Column[]> = {
   registry: [
     { label: "Kit ID", value: (r) => r.code },
     { label: "Equipment Name", value: (r) => r.name },
+    { label: "Serial no.", value: (r) => r.serial_number },
     { label: "Identifier", value: (r) => r.identifier || r.legion_id },
     { label: "Home Base", value: (r) => r.warehouse_id },
     { label: "Maintenance", value: (r) => r.maintenance_status || "Not recorded" },
@@ -203,14 +206,12 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   })
   const [expanded, setExpanded] = useState<string | null>(null)
   const [serialBusy, setSerialBusy] = useState(false)
+  const [locationPending, setLocationPending] = useState(false)
   const [locationSearch, setLocationSearch] = useState("")
   const [printing, setPrinting] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const data = useApi<Result>(
     `/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&location=${encodeURIComponent(locationSearch)}&page=${page}&status=${encodeURIComponent(filter)}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(maintenance)}&sort=${sort}&direction=${direction}`,
-  )
-  const bins = useApi<{ id: string; code: string }[]>(
-    creating ? `/bins?warehouse_id=${draft.warehouse_id}` : null,
   )
   const options = useApi<{ type: string[]; asset_status: string[]; maintenance: string[] }>(
     "/equipment-option",
@@ -265,6 +266,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         >
           {column.value(row)}
         </Body>
+        {column.label === "Equipment Name" && !!row.nickname && (
+          <Body style={{ fontSize: 12 }}>{row.nickname}</Body>
+        )}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
@@ -417,6 +421,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       busy ||
       photoBusy ||
       serialBusy ||
+      locationPending ||
       !validKit(contents) ||
       !draft.name?.trim() ||
       !draft.category
@@ -444,6 +449,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           next_service_date: draft.next_service_date || "",
           maintenance_status: draft.maintenance_status || "",
           name: draft.name.trim(),
+          nickname: draft.nickname?.trim() || "",
           serial_number: draft.serial_number || "",
           category: draft.category,
           make_model: draft.make_model || "",
@@ -521,7 +527,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               label={desktop ? undefined : "Find equipment"}
               accessibilityLabel="Find equipment"
               style={desktop ? { minHeight: 40, height: 40, fontSize: 14 } : undefined}
-              placeholder="Kit ID, equipment name or serial no. (log: kit, holder or rig)"
+              placeholder="Kit ID, equipment name, nickname or serial no. (log: kit, holder or rig)"
               value={search}
               onChangeText={(value) => {
                 setSearch(value)
@@ -661,6 +667,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     {
                       "Kit ID": 112,
                       "Equipment Name": 240,
+                      "Serial no.": 170,
                       Identifier: 96,
                       "Home Base": 88,
                       Maintenance: 180,
@@ -717,6 +724,14 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                         color={colors.muted}
                       />
                     </Row>
+                    {view !== "handover" && (
+                      <View style={{ gap: 4 }}>
+                        {!!row.nickname && <Body style={{ fontSize: 13 }}>{row.nickname}</Body>}
+                        <Body style={{ fontSize: 12 }}>
+                          Serial: {row.serial_number || "Not recorded"}
+                        </Body>
+                      </View>
+                    )}
                     <View style={{ alignItems: "flex-start", gap: 4 }}>
                       {row.kit_incomplete && (
                         <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
@@ -898,6 +913,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               disabled={
                 photoBusy ||
                 serialBusy ||
+                locationPending ||
                 !validKit(contents) ||
                 !draft.name?.trim() ||
                 !draft.category
@@ -919,6 +935,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               [
                 ["code", "Kit ID (optional for ordinary equipment)"],
                 ["name", "Equipment name"],
+                ["nickname", "Nickname (optional)"],
                 ["legion_id", "Legion ID"],
                 ["make_model", "Make / Model"],
                 ["identifier", "Identifier (optional)"],
@@ -944,7 +961,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   value={draft[key] || ""}
                   editable={key !== "serial_number" || draft.generate_serial !== "yes"}
                   style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
-                  maxLength={key === "code" || key === "serial_number" ? 100 : 160}
+                  maxLength={
+                    key === "nickname" ? 80 : key === "code" || key === "serial_number" ? 100 : 160
+                  }
                   onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
                 />
               </View>
@@ -1031,35 +1050,26 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             testIDPrefix="equipment-create-warehouse"
             value={draft.warehouse_id}
             onChange={(warehouse_id) =>
-              setDraft((current) => ({ ...current, warehouse_id, home_bin_id: "" }))
+              setDraft((current) => ({
+                ...current,
+                warehouse_id,
+                home_bin_id: "",
+                storage_location_text: "",
+              }))
             }
             options={(isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["QLD", "NSW"]).map(
               (value) => ({ value, label: value }),
             )}
           />
-          <Label>Storage location</Label>
-          {bins.isError ? (
-            <ErrorState message={bins.error.message} onRetry={bins.refetch} />
-          ) : (
-            <ChipRow
-              testIDPrefix="equipment-create-bin"
-              value={draft.home_bin_id || ""}
-              onChange={(home_bin_id) => setDraft((current) => ({ ...current, home_bin_id }))}
-              options={[
-                { value: "", label: "Not assigned" },
-                ...(bins.data || []).map((bin) => ({ value: bin.id, label: bin.code })),
-              ]}
-            />
-          )}
-          <Field
-            label="Other storage location (if no rack bin)"
-            value={draft.storage_location_text || ""}
-            onChangeText={(storage_location_text) =>
-              setDraft((current) => ({ ...current, storage_location_text }))
+          <EquipmentLocation
+            key={draft.warehouse_id}
+            warehouse={draft.warehouse_id}
+            onPendingChange={setLocationPending}
+            binId={draft.home_bin_id || ""}
+            text={draft.storage_location_text || ""}
+            onChange={(home_bin_id, storage_location_text) =>
+              setDraft((current) => ({ ...current, home_bin_id, storage_location_text }))
             }
-            editable={!draft.home_bin_id}
-            maxLength={200}
-            placeholder="Carpark 2, Storeroom, Yard…"
           />
           <Body>
             Active kits start as Available. Inactive kits cannot be loaned. Add reference photos and

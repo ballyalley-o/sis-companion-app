@@ -1,3 +1,5 @@
+import { EquipmentLocation } from "feature/equipment/component/equipment-location"
+import { printEquipmentChecklist } from "feature/equipment/service/print-checklist"
 import { SerialField } from "feature/equipment/component/serial-field"
 import { KitEditor } from "feature/equipment/component/kit-editor"
 import { ProfileOption } from "feature/equipment/component/profile-option"
@@ -77,6 +79,7 @@ export default function EquipmentDetail() {
   const { width } = useWindowDimensions()
   const desktop = width >= 1000
   const [printing, setPrinting] = useState(false)
+  const [printingChecklist, setPrintingChecklist] = useState(false)
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const router = useRouter()
@@ -109,16 +112,15 @@ export default function EquipmentDetail() {
   const [serialToken, setSerialToken] = useState("")
   const [serialBusy, setSerialBusy] = useState(false)
   const [homeBase, setHomeBase] = useState("QLD")
+  const [locationPending, setLocationPending] = useState(false)
   const [storageBin, setStorageBin] = useState("")
   const [registryStatus, setRegistryStatus] = useState("Available")
-  const [binSearch, setBinSearch] = useState("")
   const options = useApi<{
     type: string[]
     status: string[]
     asset_status: string[]
     maintenance: string[]
   }>("/equipment-option")
-  const bins = useApi<any[]>(editing ? `/bins?warehouse_id=${homeBase}` : null)
   const [savingDetails, setSavingDetails] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
@@ -144,6 +146,7 @@ export default function EquipmentDetail() {
 
   const beginEdit = useCallback(() => {
     setRegistry({
+      nickname: e.nickname || "",
       legion_id: e.legion_id || "",
       registration_number: e.registration_number || "",
       storage_location_text: e.storage_location_text || "",
@@ -171,7 +174,6 @@ export default function EquipmentDetail() {
         ? displayedStatus
         : e.registry_status || (e.status === "available" ? "Available" : "Needs inspection"),
     )
-    setBinSearch("")
     setEditing(true)
     setSerialToken("")
   }, [e, displayedStatus, loan])
@@ -185,7 +187,14 @@ export default function EquipmentDetail() {
   }, [edit, canEdit, id, beginEdit, router])
 
   async function saveDetails() {
-    if (!name.trim() || !kitId.trim() || !validKit(kitContents) || savingDetails || serialBusy)
+    if (
+      !name.trim() ||
+      !kitId.trim() ||
+      !validKit(kitContents) ||
+      savingDetails ||
+      serialBusy ||
+      locationPending
+    )
       return
     setSavingDetails(true)
     try {
@@ -355,6 +364,27 @@ export default function EquipmentDetail() {
                 }}
               />
               <Button
+                testID="equipment-print-checklist"
+                title="Print contents checklist"
+                icon="clipboard-check-outline"
+                variant="secondary"
+                loading={printingChecklist}
+                disabled={editing || printingChecklist}
+                onPress={async () => {
+                  setPrintingChecklist(true)
+                  try {
+                    await printEquipmentChecklist(e)
+                  } catch (error) {
+                    toast(
+                      error instanceof Error ? error.message : "Could not print checklist",
+                      "error",
+                    )
+                  } finally {
+                    setPrintingChecklist(false)
+                  }
+                }}
+              />
+              <Button
                 testID="equipment-map-button"
                 title="View location"
                 icon="map-marker"
@@ -473,6 +503,7 @@ export default function EquipmentDetail() {
                     <View style={{ gap: spacing.sm }}>
                       {(
                         [
+                          ["nickname", "Nickname (optional)"],
                           ["legion_id", "Legion ID"],
                           ["identifier", "Identifier (optional)"],
                           ...(trackRegistration
@@ -496,7 +527,7 @@ export default function EquipmentDetail() {
                           onChangeText={(value) =>
                             setRegistry((current) => ({ ...current, [key]: value }))
                           }
-                          maxLength={key === "last_serviced" ? 10 : 100}
+                          maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
                         />
                       ))}
                       <ProfileOption
@@ -623,53 +654,23 @@ export default function EquipmentDetail() {
                           onChange={(value) => {
                             setHomeBase(value)
                             setStorageBin("")
+                            setRegistry((current) => ({ ...current, storage_location_text: "" }))
                           }}
                           options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
                         />
                       )}
                       {!loan && (
-                        <>
-                          <Field
-                            label="Find storage location"
-                            value={binSearch}
-                            onChangeText={setBinSearch}
-                            placeholder="SEC1-L1-B1"
-                          />
-                          {bins.isError ? (
-                            <ErrorState message={bins.error.message} onRetry={bins.refetch} />
-                          ) : (
-                            <ChipRow
-                              testIDPrefix="registry-bin"
-                              value={storageBin}
-                              onChange={setStorageBin}
-                              options={[
-                                { value: "", label: "Not assigned" },
-                                ...(bins.data || [])
-                                  .filter(
-                                    (b) =>
-                                      b.id === storageBin ||
-                                      b.code.toLowerCase().includes(binSearch.toLowerCase()),
-                                  )
-                                  .slice(0, 30)
-                                  .map((b) => ({ value: b.id, label: b.code })),
-                              ]}
-                            />
-                          )}
-                          <Field
-                            label="Other storage location (if no rack bin)"
-                            editable={!storageBin}
-                            value={registry.storage_location_text || ""}
-                            onChangeText={(storage_location_text) =>
-                              setRegistry((current) => ({ ...current, storage_location_text }))
-                            }
-                            maxLength={200}
-                            placeholder="Storeroom, Yard, container…"
-                          />
-                          <Body>
-                            Search to narrow locations; showing up to 30 matches. Free-text
-                            locations are preserved without guessing map coordinates.
-                          </Body>
-                        </>
+                        <EquipmentLocation
+                          key={homeBase}
+                          warehouse={homeBase}
+                          onPendingChange={setLocationPending}
+                          binId={storageBin}
+                          text={registry.storage_location_text || ""}
+                          onChange={(bin, text) => {
+                            setStorageBin(bin)
+                            setRegistry((current) => ({ ...current, storage_location_text: text }))
+                          }}
+                        />
                       )}
                       <Body>
                         Only Active equipment with Available loan status can be loaned. Other
@@ -684,6 +685,7 @@ export default function EquipmentDetail() {
                             !kitId.trim() ||
                             !validKit(kitContents) ||
                             serialBusy ||
+                            locationPending ||
                             !equipmentType
                           }
                           onPress={saveDetails}
