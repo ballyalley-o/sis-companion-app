@@ -1870,6 +1870,8 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     doc = {"reference_photos": body.reference_photos, "photo_path": body.reference_photos[0] if body.reference_photos else None, **body.model_dump(include={"kit_contents", "nickname", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status", *COMPLIANCE_FIELD}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
            "status": "available" if can_issue else "maintenance", "registry_status": "Available" if can_issue else "Needs inspection", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
            "serial_number": (body.serial_number or "").strip() or None}
+    names = body.nicknames if body.nicknames is not None else ([body.nickname] if body.nickname else [])
+    doc.update(nicknames=names,nickname=names[0] if names else "")
     doc.update(equipment_profile({**doc, "track_registration": body.track_registration, "track_service": body.track_service}))
     if body.kit_items is not None:
         doc["kit_items"] = [item.record() for item in body.kit_items]

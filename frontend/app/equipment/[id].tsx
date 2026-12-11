@@ -1,3 +1,5 @@
+import { TermEditor } from "component/term-editor"
+import { equipmentNicknames } from "feature/equipment/model/nickname"
 import { EquipmentLocation } from "feature/equipment/component/equipment-location"
 import { printEquipmentChecklist } from "feature/equipment/service/print-checklist"
 import { SerialField } from "feature/equipment/component/serial-field"
@@ -105,6 +107,7 @@ export default function EquipmentDetail() {
   const [serialNumber, setSerialNumber] = useState("")
   const [equipmentType, setEquipmentType] = useState("")
   const [makeModel, setMakeModel] = useState("")
+  const [nicknames, setNicknames] = useState<string[]>([])
   const [registry, setRegistry] = useState<Record<string, string>>({})
   const [trackRegistration, setTrackRegistration] = useState(false)
   const [trackService, setTrackService] = useState(false)
@@ -146,7 +149,6 @@ export default function EquipmentDetail() {
 
   const beginEdit = useCallback(() => {
     setRegistry({
-      nickname: e.nickname || "",
       legion_id: e.legion_id || "",
       registration_number: e.registration_number || "",
       storage_location_text: e.storage_location_text || "",
@@ -158,6 +160,7 @@ export default function EquipmentDetail() {
       asset_status: e.asset_status || "Active",
     })
     setKitContents(kitDraft(e))
+    setNicknames(equipmentNicknames(e))
     const profile = equipmentProfile(e)
     setTrackRegistration(profile.registration)
     setTrackService(profile.service)
@@ -202,6 +205,7 @@ export default function EquipmentDetail() {
         method: "PATCH",
         body: {
           ...registry,
+          nicknames,
           kit_items: kitPayload(kitContents),
           track_registration: trackRegistration,
           track_service: trackService,
@@ -503,7 +507,6 @@ export default function EquipmentDetail() {
                     <View style={{ gap: spacing.sm }}>
                       {(
                         [
-                          ["nickname", "Nickname (optional)"],
                           ["legion_id", "Legion ID"],
                           ["identifier", "Identifier (optional)"],
                           ...(trackRegistration
@@ -530,6 +533,21 @@ export default function EquipmentDetail() {
                           maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
                         />
                       ))}
+                      <TermEditor
+                        label="Equipment nicknames"
+                        values={nicknames}
+                        onChange={setNicknames}
+                        disabled={savingDetails}
+                      />
+                      <Button
+                        title="Manage equipment types"
+                        disabled={savingDetails || serialBusy || locationPending}
+                        variant="ghost"
+                        icon="cog-outline"
+                        onPress={() =>
+                          router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })
+                        }
+                      />
                       <ProfileOption
                         registration={trackRegistration}
                         service={trackService}

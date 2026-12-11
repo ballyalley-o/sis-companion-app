@@ -48,9 +48,11 @@ export function TermEditor({
               borderColor: colors.border,
               backgroundColor: colors.surfaceTertiary,
               borderRadius: 6,
+              maxWidth: "100%",
+              flexShrink: 1,
             }}
           >
-            <Body style={{ fontSize: 13 }}>{value}</Body>
+            <Body style={{ fontSize: 13, flexShrink: 1 }}>{value}</Body>
             <Icon name="close" size={14} color={colors.muted} />
           </Pressable>
         ))}

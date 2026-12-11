@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { ScrollView, Switch, View } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
@@ -11,6 +12,8 @@ import { useAuth } from "state/auth"
 import { spacing, useTheme } from "design/theme"
 
 export default function Setting() {
+  const { section } = useLocalSearchParams<{ section?: string }>()
+  const equipmentFirst = section === "equipment"
   const { user } = useAuth()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -51,8 +54,9 @@ export default function Setting() {
           gap: spacing.lg,
         }}
       >
+        {user?.role === "admin" && equipmentFirst && <EquipmentChoice key="equipment-focused" />}
         <AppearanceSetting />
-        {user?.role === "admin" && <EquipmentChoice />}
+        {user?.role === "admin" && !equipmentFirst && <EquipmentChoice />}
         {user?.role === "admin" && (
           <Card style={{ gap: spacing.lg }}>
             <H3>App features</H3>

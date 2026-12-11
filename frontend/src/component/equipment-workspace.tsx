@@ -1,3 +1,5 @@
+import { TermEditor } from "component/term-editor"
+import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { EquipmentLocation } from "feature/equipment/component/equipment-location"
 import { SerialField } from "feature/equipment/component/serial-field"
 import { KitEditor } from "feature/equipment/component/kit-editor"
@@ -20,7 +22,7 @@ import { exportRegistryCsv } from "lib/tool/equipment-csv"
 import { useState } from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { Image } from "expo-image"
-import { useRouter } from "expo-router"
+import { useRouter, usePathname } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { PATH } from "route/path"
@@ -54,6 +56,7 @@ type RecordRow = {
   name?: string
   kit_missing_total?: number
   kit_incomplete?: boolean
+  nicknames?: string[]
   nickname?: string
   serial_number?: string
   equipment_type?: string
@@ -177,6 +180,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     ? { minHeight: 40, paddingVertical: 6, paddingHorizontal: 12 }
     : undefined
   const router = useRouter()
+  const focused = usePathname() === "/equipment"
   const toast = useToast()
   const query = useQueryClient()
   const [view, setView] = useState<ViewKind>(initialFilter === "all" ? "registry" : "loan")
@@ -193,6 +197,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [direction, setDirection] = useState("asc")
   const [creating, setCreating] = useState(false)
   const [referencePhotos, setReferencePhotos] = useState<string[]>([])
+  const [nicknames, setNicknames] = useState<string[]>([])
   const [contents, setContents] = useState<KitDraft[]>([])
   const [photoBusy, setPhotoBusy] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({
@@ -266,9 +271,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         >
           {column.value(row)}
         </Body>
-        {column.label === "Equipment Name" && !!row.nickname && (
-          <Body style={{ fontSize: 12 }}>{row.nickname}</Body>
-        )}
+        {column.label === "Equipment Name" && <NicknameChip equipment={row} />}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
@@ -449,7 +452,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           next_service_date: draft.next_service_date || "",
           maintenance_status: draft.maintenance_status || "",
           name: draft.name.trim(),
-          nickname: draft.nickname?.trim() || "",
+          nicknames,
           serial_number: draft.serial_number || "",
           category: draft.category,
           make_model: draft.make_model || "",
@@ -461,6 +464,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       setCreating(false)
       setReferencePhotos([])
       setContents([])
+      setNicknames([])
       setDraft({ warehouse_id: user?.warehouse_id || "QLD" })
       toast("Kit added to Equipment Register")
       router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: result.id } })
@@ -726,7 +730,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     </Row>
                     {view !== "handover" && (
                       <View style={{ gap: 4 }}>
-                        {!!row.nickname && <Body style={{ fontSize: 13 }}>{row.nickname}</Body>}
+                        <NicknameChip equipment={row} />
                         <Body style={{ fontSize: 12 }}>
                           Serial: {row.serial_number || "Not recorded"}
                         </Body>
@@ -891,7 +895,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         </View>
       </Sheet>
       <Sheet
-        visible={creating}
+        visible={creating && focused}
         maxWidth={1000}
         header={
           <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -935,7 +939,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               [
                 ["code", "Kit ID (optional for ordinary equipment)"],
                 ["name", "Equipment name"],
-                ["nickname", "Nickname (optional)"],
                 ["legion_id", "Legion ID"],
                 ["make_model", "Make / Model"],
                 ["identifier", "Identifier (optional)"],
@@ -1001,6 +1004,12 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               setDraft((current) => ({ ...current, track_service: value ? "yes" : "no" }))
             }
           />
+          <TermEditor
+            label="Equipment nicknames"
+            values={nicknames}
+            onChange={setNicknames}
+            disabled={busy}
+          />
           <KitEditor items={contents} onChange={setContents} />
           <ReferencePhoto
             paths={referencePhotos}
@@ -1017,6 +1026,18 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               value={draft.category || ""}
               onChange={(category) => setDraft((current) => ({ ...current, category }))}
               options={(options.data?.type || []).map((value) => ({ value, label: value }))}
+            />
+          )}
+          {user?.role === "admin" && (
+            <Button
+              testID="equipment-manage-types"
+              disabled={busy || photoBusy || serialBusy || locationPending}
+              title="Manage equipment types"
+              icon="cog-outline"
+              variant="ghost"
+              onPress={() =>
+                router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })
+              }
             />
           )}
           {profile.service && (

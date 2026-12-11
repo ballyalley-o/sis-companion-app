@@ -37,6 +37,22 @@ class RegistryField(BaseModel):
         return self
 
     nickname: str = Field(default="", max_length=80)
+    nicknames: list[str] | None = Field(default=None, max_length=20)
+
+    @field_validator("nicknames")
+    @classmethod
+    def clean_nicknames(cls, values):
+        if values is None:
+            return None
+        result=[]
+        for value in values:
+            value=value.strip()
+            if not value or len(value)>80:
+                raise ValueError("Use nicknames between 1 and 80 characters")
+            if value.casefold() not in {item.casefold() for item in result}:
+                result.append(value)
+        return result
+
     identifier: str = Field(default="", max_length=100)
     registration_expiry: str = Field(default="", max_length=10)
     next_service_date: str = Field(default="", max_length=10)
@@ -159,6 +175,14 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
             raise HTTPException(422, "Sign out the kit with a collector signature; these statuses are automatic")
         changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
         changes.update({key: getattr(body, key) for key in ("nickname", "legion_id", "registration_number", "storage_location_text", "last_serviced", *COMPLIANCE_FIELD) if key in body.model_fields_set})
+        if body.nicknames is not None:
+            changes.update(nicknames=body.nicknames, nickname=body.nicknames[0] if body.nicknames else "")
+        elif "nickname" in body.model_fields_set:
+            previous_names=equipment.get("nicknames")
+            if previous_names is not None:
+                remaining=[value for value in previous_names if value.casefold() != (equipment.get("nickname") or "").casefold() and value.casefold() != body.nickname.casefold()]
+                names=([body.nickname] if body.nickname else [])+remaining
+                changes.update(nicknames=names,nickname=names[0] if names else "")
         if body.kit_items is not None:
             previous = {item["name"].casefold(): item for item in equipment.get("kit_items") or []}
             changes["kit_items"] = []

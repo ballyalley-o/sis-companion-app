@@ -85,9 +85,11 @@ class EquipmentRecordTest(unittest.TestCase):
         self.client_context = TestClient(app)
         self.client = self.client_context.__enter__()
     def test_registry_search_matches_equipment_nickname(self):
-        self.db.equipment.update_one({'id':'e2'},{'$set':{'nickname':'Blue packer'}})
+        self.db.equipment.update_one({'id':'e2'},{'$set':{'nickname':'Blue packer','nicknames':['Blue packer','Transport kit']}})
         result=self.client.get('/equipment-record',params={'q':'blue packer'}).json()
         self.assertEqual([row['id'] for row in result['items']],['e2'])
+        second=self.client.get('/equipment-record',params={'q':'transport kit'}).json()
+        self.assertEqual([row['id'] for row in second['items']],['e2'])
 
     def test_location_search_resolves_bin_names_and_other_storage(self):
         self.db.bins.update_one({'id':'b1'},{'$set':{'name':'Storeroom shelf'}})
