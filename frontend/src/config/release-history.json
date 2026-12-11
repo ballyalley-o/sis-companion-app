@@ -7,7 +7,8 @@
       "Equipment views show serial numbers and optional searchable nicknames.",
       "Add equipment uses a single location search with up to five closest saved matches.",
       "Entered kit contents collapse into an editable list.",
-      "Print an equipment contents checklist with expected quantities or measurements, known shortages and collection/return checks; PDF sharing is available on web."
+      "Print an equipment contents checklist with expected quantities or measurements, known shortages and collection/return checks; PDF sharing is available on web.",
+      "The printable checklist follows the SIS Equipment Loan Form, including record number, planned dates, handover fields and receiver signature."
     ]
   },
   {

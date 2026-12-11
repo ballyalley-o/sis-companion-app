@@ -187,12 +187,15 @@ item before adding another. Quantity and Measurement retain their separate meani
 ## Print a kit-contents checklist
 
 Open the equipment record and choose **Print contents checklist**. The form shows
-Kit ID, name/nickname, serial, home base, storage, expected contents and known
-shortages, with blank sign-out/return checks, amount fields, notes and signatures.
+Kit ID, name/nickname, serial, warehouse, expected contents and known
+shortages, with blank sign-out/return checks, amount fields, notes and receiver signature.
 
 In a browser, use **Choose printer / Print checklist** or **Open printable PDF**.
 On iPhone/home-screen web use **Share / Save PDF**, then the system Share > Print
 action. In the native app, the system print sheet opens. Long lists continue onto
 additional pages. Printing does not loan or return the equipment: record the
-completed action in SIS Companion afterward. This is the initial app checklist;
-a supplied company form can be used to revise its presentation later.
+completed action in SIS Companion afterward. The layout follows the supplied SIS Equipment Loan Form: Record no. at the top
+right, paired allocation/handover fields, condition/notes, receipt acknowledgement
+and receiver signature/date. The kit-contents checklist and serial field supplement
+the original form. Record numbers, people and planned dates are left blank rather
+than inventing an allocation or handover.
