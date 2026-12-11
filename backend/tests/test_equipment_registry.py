@@ -125,4 +125,19 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.edit(nickname='').status_code,200)
         self.assertEqual(self.db.equipment.rows[0]['nickname'],'')
 
+    def test_multiple_nicknames_normalize_preserve_and_clear(self):
+        self.assertEqual(self.edit(nicknames=[' Blue kit ','Transport kit','blue KIT']).status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['nicknames'],['Blue kit','Transport kit'])
+        self.assertEqual(self.db.equipment.rows[0]['nickname'],'Blue kit')
+        self.assertEqual(self.edit().status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['nicknames'],['Blue kit','Transport kit'])
+        self.assertEqual(self.edit(nickname='Primary').status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['nicknames'],['Primary','Transport kit'])
+        self.assertEqual(self.edit(nicknames=[' ']).status_code,422)
+        self.assertEqual(self.edit(nicknames=['x'*81]).status_code,422)
+        self.assertEqual(self.edit(nicknames=[str(i) for i in range(21)]).status_code,422)
+        self.assertEqual(self.edit(nicknames=[]).status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['nickname'],'')
+        self.assertEqual(self.db.equipment.rows[0]['nicknames'],[])
+
 if __name__ == '__main__': unittest.main()

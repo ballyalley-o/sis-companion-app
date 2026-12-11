@@ -1,3 +1,4 @@
+import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { HelpLink } from "component/help-link"
 import { EquipmentWorkspace } from "component/equipment-workspace"
 import { isStaff, isRegionalManager, useAuth } from "state/auth"
@@ -139,7 +140,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                         {e.category} · {e.warehouse_id}
                       </Label>
                       <Body>Serial: {e.serial_number || "Not recorded"}</Body>
-                      {!!e.nickname && <Body>{e.nickname}</Body>}
+                      <NicknameChip equipment={e} />
                       {e.current_loan && (
                         <Body style={{ fontSize: 13 }}>
                           {e.current_loan.driller_name} · {e.current_loan.rig_number} · due{" "}
@@ -197,7 +198,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                     />
                   </Row>
                   <Body style={{ fontSize: 12 }}>Serial: {e.serial_number || "Not recorded"}</Body>
-                  {!!e.nickname && <Body style={{ fontSize: 13 }}>{e.nickname}</Body>}
+                  <NicknameChip equipment={e} />
                   <View style={{ alignItems: "flex-start" }}>
                     <StatusPill
                       status={e.overdue ? "overdue" : e.status}

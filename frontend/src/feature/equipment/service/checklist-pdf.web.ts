@@ -1,3 +1,4 @@
+import { equipmentNicknames } from "feature/equipment/model/nickname"
 import { checklistRows, type ChecklistEquipment } from "feature/equipment/model/checklist-form"
 export async function checklistPdf(e: ChecklistEquipment): Promise<Blob> {
   const { jsPDF } = await import("jspdf")
@@ -31,7 +32,9 @@ export async function checklistPdf(e: ChecklistEquipment): Promise<Blob> {
     text("Equipment Loan Form", 14, 30, 28, true)
     pdf.setFontSize(9)
     const name = pdf.splitTextToSize(
-      clean(e.name + (e.nickname ? ` - ${e.nickname}` : "")),
+      clean(
+        e.name + (equipmentNicknames(e).length ? ` - ${equipmentNicknames(e).join(", ")}` : ""),
+      ),
       182,
     ) as string[]
     name.forEach((part, i) => text(part, 14, 38 + i * 4, 9))

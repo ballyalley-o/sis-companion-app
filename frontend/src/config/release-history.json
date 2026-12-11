@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.5",
+    "date": "2026-12-12",
+    "title": "Equipment nickname chips and type management",
+    "notes": [
+      "Add multiple equipment nicknames as chips, using the same editor as stock. All saved nicknames are searchable.",
+      "Manage equipment types from the shortcut in Add/Edit equipment, which opens the administrator equipment choices in Settings. Existing single nicknames remain supported."
+    ]
+  },
+  {
     "version": "1.2.4",
     "date": "2026-12-12",
     "title": "Equipment identity, kit lists and printable checks",

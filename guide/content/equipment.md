@@ -169,9 +169,9 @@ uses the new Quantity/Measurement choice for future definitions.
 
 ## Equipment identity, contents list and location search
 
-The equipment header shows the serial number and optional equipment nickname.
-Administrators can edit the nickname in **Edit equipment**; warehouse staff can
-set it when adding a unit. Search the register by its name, nickname, Kit ID or
+The equipment header shows the serial number and optional equipment nicknames.
+Administrators can edit nicknames in **Edit equipment**; warehouse staff can
+set them when adding a unit. Search the register by its name, nickname, Kit ID or
 serial. Nicknames do not replace the permanent internal ID or Kit ID.
 
 In Add equipment, type a storage location to reveal up to five closest saved
@@ -199,3 +199,19 @@ right, paired allocation/handover fields, condition/notes, receipt acknowledgeme
 and receiver signature/date. The kit-contents checklist and serial field supplement
 the original form. Record numbers, people and planned dates are left blank rather
 than inventing an allocation or handover.
+
+## Equipment nickname chips
+
+Use **Equipment nicknames** in Add/Edit equipment. Type a name and press **Add**
+(or Enter) to create a chip. Click a chip to remove it. Up to 20 nicknames are
+allowed, with 80 characters per nickname; duplicates are ignored. Equipment
+views show the chips and register search matches any nickname. Previously saved
+single nicknames appear as one chip. The printed form includes the saved names.
+
+## Add an equipment type
+
+Administrators can choose **Manage equipment types** beside the equipment type
+controls in Add/Edit equipment. This opens **Settings > Equipment choices** at
+the top of Settings with **Equipment type** selected. Enter the new choice and
+select **Add choice**. Return to equipment to use it. You can also open Settings
+directly. Other roles can select existing types but cannot create shared choices.

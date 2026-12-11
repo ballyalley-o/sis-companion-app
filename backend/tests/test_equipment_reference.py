@@ -101,3 +101,8 @@ class ReferenceTest(unittest.IsolatedAsyncioTestCase):
         equipment=await self.create(nickname=' Packer blue ')
         self.assertEqual(equipment['nickname'],'Packer blue')
         self.assertEqual((await self.db.equipment.find_one({'id':equipment['id']}))['nickname'],'Packer blue')
+
+    async def test_multiple_nicknames_created_and_primary_mirrored(self):
+        equipment=await self.create(nicknames=[' Blue kit ','Transport kit','blue kit'])
+        self.assertEqual(equipment['nicknames'],['Blue kit','Transport kit'])
+        self.assertEqual(equipment['nickname'],'Blue kit')

@@ -1,3 +1,4 @@
+import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { equipmentProfile } from "feature/equipment/model/setup"
 import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
 import { View } from "react-native"
@@ -8,6 +9,7 @@ import { spacing, useTheme } from "design/theme"
 type Asset = {
   code: string
   name: string
+  nicknames?: string[]
   nickname?: string
   category?: string
   warehouse_id: string
@@ -96,7 +98,7 @@ export function AssetSummary({
             {e.code} · {e.category || "Equipment"}
           </Label>
           <H2>{e.name}</H2>
-          {!!e.nickname && <Body style={{ fontSize: 16 }}>{e.nickname}</Body>}
+          <NicknameChip equipment={e} />
           <View testID="equipment-serial-summary" style={{ paddingVertical: spacing.sm, gap: 4 }}>
             <Label>
               {e.serial_source === "internal" ? "Internal serial reference" : "Serial no."}
