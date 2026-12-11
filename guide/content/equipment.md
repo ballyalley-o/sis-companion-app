@@ -154,12 +154,15 @@ choices where permitted, but cannot add new ones.
 On mobile, long expected-contents lists expand their panel. Scroll down past the
 last item to reach Handover log and Loan history.
 
-### Length measurements for kit contents
+### Quantity or measurement for kit contents
 
-When adding or editing kit contents, choose **Add length (optional)**, enter the
-**Length per item** and select **m**, **cm**, **mm**, **in (inch)** or **ft**.
-For example, two 1.5 m hoses are **Quantity 2**, **Length per item 1.5**, **m**.
-Use **Remove length** for items that only need a piece count. Measurements do not
-replace the counted quantity. The equipment view and collection/return checklist
-show the length, and saved handovers keep their original measurements even if
-the registry is edited later. Existing items remain unchanged until edited.
+Choose **Quantity** for pieces, such as 4 packers, or **Measurement** for a total
+amount, such as 7.5 m of hose. Measurement supports m, cm, mm, inches and feet;
+enter a decimal amount and select its unit. Quantity uses whole numbers.
+
+Sign-out and return show **Amount physically present** in the saved unit for
+measured contents. For example, 7 m present out of 7.5 m requires a shortage note.
+The amount, unit and checks are kept in each handover snapshot. Changing the
+registry later does not rewrite that history. Existing piece counts and older
+per-piece length snapshots retain their original meaning. The registry editor
+uses the new Quantity/Measurement choice for future definitions.

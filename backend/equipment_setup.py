@@ -10,24 +10,31 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class KitMeasurement(BaseModel):
+    quantity_mode: Literal["quantity", "measurement"] | None = None
     measurement_value: float | None = Field(default=None, gt=0, le=1000000, allow_inf_nan=False, strict=True)
     measurement_unit: Literal["m", "cm", "mm", "in", "ft"] | None = None
 
     @model_validator(mode="after")
     def measurement_pair(self):
+        if self.quantity_mode == "measurement":
+            if not self.measurement_unit or self.measurement_value is not None:
+                raise ValueError("Measured contents need a unit and an amount, not length per piece")
+            return self
         if (self.measurement_value is None) != (self.measurement_unit is None):
             raise ValueError("Enter both the length and its unit")
         return self
 
     def measurement_record(self):
+        if self.quantity_mode == "measurement":
+            return {"quantity_mode": "measurement", "measurement_unit": self.measurement_unit}
         return {"measurement_value": self.measurement_value, "measurement_unit": self.measurement_unit} if self.measurement_value is not None else {}
 
 
 class KitContent(KitMeasurement):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
-    quantity: int = Field(default=1, ge=1, le=10000, strict=True)
-    missing_quantity: int = Field(default=0, ge=0, le=10000, strict=True)
+    quantity: float = Field(default=1, gt=0, le=1000000, strict=True, allow_inf_nan=False)
+    missing_quantity: float = Field(default=0, ge=0, le=1000000, strict=True, allow_inf_nan=False)
     missing_note: str = Field(default="", max_length=1000)
 
     def record(self):
@@ -35,6 +42,8 @@ class KitContent(KitMeasurement):
 
     @model_validator(mode="after")
     def shortage(self):
+        if self.quantity_mode != "measurement" and (self.quantity > 10000 or not float(self.quantity).is_integer() or not float(self.missing_quantity).is_integer()):
+            raise ValueError("Quantity must use whole pieces; choose Measurement for a measured amount")
         if self.missing_quantity > self.quantity:
             raise ValueError("Missing quantity cannot exceed the kit quantity")
         if self.missing_quantity and not self.missing_note.strip():
@@ -87,7 +96,7 @@ def resolve_serial(generate, serial, token, user_id, secret):
 
 
 def kit_shortage(equipment, loan=None):
-    missing = {item["name"].casefold(): int(item.get("missing_quantity") or 0) for item in equipment.get("kit_items") or []}
+    missing = {item["name"].casefold(): float(item.get("missing_quantity") or 0) for item in equipment.get("kit_items") or []}
     returned = bool(loan and (loan.get("status") == "returned" or loan.get("return_at")))
     reviewed_after_return = bool(returned and equipment.get("kit_updated_at") and loan.get("return_at") and equipment["kit_updated_at"] >= loan["return_at"])
     if loan and not reviewed_after_return:

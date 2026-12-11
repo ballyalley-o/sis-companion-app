@@ -29,3 +29,17 @@ class KitMeasurementTest(unittest.TestCase):
         self.assertEqual(return_check.measurement_value,1.5)
         with self.assertRaises(HTTPException):
             check_contents(expected,[KitCheck(**{**snapshot,'measurement_value':9})],'')
+
+    def test_measurement_mode_uses_decimal_amount_instead_of_piece_count(self):
+        definition=KitContent(name='Hose',quantity=7.5,quantity_mode='measurement',measurement_unit='m',missing_quantity=0.5,missing_note='Short length').record()
+        self.assertNotIn('measurement_value',definition)
+        check=KitCheck(name='Hose',quantity_mode='measurement',measurement_unit='m',expected_quantity=7.5,counted_quantity=7.0,status='missing',reviewed=True)
+        summary,_=check_contents([definition],[check],'Half a metre missing')
+        self.assertIn('7/7.5 m',summary)
+        returned=return_contents({'kit_items':[]},{'checkout_kit_checklist':[check.model_dump(exclude_none=True)]})
+        self.assertEqual(returned[0]['quantity'],7.5)
+        self.assertEqual(returned[0]['quantity_mode'],'measurement')
+        with self.assertRaises(HTTPException):check_contents([definition],[check],'')
+        with self.assertRaises(ValueError):KitContent(name='Clamp',quantity=1.5)
+        with self.assertRaises(ValueError):KitContent(name='Hose',quantity=2,quantity_mode='measurement')
+        with self.assertRaises(HTTPException):check_contents([{'name':'Clamp','quantity':2}],[KitCheck(name='Clamp',expected_quantity=2,counted_quantity=1.5,status='missing',reviewed=True)],'Missing')

@@ -163,8 +163,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
             changes["kit_items"] = []
             for item in body.kit_items:
                 record = item.record()
-                if not {"measurement_value", "measurement_unit"} & item.model_fields_set:
-                    record.update({key: value for key, value in previous.get(item.name.casefold(), {}).items() if key in ("measurement_value", "measurement_unit")})
+                if not {"quantity_mode", "measurement_value", "measurement_unit"} & item.model_fields_set:
+                    record.update({key: value for key, value in previous.get(item.name.casefold(), {}).items() if key in ("quantity_mode", "measurement_value", "measurement_unit")})
                 changes["kit_items"].append(record)
         for field in ("track_registration", "track_service"):
             if getattr(body, field) is not None:

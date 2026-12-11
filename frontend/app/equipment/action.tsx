@@ -1,4 +1,4 @@
-import { type KitContent } from "feature/equipment/model/setup"
+import { kitAmount, type KitContent } from "feature/equipment/model/setup"
 import {
   ReferencePhoto,
   equipmentReferencePaths,
@@ -94,6 +94,7 @@ export default function EquipmentAction() {
     eq.data?.kit_items?.map((item: KitContent) => ({
       name: item.name,
       expected_quantity: item.quantity,
+      quantity_mode: item.quantity_mode,
       ...(item.measurement_unit
         ? { measurement_value: item.measurement_value, measurement_unit: item.measurement_unit }
         : {}),
@@ -104,6 +105,7 @@ export default function EquipmentAction() {
       : (eq.data?.current_loan?.checkout_kit_checklist?.map((item: KitItem) => ({
           name: item.name,
           expected_quantity: item.expected_quantity || 1,
+          quantity_mode: item.quantity_mode,
           ...(item.measurement_unit
             ? { measurement_value: item.measurement_value, measurement_unit: item.measurement_unit }
             : {}),
@@ -123,7 +125,9 @@ export default function EquipmentAction() {
           item.reviewed &&
           item.status &&
           item.counted_quantity !== undefined &&
-          Number.isInteger(item.counted_quantity) &&
+          (item.quantity_mode === "measurement"
+            ? Number.isFinite(item.counted_quantity)
+            : Number.isInteger(item.counted_quantity)) &&
           item.counted_quantity >= 0 &&
           item.counted_quantity <= (item.expected_quantity || 1),
       )
@@ -359,15 +363,17 @@ export default function EquipmentAction() {
             <H3>Known missing contents</H3>
             {eq.data.kit_items
               .filter((item: { missing_quantity?: number }) => item.missing_quantity)
-              .map((item: { name: string; missing_quantity: number; missing_note: string }) => (
+              .map((item: KitContent) => (
                 <Body key={item.name}>
-                  {item.name}: {item.missing_quantity} missing · {item.missing_note}
+                  {item.name}: {kitAmount(item, item.missing_quantity || 0)} missing ·{" "}
+                  {item.missing_note}
                 </Body>
               ))}
             <Body>Verify the physical quantities below before confirming this handover.</Body>
           </Card>
         )}
         <KitChecklist
+          key={`${id}-${mode}`}
           items={kitItems}
           returning={!checkout}
           emptyConfirmed={emptyConfirmed}

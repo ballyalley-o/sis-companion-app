@@ -1,4 +1,9 @@
-import { measurementLabel, type LengthUnit } from "feature/equipment/model/setup"
+import {
+  measurementLabel,
+  kitAmount,
+  type LengthUnit,
+  type QuantityMode,
+} from "feature/equipment/model/setup"
 import { useState } from "react"
 import { Pressable, View } from "react-native"
 import { Body, Button, Chip, Field, H3, Icon, Row } from "component/ui"
@@ -6,6 +11,7 @@ import { spacing, useTheme } from "design/theme"
 
 export type KitItem = {
   name: string
+  quantity_mode?: QuantityMode
   measurement_value?: number
   measurement_unit?: LengthUnit
   expected_quantity?: number
@@ -28,6 +34,7 @@ export function KitChecklist({
 }) {
   const { colors } = useTheme()
   const [name, setName] = useState("")
+  const [amountText, setAmountText] = useState<Record<string, string>>({})
   return (
     <View style={{ gap: spacing.md }} testID="equipment-kit-checklist">
       <H3>{returning ? "Kit contents on return" : "Kit contents at sign-out"}</H3>
@@ -63,7 +70,11 @@ export function KitChecklist({
                         status: entry.status || "present",
                         counted_quantity:
                           entry.counted_quantity ??
-                          (entry.status === "missing" ? 0 : entry.expected_quantity || 1),
+                          (amountText[entry.name] !== undefined
+                            ? undefined
+                            : entry.status === "missing"
+                              ? 0
+                              : entry.expected_quantity || 1),
                       }
                     : entry,
                 ),
@@ -76,19 +87,28 @@ export function KitChecklist({
               size={24}
               color={colors.onSurface}
             />
-            <Body style={{ fontWeight: "700" }}>
-              {item.name}
-              {measurementLabel(item)} × {item.expected_quantity || 1}
+            <Body style={{ fontWeight: "700", flex: 1, flexShrink: 1 }}>
+              {item.name}— {kitAmount(item, item.expected_quantity || 1)}
             </Body>
           </Pressable>
           <Field
             testID={`kit-counted-${index}`}
-            label="Quantity physically present"
-            keyboardType="number-pad"
-            value={item.counted_quantity === undefined ? "" : String(item.counted_quantity)}
+            label={
+              item.quantity_mode === "measurement"
+                ? `Amount physically present (${item.measurement_unit})`
+                : "Quantity physically present"
+            }
+            keyboardType={item.quantity_mode === "measurement" ? "decimal-pad" : "number-pad"}
+            value={
+              amountText[item.name] ??
+              (item.counted_quantity === undefined ? "" : String(item.counted_quantity))
+            }
             onChangeText={(text) => {
-              if (!/^\d*$/.test(text)) return
-              const counted_quantity = text === "" ? undefined : Number(text)
+              if (!(item.quantity_mode === "measurement" ? /^\d*(\.\d*)?$/ : /^\d*$/).test(text))
+                return
+              setAmountText((current) => ({ ...current, [item.name]: text }))
+              const counted_quantity =
+                text === "" || text === "." || text.endsWith(".") ? undefined : Number(text)
               onChange(
                 items.map((entry, i) =>
                   i === index
@@ -113,7 +133,12 @@ export function KitChecklist({
               testID={`kit-present-${index}`}
               label="Present"
               selected={item.status === "present"}
-              onPress={() =>
+              onPress={() => {
+                setAmountText((current) => {
+                  const next = { ...current }
+                  delete next[item.name]
+                  return next
+                })
                 onChange(
                   items.map((entry, i) =>
                     i === index
@@ -126,13 +151,18 @@ export function KitChecklist({
                       : entry,
                   ),
                 )
-              }
+              }}
             />
             <Chip
               testID={`kit-missing-${index}`}
               label="Missing"
               selected={item.status === "missing"}
-              onPress={() =>
+              onPress={() => {
+                setAmountText((current) => {
+                  const next = { ...current }
+                  delete next[item.name]
+                  return next
+                })
                 onChange(
                   items.map((entry, i) =>
                     i === index
@@ -140,7 +170,7 @@ export function KitChecklist({
                       : entry,
                   ),
                 )
-              }
+              }}
             />
           </Row>
         </View>
@@ -203,7 +233,7 @@ export function KitCheckRecord({
           • {item.name}
           {measurementLabel(item)}
           {item.expected_quantity !== undefined
-            ? ` · ${item.counted_quantity ?? (item.status === "missing" ? 0 : item.expected_quantity)}/${item.expected_quantity}`
+            ? ` · ${item.counted_quantity ?? (item.status === "missing" ? 0 : item.expected_quantity)}/${item.expected_quantity}${item.quantity_mode === "measurement" ? ` ${item.measurement_unit}` : ""}`
             : ""}{" "}
           — {item.status === "missing" ? "Missing" : "Present"}
         </Body>

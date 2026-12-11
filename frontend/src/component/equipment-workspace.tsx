@@ -266,9 +266,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           {column.value(row)}
         </Body>
         {column.label === "Equipment Name" && row.kit_incomplete && (
-          <Body style={{ fontSize: 12, color: colors.error }}>
-            {row.kit_missing_total} missing from kit
-          </Body>
+          <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
       </Pressable>
     ) : column.label === "Maintenance" ? (
@@ -721,9 +719,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     </Row>
                     <View style={{ alignItems: "flex-start", gap: 4 }}>
                       {row.kit_incomplete && (
-                        <Body style={{ fontSize: 12, color: colors.error }}>
-                          {row.kit_missing_total} missing from kit
-                        </Body>
+                        <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
                       )}
                       <StatusPill status={tone(status)} label={status} />
                       {row.service_overdue && !isExpanded && (

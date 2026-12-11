@@ -8,8 +8,8 @@ from pydantic import ConfigDict, Field
 class KitCheck(KitMeasurement):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
-    expected_quantity: int | None = Field(default=None, ge=1, le=10000)
-    counted_quantity: int | None = Field(default=None, ge=0, le=10000)
+    expected_quantity: float | None = Field(default=None, gt=0, le=1000000, allow_inf_nan=False)
+    counted_quantity: float | None = Field(default=None, ge=0, le=1000000, allow_inf_nan=False)
     status: Literal["present", "missing"]
     reviewed: bool = False
 
@@ -27,7 +27,7 @@ def check_contents(expected, checklist, note):
     for item in checklist:
         definition = definitions.get(item.name.casefold(), {})
         if item.name.casefold() in definitions:
-            for field in ("measurement_value", "measurement_unit"):
+            for field in ("quantity_mode", "measurement_value", "measurement_unit"):
                 value = definition.get(field)
                 if getattr(item, field) is not None and getattr(item, field) != value:
                     raise HTTPException(422, "Kit measurements changed; refresh before confirming")
@@ -36,7 +36,9 @@ def check_contents(expected, checklist, note):
         if item.expected_quantity is not None and item.expected_quantity != quantity:
             raise HTTPException(422, "Kit quantities changed; refresh before confirming")
         count = item.counted_quantity
-        if quantity > 1 and count is None:
+        if item.quantity_mode != "measurement" and ((count is not None and not float(count).is_integer()) or not float(quantity).is_integer()):
+            raise HTTPException(422, "Piece quantities must be whole numbers")
+        if (quantity > 1 or item.quantity_mode == "measurement") and count is None:
             raise HTTPException(422, f"Enter the counted quantity for {item.name}")
         if count is not None:
             if count > quantity or (item.status == "present" and count != quantity) or (item.status == "missing" and count >= quantity):
@@ -45,13 +47,13 @@ def check_contents(expected, checklist, note):
     missing = [item.name for item in checklist if item.status == "missing"]
     if missing and (not note.strip() or note.strip().casefold() in {"not checked", "none", "n/a"}):
         raise HTTPException(422, "Explain the missing kit items before confirming the handover")
-    summary = "; ".join(f"{item.name}" + (f" ({item.measurement_value:g} {item.measurement_unit})" if item.measurement_value is not None else "") + f": {item.status}" + (f" ({item.counted_quantity}/{item.expected_quantity})" if item.counted_quantity is not None else "") for item in checklist)
+    summary = "; ".join(f"{item.name}" + (f" ({item.measurement_value:g} {item.measurement_unit})" if item.measurement_value is not None else "") + f": {item.status}" + (f" ({item.counted_quantity:g}/{item.expected_quantity:g}" + (f" {item.measurement_unit}" if item.quantity_mode == "measurement" else "") + ")" if item.counted_quantity is not None else "") for item in checklist)
     return summary, (f"Missing: {', '.join(missing)}. Notes: {note.strip()}" if missing else note.strip() or "None reported")
 
 
 def return_contents(equipment, loan):
     snapshot = loan.get("checkout_kit_checklist")
     if snapshot is not None:
-        return [{"name": item["name"], "quantity": item.get("expected_quantity") or 1, **{key: item[key] for key in ("measurement_value", "measurement_unit") if item.get(key) is not None}} for item in snapshot]
+        return [{"name": item["name"], "quantity": item.get("expected_quantity") or 1, **{key: item[key] for key in ("quantity_mode", "measurement_value", "measurement_unit") if item.get(key) is not None}} for item in snapshot]
     from equipment_setup import configured_contents
     return configured_contents(equipment)

@@ -3,7 +3,7 @@ import { KitEditor } from "feature/equipment/component/kit-editor"
 import { ProfileOption } from "feature/equipment/component/profile-option"
 import {
   kitDraft,
-  measurementLabel,
+  kitAmount,
   validKit,
   kitPayload,
   equipmentProfile,
@@ -757,16 +757,18 @@ export default function EquipmentDetail() {
                       (item: {
                         name: string
                         quantity: number
+                        quantity_mode?: "quantity" | "measurement"
                         measurement_value?: number
-                        measurement_unit?: string
+                        measurement_unit?: "m" | "cm" | "mm" | "in" | "ft"
                         missing_quantity?: number
                         missing_note?: string
                       }) => (
                         <Body key={item.name}>
                           • {item.name}
-                          {measurementLabel(item)} × {item.quantity}
+                          {" — "}
+                          {kitAmount(item, item.quantity)}
                           {item.missing_quantity
-                            ? ` — ${item.missing_quantity} missing: ${item.missing_note || "Review required"}`
+                            ? ` — ${kitAmount(item, item.missing_quantity)} missing: ${item.missing_note || "Review required"}`
                             : ""}
                         </Body>
                       ),
