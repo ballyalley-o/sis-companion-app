@@ -1,6 +1,14 @@
+import { KitEditor } from "feature/equipment/component/kit-editor"
+import { ProfileOption } from "feature/equipment/component/profile-option"
+import {
+  kitDraft,
+  validKit,
+  kitPayload,
+  equipmentProfile,
+  type KitDraft,
+} from "feature/equipment/model/setup"
 import { AssetSummary } from "feature/equipment/component/asset-summary"
 import { printEquipmentLabel } from "feature/equipment/service/print-label"
-import { complianceField } from "feature/equipment/compliance-field"
 import {
   ReferencePhoto,
   equipmentReferencePaths,
@@ -82,13 +90,16 @@ export default function EquipmentDetail() {
   )
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [kitContents, setKitContents] = useState("")
+  const [kitContents, setKitContents] = useState<KitDraft[]>([])
   const [name, setName] = useState("")
   const [kitId, setKitId] = useState("")
   const [serialNumber, setSerialNumber] = useState("")
   const [equipmentType, setEquipmentType] = useState("")
   const [makeModel, setMakeModel] = useState("")
   const [registry, setRegistry] = useState<Record<string, string>>({})
+  const [trackRegistration, setTrackRegistration] = useState(false)
+  const [trackService, setTrackService] = useState(false)
+  const [generateSerial, setGenerateSerial] = useState(false)
   const [homeBase, setHomeBase] = useState("QLD")
   const [storageBin, setStorageBin] = useState("")
   const [registryStatus, setRegistryStatus] = useState("Available")
@@ -150,17 +161,17 @@ export default function EquipmentDetail() {
       user.warehouse_id === e?.warehouse_id)
 
   async function saveDetails() {
-    if (!name.trim() || !kitId.trim() || savingDetails) return
+    if (!name.trim() || !kitId.trim() || !validKit(kitContents) || savingDetails) return
     setSavingDetails(true)
     try {
       await api(`/equipment/${id}/registry`, {
         method: "PATCH",
         body: {
           ...registry,
-          kit_contents: kitContents
-            .split("\n")
-            .map((item) => item.trim())
-            .filter(Boolean),
+          kit_items: kitPayload(kitContents),
+          track_registration: trackRegistration,
+          track_service: trackService,
+          generate_serial: generateSerial,
           code: kitId.trim().toUpperCase(),
           expected_code: e.code,
           name: name.trim(),
@@ -427,9 +438,19 @@ export default function EquipmentDetail() {
                       {(
                         [
                           ["legion_id", "Legion ID"],
-                          ["registration_number", "Registration no."],
-                          ...complianceField,
-                          ["last_serviced", "Last Serviced (YYYY-MM-DD)"],
+                          ["identifier", "Identifier (optional)"],
+                          ...(trackRegistration
+                            ? [
+                                ["registration_number", "Registration no."],
+                                ["registration_expiry", "Rego expiry (YYYY-MM-DD)"],
+                              ]
+                            : []),
+                          ...(trackService
+                            ? [
+                                ["next_service_date", "Next service (YYYY-MM-DD)"],
+                                ["last_serviced", "Last serviced (YYYY-MM-DD)"],
+                              ]
+                            : []),
                         ] as const
                       ).map(([key, label]) => (
                         <Field
@@ -442,21 +463,31 @@ export default function EquipmentDetail() {
                           maxLength={key === "last_serviced" ? 10 : 100}
                         />
                       ))}
-                      <Label>Maintenance status</Label>
-                      <ChipRow
-                        testIDPrefix="asset-edit-maintenance"
-                        value={registry.maintenance_status || ""}
-                        onChange={(maintenance_status) =>
-                          setRegistry((current) => ({ ...current, maintenance_status }))
-                        }
-                        options={[
-                          { value: "", label: "Not recorded" },
-                          ...(options.data?.maintenance || []).map((value) => ({
-                            value,
-                            label: value,
-                          })),
-                        ]}
+                      <ProfileOption
+                        registration={trackRegistration}
+                        service={trackService}
+                        onRegistration={setTrackRegistration}
+                        onService={setTrackService}
                       />
+                      {trackService && (
+                        <>
+                          <Label>Maintenance status</Label>
+                          <ChipRow
+                            testIDPrefix="asset-edit-maintenance"
+                            value={registry.maintenance_status || ""}
+                            onChange={(maintenance_status) =>
+                              setRegistry((current) => ({ ...current, maintenance_status }))
+                            }
+                            options={[
+                              { value: "", label: "Not recorded" },
+                              ...(options.data?.maintenance || []).map((value) => ({
+                                value,
+                                label: value,
+                              })),
+                            ]}
+                          />
+                        </>
+                      )}
                       <Label>Equipment status</Label>
                       {loan ? (
                         <Body>
@@ -475,14 +506,7 @@ export default function EquipmentDetail() {
                           )}
                         />
                       )}
-                      <Field
-                        testID="equipment-kit-contents"
-                        label="Kit contents (one tool or accessory per line)"
-                        value={kitContents}
-                        onChangeText={setKitContents}
-                        multiline
-                        placeholder="Power cable\nRouter\nMounting bracket"
-                      />
+                      <KitEditor items={kitContents} onChange={setKitContents} />
                       <Field
                         testID="equipment-edit-kit-id"
                         label="Kit ID"
@@ -504,6 +528,7 @@ export default function EquipmentDetail() {
                       <Field
                         label="Serial number"
                         value={serialNumber}
+                        editable={!generateSerial}
                         onChangeText={setSerialNumber}
                         maxLength={100}
                       />
@@ -512,6 +537,19 @@ export default function EquipmentDetail() {
                         value={makeModel}
                         onChangeText={setMakeModel}
                         maxLength={160}
+                      />
+                      <Button
+                        title={
+                          generateSerial
+                            ? "Use manufacturer serial instead"
+                            : "Generate internal serial"
+                        }
+                        disabled={!generateSerial && Boolean(serialNumber.trim())}
+                        variant="secondary"
+                        onPress={() => {
+                          setGenerateSerial(!generateSerial)
+                          setSerialNumber("")
+                        }}
                       />
                       <Label>Equipment type</Label>
                       {options.isError ? (
@@ -634,7 +672,13 @@ export default function EquipmentDetail() {
                         <Button
                           title="Save details"
                           loading={savingDetails}
-                          disabled={!name.trim() || !kitId.trim() || !equipmentType || optionBusy}
+                          disabled={
+                            !name.trim() ||
+                            !kitId.trim() ||
+                            !validKit(kitContents) ||
+                            !equipmentType ||
+                            optionBusy
+                          }
                           onPress={saveDetails}
                         />
                         <Button
@@ -662,7 +706,11 @@ export default function EquipmentDetail() {
                           maintenance_status: e.maintenance_status || "",
                           asset_status: e.asset_status || "Active",
                         })
-                        setKitContents((e.kit_contents || []).join("\n"))
+                        setKitContents(kitDraft(e))
+                        const profile = equipmentProfile(e)
+                        setTrackRegistration(profile.registration)
+                        setTrackService(profile.service)
+                        setGenerateSerial(false)
                         setKitId(e.code)
                         setName(e.name)
                         setSerialNumber(e.serial_number || "")
@@ -712,8 +760,12 @@ export default function EquipmentDetail() {
                 {!!e.kit_contents?.length && (
                   <Card style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
                     <H3>Expected kit contents</H3>
-                    {e.kit_contents.map((item: string) => (
-                      <Body key={item}>• {item}</Body>
+                    {(
+                      e.kit_items || e.kit_contents.map((name: string) => ({ name, quantity: 1 }))
+                    ).map((item: { name: string; quantity: number }) => (
+                      <Body key={item.name}>
+                        • {item.name} × {item.quantity}
+                      </Body>
                     ))}
                   </Card>
                 )}

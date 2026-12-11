@@ -15,11 +15,21 @@ Your guide to requesting stock, finding a bin, receiving an order, and tracking 
 
 ## Choose your role
 
-| Role | Start with | Responsibility |
+| Role | Scope | Responsibility |
 | --- | --- | --- |
-| Driller | Access, stock requests, equipment | Submit accurate requests and confirm equipment collection. |
-| Warehouse manager | Approvals, purchasing, receiving | Review requests and manage the assigned warehouse. |
-| Administrator | User access, integrations, operations | Manage accounts, configuration, and warehouse-wide access. |
+| Driller | Assigned rig and warehouse | Request/return stock, collect equipment and check its contents. |
+| Senior driller | Multiple assigned rigs in the same state | Coordinate rig requests and equipment collection across those rigs. |
+| Fitter | Maintenance department | Submit maintenance stock requests and record equipment handovers. |
+| Maintenance manager | Maintenance in the assigned state | Coordinate maintenance requests; no user or system administration. |
+| Warehouse manager | Assigned QLD or NSW warehouse | Approve requests and manage warehouse stock, locations and receiving. |
+| Senior drilling manager | Rigs in the assigned state | Oversee rig activity and submit requests on behalf of rigs or departments. |
+| General manager | Both states | View and manage operations across both warehouses; no system-administration access. |
+| Administrator 2 | Operational access | Manage operations without user, role or integration administration. |
+| Administrator | All warehouses and system settings | Manage user access, roles, configuration, integrations and operations. |
+
+Your administrator assigns roles, states and rig membership. A role does not
+necessarily grant every feature: optional features can be disabled in Settings.
+Use [Accounts, rig views and settings](../workspace/) for your profile and rig details.
 
 ## Read the status before acting
 
@@ -27,6 +37,6 @@ Use the warehouse selector to confirm the correct site. Mock or demo labels iden
 
 ## About these guides
 
-The locator, equipment storage, stock setup and workspace guides were updated on 6 December 2026. Other task guides retain their earlier review scope. Your deployed app may run an earlier build. [Check the app version](../release/) when reporting a difference.
+The role guide was reviewed on 11 December 2026. The locator, equipment storage, stock setup and workspace guides retain their earlier review scope. Other task guides retain their earlier review scope. Your deployed app may run an earlier build. [Check the app version](../release/) when reporting a difference.
 
 Engineering specifications remain separate from these user instructions. A roadmap feature is not necessarily available in the app.

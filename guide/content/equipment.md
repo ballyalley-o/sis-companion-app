@@ -78,7 +78,7 @@ Your exports use month/day dates (MM/DD/YYYY). The app preserves date-only event
 
 ## Configure and review kit contents
 
-Administrators can open a kit, choose **Edit equipment** and enter **Kit contents**, one tool or accessory per line. Save the equipment details before collection. No contents are invented for existing kits. During sign-out and return, each listed item must be individually ticked as reviewed; missing items require a meaningful note. Changing checklist selections or the missing-tools note clears any signature already drawn, so the collector signs the final record.
+Administrators can open a kit, choose **Edit equipment** and add each tool or accessory under **Kit contents** with its expected quantity. Save the equipment details before collection. No contents are invented for existing kits. During sign-out and return, each listed item must be individually ticked as reviewed; missing items require a meaningful note. Changing checklist selections or the missing-tools note clears any signature already drawn, so the collector signs the final record.
 
 Equipment details display expected contents as a bullet list. The loan and Handover Log retain separate item-by-item sign-out and return checklists and missing-tool notes. These are a snapshot of collection, even if an administrator later changes expected contents. If there are no separate kit contents, explicitly tick the confirmation stating this. Confirmation stays disabled until the checklist and any required missing-item note are complete.
 
@@ -108,3 +108,19 @@ record so later changes to the gallery do not replace that reference.
 
 Photos use the app's existing managed file storage. Removing a photo from the
 reference gallery does not delete stored files or historical loan evidence.
+
+## Contents-only kits and quantities
+
+For a packer testing unit, list its tools/accessories under **Kit contents** with
+the expected quantity for each. Leave **Track registration** and **Track service**
+off when those records do not apply. You can enable servicing later if an
+inspection/service schedule is required. Disabling a record hides its fields; it
+does not erase previously saved records.
+
+If there is no manufacturer serial, choose **Generate internal serial**. SIS
+generates an internal reference on save and labels it accordingly; it is not a VIN
+or a replacement for a manufacturer identification plate.
+
+At sign-out and return, enter the quantity physically present, mark/check every
+line and explain shortages. Expected quantities are saved with the handover so
+later changes to the kit definition do not change old loan records.

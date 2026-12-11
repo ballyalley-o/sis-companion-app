@@ -3,6 +3,7 @@ const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
+require('./check-release.cjs')
 const builtAt = new Date().toISOString()
 const build = `${builtAt.replace(/\D/g, '').slice(0,14)}-${crypto.randomBytes(3).toString('hex')}`
 const metadata = { version: require('../package.json').version, build, builtAt }

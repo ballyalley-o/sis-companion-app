@@ -1,5 +1,6 @@
 """User self-service, rig account dashboards, and operational pallet records."""
 import re
+from rig_identity import rig_numbers
 from typing import Literal, Optional
 import bcrypt
 from fastapi import Depends, HTTPException
@@ -242,7 +243,12 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
     @api.get("/rig-accounts/{rig_id}")
     async def rig_account(rig_id: str, user=Depends(current_user)):
         rig = await rig_for(rig_id, user)
-        query = {"rig_number": rig["number"], "warehouse_id": rig.get("warehouse_id")}
+        linked = await db.equipment.find_one({"rig_id": rig_id}, {"identifier": 1, "legion_id": 1})
+        numbers = rig_numbers(rig, linked or {})
+        others = await db.rigs.find({"warehouse_id": rig.get("warehouse_id")}, NOPROJ).to_list(1000)
+        claimed = {value.casefold() for other in others if other["id"] != rig_id for value in rig_numbers(other, {})}
+        legacy = [value for value in numbers if value.casefold() not in claimed]
+        query = {"warehouse_id": rig.get("warehouse_id"), "$or": [{"rig_id": rig_id}, {"rig_id": {"$in": [None, ""]}, "rig_number": {"$in": legacy}}]}
         trips = await db.trips.find(query, {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", -1).to_list(100)
         upcoming = await db.trips.find({**query, "end_date": {"$gte": iso()[:10]}, "status": {"$nin": ["cancelled", "rejected"]}}, {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", 1).to_list(100)
         loans = await db.equipment_loans.find(query, {"_id": 0, "id": 1, "equipment_id": 1, "equipment_code": 1, "equipment_name": 1, "driller_name": 1, "status": 1, "checkout_at": 1, "due_at": 1, "return_at": 1}).sort("checkout_at", -1).to_list(100)
@@ -251,7 +257,7 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         pallets = await db.pallet_allocations.find({"rig_id": rig_id}, NOPROJ).sort("updated_at", -1).to_list(200)
         crew = await db.users.find({"$or": [{"rig_id": rig_id}, {"rig_ids": rig_id}], "role": {"$in": list(RIG_ROLES)}, "active": True, "warehouse_id": rig.get("warehouse_id")}, {"_id": 0, "id": 1, "name": 1, "role": 1}).sort("name", 1).to_list(200)
         history = await db.audit_logs.find({"entity": "rig", "entity_id": rig_id}, {"_id": 0, "id": 1, "at": 1, "action": 1, "user_name": 1}).sort("at", -1).to_list(100)
-        return {"rig": rig, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
+        return {"rig": rig, "number_history": numbers, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
 
     @api.post("/rig-accounts/{rig_id}/pallet")
     async def allocate_pallet(rig_id: str, body: PalletIn, user=Depends(roles("manager", "admin"))):

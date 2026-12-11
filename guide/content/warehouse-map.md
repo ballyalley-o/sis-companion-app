@@ -132,3 +132,12 @@ nickname/display name and optional **Section nicknames**. Publish the layout to
 save section changes. Location search matches canonical codes and these names.
 Changing a nickname preserves bin IDs, canonical bin codes, quantities, QR links
 and historical records.
+
+## Adjust a warehouse layout
+
+Use Undo and Redo while editing the draft. Choose a movement increment of 1, 5,
+10 or 20 map units for the direction buttons; use the centre controls for precise
+alignment. Position and size controls stay inside the drawing boundary. The
+unsaved-change indicator shows when Save is available. Saving publishes a new
+layout revision; moving a drawing area does not physically transfer its stock.
+The Add bin location drawer has Close and Cancel controls.

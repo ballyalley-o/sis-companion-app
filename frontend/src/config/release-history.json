@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-11",
+    "title": "Equipment kits and clearer warehouse controls",
+    "notes": [
+      "Add quantity-based kit contents and record counted quantities at sign-out and return.",
+      "Choose which equipment needs registration or servicing, and generate an internal serial reference when needed.",
+      "Use a wider equipment creation form on desktop, with explicit close controls.",
+      "Close the Add bin location drawer directly and adjust warehouse layouts with undo, redo and movement increments.",
+      "View rig identifiers and matching activity recorded under previous numbers.",
+      "Find the current role guide on Start here in the Help centre."
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-10",
     "title": "A clearer workspace",
@@ -9,7 +22,10 @@
       "Fixed table headers and consistent Order navigation.",
       "Equipment reference galleries and contents guide sign-out checks.",
       "Transfer stock between locations with linked history.",
-      "Build identification and release history are available in the app."
+      "Build identification and release history are available in the app.",
+      "Equipment asset identifiers, registration expiry and maintenance indicators.",
+      "Print equipment QR labels from the register or asset details, including printable PDFs.",
+      "More compact equipment tables with contained text and a single maintenance indicator."
     ]
   },
   {
