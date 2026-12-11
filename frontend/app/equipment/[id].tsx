@@ -111,9 +111,6 @@ export default function EquipmentDetail() {
   const [storageBin, setStorageBin] = useState("")
   const [registryStatus, setRegistryStatus] = useState("Available")
   const [binSearch, setBinSearch] = useState("")
-  const [newOption, setNewOption] = useState("")
-  const [optionKind, setOptionKind] = useState("type")
-  const [optionBusy, setOptionBusy] = useState(false)
   const options = useApi<{
     type: string[]
     status: string[]
@@ -131,29 +128,6 @@ export default function EquipmentDetail() {
   const displayedStatus =
     e?.display_status ||
     (e?.status === "checked_out" ? (e.overdue ? "Overdue" : "Signed out") : e?.registry_status)
-  const addOption = async () => {
-    if (!newOption.trim() || optionBusy) return
-    setOptionBusy(true)
-    try {
-      const result = await api<{ name: string }>(`/equipment-option/${optionKind}`, {
-        method: "POST",
-        body: { name: newOption.trim() },
-      })
-      await options.refetch()
-      if (optionKind === "type") setEquipmentType(result.name)
-      else if (optionKind === "asset_status")
-        setRegistry((current) => ({ ...current, asset_status: result.name }))
-      else if (optionKind === "maintenance")
-        setRegistry((current) => ({ ...current, maintenance_status: result.name }))
-      else setRegistryStatus(result.name)
-      setNewOption("")
-      toast("Option added")
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not add option", "error")
-    } finally {
-      setOptionBusy(false)
-    }
-  }
   const equipmentPhoto = e?.photo_path
     ? { uri: fileUrl(e.photo_path) }
     : e
@@ -210,7 +184,8 @@ export default function EquipmentDetail() {
   }, [edit, canEdit, id, beginEdit, router])
 
   async function saveDetails() {
-    if (!name.trim() || !kitId.trim() || !validKit(kitContents) || savingDetails || serialBusy) return
+    if (!name.trim() || !kitId.trim() || !validKit(kitContents) || savingDetails || serialBusy)
+      return
     setSavingDetails(true)
     try {
       await api(`/equipment/${id}/registry`, {
@@ -447,9 +422,9 @@ export default function EquipmentDetail() {
             />
             <View
               testID="equipment-media-grid"
-              style={{ flexDirection: desktop && !editing ? "row" : "column", gap: spacing.md }}
+              style={{ flexDirection: desktop && !editing ? "row" : "column", flexShrink: 0, gap: spacing.md }}
             >
-              <Card style={{ width: desktop && !editing ? 320 : "100%", gap: spacing.md }}>
+              <Card style={{ width: desktop && !editing ? 320 : "100%", flexShrink: 0, gap: spacing.md }}>
                 <H3>{editing ? "Edit equipment" : "Equipment photo"}</H3>
                 {equipmentPhoto ? (
                   <Image
@@ -677,7 +652,7 @@ export default function EquipmentDetail() {
                               setRegistry((current) => ({ ...current, storage_location_text }))
                             }
                             maxLength={200}
-                            placeholder="Carpark 2, Storeroom, Yard…"
+                            placeholder="Storeroom, Yard, container…"
                           />
                           <Body>
                             Search to narrow locations; showing up to 30 matches. Free-text
@@ -685,31 +660,6 @@ export default function EquipmentDetail() {
                           </Body>
                         </>
                       )}
-                      <Label>Add a choice</Label>
-                      <ChipRow
-                        testIDPrefix="registry-option-kind"
-                        value={optionKind}
-                        onChange={setOptionKind}
-                        options={[
-                          { value: "type", label: "Equipment type" },
-                          { value: "status", label: "Loan availability" },
-                          { value: "asset_status", label: "Equipment status" },
-                          { value: "maintenance", label: "Maintenance status" },
-                        ]}
-                      />
-                      <Field
-                        label="New option"
-                        value={newOption}
-                        onChangeText={setNewOption}
-                        maxLength={80}
-                      />
-                      <Button
-                        title="Add option"
-                        variant="secondary"
-                        loading={optionBusy}
-                        disabled={!newOption.trim()}
-                        onPress={addOption}
-                      />
                       <Body>
                         Only Active equipment with Available loan status can be loaned. Other
                         statuses hold the kit out of service. Signed out and Overdue are automatic.
@@ -723,8 +673,7 @@ export default function EquipmentDetail() {
                             !kitId.trim() ||
                             !validKit(kitContents) ||
                             serialBusy ||
-                            !equipmentType ||
-                            optionBusy
+                            !equipmentType
                           }
                           onPress={saveDetails}
                         />
@@ -748,14 +697,22 @@ export default function EquipmentDetail() {
 
               <View
                 style={{
-                  flex: 1,
+                  flex: desktop && !editing ? 1 : undefined,
+                  flexShrink: 0,
                   minWidth: 0,
                   flexDirection: desktop && editing ? "row" : "column",
                   gap: spacing.md,
                   alignItems: "stretch",
                 }}
               >
-                <Card style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
+                <Card
+                  style={{
+                    flex: desktop && editing ? 1 : undefined,
+                    flexShrink: 0,
+                    minWidth: 0,
+                    gap: spacing.sm,
+                  }}
+                >
                   <ReferencePhoto
                     paths={equipmentReferencePaths(e)}
                     onChange={
@@ -773,7 +730,15 @@ export default function EquipmentDetail() {
                   />
                 </Card>
                 {!!e.kit_contents?.length && (
-                  <Card style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
+                  <Card
+                    testID="equipment-expected-contents"
+                    style={{
+                      flex: desktop && editing ? 1 : undefined,
+                      flexShrink: 0,
+                      minWidth: 0,
+                      gap: spacing.sm,
+                    }}
+                  >
                     <H3>Expected kit contents</H3>
                     {(
                       e.kit_items || e.kit_contents.map((name: string) => ({ name, quantity: 1 }))

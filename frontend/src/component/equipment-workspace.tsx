@@ -206,7 +206,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [locationSearch, setLocationSearch] = useState("")
   const [printing, setPrinting] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [newType, setNewType] = useState("")
   const data = useApi<Result>(
     `/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&location=${encodeURIComponent(locationSearch)}&page=${page}&status=${encodeURIComponent(filter)}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(maintenance)}&sort=${sort}&direction=${direction}`,
   )
@@ -1004,37 +1003,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               onChange={(category) => setDraft((current) => ({ ...current, category }))}
               options={(options.data?.type || []).map((value) => ({ value, label: value }))}
             />
-          )}
-          {user?.role === "admin" && (
-            <>
-              <Field
-                label="New equipment type (optional)"
-                value={newType}
-                onChangeText={setNewType}
-                maxLength={80}
-              />
-              <Button
-                title="Add type"
-                variant="secondary"
-                disabled={!newType.trim() || busy}
-                onPress={async () => {
-                  setBusy(true)
-                  try {
-                    const result = await api<{ name: string }>("/equipment-option/type", {
-                      method: "POST",
-                      body: { name: newType.trim() },
-                    })
-                    await options.refetch()
-                    setDraft((current) => ({ ...current, category: result.name }))
-                    setNewType("")
-                  } catch (error) {
-                    toast(error instanceof Error ? error.message : "Could not add type", "error")
-                  } finally {
-                    setBusy(false)
-                  }
-                }}
-              />
-            </>
           )}
           {profile.service && (
             <>

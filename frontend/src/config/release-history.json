@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.2",
+    "date": "2026-12-11",
+    "title": "Equipment settings and mobile layout fixes",
+    "notes": [
+      "Manage equipment type and status choices in administrator Settings instead of equipment forms.",
+      "Long equipment contents lists grow within their panel on mobile, keeping handover and loan history below the list."
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-11",
     "title": "Linked activity and clearer equipment records",
