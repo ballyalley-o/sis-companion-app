@@ -63,3 +63,12 @@ affected task guides. The release check validates the current package version an
 notes; pull-request checks require release-note changes alongside app changes.
 These notes describe the source release. Check the installed version before using
 them as evidence that production has been updated.
+
+## Release 1.2.1 — 11 December 2026
+
+- Notifications open their specific source record, independently of marking read.
+- Equipment location search and direct administrator editing from the register.
+- Generated serial previews and known missing kit quantities with explanatory notes.
+
+These changes require both the backend and frontend release. Local verification
+does not confirm that the production app has been updated.

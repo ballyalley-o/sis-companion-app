@@ -84,6 +84,15 @@ class EquipmentRecordTest(unittest.TestCase):
         app.include_router(api)
         self.client_context = TestClient(app)
         self.client = self.client_context.__enter__()
+    def test_location_search_resolves_bin_names_and_other_storage(self):
+        self.db.bins.update_one({'id':'b1'},{'$set':{'name':'Storeroom shelf'}})
+        self.db.equipment.update_one({'id':'e2'},{'$set':{'storage_location_text':'Yard container'}})
+        result=self.client.get('/equipment-record',params={'location':'Storeroom'}).json()
+        self.assertEqual({row['id'] for row in result['items']},{'e1','e5'})
+        result=self.client.get('/equipment-record',params={'location':'Yard'}).json()
+        self.assertEqual([row['id'] for row in result['items']],['e2'])
+        self.assertEqual(self.client.get('/equipment-record',params={'location':'Yard','q':'Satellite'}).json()['total'],0)
+
     def tearDown(self):
         self.client_context.__exit__(None, None, None)
         assert self.name.startswith('test_sis_equipment_') and self.name != os.environ.get('DB_NAME')

@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { PATH } from "route/path"
+import { notificationDestination } from "feature/notification/model/destination"
+import type { Href } from "expo-router"
 import { Pressable, RefreshControl, ScrollView, View } from "react-native"
 import { useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
@@ -42,7 +43,13 @@ const KIND: Record<
   info: { icon: "information", color: "info" },
 }
 
-export default function Notifications({ embedded = false }: { embedded?: boolean }) {
+export default function Notifications({
+  embedded = false,
+  onNavigate,
+}: {
+  embedded?: boolean
+  onNavigate?: (target: Href) => void
+}) {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -67,20 +74,13 @@ export default function Notifications({ embedded = false }: { embedded?: boolean
       setBusy(false)
     }
   }
-  const open = async (n: Notification) => {
-    if (!n.read && !(await markRead(n.id))) return
-    if (!n.ref) setExpanded((current) => (current === n.id ? null : n.id))
-    if (n.ref?.type === "request")
-      router.push({ pathname: PATH.REQUEST_DETAIL, params: { id: n.ref.id } })
-    else if (n.ref?.type === "equipment")
-      router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: n.ref.id } })
-    else if (n.ref?.type === "count")
-      router.push({ pathname: PATH.COUNT_DETAIL, params: { id: n.ref.id } })
-    else if (n.ref?.type === "product")
-      router.push({ pathname: PATH.PRODUCT_DETAIL, params: { id: n.ref.id } })
-    else if (n.ref?.type === "trip")
-      router.push({ pathname: PATH.TRIP_DETAIL, params: { id: n.ref.id } })
-    else if (n.ref?.type === "reorder") router.push(PATH.REORDER)
+  const open = (n: Notification) => {
+    const target = notificationDestination(n.ref)
+    if (!n.read) void markRead(n.id)
+    if (target) {
+      if (onNavigate) onNavigate(target)
+      else router.replace(target)
+    } else setExpanded((current) => (current === n.id ? null : n.id))
   }
 
   return (

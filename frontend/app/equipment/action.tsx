@@ -17,6 +17,7 @@ import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import {
   Body,
+  Card,
   Button,
   ChipRow,
   ErrorState,
@@ -344,6 +345,21 @@ export default function EquipmentAction() {
           onChangeText={setDestination}
           maxLength={1000}
         />
+        {!!eq.data?.kit_items?.some(
+          (item: { missing_quantity?: number }) => item.missing_quantity,
+        ) && (
+          <Card style={{ gap: spacing.sm }}>
+            <H3>Known missing contents</H3>
+            {eq.data.kit_items
+              .filter((item: { missing_quantity?: number }) => item.missing_quantity)
+              .map((item: { name: string; missing_quantity: number; missing_note: string }) => (
+                <Body key={item.name}>
+                  {item.name}: {item.missing_quantity} missing · {item.missing_note}
+                </Body>
+              ))}
+            <Body>Verify the physical quantities below before confirming this handover.</Body>
+          </Card>
+        )}
         <KitChecklist
           items={kitItems}
           returning={!checkout}

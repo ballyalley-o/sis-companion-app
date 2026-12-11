@@ -1,3 +1,4 @@
+import { SerialField } from "feature/equipment/component/serial-field"
 import { KitEditor } from "feature/equipment/component/kit-editor"
 import { ProfileOption } from "feature/equipment/component/profile-option"
 import {
@@ -16,7 +17,7 @@ import {
 import { KitCheckRecord } from "feature/equipment/component/kit-checklist"
 import { DeleteCatalogue } from "component/delete-catalogue"
 import { PATH } from "route/path"
-import { useRef, useState } from "react"
+import { useRef, useState, useCallback, useEffect } from "react"
 import { CameraView, useCameraPermissions } from "expo-camera"
 import * as ImagePicker from "expo-image-picker"
 import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
@@ -81,7 +82,11 @@ export default function EquipmentDetail() {
   const toast = useToast()
   const qc = useQueryClient()
   const { user } = useAuth()
-  const { id, loan_id } = useLocalSearchParams<{ id: string; loan_id?: string }>()
+  const { id, loan_id, edit } = useLocalSearchParams<{
+    id: string
+    loan_id?: string
+    edit?: string
+  }>()
   const q = useApi<any>(
     `/equipment/${id}${loan_id ? `?loan_id=${encodeURIComponent(loan_id)}` : ""}`,
   )
@@ -100,6 +105,8 @@ export default function EquipmentDetail() {
   const [trackRegistration, setTrackRegistration] = useState(false)
   const [trackService, setTrackService] = useState(false)
   const [generateSerial, setGenerateSerial] = useState(false)
+  const [serialToken, setSerialToken] = useState("")
+  const [serialBusy, setSerialBusy] = useState(false)
   const [homeBase, setHomeBase] = useState("QLD")
   const [storageBin, setStorageBin] = useState("")
   const [registryStatus, setRegistryStatus] = useState("Available")
@@ -160,8 +167,50 @@ export default function EquipmentDetail() {
       isRegionalManager(user) &&
       user.warehouse_id === e?.warehouse_id)
 
+  const beginEdit = useCallback(() => {
+    setRegistry({
+      legion_id: e.legion_id || "",
+      registration_number: e.registration_number || "",
+      storage_location_text: e.storage_location_text || "",
+      last_serviced: e.last_serviced || "",
+      identifier: e.identifier || "",
+      registration_expiry: e.registration_expiry || "",
+      next_service_date: e.next_service_date || "",
+      maintenance_status: e.maintenance_status || "",
+      asset_status: e.asset_status || "Active",
+    })
+    setKitContents(kitDraft(e))
+    const profile = equipmentProfile(e)
+    setTrackRegistration(profile.registration)
+    setTrackService(profile.service)
+    setGenerateSerial(false)
+    setKitId(e.code)
+    setName(e.name)
+    setSerialNumber(e.serial_number || "")
+    setEquipmentType(e.equipment_type || e.category || "")
+    setMakeModel(e.make_model || [e.make, e.model].filter(Boolean).join(" / "))
+    setHomeBase(e.warehouse_id)
+    setStorageBin(e.home_bin_id || "")
+    setRegistryStatus(
+      loan
+        ? displayedStatus
+        : e.registry_status || (e.status === "available" ? "Available" : "Needs inspection"),
+    )
+    setBinSearch("")
+    setEditing(true)
+    setSerialToken("")
+  }, [e, displayedStatus, loan])
+  const editOpened = useRef<string | null>(null)
+  useEffect(() => {
+    if (edit === "1" && canEdit && editOpened.current !== id) {
+      editOpened.current = id
+      beginEdit()
+      router.setParams({ edit: undefined })
+    }
+  }, [edit, canEdit, id, beginEdit, router])
+
   async function saveDetails() {
-    if (!name.trim() || !kitId.trim() || !validKit(kitContents) || savingDetails) return
+    if (!name.trim() || !kitId.trim() || !validKit(kitContents) || savingDetails || serialBusy) return
     setSavingDetails(true)
     try {
       await api(`/equipment/${id}/registry`, {
@@ -172,6 +221,7 @@ export default function EquipmentDetail() {
           track_registration: trackRegistration,
           track_service: trackService,
           generate_serial: generateSerial,
+          serial_reference_token: serialToken || null,
           code: kitId.trim().toUpperCase(),
           expected_code: e.code,
           name: name.trim(),
@@ -525,31 +575,27 @@ export default function EquipmentDetail() {
                         onChangeText={setName}
                         maxLength={160}
                       />
-                      <Field
-                        label="Serial number"
+                      <SerialField
+                        testID="equipment-edit-serial"
                         value={serialNumber}
-                        editable={!generateSerial}
-                        onChangeText={setSerialNumber}
-                        maxLength={100}
+                        generated={generateSerial}
+                        onBusyChange={setSerialBusy}
+                        onChange={(value) => {
+                          setSerialNumber(value)
+                          setGenerateSerial(false)
+                          setSerialToken("")
+                        }}
+                        onGenerated={(value, token) => {
+                          setSerialNumber(value)
+                          setGenerateSerial(true)
+                          setSerialToken(token)
+                        }}
                       />
                       <Field
                         label="Make/model"
                         value={makeModel}
                         onChangeText={setMakeModel}
                         maxLength={160}
-                      />
-                      <Button
-                        title={
-                          generateSerial
-                            ? "Use manufacturer serial instead"
-                            : "Generate internal serial"
-                        }
-                        disabled={!generateSerial && Boolean(serialNumber.trim())}
-                        variant="secondary"
-                        onPress={() => {
-                          setGenerateSerial(!generateSerial)
-                          setSerialNumber("")
-                        }}
                       />
                       <Label>Equipment type</Label>
                       {options.isError ? (
@@ -676,6 +722,7 @@ export default function EquipmentDetail() {
                             !name.trim() ||
                             !kitId.trim() ||
                             !validKit(kitContents) ||
+                            serialBusy ||
                             !equipmentType ||
                             optionBusy
                           }
@@ -694,39 +741,7 @@ export default function EquipmentDetail() {
                       title="Edit equipment"
                       icon="pencil"
                       variant="ghost"
-                      onPress={() => {
-                        setRegistry({
-                          legion_id: e.legion_id || "",
-                          registration_number: e.registration_number || "",
-                          storage_location_text: e.storage_location_text || "",
-                          last_serviced: e.last_serviced || "",
-                          identifier: e.identifier || "",
-                          registration_expiry: e.registration_expiry || "",
-                          next_service_date: e.next_service_date || "",
-                          maintenance_status: e.maintenance_status || "",
-                          asset_status: e.asset_status || "Active",
-                        })
-                        setKitContents(kitDraft(e))
-                        const profile = equipmentProfile(e)
-                        setTrackRegistration(profile.registration)
-                        setTrackService(profile.service)
-                        setGenerateSerial(false)
-                        setKitId(e.code)
-                        setName(e.name)
-                        setSerialNumber(e.serial_number || "")
-                        setEquipmentType(e.equipment_type || e.category || "")
-                        setMakeModel(e.make_model || [e.make, e.model].filter(Boolean).join(" / "))
-                        setHomeBase(e.warehouse_id)
-                        setStorageBin(e.home_bin_id || "")
-                        setRegistryStatus(
-                          loan
-                            ? displayedStatus
-                            : e.registry_status ||
-                                (e.status === "available" ? "Available" : "Needs inspection"),
-                        )
-                        setBinSearch("")
-                        setEditing(true)
-                      }}
+                      onPress={beginEdit}
                     />
                   ))}
               </Card>
@@ -762,11 +777,21 @@ export default function EquipmentDetail() {
                     <H3>Expected kit contents</H3>
                     {(
                       e.kit_items || e.kit_contents.map((name: string) => ({ name, quantity: 1 }))
-                    ).map((item: { name: string; quantity: number }) => (
-                      <Body key={item.name}>
-                        • {item.name} × {item.quantity}
-                      </Body>
-                    ))}
+                    ).map(
+                      (item: {
+                        name: string
+                        quantity: number
+                        missing_quantity?: number
+                        missing_note?: string
+                      }) => (
+                        <Body key={item.name}>
+                          • {item.name} × {item.quantity}
+                          {item.missing_quantity
+                            ? ` — ${item.missing_quantity} missing: ${item.missing_note || "Review required"}`
+                            : ""}
+                        </Body>
+                      ),
+                    )}
                   </Card>
                 )}
               </View>

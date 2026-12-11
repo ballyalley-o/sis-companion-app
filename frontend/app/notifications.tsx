@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useWindowDimensions } from "react-native"
-import { useRouter } from "expo-router"
+import { useRouter, type Href } from "expo-router"
 import { DetailDrawer } from "component/detail-drawer"
 import Notifications from "feature/notification/screen/notifications"
 export default function NotificationScreen() {
@@ -22,6 +22,12 @@ export default function NotificationScreen() {
       220,
     )
   }
+  const navigate = (target: Href) => {
+    if (timer.current) clearTimeout(timer.current)
+    if (!desktop) return router.replace(target)
+    setOpen(false)
+    timer.current = setTimeout(() => router.replace(target), 220)
+  }
   return desktop ? (
     <DetailDrawer
       visible={open}
@@ -32,9 +38,9 @@ export default function NotificationScreen() {
       scroll={false}
       onClose={close}
     >
-      <Notifications embedded />
+      <Notifications embedded onNavigate={navigate} />
     </DetailDrawer>
   ) : (
-    <Notifications />
+    <Notifications onNavigate={navigate} />
   )
 }

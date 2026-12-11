@@ -43,11 +43,57 @@ export function KitEditor({
               />
             </View>
             <Button
+              testID={`kit-content-missing-${index}`}
+              title={(item.missing_quantity ?? "0") !== "0" ? "Mark complete" : "Missing from kit"}
+              icon="alert-circle-outline"
+              variant="secondary"
+              onPress={() =>
+                onChange(
+                  items.map((value, i) =>
+                    i === index
+                      ? {
+                          ...value,
+                          missing_quantity:
+                            (item.missing_quantity ?? "0") !== "0" ? "0" : item.quantity,
+                          missing_note: value.missing_note || "",
+                        }
+                      : value,
+                  ),
+                )
+              }
+            />
+            <Button
               title="Remove"
               variant="ghost"
               onPress={() => onChange(items.filter((_, i) => i !== index))}
             />
           </Row>
+          {(item.missing_quantity ?? "0") !== "0" && (
+            <View style={{ gap: spacing.sm }}>
+              <Field
+                testID={`kit-content-missing-count-${index}`}
+                label="Missing quantity"
+                keyboardType="number-pad"
+                value={item.missing_quantity || ""}
+                onChangeText={(missing_quantity) =>
+                  onChange(
+                    items.map((value, i) => (i === index ? { ...value, missing_quantity } : value)),
+                  )
+                }
+              />
+              <Field
+                testID={`kit-content-missing-note-${index}`}
+                label="Missing item note (required)"
+                value={item.missing_note || ""}
+                maxLength={1000}
+                onChangeText={(missing_note) =>
+                  onChange(
+                    items.map((value, i) => (i === index ? { ...value, missing_note } : value)),
+                  )
+                }
+              />
+            </View>
+          )}
         </View>
       ))}
       <Button

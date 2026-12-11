@@ -33,6 +33,12 @@ class ReferenceTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['kit_contents'],['Pressure hose'])
         self.assertFalse(result['track_registration'])
         self.assertFalse(result['track_service'])
+    async def test_preview_serial_saves_exact_value_and_shortage(self):
+        from equipment_setup import preview_serial, kit_shortage
+        preview=preview_serial(self.user['id'],server.JWT_SECRET)
+        result=await self.create(generate_serial=True,serial_number=preview['serial_number'],serial_reference_token=preview['serial_reference_token'],kit_items=[{'name':'Hose','quantity':3,'missing_quantity':1,'missing_note':'One hose missing'}])
+        self.assertEqual(result['serial_number'],preview['serial_number'])
+        self.assertEqual(kit_shortage(result)['kit_missing_total'],1)
     async def test_create_multiple_photos_and_contents(self):
         result=await self.create()
         self.assertEqual(result['reference_photos'],['one.jpg','two.jpg'])

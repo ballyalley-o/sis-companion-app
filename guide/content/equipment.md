@@ -118,9 +118,27 @@ inspection/service schedule is required. Disabling a record hides its fields; it
 does not erase previously saved records.
 
 If there is no manufacturer serial, choose **Generate internal serial**. SIS
-generates an internal reference on save and labels it accordingly; it is not a VIN
+shows the generated internal reference immediately in **Serial no.** and saves that same value; it is not a VIN
 or a replacement for a manufacturer identification plate.
 
 At sign-out and return, enter the quantity physically present, mark/check every
 line and explain shortages. Expected quantities are saved with the handover so
 later changes to the kit definition do not change old loan records.
+
+## Find and edit equipment
+
+Use **Location search** in the register to filter by a saved bin code/name or a
+free-text storage location, including Yard, containers and Storeroom. Combine it
+with the equipment search and warehouse filter. Administrators can choose the
+pencil beside a row to open **Edit equipment** directly.
+
+Choose **Generate internal serial** beside **Serial no.** to preview the reference
+before saving. Clear a manufacturer serial before generating an internal one.
+The preview is valid for two hours; regenerate it if it expires.
+
+Under **Kit contents**, select **Missing from kit** for a known shortage, enter the
+missing quantity and explain it in the required note. The register and equipment
+details flag incomplete kits, and collectors see the known shortages before
+checking physical contents. Use **Mark complete** after confirming replacements.
+Actual sign-out/return counts remain separate historical evidence; registry edits
+do not rewrite old handovers.
