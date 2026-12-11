@@ -29,7 +29,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
         else:
             query = {"archived": {"$ne": True}, **wh_filter}
             if q.strip():
-                query["$or"] = [{key: search} for key in ("code", "name", "serial_number", "equipment_type", "category", "make_model", "legion_id", "registration_number", "storage_location_text", "identifier", "maintenance_status")]
+                query["$or"] = [{key: search} for key in ("code", "name", "nickname", "serial_number", "equipment_type", "category", "make_model", "legion_id", "registration_number", "storage_location_text", "identifier", "maintenance_status")]
             if location.strip():
                 location_search = {"$regex": re.escape(location.strip()), "$options": "i"}
                 locations = await db.bins.find({**wh_filter, "$or": [{field: location_search} for field in ("code", "name", "aliases", "nicknames", "zone", "description")]}, {"id": 1}).to_list(10000)

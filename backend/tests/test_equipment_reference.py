@@ -96,3 +96,8 @@ class ReferenceTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(saved['return_kit_checklist'][0]['counted_quantity'],7.25)
         self.assertEqual(saved['return_kit_checklist'][0]['measurement_unit'],'m')
         self.assertEqual((await self.db.equipment.find_one({'id':equipment['id']}))['status'],'maintenance')
+
+    async def test_create_stores_equipment_nickname(self):
+        equipment=await self.create(nickname=' Packer blue ')
+        self.assertEqual(equipment['nickname'],'Packer blue')
+        self.assertEqual((await self.db.equipment.find_one({'id':equipment['id']}))['nickname'],'Packer blue')
