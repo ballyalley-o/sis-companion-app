@@ -1062,6 +1062,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             )}
           />
           <EquipmentLocation
+            key={draft.warehouse_id}
             warehouse={draft.warehouse_id}
             onPendingChange={setLocationPending}
             binId={draft.home_bin_id || ""}

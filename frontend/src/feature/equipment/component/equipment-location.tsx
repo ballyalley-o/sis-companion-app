@@ -28,17 +28,10 @@ export function EquipmentLocation({
 }) {
   const { colors } = useTheme()
   const bins = useApi<Location[]>(`/bins?warehouse_id=${encodeURIComponent(warehouse)}`)
-  const [search, setSearch] = useState(text)
   const [open, setOpen] = useState(false)
   const selected = bins.data?.find((bin) => bin.id === binId)
-  useEffect(() => {
-    setSearch(binId ? selected?.code || "" : text)
-  }, [binId, selected?.code, text])
-  useEffect(() => {
-    setOpen(false)
-    onPendingChange?.(false)
-    return () => onPendingChange?.(false)
-  }, [warehouse, onPendingChange])
+  const search = binId ? selected?.code || "" : text
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange])
   const matches = search.trim() && open ? suggestBin(bins.data || [], search).slice(0, 5) : []
   return (
     <View style={{ gap: spacing.sm }}>
@@ -50,7 +43,6 @@ export function EquipmentLocation({
         maxLength={200}
         onFocus={() => setOpen(true)}
         onChangeText={(value) => {
-          setSearch(value)
           setOpen(true)
           onChange("", value)
           onPendingChange?.(Boolean(value.trim()))
@@ -82,7 +74,6 @@ export function EquipmentLocation({
                   onPress={() => {
                     onPendingChange?.(false)
                     onChange(bin.id, "")
-                    setSearch(bin.code)
                     setOpen(false)
                   }}
                   style={{ padding: spacing.sm, minHeight: 44 }}

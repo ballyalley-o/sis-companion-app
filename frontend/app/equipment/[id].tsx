@@ -661,6 +661,7 @@ export default function EquipmentDetail() {
                       )}
                       {!loan && (
                         <EquipmentLocation
+                          key={homeBase}
                           warehouse={homeBase}
                           onPendingChange={setLocationPending}
                           binId={storageBin}

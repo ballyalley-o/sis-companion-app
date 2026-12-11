@@ -1,4 +1,4 @@
-import { checklistRows, type ChecklistEquipment } from "../model/checklist-form"
+import { checklistRows, type ChecklistEquipment } from "feature/equipment/model/checklist-form"
 export async function checklistPdf(e: ChecklistEquipment): Promise<Blob> {
   const { jsPDF } = await import("jspdf")
   const pdf = new jsPDF({ unit: "mm", format: "a4" })

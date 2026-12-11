@@ -1,5 +1,5 @@
-import { checklistHtml, type ChecklistEquipment } from "../model/checklist-form"
-import { checklistPdf } from "./checklist-pdf.web"
+import { checklistHtml, type ChecklistEquipment } from "feature/equipment/model/checklist-form"
+import { checklistPdf } from "feature/equipment/service/checklist-pdf.web"
 export async function printEquipmentChecklist(e: ChecklistEquipment) {
   const preview = window.open("", "_blank")
   if (!preview)

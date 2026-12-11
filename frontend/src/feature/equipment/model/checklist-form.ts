@@ -1,4 +1,4 @@
-import { kitAmount, type KitContent } from "./setup"
+import { kitAmount, type KitContent } from "feature/equipment/model/setup"
 export type ChecklistEquipment = {
   code: string
   name: string
