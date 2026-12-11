@@ -107,3 +107,16 @@ class CheckoutTest(unittest.IsolatedAsyncioTestCase):
 
         finally:
             server.app.dependency_overrides.clear()
+
+    async def test_quantity_snapshot_survives_registry_edits(self):
+        import server
+        await self.db.equipment.update_one({'id':'e'},{'$set':{'kit_contents':['Hose'],'kit_items':[{'name':'Hose','quantity':3}]}})
+        actor={'id':'admin','name':'Admin','role':'admin'}
+        body=server.CheckoutIn(collector_signature=[[[10,10],[20,20]]],driller_name='Collector',rig_number='21',condition='good',contents_confirmed=True,kit_checklist=[{'name':'Hose','status':'missing','reviewed':True,'counted_quantity':2}],missing_items_damage='One hose missing')
+        with patch.object(server,'db',self.db),patch.object(server,'audit',AsyncMock()):
+            loan=await server.checkout('e',body,actor)
+            self.assertEqual(loan['checkout_kit_checklist'][0]['expected_quantity'],3)
+            await self.db.equipment.update_one({'id':'e'},{'$set':{'kit_items':[{'name':'Hose','quantity':8}]}})
+            saved=await self.db.equipment_loans.find_one({'id':loan['id']})
+            self.assertEqual(saved['checkout_kit_checklist'][0]['expected_quantity'],3)
+            self.assertEqual(saved['checkout_kit_checklist'][0]['counted_quantity'],2)

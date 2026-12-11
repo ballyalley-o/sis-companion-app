@@ -1,0 +1,17 @@
+name: Release notes
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  release-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check app version and What's new
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node frontend/script/check-release.cjs --base "$BASE_SHA"

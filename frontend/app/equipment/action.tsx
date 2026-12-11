@@ -88,21 +88,37 @@ export default function EquipmentAction() {
   const [destination, setDestination] = useState("")
   const [missingItems, setMissingItems] = useState("")
   const [emptyConfirmed, setEmptyConfirmed] = useState(false)
-  const expectedContents: string[] =
+  const configured: KitItem[] =
+    eq.data?.kit_items?.map((item: { name: string; quantity: number }) => ({
+      name: item.name,
+      expected_quantity: item.quantity,
+    })) || (eq.data?.kit_contents || []).map((name: string) => ({ name, expected_quantity: 1 }))
+  const expectedItems: KitItem[] =
     mode === "checkout"
-      ? eq.data?.kit_contents || []
-      : (eq.data?.current_loan?.checkout_kit_checklist?.map((item: KitItem) => item.name) ??
-        eq.data?.kit_contents ??
-        [])
+      ? configured
+      : (eq.data?.current_loan?.checkout_kit_checklist?.map((item: KitItem) => ({
+          name: item.name,
+          expected_quantity: item.expected_quantity || 1,
+        })) ?? configured)
+  const expectedContents = expectedItems.map((item) => item.name)
   const [checkedItems, setCheckedItems] = useState<KitItem[]>([])
   const kitItems: KitItem[] = [
-    ...expectedContents.map(
-      (name: string) => checkedItems.find((item) => item.name === name) || { name },
-    ),
+    ...expectedItems.map((expected) => ({
+      ...expected,
+      ...checkedItems.find((item) => item.name === expected.name),
+    })),
     ...checkedItems.filter((item) => !expectedContents.includes(item.name)),
   ]
   const contentsConfirmed = kitItems.length
-    ? kitItems.every((item) => item.reviewed && item.status)
+    ? kitItems.every(
+        (item) =>
+          item.reviewed &&
+          item.status &&
+          item.counted_quantity !== undefined &&
+          Number.isInteger(item.counted_quantity) &&
+          item.counted_quantity >= 0 &&
+          item.counted_quantity <= (item.expected_quantity || 1),
+      )
     : emptyConfirmed
   const missingNoteRequired = kitItems.some((item) => item.status === "missing")
   const validMissingNote =

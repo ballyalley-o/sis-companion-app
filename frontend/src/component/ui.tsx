@@ -280,11 +280,11 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   )
 }
 
-export function Sheet({ visible, onClose, children, testID }: { visible: boolean; onClose: () => void; children: React.ReactNode; testID?: string }) {
+export function Sheet({ visible, onClose, children, testID, maxWidth, header, footer }: { visible: boolean; onClose: () => void; children: React.ReactNode; testID?: string; maxWidth?: number; header?: React.ReactNode; footer?: React.ReactNode }) {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
-  const { height } = useWindowDimensions()
+  const { height, width } = useWindowDimensions()
   const [mounted, setMounted] = useState(visible)
   const [progress] = useState(() => new Animated.Value(0))
 
@@ -310,13 +310,16 @@ export function Sheet({ visible, onClose, children, testID }: { visible: boolean
           <Pressable accessibilityLabel="Close dialog" onPress={onClose} style={{ flex: 1 }} />
         </Animated.View>
         <Animated.View testID={testID} accessibilityViewIsModal style={[s.sheet, {
+          width: "100%", maxWidth: width >= 1000 ? maxWidth : undefined, alignSelf: "center",
           maxHeight: height - insets.top,
           paddingBottom: insets.bottom + spacing.xl,
           transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
         }]}>
+          {header}
           <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing.lg }}>
             {children}
           </ScrollView>
+          {footer}
         </Animated.View>
       </View>
     </Modal>

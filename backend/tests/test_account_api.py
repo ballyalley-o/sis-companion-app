@@ -12,6 +12,9 @@ from account_policy import can_view_rig, role_allowed, session_current
 
 def matches(doc, query):
     for key, expected in query.items():
+        if key == "$or":
+            if not any(matches(doc, branch) for branch in expected): return False
+            continue
         value = doc.get(key)
         if isinstance(expected, dict):
             if "$in" in expected and value not in expected["$in"]:
@@ -71,7 +74,7 @@ class AccountTest(unittest.TestCase):
         self.senior = dict(id="s", name="Senior", role="senior_drilling_manager", active=True, warehouse_id="QLD")
         self.admin = dict(id="a", name="Admin", role="admin", active=True)
         self.gm = dict(id="g", name="General", role="general_manager", active=True)
-        self.db = SimpleNamespace(**{key: Collection() for key in ("users", "rigs", "files", "trips", "equipment_loans", "stock_requests", "movements", "pallet_allocations", "audit_logs", "bins", "warehouse_layouts")})
+        self.db = SimpleNamespace(**{key: Collection() for key in ("equipment", "users", "rigs", "files", "trips", "equipment_loans", "stock_requests", "movements", "pallet_allocations", "audit_logs", "bins", "warehouse_layouts")})
         self.db.users.rows = [self.driller, self.senior, self.admin, self.gm]
         self.db.rigs.rows = [dict(id="rq", number="RIG-Q", warehouse_id="QLD", supervisor_id="s"), dict(id="rn", number="RIG-N", warehouse_id="NSW"), dict(id="ru", number="UNASSIGNED")]
         self.db.bins.rows = [dict(id="op", warehouse_id="QLD", active=True, code="SEC1-L1-B1"), dict(id="cons", warehouse_id="QLD", active=True, code="SEC2-L1-B1")]
@@ -274,6 +277,15 @@ class AccountTest(unittest.TestCase):
             self.assertIsNone(response.json()["rig_id"])
             self.assertEqual(response.json()["department"], "Maintenance" if role == "fitter" else None)
         self.assertEqual(self.client.get("/api/account", headers={"x-test-user":"s"}).json()["rigs"][0]["id"], "rq")
+
+    def test_previous_numbers_match_without_leaking_reused_rig_activity(self):
+        self.db.rigs.rows[0].update(number='RIG-21',legion_id='LGN021',previous_numbers=['R05'])
+        self.db.rigs.rows.append(dict(id='other',number='RIG-05',warehouse_id='QLD'))
+        self.db.equipment.rows=[dict(rig_id='rq',identifier='R21',legion_id='LGN021')]
+        self.db.trips.rows=[dict(id='old',rig_number='R21',warehouse_id='QLD'),dict(id='reused',rig_number='R05',warehouse_id='QLD'),dict(id='stable',rig_number='R05',rig_id='rq',warehouse_id='QLD'),dict(id='different',rig_number='R21',rig_id='other',warehouse_id='QLD')]
+        result=self.client.get('/api/rig-accounts/rq').json()
+        self.assertEqual({row['id'] for row in result['trips']},{'old','stable'})
+        self.assertIn('R05',result['number_history'])
 
 
 if __name__ == "__main__":

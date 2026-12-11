@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict')
+const ts=require('typescript'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path')
+const exportsValue={}
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/feature/equipment/model/setup.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exportsValue})
+const {kitDraft,validKit,kitPayload,equipmentProfile}=exportsValue
+assert.equal(kitDraft({kit_contents:['Hose']})[0].quantity,'1')
+assert(validKit([{name:'Hose',quantity:'3'}]))
+assert(!validKit([{name:'Hose',quantity:'0'}]))
+assert(!validKit([{name:'Hose',quantity:'1.5'}]))
+assert(!validKit([{name:'Hose',quantity:'1'},{name:' hose ',quantity:'1'}]))
+assert.equal(kitPayload([{name:' Hose ',quantity:'3'}])[0].quantity,3)
+assert.equal(equipmentProfile({name:'Packer testing unit'}).registration,false)
+assert.equal(equipmentProfile({name:'Packer testing unit'}).service,false)
+assert.equal(equipmentProfile({name:'Truck',track_registration:false}).registration,false)
+console.log('Kit quantities, legacy names, duplicate validation and optional equipment records passed.')

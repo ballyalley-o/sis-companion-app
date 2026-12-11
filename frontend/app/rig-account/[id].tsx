@@ -127,6 +127,8 @@ export default function RigAccount() {
                 <>
                   <Card style={{ gap: spacing.md }}>
                     <H3>Rig details</H3>
+                    <Label>Current / previous identifiers</Label>
+                    <Body>{(d.number_history || [d.rig.number]).join(" · ")}</Body>
                     <Label>Current location</Label>
                     <Body>{d.rig.current_location || "Not recorded"}</Body>
                     {d.rig.location_updated_at && (
@@ -392,6 +394,12 @@ export default function RigAccount() {
               )}
               {tab === "history" && (
                 <>
+                  <H3>Rig identifier history</H3>
+                  <Body>{(d.number_history || [d.rig.number]).join(" · ")}</Body>
+                  <Body>
+                    Historical records keep the number recorded at the time; matching activity is
+                    included below.
+                  </Body>
                   <H3>Stock movements</H3>
                   {!d.movements.length && empty("No stock movements recorded for this rig.")}
                   {d.movements.map((m: any) => (

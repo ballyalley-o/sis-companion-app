@@ -3,7 +3,13 @@ import { Pressable, View } from "react-native"
 import { Body, Button, Chip, Field, H3, Icon, Row } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
-export type KitItem = { name: string; status?: "present" | "missing"; reviewed?: boolean }
+export type KitItem = {
+  name: string
+  expected_quantity?: number
+  counted_quantity?: number
+  status?: "present" | "missing"
+  reviewed?: boolean
+}
 export function KitChecklist({
   items,
   onChange,
@@ -48,7 +54,14 @@ export function KitChecklist({
               onChange(
                 items.map((entry, i) =>
                   i === index
-                    ? { ...entry, reviewed: !entry.reviewed, status: entry.status || "present" }
+                    ? {
+                        ...entry,
+                        reviewed: !entry.reviewed,
+                        status: entry.status || "present",
+                        counted_quantity:
+                          entry.counted_quantity ??
+                          (entry.status === "missing" ? 0 : entry.expected_quantity || 1),
+                      }
                     : entry,
                 ),
               )
@@ -60,8 +73,37 @@ export function KitChecklist({
               size={24}
               color={colors.onSurface}
             />
-            <Body style={{ fontWeight: "700" }}>{item.name}</Body>
+            <Body style={{ fontWeight: "700" }}>
+              {item.name} × {item.expected_quantity || 1}
+            </Body>
           </Pressable>
+          <Field
+            testID={`kit-counted-${index}`}
+            label="Quantity physically present"
+            keyboardType="number-pad"
+            value={item.counted_quantity === undefined ? "" : String(item.counted_quantity)}
+            onChangeText={(text) => {
+              if (!/^\d*$/.test(text)) return
+              const counted_quantity = text === "" ? undefined : Number(text)
+              onChange(
+                items.map((entry, i) =>
+                  i === index
+                    ? {
+                        ...entry,
+                        counted_quantity,
+                        reviewed: false,
+                        status:
+                          counted_quantity === undefined
+                            ? undefined
+                            : counted_quantity === (entry.expected_quantity || 1)
+                              ? "present"
+                              : "missing",
+                      }
+                    : entry,
+                ),
+              )
+            }}
+          />
           <Row>
             <Chip
               testID={`kit-present-${index}`}
@@ -69,7 +111,16 @@ export function KitChecklist({
               selected={item.status === "present"}
               onPress={() =>
                 onChange(
-                  items.map((entry, i) => (i === index ? { ...entry, status: "present" } : entry)),
+                  items.map((entry, i) =>
+                    i === index
+                      ? {
+                          ...entry,
+                          status: "present",
+                          counted_quantity: entry.expected_quantity || 1,
+                          reviewed: false,
+                        }
+                      : entry,
+                  ),
                 )
               }
             />
@@ -79,7 +130,11 @@ export function KitChecklist({
               selected={item.status === "missing"}
               onPress={() =>
                 onChange(
-                  items.map((entry, i) => (i === index ? { ...entry, status: "missing" } : entry)),
+                  items.map((entry, i) =>
+                    i === index
+                      ? { ...entry, status: "missing", counted_quantity: 0, reviewed: false }
+                      : entry,
+                  ),
                 )
               }
             />
@@ -141,7 +196,11 @@ export function KitCheckRecord({
       <H3>{returning ? "Contents on return" : "Contents at sign-out"}</H3>
       {items.map((item) => (
         <Body key={item.name}>
-          • {item.name} — {item.status === "missing" ? "Missing" : "Present"}
+          • {item.name}
+          {item.expected_quantity !== undefined
+            ? ` · ${item.counted_quantity ?? (item.status === "missing" ? 0 : item.expected_quantity)}/${item.expected_quantity}`
+            : ""}{" "}
+          — {item.status === "missing" ? "Missing" : "Present"}
         </Body>
       ))}
     </View>

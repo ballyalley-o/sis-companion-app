@@ -1,7 +1,14 @@
+import { KitEditor } from "feature/equipment/component/kit-editor"
+import { ProfileOption } from "feature/equipment/component/profile-option"
+import {
+  equipmentProfile,
+  validKit,
+  kitPayload,
+  type KitDraft,
+} from "feature/equipment/model/setup"
 import { RecordTable } from "feature/equipment/component/record-table"
 import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
 import { printEquipmentLabel } from "feature/equipment/service/print-label"
-import { complianceField } from "feature/equipment/compliance-field"
 import { ReferencePhoto } from "feature/equipment/component/reference-photo"
 import { TabStrip } from "component/tab-strip"
 import { EquipmentLinkedImport } from "component/equipment-linked-import"
@@ -51,6 +58,8 @@ type RecordRow = {
   registration_expiry?: string
   next_service_date?: string
   maintenance_status?: string
+  track_service?: boolean
+  track_registration?: boolean
   service_overdue?: boolean
   registration_expired?: boolean
   legion_id?: string
@@ -178,10 +187,16 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [direction, setDirection] = useState("asc")
   const [creating, setCreating] = useState(false)
   const [referencePhotos, setReferencePhotos] = useState<string[]>([])
-  const [contents, setContents] = useState("")
+  const [contents, setContents] = useState<KitDraft[]>([])
   const [photoBusy, setPhotoBusy] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({
     warehouse_id: user?.warehouse_id || "QLD",
+  })
+  const profile = equipmentProfile({
+    ...draft,
+    track_registration:
+      draft.track_registration === undefined ? undefined : draft.track_registration === "yes",
+    track_service: draft.track_service === undefined ? undefined : draft.track_service === "yes",
   })
   const [expanded, setExpanded] = useState<string | null>(null)
   const [printing, setPrinting] = useState<string | null>(null)
@@ -248,7 +263,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         </Body>
       </Pressable>
     ) : column.label === "Maintenance" ? (
-      <MaintenanceStatus status={row.maintenance_status} overdue={row.service_overdue} />
+      row.track_service === false ? (
+        <Body style={{ fontSize: 13 }}>Not applicable</Body>
+      ) : (
+        <MaintenanceStatus status={row.maintenance_status} overdue={row.service_overdue} />
+      )
     ) : column.label === "Rego expiry" && row.registration_expired ? (
       <View>
         <Body style={{ fontSize: 12 }}>{row.registration_expiry}</Body>
@@ -365,17 +384,17 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       </View>
     )
   const save = async () => {
-    if (busy || photoBusy || !draft.name?.trim() || !draft.category) return
+    if (busy || photoBusy || !validKit(contents) || !draft.name?.trim() || !draft.category) return
     setBusy(true)
     try {
       const result = await api<{ id: string }>("/equipment", {
         method: "POST",
         body: {
           reference_photos: referencePhotos,
-          kit_contents: contents
-            .split("\n")
-            .map((value) => value.trim())
-            .filter(Boolean),
+          kit_items: kitPayload(contents),
+          track_registration: profile.registration,
+          track_service: profile.service,
+          generate_serial: draft.generate_serial === "yes",
           legion_id: draft.legion_id || "",
           registration_number: draft.registration_number || "",
           storage_location_text: draft.storage_location_text || "",
@@ -397,7 +416,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       await query.invalidateQueries()
       setCreating(false)
       setReferencePhotos([])
-      setContents("")
+      setContents([])
       setDraft({ warehouse_id: user?.warehouse_id || "QLD" })
       toast("Kit added to Equipment Register")
       router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: result.id } })
@@ -803,42 +822,108 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       </Sheet>
       <Sheet
         visible={creating}
+        maxWidth={1000}
+        header={
+          <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+            <H3>Add equipment to register</H3>
+            <Button
+              title="Close"
+              icon="close"
+              variant="ghost"
+              disabled={busy || photoBusy}
+              onPress={() => setCreating(false)}
+            />
+          </Row>
+        }
+        footer={
+          <Row style={{ justifyContent: "flex-end" }}>
+            <Button
+              title="Create equipment"
+              loading={busy}
+              disabled={photoBusy || !validKit(contents) || !draft.name?.trim() || !draft.category}
+              onPress={save}
+            />
+          </Row>
+        }
         onClose={() => {
           if (!busy && !photoBusy) setCreating(false)
         }}
       >
         <View style={{ gap: spacing.lg }}>
-          <H3>Add equipment to register</H3>
-          {(
-            [
-              ["code", "Kit ID (optional for ordinary equipment)"],
-              ["name", "Equipment name"],
-              ["legion_id", "Legion ID"],
-              ["serial_number", "Serial no."],
-              ["make_model", "Make / Model"],
-              ["registration_number", "Registration no."],
-              ...complianceField,
-              ["last_serviced", "Last Serviced (YYYY-MM-DD)"],
-            ] as const
-          ).map(([key, label]) => (
-            <Field
-              key={key}
-              testID={`equipment-create-${key}`}
-              label={label}
-              value={draft[key] || ""}
-              maxLength={key === "code" || key === "serial_number" ? 100 : 160}
-              onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
-            />
-          ))}
-          <Field
-            testID="equipment-create-contents"
-            label="Kit contents (one item per line)"
-            value={contents}
-            onChangeText={setContents}
-            multiline
-            placeholder="Coupling lock\nSpare wheel\nTie-down straps"
-            maxLength={16000}
+          <View
+            testID="equipment-create-field-grid"
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}
+          >
+            {(
+              [
+                ["code", "Kit ID (optional for ordinary equipment)"],
+                ["name", "Equipment name"],
+                ["legion_id", "Legion ID"],
+                ["serial_number", "Serial no."],
+                ["make_model", "Make / Model"],
+                ["identifier", "Identifier (optional)"],
+                ...(profile.registration
+                  ? [
+                      ["registration_number", "Registration no."],
+                      ["registration_expiry", "Rego expiry (YYYY-MM-DD)"],
+                    ]
+                  : []),
+                ...(profile.service
+                  ? [
+                      ["next_service_date", "Next service (YYYY-MM-DD)"],
+                      ["last_serviced", "Last service (YYYY-MM-DD)"],
+                    ]
+                  : []),
+              ] as const
+            ).map(([key, label]) => (
+              <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
+                <Field
+                  key={key}
+                  testID={`equipment-create-${key}`}
+                  label={label}
+                  value={draft[key] || ""}
+                  editable={key !== "serial_number" || draft.generate_serial !== "yes"}
+                  style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
+                  maxLength={key === "code" || key === "serial_number" ? 100 : 160}
+                  onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+                />
+              </View>
+            ))}
+          </View>
+          <Button
+            testID="equipment-generate-serial"
+            disabled={draft.generate_serial !== "yes" && Boolean(draft.serial_number?.trim())}
+            title={
+              draft.generate_serial === "yes"
+                ? "Use manufacturer serial instead"
+                : "Generate internal serial"
+            }
+            variant="secondary"
+            onPress={() =>
+              setDraft((current) => ({
+                ...current,
+                serial_number: "",
+                generate_serial: current.generate_serial === "yes" ? "no" : "yes",
+              }))
+            }
           />
+          {draft.generate_serial === "yes" && (
+            <Body>
+              An internal SIS reference will be generated on save. It is not a manufacturer serial
+              or VIN.
+            </Body>
+          )}
+          <ProfileOption
+            registration={profile.registration}
+            service={profile.service}
+            onRegistration={(value) =>
+              setDraft((current) => ({ ...current, track_registration: value ? "yes" : "no" }))
+            }
+            onService={(value) =>
+              setDraft((current) => ({ ...current, track_service: value ? "yes" : "no" }))
+            }
+          />
+          <KitEditor items={contents} onChange={setContents} />
           <ReferencePhoto
             paths={referencePhotos}
             onChange={setReferencePhotos}
@@ -887,18 +972,22 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               />
             </>
           )}
-          <Label>Maintenance status</Label>
-          <ChipRow
-            testIDPrefix="asset-create-maintenance"
-            value={draft.maintenance_status || ""}
-            onChange={(maintenance_status) =>
-              setDraft((current) => ({ ...current, maintenance_status }))
-            }
-            options={[
-              { value: "", label: "Not recorded" },
-              ...(options.data?.maintenance || []).map((value) => ({ value, label: value })),
-            ]}
-          />
+          {profile.service && (
+            <>
+              <Label>Maintenance status</Label>
+              <ChipRow
+                testIDPrefix="asset-create-maintenance"
+                value={draft.maintenance_status || ""}
+                onChange={(maintenance_status) =>
+                  setDraft((current) => ({ ...current, maintenance_status }))
+                }
+                options={[
+                  { value: "", label: "Not recorded" },
+                  ...(options.data?.maintenance || []).map((value) => ({ value, label: value })),
+                ]}
+              />
+            </>
+          )}
           <Label>Equipment status</Label>
           <ChipRow
             testIDPrefix="equipment-create-asset-status"
@@ -949,12 +1038,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             expected contents before saving, or update them afterward. Signed out and Overdue are
             set by loan activity.
           </Body>
-          <Button
-            title="Create equipment"
-            loading={busy}
-            disabled={photoBusy || !draft.name?.trim() || !draft.category}
-            onPress={save}
-          />
         </View>
       </Sheet>
     </View>

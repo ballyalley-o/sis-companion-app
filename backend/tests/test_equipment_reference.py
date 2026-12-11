@@ -25,6 +25,14 @@ class ReferenceTest(unittest.IsolatedAsyncioTestCase):
         for item in reversed(self.patches):item.stop()
     async def create(self,**values):
         return await server.create_equipment(server.EquipmentIn(code='TRAILER-TEST',name='Trailer',category='Trailer',warehouse_id='QLD',reference_photos=values.pop('reference_photos',['one.jpg','two.jpg']),kit_contents=['Spare wheel','Coupling lock'],**values),self.user)
+    async def test_generated_serial_and_quantity_kit(self):
+        result=await self.create(generate_serial=True,track_registration=False,track_service=False,kit_items=[{'name':'Pressure hose','quantity':3}])
+        self.assertTrue(result['serial_number'].startswith('SIS-EQ-'))
+        self.assertEqual(result['serial_source'],'internal')
+        self.assertEqual(result['kit_items'],[{'name':'Pressure hose','quantity':3}])
+        self.assertEqual(result['kit_contents'],['Pressure hose'])
+        self.assertFalse(result['track_registration'])
+        self.assertFalse(result['track_service'])
     async def test_create_multiple_photos_and_contents(self):
         result=await self.create()
         self.assertEqual(result['reference_photos'],['one.jpg','two.jpg'])

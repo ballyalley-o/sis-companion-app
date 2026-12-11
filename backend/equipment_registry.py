@@ -2,9 +2,10 @@
 from datetime import date
 from typing import Literal
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pymongo.errors import DuplicateKeyError
 from inventory_workbook import equipment_status
+from equipment_setup import KitContent, internal_serial
 from equipment_compliance import COMPLIANCE_FIELD, MAINTENANCE_STATUS
 
 DEFAULT_OPTION = {
@@ -20,6 +21,20 @@ class OptionIn(BaseModel):
 
 class RegistryField(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    kit_items: list[KitContent] | None = Field(default=None, max_length=100)
+    track_registration: bool | None = None
+    track_service: bool | None = None
+    generate_serial: bool = False
+
+    @model_validator(mode="after")
+    def kit_definition(self):
+        if self.kit_items is not None:
+            names = [item.name for item in self.kit_items]
+            if len({name.casefold() for name in names}) != len(names):
+                raise ValueError("Use unique kit item names")
+            self.kit_contents = names
+        return self
+
     identifier: str = Field(default="", max_length=100)
     registration_expiry: str = Field(default="", max_length=10)
     next_service_date: str = Field(default="", max_length=10)
@@ -108,6 +123,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
         equipment = await db.equipment.find_one({"id": eid, "archived": {"$ne": True}})
         if not equipment:
             raise HTTPException(404, "Equipment not found")
+        if body.generate_serial and body.serial_number:
+            raise HTTPException(422, "Clear the manufacturer serial before generating an internal reference")
         code = body.code.upper() if body.code is not None else equipment["code"]
         if code != equipment["code"]:
             if body.expected_code != equipment["code"]:
@@ -135,10 +152,22 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid):
             raise HTTPException(422, "Sign out the kit with a collector signature; these statuses are automatic")
         changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
         changes.update({key: getattr(body, key) for key in ("legion_id", "registration_number", "storage_location_text", "last_serviced", *COMPLIANCE_FIELD) if key in body.model_fields_set})
+        if body.kit_items is not None:
+            changes["kit_items"] = [item.model_dump() for item in body.kit_items]
+        for field in ("track_registration", "track_service"):
+            if getattr(body, field) is not None:
+                changes[field] = getattr(body, field)
+        if body.generate_serial:
+            changes.update(serial_number=internal_serial(), serial_source="internal")
+        elif body.serial_number != (equipment.get("serial_number") or ""):
+            changes["serial_source"] = "manual"
         if "registration_expiry" in body.model_fields_set and body.registration_expiry:
             changes["registration_expiry_note"] = ""
         if body.kit_contents is not None:
             changes["kit_contents"] = body.kit_contents
+            if body.kit_items is None and equipment.get("kit_items") is not None:
+                existing = {item["name"].casefold(): item["quantity"] for item in equipment["kit_items"]}
+                changes["kit_items"] = [{"name": name, "quantity": existing.get(name.casefold(), 1)} for name in body.kit_contents]
         if body.asset_status is not None:
             changes["asset_status"] = body.asset_status
         asset_status = changes.get("asset_status", equipment.get("asset_status", "Active"))

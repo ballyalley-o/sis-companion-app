@@ -62,3 +62,12 @@ in place when their message is longer than the compact preview.
 Desktop Stock, Order, Equipment and stock-count tables keep their column headers
 visible while scrolling through rows. Wide equipment tables also scroll
 horizontally without losing the shared header alignment.
+
+## Rig identifiers and previous numbers
+
+The rig overview and History tab show known current and previous identifiers,
+including the source register number and Legion ID. Historical trips, requests,
+loans and movements retain the number originally recorded. Matching activity is
+included within your existing rig/state permissions. If a previous number has
+been reused by another rig, ambiguous number-only records are not automatically
+assigned; records with a stable rig ID remain linked correctly.

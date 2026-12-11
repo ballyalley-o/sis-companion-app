@@ -36,5 +36,7 @@ def compliance_indicator(equipment, today=None):
     status = equipment.get("maintenance_status", "")
     due = equipment.get("next_service_date", "")
     expiry = equipment.get("registration_expiry", "")
-    return {"service_overdue": "overdue" in status.casefold() or bool(due and due < today),
-            "registration_expired": equipment.get("registration_expiry_note", "").casefold() == "expired" or bool(expiry and expiry < today)}
+    from equipment_setup import equipment_profile
+    profile = equipment_profile(equipment)
+    return {"service_overdue": profile["track_service"] and ( "overdue" in status.casefold() or bool(due and due < today)),
+            "registration_expired": profile["track_registration"] and (equipment.get("registration_expiry_note", "").casefold() == "expired" or bool(expiry and expiry < today))}

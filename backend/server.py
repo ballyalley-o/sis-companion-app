@@ -18,6 +18,7 @@ from account_api import register_account_routes
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
+from equipment_setup import configured_contents, equipment_profile, internal_serial
 from equipment_checklist import KitCheck, check_contents, return_contents
 from equipment_record import register_equipment_record
 from equipment_csv import register_equipment_csv
@@ -1841,6 +1842,8 @@ class EquipmentIn(RegistryField):
 @api.post("/equipment")
 async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
+    if body.generate_serial and body.serial_number:
+        raise HTTPException(422, "Clear the manufacturer serial before generating an internal reference")
     if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
     try:
@@ -1852,10 +1855,15 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     if await db.equipment.find_one({"code": code}):
         raise HTTPException(409, "Equipment ID already exists")
     await validate_reference_photos(db, body.reference_photos, user)
-    can_issue = body.asset_status == "Active" and body.maintenance_status in ("", "Fit for use", "Due for service - Fit for use")
+    can_issue = body.asset_status == "Active" and (body.track_service is False or body.maintenance_status in ("", "Fit for use", "Due for service - Fit for use"))
     doc = {"reference_photos": body.reference_photos, "photo_path": body.reference_photos[0] if body.reference_photos else None, **body.model_dump(include={"kit_contents", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status", *COMPLIANCE_FIELD}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
            "status": "available" if can_issue else "maintenance", "registry_status": "Available" if can_issue else "Needs inspection", "created_by": user["name"], "created_by_id": user["id"], "created_at": iso(), "notes": "", "current_loan_id": None, "home_bin_id": body.home_bin_id,
            "serial_number": (body.serial_number or "").strip() or None}
+    doc.update(equipment_profile({**doc, "track_registration": body.track_registration, "track_service": body.track_service}))
+    if body.kit_items is not None:
+        doc["kit_items"] = [item.model_dump() for item in body.kit_items]
+    if body.generate_serial:
+        doc.update(serial_number=internal_serial(), serial_source="internal")
     if not doc.get("legion_id") and re.fullmatch(r"LGN[0-5]\d{2}", code):
         doc["legion_id"] = code
     try:
@@ -1880,7 +1888,7 @@ async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(cu
     loan = next((h for h in hist if h["id"] == e.get("current_loan_id")), None)
     location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
     handovers = await EquipmentHandover(db).list(equipment_id=eid, warehouse=scope_wh(user, None), size=100)
-    return {**e, **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
+    return {**e, **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
 
 
 class EquipmentDetailsIn(BaseModel):
@@ -1973,9 +1981,9 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     ensure_wh_access(user, candidate["warehouse_id"])
     if not body.contents_confirmed:
         raise HTTPException(422, "Confirm the equipment contents checklist before signing out")
-    accessory_summary, missing_note = check_contents(candidate.get("kit_contents") or [], body.kit_checklist, body.missing_items_damage)
+    accessory_summary, missing_note = check_contents(configured_contents(candidate), body.kit_checklist, body.missing_items_damage)
     rn = await next_record_number(db, f"{loan_id}:Sign out", eid)
-    e = await db.equipment.find_one_and_update({"id": eid, "kit_contents": candidate.get("kit_contents"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
+    e = await db.equipment.find_one_and_update({"id": eid, "kit_contents": candidate.get("kit_contents"), "kit_items": candidate.get("kit_items"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
                                                {"$set": {"status": "checked_out", "current_loan_id": loan_id}})
     if not e:
         raise HTTPException(409, "Equipment is not available")
@@ -1984,7 +1992,7 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
             "checkout_at": iso(), "due_at": (now() + timedelta(days=body.due_days)).isoformat(),
             "checkout_condition": body.condition, "checkout_notes": body.notes, "checkout_photos": body.photos, "reference_photos_at_checkout": reference_paths(e),
             "return_at": None, "return_condition": None, "return_notes": None, "return_photos": [], "status": "out",
-            "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_contents_confirmed": True, "checkout_kit_checklist": [item.model_dump() for item in body.kit_checklist], "checkout_accessory_check": accessory_summary or "No separate kit contents", "checkout_missing_items_damage": missing_note}
+            "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_contents_confirmed": True, "checkout_kit_checklist": [item.model_dump(exclude_none=True) for item in body.kit_checklist], "checkout_accessory_check": accessory_summary or "No separate kit contents", "checkout_missing_items_damage": missing_note}
     await db.equipment_loans.insert_one(dict(loan))
     await audit(user, "equipment.checkout", "equipment", eid, {"code": e["code"], "rig": body.rig_number})
     return loan
@@ -2020,7 +2028,7 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     rn = await next_record_number(db, f"{e['current_loan_id']}:Return", eid)
     loan = await db.equipment_loans.find_one_and_update({"id": e["current_loan_id"], "status": "out"}, {"$set": {
         "status": "returned", "return_at": iso(), "return_condition": body.condition, "return_notes": body.notes,
-        "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_contents_confirmed": True, "return_kit_checklist": [item.model_dump() for item in body.kit_checklist], "return_accessory_check": accessory_summary or "No separate kit contents", "return_missing_items_damage": missing_note}})
+        "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_contents_confirmed": True, "return_kit_checklist": [item.model_dump(exclude_none=True) for item in body.kit_checklist], "return_accessory_check": accessory_summary or "No separate kit contents", "return_missing_items_damage": missing_note}})
     if not loan:
         raise HTTPException(409, "Loan already closed")
     new_status = "maintenance" if needs_inspection or e.get("asset_status", "Active") != "Active" else "available"

@@ -1,3 +1,4 @@
+import { equipmentProfile } from "feature/equipment/model/setup"
 import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
 import { View } from "react-native"
 import { Image } from "expo-image"
@@ -22,6 +23,9 @@ type Asset = {
   registration_expiry_note?: string
   maintenance_status?: string
   next_service_date?: string
+  track_registration?: boolean
+  track_service?: boolean
+  serial_source?: string
   last_serviced?: string
   service_overdue?: boolean
   registration_expired?: boolean
@@ -43,24 +47,36 @@ export function AssetSummary({
   qr?: string
 }) {
   const { colors } = useTheme()
+  const profile = equipmentProfile(e)
   const groups = [
     {
       title: "Asset identification",
       values: [
         ["Legion ID", e.legion_id],
         ["Identifier", e.identifier],
-        ["Serial / engine / VIN", e.serial_number],
+        [
+          e.serial_source === "internal" ? "Internal serial reference" : "Serial / engine / VIN",
+          e.serial_number,
+        ],
         ["Make / model", e.make_model || [e.make, e.model].filter(Boolean).join(" / ")],
       ],
     },
     {
       title: "Maintenance & registration",
       values: [
-        ["Maintenance", e.maintenance_status],
-        ["Last serviced", e.last_serviced],
-        ["Next service", e.next_service_date],
-        ["Registration", e.registration_number],
-        ["Rego expiry", e.registration_expiry || e.registration_expiry_note],
+        ...(profile.service
+          ? [
+              ["Maintenance", e.maintenance_status],
+              ["Last serviced", e.last_serviced],
+              ["Next service", e.next_service_date],
+            ]
+          : []),
+        ...(profile.registration
+          ? [
+              ["Registration", e.registration_number],
+              ["Rego expiry", e.registration_expiry || e.registration_expiry_note],
+            ]
+          : []),
       ],
     },
     {
@@ -71,7 +87,7 @@ export function AssetSummary({
         ["Created by", e.created_by],
       ],
     },
-  ]
+  ].filter((group) => group.values.length)
   return (
     <View style={{ gap: spacing.md }} testID="equipment-summary">
       <Row style={{ alignItems: "flex-start", gap: spacing.md }}>

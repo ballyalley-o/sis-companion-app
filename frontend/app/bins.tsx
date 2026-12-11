@@ -109,7 +109,17 @@ export default function Bins() {
     )
   const words = phrase.split(/\s+/).filter(Boolean)
   const filtered = (q.data || []).filter((b) => {
-    const text = [b.code, b.name, b.location_name, b.zone, b.area, b.description, ...(b.aliases || []), ...(b.nicknames || []), ...(b.section_aliases || [])]
+    const text = [
+      b.code,
+      b.name,
+      b.location_name,
+      b.zone,
+      b.area,
+      b.description,
+      ...(b.aliases || []),
+      ...(b.nicknames || []),
+      ...(b.section_aliases || []),
+    ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase()
@@ -349,8 +359,20 @@ export default function Bins() {
           if (!busy) closeForm()
         }}
         testID="new-bin-sheet"
+        header={
+          <Row style={{ justifyContent: "space-between" }}>
+            <H3>Add bin location · {wh}</H3>
+            <Button
+              testID="bin-exit-button"
+              title="Close"
+              icon="close"
+              variant="ghost"
+              disabled={busy}
+              onPress={closeForm}
+            />
+          </Row>
+        }
       >
-        <H3>Add bin location · {wh}</H3>
         <Body>
           Creates a stock location without changing stock. To show it on the warehouse map,
           configure its area in the layout editor.
@@ -359,7 +381,7 @@ export default function Bins() {
           title="Open layout editor"
           variant="ghost"
           onPress={() => {
-            setOpen(false)
+            closeForm()
             router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })
           }}
         />
@@ -400,6 +422,7 @@ export default function Bins() {
           loading={busy}
           onPress={create}
         />
+        <Button title="Cancel" variant="ghost" disabled={busy} onPress={closeForm} />
       </Sheet>
     </View>
   )

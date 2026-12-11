@@ -50,3 +50,16 @@ independently on each export, including rebuilds of the same commit. Notes shoul
 be reviewed for the release rather than copied automatically from private commits.
 Native development builds use the configured release version and available source
 revision. This web update check is not an App Store/Play Store binary updater.
+
+## Release 1.2.0 — 11 December 2026
+
+- Quantity-based equipment contents and counted handover checks.
+- Optional registration/service records and generated internal serial references.
+- Wider desktop equipment form, explicit bin-drawer exit, and layout undo/redo.
+- Rig identifier history and updated role guidance on Start here.
+
+Every app change must include a plain-language entry in **What's new** and update
+affected task guides. The release check validates the current package version and
+notes; pull-request checks require release-note changes alongside app changes.
+These notes describe the source release. Check the installed version before using
+them as evidence that production has been updated.
