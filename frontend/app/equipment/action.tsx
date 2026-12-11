@@ -1,3 +1,4 @@
+import { type KitContent } from "feature/equipment/model/setup"
 import {
   ReferencePhoto,
   equipmentReferencePaths,
@@ -90,9 +91,12 @@ export default function EquipmentAction() {
   const [missingItems, setMissingItems] = useState("")
   const [emptyConfirmed, setEmptyConfirmed] = useState(false)
   const configured: KitItem[] =
-    eq.data?.kit_items?.map((item: { name: string; quantity: number }) => ({
+    eq.data?.kit_items?.map((item: KitContent) => ({
       name: item.name,
       expected_quantity: item.quantity,
+      ...(item.measurement_unit
+        ? { measurement_value: item.measurement_value, measurement_unit: item.measurement_unit }
+        : {}),
     })) || (eq.data?.kit_contents || []).map((name: string) => ({ name, expected_quantity: 1 }))
   const expectedItems: KitItem[] =
     mode === "checkout"
@@ -100,6 +104,9 @@ export default function EquipmentAction() {
       : (eq.data?.current_loan?.checkout_kit_checklist?.map((item: KitItem) => ({
           name: item.name,
           expected_quantity: item.expected_quantity || 1,
+          ...(item.measurement_unit
+            ? { measurement_value: item.measurement_value, measurement_unit: item.measurement_unit }
+            : {}),
         })) ?? configured)
   const expectedContents = expectedItems.map((item) => item.name)
   const [checkedItems, setCheckedItems] = useState<KitItem[]>([])

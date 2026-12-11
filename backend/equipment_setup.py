@@ -1,5 +1,6 @@
 """Optional equipment records and quantity-aware kit definitions."""
 import re
+from typing import Literal
 import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
@@ -8,7 +9,21 @@ import hmac
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-class KitContent(BaseModel):
+class KitMeasurement(BaseModel):
+    measurement_value: float | None = Field(default=None, gt=0, le=1000000, allow_inf_nan=False, strict=True)
+    measurement_unit: Literal["m", "cm", "mm", "in", "ft"] | None = None
+
+    @model_validator(mode="after")
+    def measurement_pair(self):
+        if (self.measurement_value is None) != (self.measurement_unit is None):
+            raise ValueError("Enter both the length and its unit")
+        return self
+
+    def measurement_record(self):
+        return {"measurement_value": self.measurement_value, "measurement_unit": self.measurement_unit} if self.measurement_value is not None else {}
+
+
+class KitContent(KitMeasurement):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
     quantity: int = Field(default=1, ge=1, le=10000, strict=True)
@@ -16,7 +31,7 @@ class KitContent(BaseModel):
     missing_note: str = Field(default="", max_length=1000)
 
     def record(self):
-        return {"name": self.name, "quantity": self.quantity, **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
+        return {"name": self.name, "quantity": self.quantity, **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
 
     @model_validator(mode="after")
     def shortage(self):

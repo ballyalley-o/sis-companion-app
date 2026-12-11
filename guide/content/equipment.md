@@ -4,7 +4,7 @@
 
 Warehouse staff can switch between the three views on the Equipment page. Tables scroll sideways on desktop; mobile shows the same records as cards. Filter by warehouse, search for a kit and open its name for full details. QR scanning is optional.
 
-- **Equipment Register:** one row per kit, using the same 12 columns as your Microsoft Lists CSV: Kit ID, Legion ID, Home Base, Serial no., Equipment Type, Make / Model, Equipment Name, Status, Storage Location, Registration no., Attachments and Last Serviced. Active/Inactive is separate from loan status. Use Add equipment to register a unit, then upload or capture its photo. Administrators can edit registry details and add equipment-type/status choices.
+- **Equipment Register:** one row per kit, using the same 12 columns as your Microsoft Lists CSV: Kit ID, Legion ID, Home Base, Serial no., Equipment Type, Make / Model, Equipment Name, Status, Storage Location, Registration no., Attachments and Last Serviced. Active/Inactive is separate from loan status. Use Add equipment to register a unit, then upload or capture its photo. Administrators can edit registry details. Manage shared equipment-type/status choices under Settings > Equipment choices.
 - **Equipment Loan Tracker:** one row per tracked kit with your 9 columns, including current holder, confirmed location, condition and Latest Record no. (RN). Select Sign out or Return kit directly from the row. A home bin is not the current physical location of a signed-out kit.
 - **Equipment Handover Log:** your 15 columns, including RN, Kit ID, action, sender/receiver, destination, checks and evidence. New sign-outs and returns appear automatically after saving. Each event keeps its date, person, rig, condition, notes, photo references and signature presence. Select View history & evidence to inspect the corresponding loan. Return signatures are not captured by the current flow.
 
@@ -142,3 +142,24 @@ details flag incomplete kits, and collectors see the known shortages before
 checking physical contents. Use **Mark complete** after confirming replacements.
 Actual sign-out/return counts remain separate historical evidence; registry edits
 do not rewrite old handovers.
+
+## Manage equipment choices
+
+Administrators open **Settings > Equipment choices** to add an Equipment type,
+Loan availability, Equipment status or Maintenance status. Choose the category,
+review its current choices, enter a new choice and select **Add choice**. These
+choices are shared across equipment forms. Other roles can select existing
+choices where permitted, but cannot add new ones.
+
+On mobile, long expected-contents lists expand their panel. Scroll down past the
+last item to reach Handover log and Loan history.
+
+### Length measurements for kit contents
+
+When adding or editing kit contents, choose **Add length (optional)**, enter the
+**Length per item** and select **m**, **cm**, **mm**, **in (inch)** or **ft**.
+For example, two 1.5 m hoses are **Quantity 2**, **Length per item 1.5**, **m**.
+Use **Remove length** for items that only need a piece count. Measurements do not
+replace the counted quantity. The equipment view and collection/return checklist
+show the length, and saved handovers keep their original measurements even if
+the registry is edited later. Existing items remain unchanged until edited.

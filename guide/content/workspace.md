@@ -79,3 +79,7 @@ record. On desktop, the drawer closes as the record opens. Marking the notificat
 read runs separately and cannot block navigation. Notifications without a supported
 record link expand their message instead. The tick marks a notification read without
 opening it. Access still follows your role and warehouse permissions.
+
+Administrators manage shared equipment types and status choices under
+**Settings > Equipment choices**. These controls are separate from adding or
+editing an individual equipment record.
