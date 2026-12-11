@@ -81,3 +81,18 @@ class ReferenceTest(unittest.IsolatedAsyncioTestCase):
         await self.save(equipment['id'],ReferencePhotoIn(paths=['three.jpg'],expected_paths=['one.jpg','two.jpg']),self.user)
         saved=await self.db.equipment_loans.find_one({'id':loan['id']})
         self.assertEqual(saved['reference_photos_at_checkout'],['one.jpg','two.jpg'])
+
+    async def test_measured_amount_survives_collection_and_return(self):
+        equipment=await self.create(kit_items=[{'name':'Hose','quantity':7.5,'quantity_mode':'measurement','measurement_unit':'m'}])
+        check={'name':'Hose','quantity_mode':'measurement','measurement_unit':'m','expected_quantity':7.5,'counted_quantity':7.5,'status':'present','reviewed':True}
+        body=server.CheckoutIn(driller_name='Collector',rig_number='Rig 1',condition='good',collector_signature=[[(10,10),(40,60)]],contents_confirmed=True,kit_checklist=[check])
+        with patch.object(server,'next_record_number',AsyncMock(return_value='0099')):
+            loan=await server.checkout(equipment['id'],body,self.user)
+            # A registry change cannot change the saved amount expected on return.
+            await self.db.equipment.update_one({'id':equipment['id']},{'$set':{'kit_items':[{'name':'Hose','quantity':20,'quantity_mode':'measurement','measurement_unit':'ft'}]}})
+            await server.return_equipment(equipment['id'],server.ReturnIn(condition='good',contents_confirmed=True,kit_checklist=[{**check,'counted_quantity':7.25,'status':'missing'}],missing_items_damage='0.25 m short'),self.user)
+        saved=await self.db.equipment_loans.find_one({'id':loan['id']})
+        self.assertEqual(saved['checkout_kit_checklist'][0]['counted_quantity'],7.5)
+        self.assertEqual(saved['return_kit_checklist'][0]['counted_quantity'],7.25)
+        self.assertEqual(saved['return_kit_checklist'][0]['measurement_unit'],'m')
+        self.assertEqual((await self.db.equipment.find_one({'id':equipment['id']}))['status'],'maintenance')

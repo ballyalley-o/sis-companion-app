@@ -14,11 +14,35 @@ export function KitEditor({
     <View style={{ gap: spacing.sm }}>
       <H3>Kit contents</H3>
       <Body>
-        List each item and how many should be in the kit. These quantities are checked at sign-out
-        and return.
+        List each item and how many should be in the kit. Choose a piece quantity or a measured
+        amount. Both are checked at sign-out and return.
       </Body>
       {items.map((item, index) => (
         <View key={index} style={{ gap: spacing.sm }}>
+          <ChipRow
+            testIDPrefix={`kit-content-mode-${index}`}
+            value={item.quantity_mode || "quantity"}
+            options={[
+              { value: "quantity", label: "Quantity" },
+              { value: "measurement", label: "Measurement" },
+            ]}
+            onChange={(mode) =>
+              onChange(
+                items.map((value, i) =>
+                  i === index
+                    ? {
+                        ...value,
+                        quantity_mode: mode as KitDraft["quantity_mode"],
+                        quantity: mode === "quantity" ? "1" : "",
+                        measurement_unit: mode === "measurement" ? "m" : undefined,
+                        measurement_value: undefined,
+                        missing_quantity: "0",
+                      }
+                    : value,
+                ),
+              )
+            }
+          />
           <Row style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
             <View style={{ flex: 1, minWidth: 170 }}>
               <Field
@@ -34,8 +58,8 @@ export function KitEditor({
             <View style={{ width: 88 }}>
               <Field
                 testID={`kit-content-quantity-${index}`}
-                label="Quantity"
-                keyboardType="number-pad"
+                label={item.quantity_mode === "measurement" ? "Amount" : "Quantity"}
+                keyboardType={item.quantity_mode === "measurement" ? "decimal-pad" : "number-pad"}
                 value={item.quantity}
                 onChangeText={(quantity) =>
                   onChange(items.map((value, i) => (i === index ? { ...value, quantity } : value)))
@@ -68,65 +92,35 @@ export function KitEditor({
               onPress={() => onChange(items.filter((_, i) => i !== index))}
             />
           </Row>
-          <Button
-            testID={`kit-content-measurement-${index}`}
-            title={item.measurement_unit ? "Remove length" : "Add length (optional)"}
-            variant="ghost"
-            onPress={() =>
-              onChange(
-                items.map((value, i) =>
-                  i === index
-                    ? {
-                        ...value,
-                        measurement_unit: item.measurement_unit ? undefined : "m",
-                        measurement_value: "",
-                      }
-                    : value,
-                ),
-              )
-            }
-          />
-          {item.measurement_unit && (
-            <View style={{ gap: spacing.sm }}>
-              <Field
-                testID={`kit-content-length-${index}`}
-                label="Length per item"
-                keyboardType="decimal-pad"
-                value={item.measurement_value || ""}
-                onChangeText={(measurement_value) =>
-                  onChange(
-                    items.map((value, i) =>
-                      i === index ? { ...value, measurement_value } : value,
-                    ),
-                  )
-                }
-              />
-              <ChipRow
-                testIDPrefix={`kit-content-unit-${index}`}
-                value={item.measurement_unit}
-                onChange={(unit) =>
-                  onChange(
-                    items.map((value, i) =>
-                      i === index
-                        ? { ...value, measurement_unit: unit as KitDraft["measurement_unit"] }
-                        : value,
-                    ),
-                  )
-                }
-                options={LENGTH_UNIT.map((unit) => ({
-                  value: unit,
-                  label: unit === "in" ? "in (inch)" : unit,
-                }))}
-              />
-              <Body>Length describes each item. Quantity is the number of pieces to check.</Body>
-            </View>
+          {item.quantity_mode === "measurement" && (
+            <ChipRow
+              testIDPrefix={`kit-content-unit-${index}`}
+              value={item.measurement_unit || "m"}
+              onChange={(unit) =>
+                onChange(
+                  items.map((value, i) =>
+                    i === index
+                      ? { ...value, measurement_unit: unit as KitDraft["measurement_unit"] }
+                      : value,
+                  ),
+                )
+              }
+              options={LENGTH_UNIT.map((unit) => ({
+                value: unit,
+                label: unit === "in" ? "in (inch)" : unit,
+              }))}
+            />
           )}
           {(item.missing_quantity ?? "0") !== "0" && (
             <View style={{ gap: spacing.sm }}>
               <Field
                 testID={`kit-content-missing-count-${index}`}
-                label="Missing quantity"
-                keyboardType="number-pad"
+                label={
+                  item.quantity_mode === "measurement"
+                    ? `Missing amount (${item.measurement_unit})`
+                    : "Missing quantity"
+                }
+                keyboardType={item.quantity_mode === "measurement" ? "decimal-pad" : "number-pad"}
                 value={item.missing_quantity || ""}
                 onChangeText={(missing_quantity) =>
                   onChange(

@@ -22,10 +22,13 @@ const missing=kitPayload([{name:'Hose',quantity:'3',missing_quantity:'1',missing
 assert.equal(missing.missing_quantity,1)
 assert.equal(kitDraft({kit_items:[missing]})[0].missing_note,'Awaiting replacement')
 
-const measured = {name:'Hose',quantity:'2',measurement_value:'1.5',measurement_unit:'m'}
+const measured = {name:'Hose',quantity:'7.5',quantity_mode:'measurement',measurement_unit:'m'}
 assert(validKit([measured]))
-assert.equal(kitPayload([measured])[0].measurement_value,1.5)
-assert.equal(kitDraft({kit_items:kitPayload([measured])})[0].measurement_unit,'m')
-for (const value of ['', '0', '-2', 'Infinity', 'wrong']) assert(!validKit([{...measured,measurement_value:value}]))
+assert.equal(kitPayload([measured])[0].quantity,7.5)
+assert.equal(kitPayload([measured])[0].measurement_value,null)
+assert.equal(kitDraft({kit_items:kitPayload([measured])})[0].quantity_mode,'measurement')
+for (const value of ['', '0', '-2', 'Infinity', 'wrong']) assert(!validKit([{...measured,quantity:value}]))
 assert(!validKit([{...measured,measurement_unit:undefined}]))
-assert.equal(exportsValue.measurementLabel({measurement_value:1.5,measurement_unit:'m'}),' (1.5 m)')
+assert(!validKit([{name:'Clamp',quantity:'1.5',quantity_mode:'quantity'}]))
+assert(validKit([{...measured,missing_quantity:'0.5',missing_note:'Short length'}]))
+assert.equal(exportsValue.kitAmount({quantity_mode:'measurement',measurement_unit:'m'},7.5),'7.5 m')

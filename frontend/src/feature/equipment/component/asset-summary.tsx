@@ -108,12 +108,7 @@ export function AssetSummary({
               status={(e.asset_status || "Active") === "Active" ? "available" : "cancelled"}
               label={e.asset_status || "Active"}
             />
-            {e.kit_incomplete && (
-              <StatusPill
-                status="maintenance"
-                label={`${e.kit_missing_total || 1} missing from kit`}
-              />
-            )}
+            {e.kit_incomplete && <StatusPill status="maintenance" label="Incomplete kit" />}
             {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
           </Row>
         </View>

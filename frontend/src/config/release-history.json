@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.3",
+    "date": "2026-12-12",
+    "title": "Quantity or measurement for kit contents",
+    "notes": [
+      "Choose either whole-item Quantity or a decimal Measurement for each kit content.",
+      "Record measured amounts in the selected unit at sign-out and return, with notes for shortages. Existing handover snapshots are retained."
+    ]
+  },
+  {
     "version": "1.2.2",
     "date": "2026-12-11",
     "title": "Equipment settings and mobile layout fixes",
