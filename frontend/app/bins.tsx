@@ -48,6 +48,11 @@ export default function Bins() {
   const toast = useToast()
   const qc = useQueryClient()
   const { user } = useAuth()
+  const canManage = user?.role === "admin"
+  const [removing, setRemoving] = useState<any>(null)
+  const [removeCode, setRemoveCode] = useState("")
+  const [removeReason, setRemoveReason] = useState("")
+  const [archiving, setArchiving] = useState(false)
   const params = useLocalSearchParams<{ wh?: string; create?: string; code?: string }>()
   const [warehouse, setWarehouse] = useState(user?.warehouse_id || "QLD")
   const wh = isRegionalManager(user)
@@ -155,7 +160,7 @@ export default function Bins() {
     }
   }
   const create = async () => {
-    if (busy || !isStaff(user)) return
+    if (busy || !canManage) return
     if (!code.trim()) return toast("Enter a bin code", "error")
     setBusy(true)
     try {
@@ -175,13 +180,32 @@ export default function Bins() {
       setBusy(false)
     }
   }
-  const archive = async (b: any) => {
+  const archive = async () => {
+    if (
+      !canManage ||
+      !removing ||
+      archiving ||
+      removeCode.trim() !== removing.code ||
+      removeReason.trim().length < 3
+    )
+      return
+    setArchiving(true)
     try {
-      await api(`/bins/${b.id}`, { method: "DELETE" })
-      toast(`Bin ${b.code} archived`, "info")
-      qc.invalidateQueries()
+      await api(`/bins/${removing.id}`, {
+        method: "DELETE",
+        body: {
+          expected_code: removeCode.trim(),
+          warehouse_id: removing.warehouse_id || wh,
+          reason: removeReason.trim(),
+        },
+      })
+      toast(`Bin ${removing.code} archived`, "info")
+      setRemoving(null)
+      void qc.invalidateQueries()
     } catch (e: any) {
       toast(e.message, "error")
+    } finally {
+      setArchiving(false)
     }
   }
 
@@ -191,7 +215,7 @@ export default function Bins() {
         title="Bins"
         subtitle="Locations & QR labels"
         right={
-          isStaff(user) ? (
+          canManage ? (
             <IconButton testID="bins-new-button" icon="plus" onPress={() => setOpen(true)} />
           ) : undefined
         }
@@ -210,7 +234,7 @@ export default function Bins() {
         </View>
       )}
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm }}>
-        {isStaff(user) && (
+        {canManage && (
           <Button
             testID="bins-add-location"
             title="Add bin location"
@@ -265,7 +289,7 @@ export default function Bins() {
           }
           ListHeaderComponent={
             <View style={{ gap: spacing.md }}>
-              {(user?.role === "admin" || user?.role === "manager") &&
+              {canManage &&
                 ["STOREROOM-SHELF", "STOREROOM-STOCK"].some(
                   (code) => !q.data?.some((bin) => bin.code === code && bin.on_map),
                 ) && (
@@ -290,11 +314,13 @@ export default function Bins() {
                 Print opens the system dialog to choose your printer. Labels use 100 × 30 mm paper
                 at 100% scale. Connect or install the printer on this device first.
               </Body>
-              <Button
-                title="Edit layout / generate rack bins"
-                variant="secondary"
-                onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })}
-              />
+              {canManage && (
+                <Button
+                  title="Edit layout / generate rack bins"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })}
+                />
+              )}
               <Button
                 testID="bins-print-all"
                 title={`Print all ${wh} labels (100×30mm)`}
@@ -343,18 +369,70 @@ export default function Bins() {
                   icon="printer"
                   onPress={() => print([b.id])}
                 />
-                <IconButton
-                  testID={`bin-archive-${b.code}`}
-                  icon="archive-arrow-down-outline"
-                  onPress={() => archive(b)}
-                />
+                {canManage && (
+                  <IconButton
+                    testID={`bin-archive-${b.code}`}
+                    icon="archive-arrow-down-outline"
+                    onPress={() => {
+                      setRemoveCode("")
+                      setRemoveReason("")
+                      setRemoving(b)
+                    }}
+                  />
+                )}
               </Row>
             </Card>
           )}
         />
       )}
       <Sheet
-        visible={isStaff(user) && (open || params.create === "1")}
+        visible={canManage && !!removing}
+        onClose={() => {
+          if (!archiving) setRemoving(null)
+        }}
+        testID="bin-delete-confirmation"
+      >
+        <H3>Archive bin location?</H3>
+        <Body>
+          {removing?.code} · {removing?.warehouse_id || wh}
+        </Body>
+        <Body>
+          This removes the bin from active location lists. Its history is retained. Bins with
+          contents cannot be archived.
+        </Body>
+        <Field
+          testID="bin-delete-code"
+          label="Type the exact bin code to confirm"
+          value={removeCode}
+          onChangeText={setRemoveCode}
+          editable={!archiving}
+          autoCapitalize="characters"
+        />
+        <Field
+          testID="bin-delete-reason"
+          label="Reason (required)"
+          value={removeReason}
+          onChangeText={setRemoveReason}
+          editable={!archiving}
+          maxLength={500}
+        />
+        <Button
+          testID="bin-delete-confirm"
+          title="Confirm archive"
+          variant="danger"
+          loading={archiving}
+          disabled={removeCode.trim() !== removing?.code || removeReason.trim().length < 3}
+          onPress={archive}
+        />
+        <Button
+          title="Cancel"
+          variant="ghost"
+          disabled={archiving}
+          onPress={() => setRemoving(null)}
+        />
+      </Sheet>
+      <Sheet
+        visible={canManage && (open || params.create === "1")}
         onClose={() => {
           if (!busy) closeForm()
         }}

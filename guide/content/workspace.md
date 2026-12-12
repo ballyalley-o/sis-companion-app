@@ -83,3 +83,5 @@ opening it. Access still follows your role and warehouse permissions.
 Administrators manage shared equipment types and status choices under
 **Settings > Equipment choices**. These controls are separate from adding or
 editing an individual equipment record.
+
+On phones, the Help centre Menu opens a navigation panel over the article without changing your reading position. Tap Close or the dimmed backdrop to return. The app bottom navigation keeps a small clear area for the phone home gesture.

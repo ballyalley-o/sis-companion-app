@@ -1,3 +1,4 @@
+import { PATH } from "route/path"
 import { useDraftHistory } from "lib/hook/draft-history"
 import { TermEditor } from "component/term-editor"
 import { useState } from "react"
@@ -12,9 +13,12 @@ import {
   locatorViews,
   sectionView,
   findLayoutSpace,
+  layoutSections,
+  binCode,
+  bayNumbers,
   type WarehouseLayout,
 } from "lib/tool/warehouse-map"
-import { isRegionalManager, isStaff, useAuth } from "state/auth"
+import { isRegionalManager, useAuth } from "state/auth"
 import {
   Body,
   Button,
@@ -28,6 +32,7 @@ import {
   Label,
   Loading,
   Row,
+  Sheet,
   useToast,
 } from "component/ui"
 import { spacing, useTheme } from "design/theme"
@@ -39,13 +44,15 @@ export default function WarehouseLayoutEditor() {
   const [warehouse, setWarehouse] = useState(
     isRegionalManager(user) ? user.warehouse_id || "QLD" : params.wh || "QLD",
   )
-  const query = useApi<WarehouseLayout>(isStaff(user) ? `/warehouse-layout/${warehouse}` : null)
+  const query = useApi<WarehouseLayout>(
+    user?.role === "admin" ? `/warehouse-layout/${warehouse}` : null,
+  )
   const { colors } = useTheme()
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header title="Warehouse layout" />
-      {!isStaff(user) ? (
-        <Body>Warehouse staff access is required.</Body>
+      {user?.role !== "admin" ? (
+        <Body>Only an administrator can edit warehouse locations.</Body>
       ) : (
         <>
           {!isRegionalManager(user) && (
@@ -87,6 +94,19 @@ function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialV
   )
   const [counts, setCounts] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState(false)
+  const [confirmSave, setConfirmSave] = useState(false)
+  const [confirmWarehouse, setConfirmWarehouse] = useState("")
+  const [removalReason, setRemovalReason] = useState("")
+  const positions = (value: WarehouseLayout) =>
+    layoutSections(value).flatMap((section) =>
+      Array.from({ length: section.levels }, (_, i) =>
+        bayNumbers(section, i + 1).map((bay) => binCode(section, i + 1, bay)),
+      ).flat(),
+    )
+  const nextCodes = new Set(positions(draft))
+  const removedCodes = layout.configured
+    ? positions(layout).filter((code) => !nextCodes.has(code))
+    : []
   const section = draft.sections[selected]
   const update = (change: Partial<Section>) =>
     setDraft((current) => ({
@@ -180,19 +200,36 @@ function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialV
     setDraft((current) => ({ ...current, sections }))
     toast("SIS containers added to the draft. Review their positions, then save.")
   }
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (busy) return
+    if (
+      removedCodes.length &&
+      (!confirmed ||
+        confirmWarehouse.trim() !== layout.warehouse_id ||
+        removalReason.trim().length < 3)
+    ) {
+      setConfirmSave(true)
+      return
+    }
     if (Object.values(counts).some((value) => !/^\d+(\s*,\s*\d+)*$/.test(value.trim())))
       return toast("Enter bay counts as whole numbers separated by commas", "error")
     setBusy(true)
     try {
       await api(`/warehouse-layout/${layout.warehouse_id}`, {
         method: "PUT",
-        body: { title: draft.title, expected_revision: draft.revision, sections: draft.sections },
+        body: {
+          title: draft.title,
+          expected_revision: draft.revision,
+          sections: draft.sections,
+          confirmed_removed_bins: confirmed ? removedCodes : [],
+          removal_reason: confirmed ? removalReason.trim() : "",
+        },
       })
+      setConfirmSave(false)
       await query.invalidateQueries()
       toast("Layout saved and bin positions set up. Existing stock was not moved.")
-      router.back()
+      if(router.canGoBack())router.back()
+      else router.replace({pathname:PATH.WAREHOUSE_MAP,params:{wh:layout.warehouse_id,view}})
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not save layout", "error")
     } finally {
@@ -571,8 +608,61 @@ function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialV
         icon="content-save"
         loading={busy}
         disabled={!dirty || busy}
-        onPress={save}
+        onPress={() => {
+          void save()
+        }}
       />
+      <Sheet
+        visible={confirmSave}
+        testID="layout-removal-confirmation"
+        onClose={() => {
+          if (!busy) setConfirmSave(false)
+        }}
+      >
+        <H3>Confirm removal from the warehouse map</H3>
+        <Body>
+          {removedCodes.length} locations will disappear from this drawing. Existing bin records,
+          stock and equipment are retained.
+        </Body>
+        <Body>
+          {removedCodes.slice(0, 8).join(", ")}
+          {removedCodes.length > 8 ? "…" : ""}
+        </Body>
+        <Field
+          testID="layout-removal-warehouse"
+          label={`Type ${layout.warehouse_id} to confirm`}
+          value={confirmWarehouse}
+          onChangeText={setConfirmWarehouse}
+          editable={!busy}
+          autoCapitalize="characters"
+        />
+        <Field
+          testID="layout-removal-reason"
+          label="Reason (required)"
+          value={removalReason}
+          onChangeText={setRemovalReason}
+          editable={!busy}
+          maxLength={500}
+        />
+        <Button
+          testID="layout-removal-confirm"
+          title="Confirm changes and save"
+          variant="danger"
+          loading={busy}
+          disabled={
+            confirmWarehouse.trim() !== layout.warehouse_id || removalReason.trim().length < 3
+          }
+          onPress={() => {
+            void save(true)
+          }}
+        />
+        <Button
+          title="Cancel"
+          variant="ghost"
+          disabled={busy}
+          onPress={() => setConfirmSave(false)}
+        />
+      </Sheet>
       <Button
         title="Reload saved layout"
         variant="ghost"

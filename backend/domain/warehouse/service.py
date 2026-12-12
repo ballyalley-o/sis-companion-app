@@ -23,6 +23,9 @@ class WarehouseLayout:
                     document["aliases"] = next((old.get("aliases", []) for old in current["sections"] if old["code"] == section.code), [])
                 sections.append(document)
             positions = layout_codes(sections)
+            removed = sorted(set(layout_codes(current["sections"])) - set(positions)) if current.get("configured") else []
+            if removed and (set(removed) != set(body.confirmed_removed_bins) or len(body.removal_reason.strip()) < 3):
+                raise HTTPException(409, f"Confirm removal of {len(removed)} map locations and provide a reason before saving. Existing bin records will be retained.")
             bins = await self.repository.bins(warehouse)
             by_code = {}
             for b in bins:
@@ -49,7 +52,7 @@ class WarehouseLayout:
                     # section changes position in the drawing.
                     update = {
                         "code": code,
-                        "active": True,
+                        "active": old.get("active", True),
                         "layout_managed": True,
                         "location_kind": section.get("kind", "rack"),
                         "section_code": section["code"],
@@ -99,6 +102,6 @@ class WarehouseLayout:
                 "warehouse.layout_update",
                 "warehouse",
                 warehouse,
-                {"revision": revision, "created_bins": added, "position_count": len(positions)},
+                {"revision": revision, "created_bins": added, "position_count": len(positions), "removed_map_locations": removed, "removal_reason": body.removal_reason if removed else "", "section_codes_before": [row["code"] for row in current["sections"]], "section_codes_after": [row["code"] for row in sections]},
             )
             return {**document, "created_bins": added}

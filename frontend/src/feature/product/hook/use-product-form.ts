@@ -66,7 +66,8 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
         }),
   )
   const [savedAt, setSavedAt] = useState<string | null>(null)
-  const change = (key: keyof ProductDraft, value: string | string[]) => setDraft({ ...form, [key]: value })
+  const change = (key: keyof ProductDraft, value: string | string[]) =>
+    setDraft({ ...form, [key]: value })
   const [bin, setBin] = useState("")
   const [search, setSearch] = useState("")
   const [suggestionsOpen, setSuggestionsOpen] = useState(true)
@@ -484,7 +485,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     }
   }
   const setupLocations = async () => {
-    if (!layout.data || settingUp) return
+    if (user?.role !== "admin" || !layout.data || settingUp) return
     setSettingUp(true)
     try {
       await service.setupLocation(warehouse, layout.data.revision)

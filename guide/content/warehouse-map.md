@@ -41,7 +41,7 @@ Current Carpark 2 storage labels were changed to Yard during local setup. Histor
 
 ## Edit the plan before moving warehouses
 
-1. Select **Edit warehouse layout** with an authorised staff account.
+1. Select **Edit warehouse layout** as an administrator.
 2. Select the location to edit. The preview shows its indoor or outdoor view.
 3. Update its name, container size description, position, dimensions, colour or storage-position counts.
 4. Add racks, containers or yard areas as required. Review the preview before saving.
@@ -61,7 +61,7 @@ Use **Scan bin** to open a QR label, or search within **Bins & QR labels** for a
 
 Deploy both the frontend on Vercel and the updated API on Render. Updating only the
 frontend does not change stored layouts or create database bins. In the product
-form, an administrator or warehouse manager can select **Apply QLD layout & set up
+form, an administrator can select **Apply QLD layout & set up
 bins**. This publishes missing locations and applies only the SEC4 revision 02
 numbering to the existing QLD plan. Other sections and container placement are kept.
 Then type SEC4-L2 and select one of B05–B10. Existing stock, bin IDs and historical
@@ -73,7 +73,7 @@ setup action does not copy QLD racks into NSW.
 
 ## Yard and containers missing from location suggestions
 
-As an administrator or QLD warehouse manager, use **Set up QLD rack, yard &
+As an administrator, use **Set up QLD rack, yard &
 container locations** in the product form after deploying both backend and
 frontend updates. Setup adds the missing Yard and 13 photo-labelled containers,
 preserving configured names, dimensions, shelf counts and placement. Search YARD,
@@ -141,3 +141,26 @@ alignment. Position and size controls stay inside the drawing boundary. The
 unsaved-change indicator shows when Save is available. Saving publishes a new
 layout revision; moving a drawing area does not physically transfer its stock.
 The Add bin location drawer has Close and Cancel controls.
+
+## Protected warehouse locations
+
+Only an **Administrator** can add, edit, nickname, archive or publish warehouse
+locations and sections. Other roles can view/scan locations and use them in their
+permitted stock and equipment workflows; those actions do not edit the warehouse
+plan itself.
+
+To archive a bin, select its archive icon in Bins, check its warehouse/code, type
+the **exact bin code**, enter a reason and choose **Confirm archive**. Cancel makes
+no change. A bin containing stock, stored equipment or pallets cannot be archived;
+equipment home-location links must also be reassigned first. Archiving retains
+the original ID and history rather than deleting the record. A layout save does
+not reactivate archived bins or create replacement IDs for archived codes.
+
+If publishing a layout would remove any positions from the drawing, the app shows
+the affected count/codes. Type the warehouse code and provide a reason before
+confirming the save. Without this confirmation the server rejects the change.
+The underlying bins and their contents remain intact even when removed from the
+drawing. Undo can restore a section in the draft before saving.
+
+If a section disappears, check saved layout history before recreating locations.
+Restoring the section with its original codes preserves all existing bin links.

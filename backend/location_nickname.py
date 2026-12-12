@@ -9,7 +9,7 @@ class BinNicknameIn(BaseModel):
 
 def register_bin_nickname(api, db, roles, ensure_wh_access, audit, iso):
     @api.patch('/bins/{bid}/nickname')
-    async def nickname(bid: str, body: BinNicknameIn, user=Depends(roles('admin','manager'))):
+    async def nickname(bid: str, body: BinNicknameIn, user=Depends(roles('admin'))):
         old = await db.bins.find_one({'id':bid,'active':True})
         if not old: raise HTTPException(404,'Bin not found')
         ensure_wh_access(user,old['warehouse_id'])

@@ -112,7 +112,7 @@ class MongoTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row['code'], 'SEC1-L1-B01')
         self.assertIn('SEC1-L1-B1', row['aliases'])
         custom = [{**DEFAULT_SECTIONS[0], 'code':'SEC9', 'bays_per_level':[2,3,4,5,6]}]
-        await self.layout.apply('QLD', LayoutIn(title='New warehouse', expected_revision=1, sections=custom), USER)
+        await self.layout.apply('QLD', LayoutIn(title='New warehouse', expected_revision=1, sections=custom, confirmed_removed_bins=sorted(set(layout_codes(DEFAULT_SECTIONS))-set(layout_codes(custom))), removal_reason='Confirmed warehouse relocation'), USER)
         self.assertTrue((await self.db.bins.find_one({'id':'b1'}))['active'])
         self.assertEqual((await self.db.stock.find_one({'product_id':product['id']}))['qty'], 7)
         self.assertIsNone(await self.db.warehouse_layouts.find_one({'_id':'NSW'}))
