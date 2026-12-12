@@ -1,7 +1,7 @@
 import { api } from "lib/api"
 import { createLabelPrintJob, printLabels } from "lib/tool/label"
 
-type EquipmentLabel = { id?: string; code: string; name: string; qr_payload?: string }
+type EquipmentLabel = { id?: string; code: string; name: string; serial_number?: string; qr_payload?: string }
 
 export async function printEquipmentLabel(equipment: EquipmentLabel) {
   // Reserve the preview during the tap, before fetching the QR image (iPhone/PWA).
@@ -20,6 +20,7 @@ export async function printEquipmentLabel(equipment: EquipmentLabel) {
         {
           title: current.code,
           code: current.name,
+          serial: current.serial_number || "Not recorded",
           data_uri: qr.data_uri,
           color: "#334155",
           qr_alt: "Equipment QR code",
