@@ -154,19 +154,53 @@ the last update timestamp is shown.
 ### Transfer stock
 
 Open an existing product in **Edit stock**, then choose **Transfer stock**.
-Select a source location with stock, the destination warehouse and bin, a quantity
-and a reason. Review the details, then confirm. The source quantity decreases and
-the destination increases by the same amount; both movements share a transfer
-reference in stock history. Existing bin and product IDs remain unchanged.
+Select a source location, destination warehouse and bin, quantity and reason.
+The product, bin IDs and existing history remain unchanged. Transfers require
+internal inventory mode.
 
-Warehouse transfers post immediately rather than waiting for a receiving step.
-Regional managers can transfer within their assigned warehouse. Staff with access
-to both warehouses can transfer between them; stock reserved for trips cannot be
-transferred out of its warehouse. Transfers require internal inventory mode.
+A move between bins within the same warehouse posts immediately. A move between
+warehouses uses **Draft → Ready for dispatch → In transit → Received**:
 
-If confirmation is interrupted, retry the same transfer without changing its
-details. Retry protection prevents a second deduction or credit, and pending
-transfers are recovered when the backend restarts.
+1. Choose a transfer method and create the draft. No stock changes yet.
+2. In the **Warehouse transfer** panel beneath Transfer stock, select **Make ready / reserve**.
+   Stock stays physically on hand but is reserved against other deductions.
+3. The source warehouse confirms **Dispatch** only when the goods leave.
+   The source quantity is deducted and the goods are in transit; the destination
+   has no available stock from this transfer yet.
+4. The destination warehouse selects **Receive stock**, enters the actual quantity
+   received and receiving person's name, then confirms. Only that quantity is
+   added to its destination bin.
+
+| Method | Required details |
+| --- | --- |
+| SIS delivery | Driver, vehicle registration, planned dispatch date, expected arrival |
+| Freight | Collecting person/contact, freight company, consignment number, planned collection date, expected arrival |
+| Pickup by rig | Transporting rig, collecting person, planned collection date, expected arrival |
+
+For freight, type the consignment number or use **Scan consignment barcode / QR**.
+The rig transports the goods to the receiving warehouse. If the rig will consume
+the goods, use a rig stock request instead.
+
+A partial receipt requires a discrepancy note. Its remaining quantity stays
+**In transit** until received in a later receipt; the app never silently writes it
+off. It is not available at either warehouse. Over-receipts are blocked.
+
+Cancel a draft or ready transfer with a reason to release its reservation.
+Dispatched transfers cannot be cancelled. Regional warehouse staff can create and
+dispatch from their own warehouse and receive into their own warehouse.
+Administrators and staff with both-warehouse permissions can handle both sides.
+Selecting a receiving bin does not grant permission to edit the other warehouse.
+
+Every stage records the transfer number, actor and time in stock history; dispatch
+and receipt record the actual quantity changes. Reservations are protected against
+order allocation, take requests, stock correction below reserved quantity, bin
+moves and removing a product location. Post stock counts after cancelling or
+dispatching a reservation in that bin.
+
+If confirmation is interrupted, retry the same action without changing its details.
+Pending operations are recovered when the backend restarts. A pending receipt
+retains its original details for a safe retry. A short temporary lock protects
+simultaneous updates; after a server crash it expires within five minutes.
 
 ### Other product names
 

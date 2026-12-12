@@ -89,7 +89,7 @@ class LocationRemoval:
                     )
         # Keep a durable applied marker even if stock is replenished before a retry.
         if identity not in (stock or {}).get("location_removal_refs", []):
-            conditions = {**key, "qty": operation["quantity"]}
+            conditions = {**key, "qty": operation["quantity"], "transfer_reserved": {"$in": [None, 0]}}
             if operation["quantity"] == 0:
                 conditions["removed"] = {"$ne": True}
             result = await self.db.stock.update_one(
