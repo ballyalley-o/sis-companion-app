@@ -1,3 +1,4 @@
+import { changeEquipmentPage, equipmentPage } from "feature/equipment/model/pagination"
 import { TermEditor } from "component/term-editor"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { EquipmentLocation } from "feature/equipment/component/equipment-location"
@@ -188,7 +189,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     isRegionalManager(user) ? user.warehouse_id || "QLD" : "",
   )
   const [search, setSearch] = useState("")
-  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ scope: "", page: 1 })
   const [filter, setFilter] = useState(initialFilter)
   const [tools, setTools] = useState(false)
   const [equipmentType, setEquipmentType] = useState("")
@@ -215,6 +216,12 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [locationSearch, setLocationSearch] = useState("")
   const [printing, setPrinting] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const scope = JSON.stringify([view, warehouse, search.trim(), locationSearch.trim(), filter, equipmentType, maintenance, sort, direction])
+  const page = equipmentPage(pagination, scope)
+  const setPage = (update: number | ((page: number) => number)) =>
+    setPagination(current => changeEquipmentPage(current, scope, update))
+  // Reset the cursor with the query, never request a new search at an old page.
+  if (pagination.scope !== scope) setPagination({ scope, page: 1 })
   const data = useApi<Result>(
     `/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&location=${encodeURIComponent(locationSearch)}&page=${page}&status=${encodeURIComponent(filter)}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(maintenance)}&sort=${sort}&direction=${direction}`,
   )
@@ -785,7 +792,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             title="Previous"
             style={actionStyle}
             variant="secondary"
-            disabled={page === 1 || data.isLoading}
+            disabled={page === 1 || data.isFetching}
             onPress={() => setPage((value) => value - 1)}
           />
           <Body>Page {page}</Body>
@@ -793,7 +800,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             title="Next"
             style={actionStyle}
             variant="secondary"
-            disabled={!data.data?.has_more || data.isLoading}
+            disabled={!data.data?.has_more || data.isFetching}
             onPress={() => setPage((value) => value + 1)}
           />
         </Row>

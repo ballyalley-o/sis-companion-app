@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.10",
+    "date": "2026-12-13",
+    "title": "Equipment search pagination",
+    "notes": [
+      "Equipment search and filter changes start at the first matching page, independently of the previous list page.",
+      "Pagination buttons wait for the current equipment request to finish."
+    ]
+  },
+  {
     "version": "1.2.9",
     "date": "2026-12-12",
     "title": "Return from label printing",
