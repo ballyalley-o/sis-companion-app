@@ -224,3 +224,5 @@ equipment record instead. **Open printable PDF** keeps the toolbar visible; use
 **Back to checklist** to see the form again. **Share / Save PDF** exports the
 printable file through the system share controls where supported. Toolbar controls
 are hidden on the printed form.
+
+Equipment QR labels include the kit ID, equipment name and serial number (or Not recorded). Use **Back to app** in the label preview to return, including from the embedded PDF. **Back to labels** returns to the sticker view.
