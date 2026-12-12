@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native"
-import { isRegionalManager, isStaff } from "state/auth"
+import { isRegionalManager } from "state/auth"
 import { PATH } from "route/path"
 import { Body, Button, ChipRow, ErrorState, Field, Label, Loading } from "component/ui"
 import { useTheme } from "design/theme"
@@ -123,15 +123,24 @@ export function StockLocation({
           </View>
         )
       )}
-      {isStaff(user) && suggestionsOpen && !bins.isLoading && !bins.isError && !filtered.length && (
-        <Button
-          testID="stock-add-bin-location"
-          title="Add bin location"
-          icon="plus"
-          variant="secondary"
-          onPress={() => router.push({ pathname: PATH.BIN, params: { wh: warehouse, create: "1", code: search.trim() } })}
-        />
-      )}
+      {user?.role === "admin" &&
+        suggestionsOpen &&
+        !bins.isLoading &&
+        !bins.isError &&
+        !filtered.length && (
+          <Button
+            testID="stock-add-bin-location"
+            title="Add bin location"
+            icon="plus"
+            variant="secondary"
+            onPress={() =>
+              router.push({
+                pathname: PATH.BIN,
+                params: { wh: warehouse, create: "1", code: search.trim() },
+              })
+            }
+          />
+        )}
       {!!bin && (
         <Body>
           Selected location: {search} · {warehouse}
@@ -146,7 +155,7 @@ export function StockLocation({
           The map preview may show positions that have not been published as database bins.
         </Body>
       )}
-      {(user?.role === "admin" || user?.role === "manager") &&
+      {user?.role === "admin" &&
         (!layout.data?.sections.some((section) => section.code === "STOREROOM-SHELF") ||
           !layout.data?.sections.some((section) => section.code === "STOREROOM-STOCK") ||
           !layout.data?.configured ||
@@ -187,11 +196,15 @@ export function StockLocation({
           void bins.refetch()
         }}
       />
-      <Button
-        title="Set up or edit warehouse bins"
-        variant="secondary"
-        onPress={() => router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh: warehouse } })}
-      />
+      {user?.role === "admin" && (
+        <Button
+          title="Set up or edit warehouse bins"
+          variant="secondary"
+          onPress={() =>
+            router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh: warehouse } })
+          }
+        />
+      )}
     </>
   )
 }

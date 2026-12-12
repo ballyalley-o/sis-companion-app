@@ -91,6 +91,8 @@ class LayoutIn(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     expected_revision: int = Field(ge=0)
     sections: list[SectionIn] = Field(min_length=1, max_length=50)
+    confirmed_removed_bins: list[str] = Field(default_factory=list, max_length=5000)
+    removal_reason: str = Field(default="", max_length=500)
 
     @model_validator(mode="after")
     def unique_sections(self):
@@ -117,3 +119,5 @@ class LayoutSetup(BaseModel):
     sec4_revision: bool = False
     include_outdoor: bool = False
     include_storeroom: bool = False
+    confirmed_removed_bins: list[str] = Field(default_factory=list, max_length=5000)
+    removal_reason: str = Field(default="", max_length=500)

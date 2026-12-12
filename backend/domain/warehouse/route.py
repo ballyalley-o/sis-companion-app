@@ -18,7 +18,7 @@ def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, au
 
     @api.post("/warehouse-layout/{warehouse}/setup")
     async def setup(
-        warehouse: Literal["QLD", "NSW"], body: LayoutSetup, user=Depends(roles("admin", "manager"))
+        warehouse: Literal["QLD", "NSW"], body: LayoutSetup, user=Depends(roles("admin"))
     ):
         ensure_wh_access(user, warehouse)
         current = await read_layout(db, warehouse)
@@ -26,7 +26,7 @@ def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, au
 
     @api.put("/warehouse-layout/{warehouse}")
     async def save(
-        warehouse: Literal["QLD", "NSW"], body: LayoutIn, user=Depends(roles("admin", "manager"))
+        warehouse: Literal["QLD", "NSW"], body: LayoutIn, user=Depends(roles("admin"))
     ):
         ensure_wh_access(user, warehouse)
         return await service.apply(warehouse, body, user)
