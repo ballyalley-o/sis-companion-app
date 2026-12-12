@@ -226,3 +226,5 @@ printable file through the system share controls where supported. Toolbar contro
 are hidden on the printed form.
 
 Equipment QR labels include the kit ID, equipment name and serial number (or Not recorded). Use **Back to app** in the label preview to return, including from the embedded PDF. **Back to labels** returns to the sticker view.
+
+Search applies across the equipment register, not just the visible page. Changing a search, warehouse, filter or sort starts at page 1 of its matches. Next and Previous become available when loading finishes.
