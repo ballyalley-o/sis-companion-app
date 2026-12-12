@@ -9,6 +9,7 @@ export async function labelPdf(html: string): Promise<Blob> {
     if (index) pdf.addPage([100, 30], "landscape")
     const title = label.querySelector<HTMLElement>(".n")!
     const code = label.querySelector<HTMLElement>(".c")!
+    const serial = label.querySelector<HTMLElement>(".serial")
     const qr = label.querySelector<HTMLImageElement>("img")!
     pdf.setFillColor("#F1F5F9")
     pdf.rect(0, 0, 100, 30, "F")
@@ -20,9 +21,14 @@ export async function labelPdf(html: string): Promise<Blob> {
       if (width > 64) pdf.setFontSize((size * 64) / width)
     }
     fit(title.textContent || "", Math.min(parseFloat(title.style.fontSize) || 26, 40))
-    pdf.text(title.textContent || "", 5.5, 15)
+    pdf.text(title.textContent || "", 5.5, serial ? 12 : 15)
     fit(code.textContent || "", Math.min(parseFloat(code.style.fontSize) || 15, 19))
-    pdf.text(code.textContent || "", 5.5, 23)
+    pdf.text(code.textContent || "", 5.5, serial ? 19 : 23)
+    if (serial) {
+      pdf.setFont("helvetica", "normal")
+      fit(serial.textContent || "", 9)
+      pdf.text(serial.textContent || "", 5.5, 25)
+    }
     pdf.addImage(qr.src, "PNG", 73, 3, 24, 24)
   })
   return pdf.output("blob")

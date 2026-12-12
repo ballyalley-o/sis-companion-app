@@ -1,5 +1,7 @@
 import { CountRecord, countHtml } from "feature/count/model/report"
 export async function printCount(count: CountRecord) {
+  const source = window
+  const returnUrl = source.location.href
   const preview = window.open("", "_blank")
   if (!preview) throw new Error("Allow pop-ups to print or save this count")
   preview.document.open()
@@ -17,7 +19,15 @@ export async function printCount(count: CountRecord) {
   toolbar.appendChild(button)
   const back = preview.document.createElement("button")
   back.textContent = "Back to count"
-  back.onclick = () => preview.close()
+  back.onclick = () => {
+    try {
+      if (!source.closed && source.location.href === returnUrl) {
+        source.focus()
+        preview.close()
+      }
+    } catch { /* The source tab may no longer be accessible. */ }
+    if (!preview.closed) preview.location.replace(returnUrl)
+  }
   toolbar.appendChild(back)
   try {
     const { jsPDF } = await import("jspdf")

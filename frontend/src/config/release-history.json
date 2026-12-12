@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.2.9",
+    "date": "2026-12-12",
+    "title": "Return from label printing",
+    "notes": [
+      "QR label previews keep a Back to app action visible, including when viewing the PDF.",
+      "Equipment labels include the serial number in print and PDF output.",
+      "Stock count print previews can return to the app even when the browser blocks closing the preview."
+    ]
+  },
+  {
     "version": "1.2.8",
     "date": "2026-12-12",
     "title": "Mobile navigation improvements",

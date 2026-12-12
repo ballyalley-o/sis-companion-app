@@ -2,6 +2,8 @@ import type { LabelPrintJob, LabelPrinter } from "./print-job"
 import { labelPdf } from "./label-pdf.web"
 
 export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
+  const source = window
+  const returnUrl = source.location.href
   // Reserve the window during the click, before fetching QR data, to avoid popup blockers.
   const preview = window.open("", "_blank")
   if (!preview) throw new Error("Allow pop-ups for SIS Companion, then choose Print again.")
@@ -18,14 +20,28 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       preview.document.title = "SIS Companion · QR labels"
       const style = preview.document.createElement("style")
       style.textContent =
-        "@media screen { body { background:#e2e8f0;padding:16px } .l { margin:16px auto } .print-toolbar { max-width:600px;margin:0 auto;padding:16px;background:white;font:16px Arial;color:#0f172a } .print-toolbar button { min-height:44px;padding:10px 18px;font:inherit } } @media print { .print-toolbar { display:none!important } }"
+        "@media screen { body { background:#e2e8f0;padding:16px } .l { margin:16px auto } .print-toolbar { position:sticky;top:0;z-index:10;max-width:600px;margin:0 auto;padding:16px;background:white;font:16px Arial;color:#0f172a } .print-toolbar button,.print-toolbar a { min-height:44px;padding:10px 18px;font:inherit } } @media print { .print-toolbar { display:none!important } }"
       preview.document.head.appendChild(style)
+      const labels = preview.document.createElement("section")
+      while (preview.document.body.firstChild) labels.appendChild(preview.document.body.firstChild)
+      preview.document.body.appendChild(labels)
+      const pdfView = preview.document.createElement("iframe")
+      pdfView.title = "Printable QR labels"
+      pdfView.hidden = true
+      pdfView.style.cssText = "width:100%;height:85vh;border:0"
+      preview.document.body.appendChild(pdfView)
+      const showPdf = (visible: boolean) => {
+        labels.hidden = visible
+        pdfView.hidden = !visible
+        fileLink.textContent = visible ? "Back to labels" : "Open printable PDF"
+      }
       const toolbar = preview.document.createElement("div")
       toolbar.className = "print-toolbar"
       const button = preview.document.createElement("button")
       button.textContent = "Choose printer / Print labels"
       button.disabled = true
       button.onclick = () => {
+        showPdf(false)
         preview.focus()
         preview.print()
       }
@@ -35,8 +51,11 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       const fileLink = preview.document.createElement("a")
       fileLink.textContent = "Open printable PDF"
       fileLink.style.cssText = "display:inline-block;padding:12px;font:inherit"
-      fileLink.target = "_blank"
-      fileLink.rel = "noopener"
+      fileLink.hidden = true
+      fileLink.onclick = event => {
+        event.preventDefault()
+        showPdf(Boolean(pdfView.hidden))
+      }
       const share = preview.document.createElement("button")
       share.textContent = "Share / Save PDF"
       share.disabled = true
@@ -49,14 +68,27 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
               feedback.textContent = "Open the printable PDF instead, then use Share → Print."
           })
         } else {
-          fileLink.click()
+          showPdf(true)
           feedback.textContent = "In the PDF, use Share → Print, or save it to Files."
         }
       }
       let pdfBlob: Blob | undefined
       text.textContent =
         "On iPhone: Share / Save PDF → Print, or open the PDF in Files and use Share → Print. Your printer must support AirPrint, or use its manufacturer's app. Desktop: choose Print labels. Label size: 100 × 30 mm."
-      toolbar.append(button, share, fileLink, text, feedback)
+      const back = preview.document.createElement("a")
+      back.textContent = "Back to app"
+      back.href = returnUrl
+      back.onclick = event => {
+        event.preventDefault()
+        try {
+          if (!source.closed && source.location.href === returnUrl) {
+            source.focus()
+            preview.close()
+          }
+        } catch { /* The original tab may have changed origin. */ }
+        if (!preview.closed) preview.location.replace(returnUrl)
+      }
+      toolbar.append(button, share, fileLink, back, text, feedback)
       preview.document.body.prepend(toolbar)
       await Promise.all(Array.from(preview.document.images).map((image) => image.decode()))
       if (preview.closed) throw new Error("The print preview was closed. Choose Print again.")
@@ -64,6 +96,9 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
         pdfBlob = await labelPdf(html)
         pdfUrl = URL.createObjectURL(pdfBlob)
         fileLink.href = pdfUrl
+        pdfView.src = pdfUrl
+        fileLink.hidden = false
+        preview.addEventListener("pagehide", () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }, { once: true })
         share.disabled = false
       } catch {
         fileLink.textContent = "PDF unavailable"
