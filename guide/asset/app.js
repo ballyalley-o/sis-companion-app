@@ -3,9 +3,46 @@ const search = document.querySelector('#search')
 const result = document.querySelector('#search-result')
 let index
 let lookup
-menu.addEventListener('click', () => {
-  const open = document.body.classList.toggle('menu-open')
+const sidebar = document.querySelector('#sidebar')
+const backdrop = document.querySelector('#menu-backdrop')
+const mobileMenu = window.matchMedia('(max-width: 760px)')
+function setMenu(open, restoreFocus = false) {
+  document.body.classList.toggle('menu-open', open)
   menu.setAttribute('aria-expanded', String(open))
+  menu.textContent = open ? 'Close' : 'Menu'
+  backdrop.hidden = !open
+  if (mobileMenu.matches) {
+    sidebar.inert = !open
+    document.querySelector('main').inert = open
+    if (open) sidebar.querySelector('[aria-current], a')?.focus({ preventScroll: true })
+  }
+  if (restoreFocus) menu.focus({ preventScroll: true })
+}
+menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'))
+backdrop.addEventListener('click', () => setMenu(false, true))
+sidebar.addEventListener('click', event => {
+  if (event.target.closest('a')) setMenu(false)
+})
+mobileMenu.addEventListener('change', () => {
+  setMenu(false)
+  sidebar.inert = mobileMenu.matches
+  document.querySelector('main').inert = false
+})
+sidebar.inert = mobileMenu.matches
+new ResizeObserver(() => document.documentElement.style.setProperty('--help-header-height', `${document.querySelector('header').getBoundingClientRect().height}px`)).observe(document.querySelector('header'))
+document.addEventListener('keydown', event => {
+  if (!document.body.classList.contains('menu-open')) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    setMenu(false, true)
+  }
+  if (event.key === 'Tab') {
+    const controls = [menu, ...sidebar.querySelectorAll('a[href]')]
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  }
 })
 function hide() { result.hidden = true }
 search.addEventListener('input', async () => {
@@ -43,7 +80,7 @@ search.addEventListener('input', async () => {
   }
 })
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') { hide(); search.focus() }
+  if (event.key === 'Escape' && !event.defaultPrevented) { hide(); search.focus() }
   if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
     event.preventDefault(); search.focus()
   }

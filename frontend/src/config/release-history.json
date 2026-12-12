@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.8",
+    "date": "2026-12-12",
+    "title": "Mobile navigation improvements",
+    "notes": [
+      "Help centre navigation opens over the current article with a Close button and dimmed backdrop, without moving the page.",
+      "Mobile bottom-navigation buttons sit lower within the safe-area bar."
+    ]
+  },
+  {
     "version": "1.2.7",
     "date": "2026-12-12",
     "title": "Protected warehouse locations",

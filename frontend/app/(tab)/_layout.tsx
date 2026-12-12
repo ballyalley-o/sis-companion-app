@@ -145,7 +145,7 @@ export default function TabsLayout() {
         tabBarStyle: desktop
           ? { width: collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded, backgroundColor: colors.surfaceSecondary, borderRightColor: colors.border, borderRightWidth: 1, borderTopWidth: 0 }
           : { backgroundColor: colors.surfaceSecondary, borderTopColor: colors.border, borderTopWidth: 1, ...(Platform.OS === "web" ? { height: 64 + insets.bottom, paddingBottom: insets.bottom } : {}) },
-        tabBarItemStyle: { alignSelf: "stretch" },
+        tabBarItemStyle: { alignSelf: "stretch", ...(Platform.OS === "web" && !desktop ? { transform: [{ translateY: Math.min(insets.bottom / 2, 10) }] } : {}) },
         tabBarLabelPosition: "below-icon",
         tabBarLabelStyle: { fontFamily: fonts.text, fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
       }}
