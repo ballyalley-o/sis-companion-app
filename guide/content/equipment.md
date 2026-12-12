@@ -215,3 +215,12 @@ controls in Add/Edit equipment. This opens **Settings > Equipment choices** at
 the top of Settings with **Equipment type** selected. Enter the new choice and
 select **Add choice**. Return to equipment to use it. You can also open Settings
 directly. Other roles can select existing types but cannot create shared choices.
+
+### Return from the print preview
+
+Choose **Back to equipment** in the print toolbar to return to the original
+record. If the browser cannot close the preview window, that window opens the
+equipment record instead. **Open printable PDF** keeps the toolbar visible; use
+**Back to checklist** to see the form again. **Share / Save PDF** exports the
+printable file through the system share controls where supported. Toolbar controls
+are hidden on the printed form.
