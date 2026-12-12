@@ -25,7 +25,7 @@ Your guide to requesting stock, finding a bin, receiving an order, and tracking 
 | Senior drilling manager | Rigs in the assigned state | Oversee rig activity and submit requests on behalf of rigs or departments. |
 | General manager | Both states | View and manage operations across both warehouses; no system-administration access. |
 | Administrator 2 | Operational access | Manage operations without user, role or integration administration. |
-| Administrator | All warehouses and system settings | Manage user access, roles, configuration, integrations and operations. |
+| Administrator | All warehouses and system settings | Manage user access, roles, configuration, integrations, warehouse locations and operations. |
 
 Your administrator assigns roles, states and rig membership. A role does not
 necessarily grant every feature: optional features can be disabled in Settings.
@@ -40,3 +40,7 @@ Use the warehouse selector to confirm the correct site. Mock or demo labels iden
 The role guide was reviewed on 11 December 2026. The locator, equipment storage, stock setup and workspace guides retain their earlier review scope. Other task guides retain their earlier review scope. Your deployed app may run an earlier build. [Check the app version](../release/) when reporting a difference.
 
 Engineering specifications remain separate from these user instructions. A roadmap feature is not necessarily available in the app.
+
+Warehouse location creation, editing, nicknames, archiving and layout publication
+are administrator-only. Other roles retain their permitted stock movements and
+location selection. See [Protected warehouse locations](../warehouse-map/).

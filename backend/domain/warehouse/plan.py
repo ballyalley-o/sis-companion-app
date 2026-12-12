@@ -105,5 +105,6 @@ def build_setup_plan(current, warehouse, body):
                 }
             )
     return LayoutIn(
-        title=current["title"], expected_revision=body.expected_revision, sections=sections
+        title=current["title"], expected_revision=body.expected_revision, sections=sections,
+        confirmed_removed_bins=body.confirmed_removed_bins, removal_reason=body.removal_reason
     )

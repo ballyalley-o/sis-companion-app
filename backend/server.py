@@ -544,14 +544,14 @@ def bin_qr_payload(b):
 
 
 @api.post("/bins")
-async def create_bin(body: BinIn, user=Depends(roles("admin", "manager"))):
+async def create_bin(body: BinIn, user=Depends(roles("admin"))):
     ensure_wh_access(user, body.warehouse_id)
     try:
         code = canonical_location(body.code)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
-    if await db.bins.find_one({"code": code, "warehouse_id": body.warehouse_id, "active": True}):
-        raise HTTPException(409, "Bin code already exists")
+    if await db.bins.find_one({"code": code, "warehouse_id": body.warehouse_id}):
+        raise HTTPException(409, "Bin code already exists, including archived locations. Keep the existing location ID.")
     doc = {"id": nid(), "code": code, "warehouse_id": body.warehouse_id, "zone": body.zone, "description": body.description,
            "name": body.name.strip(), "active": True}
     await db.bins.insert_one(dict(doc))
@@ -559,18 +559,29 @@ async def create_bin(body: BinIn, user=Depends(roles("admin", "manager"))):
     return doc
 
 
+class BinArchiveIn(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    expected_code: str = Field(min_length=1, max_length=80)
+    warehouse_id: Literal["QLD", "NSW"]
+    reason: str = Field(min_length=3, max_length=500)
+
+
 @api.delete("/bins/{bid}")
-async def archive_bin(bid: str, user=Depends(roles("admin", "manager"))):
+async def archive_bin(bid: str, body: BinArchiveIn, user=Depends(roles("admin"))):
     b = await db.bins.find_one({"id": bid}, NOPROJ)
     if not b:
         raise HTTPException(404, "Bin not found")
     ensure_wh_access(user, b["warehouse_id"])
-    if (await bin_content_counts(db, [b]))[bid]["content_count"]:
+    if body.expected_code != b["code"] or body.warehouse_id != b["warehouse_id"]:
+        raise HTTPException(409, "Bin changed or confirmation does not match. Refresh and confirm the exact bin.")
+    if not b.get("active"):
+        return {"ok": True}
+    if await db.stock.find_one({"bin_id": bid, "qty": {"$gt": 0}}) or (await bin_content_counts(db, [b]))[bid]["content_count"]:
         raise HTTPException(400, "Bin contains stock, stored equipment or pallets. Move its contents before archiving.")
     if await db.equipment.find_one({"home_bin_id": bid, "archived": {"$ne": True}}):
         raise HTTPException(400, "Equipment still uses this home location. Reassign it before archiving.")
-    await db.bins.update_one({"id": bid}, {"$set": {"active": False}})
-    await audit(user, "bin.archive", "bin", bid, {"code": b["code"]})
+    await db.bins.update_one({"id": bid}, {"$set": {"active": False, "archived_at": iso(), "archived_by": user["id"], "archive_reason": body.reason}})
+    await audit(user, "bin.archive", "bin", bid, {"code": b["code"], "warehouse_id": b["warehouse_id"], "reason": body.reason, "confirmed_code": body.expected_code})
     return {"ok": True}
 
 
