@@ -1,3 +1,4 @@
+import { printReturnLink, isIosBrowser } from "feature/print/service/preview.web"
 import type { LabelPrintJob, LabelPrinter } from "./print-job"
 import { labelPdf } from "./label-pdf.web"
 
@@ -75,19 +76,7 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       let pdfBlob: Blob | undefined
       text.textContent =
         "On iPhone: Share / Save PDF → Print, or open the PDF in Files and use Share → Print. Your printer must support AirPrint, or use its manufacturer's app. Desktop: choose Print labels. Label size: 100 × 30 mm."
-      const back = preview.document.createElement("a")
-      back.textContent = "Back to app"
-      back.href = returnUrl
-      back.onclick = event => {
-        event.preventDefault()
-        try {
-          if (!source.closed && source.location.href === returnUrl) {
-            source.focus()
-            preview.close()
-          }
-        } catch { /* The original tab may have changed origin. */ }
-        if (!preview.closed) preview.location.replace(returnUrl)
-      }
+      const back = printReturnLink(preview, "Back to app", source, returnUrl)
       toolbar.append(button, share, fileLink, back, text, feedback)
       preview.document.body.prepend(toolbar)
       await Promise.all(Array.from(preview.document.images).map((image) => image.decode()))
@@ -108,9 +97,7 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       button.disabled = false
       preview.focus()
       // iOS Home Screen apps can silently ignore window.print(). Keep sharing explicit.
-      const ios =
-        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      const ios = isIosBrowser(navigator)
       if (!ios) preview.print()
     },
     close() {

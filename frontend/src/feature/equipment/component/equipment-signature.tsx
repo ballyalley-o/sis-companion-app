@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { Platform, View, type GestureResponderEvent, type ViewStyle } from "react-native"
-import { Body, Button, Label } from "./ui"
+import { Body, Button, Label } from "component/ui"
 
 type Point = [number, number]
 export type Signature = Point[][]

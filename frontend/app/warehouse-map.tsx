@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { ScrollViewInstance } from "react-native"
 import {
   AccessibilityInfo,
@@ -143,6 +143,10 @@ function AreaChip({
   )
 }
 
+function scrollRack(scroll: ScrollViewInstance | null, code: string | undefined, width: number, sections: Parameters<typeof rackOffset>[2]) {
+  if (code) scroll?.scrollTo({ x: rackOffset(code, width - 32, sections), animated: false })
+}
+
 export default function WarehouseMap() {
   const params = useLocalSearchParams<{
     product_id?: string
@@ -204,7 +208,7 @@ function WarehouseMapContent() {
   }, [search])
   const active = ready && !!user
   const layout = useApi<WarehouseLayout>(active ? `/warehouse-layout/${wh}` : null)
-  const sections = layoutSections(layout.data)
+  const sections = useMemo(() => layoutSections(layout.data), [layout.data])
   const locate = (code?: string | null) => locateBin(code, sections)
   const products = useApi<any[]>(
     active
@@ -256,21 +260,16 @@ function WarehouseMapContent() {
     setPick(p)
     setChosen(undefined)
   }
-  const scrollToTarget = () => {
-    if (target)
-      rackScroll.current?.scrollTo({
-        x: rackOffset(target.code, mapWidth - 32, sections),
-        animated: false,
-      })
-  }
+  const targetCode = target?.code
+  const scrollToTarget = () => scrollRack(rackScroll.current, targetCode, mapWidth, sections)
   const focusRack = () => {
-    scrollToTarget()
+    scrollRack(rackScroll.current, targetCode, mapWidth, sections)
     pageScroll.current?.scrollTo({
       y: Math.max(0, rackPosition.current.column + rackPosition.current.rack + 12),
       animated: true,
     })
   }
-  useEffect(scrollToTarget, [target?.code, mapWidth])
+  useEffect(() => { scrollRack(rackScroll.current, targetCode, mapWidth, sections) }, [targetCode, mapWidth, sections])
   if (!ready) return <Loading />
   if (!user) return <Redirect href={PATH.LOGIN} />
   return (

@@ -2,7 +2,13 @@ import { View } from "react-native"
 import { Body } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 import { equipmentNicknames, type EquipmentNickname } from "feature/equipment/model/nickname"
-export function NicknameChip({ equipment }: { equipment: EquipmentNickname }) {
+export function NicknameChip({
+  equipment,
+  compact = false,
+}: {
+  equipment: EquipmentNickname
+  compact?: boolean
+}) {
   const { colors } = useTheme()
   const names = equipmentNicknames(equipment)
   if (!names.length) return null
@@ -12,9 +18,10 @@ export function NicknameChip({ equipment }: { equipment: EquipmentNickname }) {
         <Body
           key={name}
           style={{
-            fontSize: 13,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
+            fontSize: compact ? 11 : 13,
+            lineHeight: compact ? 15 : 18,
+            paddingHorizontal: compact ? 6 : 10,
+            paddingVertical: compact ? 2 : 6,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surfaceTertiary,

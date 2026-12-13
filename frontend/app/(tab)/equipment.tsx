@@ -1,6 +1,6 @@
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { HelpLink } from "component/help-link"
-import { EquipmentWorkspace } from "component/equipment-workspace"
+import { EquipmentWorkspace } from "feature/equipment/screen/equipment-workspace"
 import { isStaff, isRegionalManager, useAuth } from "state/auth"
 import { PATH } from "route/path"
 import { useState } from "react"

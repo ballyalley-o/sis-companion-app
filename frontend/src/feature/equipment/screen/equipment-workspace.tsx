@@ -1,25 +1,15 @@
+import { columns, tone, type ViewKind, type RecordRow, type Result, type Column } from "feature/equipment/model/record"
+import { EquipmentCreate } from "feature/equipment/component/equipment-create"
+import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
 import { changeEquipmentPage, equipmentPage } from "feature/equipment/model/pagination"
-import { TermEditor } from "component/term-editor"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
-import { EquipmentLocation } from "feature/equipment/component/equipment-location"
-import { SerialField } from "feature/equipment/component/serial-field"
-import { KitEditor } from "feature/equipment/component/kit-editor"
-import { ProfileOption } from "feature/equipment/component/profile-option"
-import {
-  equipmentProfile,
-  validKit,
-  kitPayload,
-  type KitDraft,
-} from "feature/equipment/model/setup"
 import { RecordTable } from "feature/equipment/component/record-table"
 import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
 import { printEquipmentLabel } from "feature/equipment/service/print-label"
-import { ReferencePhoto } from "feature/equipment/component/reference-photo"
 import { TabStrip } from "component/tab-strip"
-import { EquipmentLinkedImport } from "component/equipment-linked-import"
-import { recordDate } from "lib/type/equipment-handover"
-import { EquipmentCsvImport } from "component/equipment-csv-import"
-import { exportRegistryCsv } from "lib/tool/equipment-csv"
+import { EquipmentLinkedImport } from "feature/equipment/component/equipment-linked-import"
+import { EquipmentCsvImport } from "feature/equipment/component/equipment-csv-import"
+import { exportRegistryCsv } from "feature/equipment/service/equipment-csv"
 import { useState } from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { Image } from "expo-image"
@@ -28,7 +18,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { PATH } from "route/path"
 import { isRegionalManager, useAuth } from "state/auth"
-import { api, fileUrl } from "lib/api"
+import { fileUrl } from "lib/api"
 import { useApi } from "lib/hook"
 import {
   Body,
@@ -50,127 +40,6 @@ import {
 } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
-type ViewKind = "registry" | "loan" | "handover"
-type RecordRow = {
-  id: string
-  code?: string
-  name?: string
-  kit_missing_total?: number
-  kit_incomplete?: boolean
-  nicknames?: string[]
-  nickname?: string
-  serial_number?: string
-  equipment_type?: string
-  category?: string
-  make_model?: string
-  identifier?: string
-  registration_expiry?: string
-  next_service_date?: string
-  maintenance_status?: string
-  track_service?: boolean
-  track_registration?: boolean
-  service_overdue?: boolean
-  registration_expired?: boolean
-  legion_id?: string
-  registration_number?: string
-  asset_status?: string
-  last_serviced?: string
-  csv_attachment_count?: number
-  warehouse_id: string
-  storage_location?: string
-  display_status?: string
-  reference_photos?: string[]
-  photo_path?: string
-  created_by?: string
-  status?: string
-  current_loan?: { driller_name: string; rig_number: string; checkout_at: string; due_at: string }
-  last_holder?: string
-  equipment_id?: string
-  equipment_code?: string
-  equipment_name?: string
-  loan_id?: string
-  action?: string
-  at?: string
-  condition?: string
-  tracker_status?: string
-  current_holder?: string
-  last_confirmed_location?: string
-  due_back?: string
-  missing_items?: string
-  latest_record_number?: string
-  latest_handover_id?: string
-  last_confirmed_at?: string
-  record_number?: string
-  event_time?: string
-  handed_over_by?: string
-  received_by?: string
-  destination?: string
-  accessory_check?: string
-  missing_items_damage?: string
-  photo_reference?: string
-  driller_name?: string
-  rig_number?: string
-  due_at?: string
-  notes?: string
-  photos?: string[]
-  collector_signed?: boolean
-  recorded_by?: string
-}
-type Result = { items: RecordRow[]; total: number; page: number; has_more: boolean }
-type Column = { label: string; value: (row: RecordRow) => string | undefined }
-const columns: Record<ViewKind, Column[]> = {
-  registry: [
-    { label: "Kit ID", value: (r) => r.code },
-    { label: "Equipment Name", value: (r) => r.name },
-    { label: "Serial no.", value: (r) => r.serial_number },
-    { label: "Identifier", value: (r) => r.identifier || r.legion_id },
-    { label: "Home Base", value: (r) => r.warehouse_id },
-    { label: "Maintenance", value: (r) => r.maintenance_status || "Not recorded" },
-    { label: "Rego expiry", value: (r) => r.registration_expiry },
-    { label: "Loan status", value: (r) => r.display_status },
-  ],
-  loan: [
-    { label: "Kit ID", value: (r) => r.code },
-    { label: "Status", value: (r) => r.tracker_status },
-    { label: "Current holder", value: (r) => r.current_holder },
-    { label: "Last confirmed location", value: (r) => r.last_confirmed_location },
-    { label: "Due back", value: (r) => recordDate(r.due_back) },
-    { label: "Condition", value: (r) => r.condition },
-    { label: "Missing items", value: (r) => r.missing_items },
-    { label: "Latest Record no. (RN)", value: (r) => r.latest_record_number },
-    { label: "Last confirmed at", value: (r) => recordDate(r.last_confirmed_at) },
-  ],
-  handover: [
-    { label: "Record no. (RN)", value: (r) => r.record_number },
-    { label: "Kit ID", value: (r) => r.equipment_code },
-    { label: "Action", value: (r) => r.action },
-    { label: "Event time", value: (r) => recordDate(r.event_time) },
-    { label: "Handed over by", value: (r) => r.handed_over_by },
-    { label: "Received by", value: (r) => r.received_by },
-    { label: "Rig no.", value: (r) => r.rig_number },
-    { label: "Destination", value: (r) => r.destination },
-    { label: "Warehouse", value: (r) => r.warehouse_id },
-    { label: "Due back", value: (r) => recordDate(r.due_back) },
-    { label: "Condition", value: (r) => r.condition },
-    { label: "Accessory check", value: (r) => r.accessory_check },
-    { label: "Missing items or damage", value: (r) => r.missing_items_damage },
-    { label: "Photo reference", value: (r) => r.photo_reference },
-    { label: "Notes", value: (r) => r.notes },
-  ],
-}
-const tone = (value?: string) =>
-  ({
-    Active: "available",
-    Inactive: "cancelled",
-    Available: "available",
-    Reserved: "on_hold",
-    "Signed out": "checked_out",
-    Overdue: "overdue",
-    "In transit": "dispatched",
-    "Needs inspection": "maintenance",
-    Retired: "cancelled",
-  })[value || ""] || "on_hold"
-
 export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: string }) {
   const { colors } = useTheme()
   const { user } = useAuth()
@@ -184,6 +53,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const focused = usePathname() === "/equipment"
   const toast = useToast()
   const query = useQueryClient()
+  const creation = useEquipmentCreate(user?.warehouse_id || "QLD", { refresh: () => query.invalidateQueries(), notify: toast, open: id => router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id } }) })
   const [view, setView] = useState<ViewKind>(initialFilter === "all" ? "registry" : "loan")
   const [warehouse, setWarehouse] = useState(
     isRegionalManager(user) ? user.warehouse_id || "QLD" : "",
@@ -196,26 +66,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [maintenance, setMaintenance] = useState("")
   const [sort, setSort] = useState("code")
   const [direction, setDirection] = useState("asc")
-  const [creating, setCreating] = useState(false)
-  const [referencePhotos, setReferencePhotos] = useState<string[]>([])
-  const [nicknames, setNicknames] = useState<string[]>([])
-  const [contents, setContents] = useState<KitDraft[]>([])
-  const [photoBusy, setPhotoBusy] = useState(false)
-  const [draft, setDraft] = useState<Record<string, string>>({
-    warehouse_id: user?.warehouse_id || "QLD",
-  })
-  const profile = equipmentProfile({
-    ...draft,
-    track_registration:
-      draft.track_registration === undefined ? undefined : draft.track_registration === "yes",
-    track_service: draft.track_service === undefined ? undefined : draft.track_service === "yes",
-  })
   const [expanded, setExpanded] = useState<string | null>(null)
-  const [serialBusy, setSerialBusy] = useState(false)
-  const [locationPending, setLocationPending] = useState(false)
   const [locationSearch, setLocationSearch] = useState("")
   const [printing, setPrinting] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
   const scope = JSON.stringify([view, warehouse, search.trim(), locationSearch.trim(), filter, equipmentType, maintenance, sort, direction])
   const page = equipmentPage(pagination, scope)
   const setPage = (update: number | ((page: number) => number)) =>
@@ -278,7 +131,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         >
           {column.value(row)}
         </Body>
-        {column.label === "Equipment Name" && <NicknameChip equipment={row} />}
+        {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
@@ -426,61 +279,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         )}
       </View>
     )
-  const save = async () => {
-    if (
-      busy ||
-      photoBusy ||
-      serialBusy ||
-      locationPending ||
-      !validKit(contents) ||
-      !draft.name?.trim() ||
-      !draft.category
-    )
-      return
-    setBusy(true)
-    try {
-      const result = await api<{ id: string }>("/equipment", {
-        method: "POST",
-        body: {
-          reference_photos: referencePhotos,
-          kit_items: kitPayload(contents),
-          track_registration: profile.registration,
-          track_service: profile.service,
-          generate_serial: draft.generate_serial === "yes",
-          serial_reference_token: draft.serial_reference_token || null,
-          legion_id: draft.legion_id || "",
-          registration_number: draft.registration_number || "",
-          storage_location_text: draft.storage_location_text || "",
-          last_serviced: draft.last_serviced || "",
-          asset_status: draft.asset_status || "Active",
-          code: draft.code?.trim() || "",
-          identifier: draft.identifier || "",
-          registration_expiry: draft.registration_expiry || "",
-          next_service_date: draft.next_service_date || "",
-          maintenance_status: draft.maintenance_status || "",
-          name: draft.name.trim(),
-          nicknames,
-          serial_number: draft.serial_number || "",
-          category: draft.category,
-          make_model: draft.make_model || "",
-          warehouse_id: draft.warehouse_id,
-          home_bin_id: draft.home_bin_id || null,
-        },
-      })
-      await query.invalidateQueries()
-      setCreating(false)
-      setReferencePhotos([])
-      setContents([])
-      setNicknames([])
-      setDraft({ warehouse_id: user?.warehouse_id || "QLD" })
-      toast("Kit added to Equipment Register")
-      router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: result.id } })
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not add kit", "error")
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }} testID="equipment-workspace">
       <ScrollView
@@ -505,7 +303,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             title="Add equipment"
             style={actionStyle}
             icon="plus"
-            onPress={() => setCreating(true)}
+            onPress={() => creation.setCreating(true)}
           />
           <Button
             title="Export Excel"
@@ -901,211 +699,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <Button title="Done" onPress={() => setTools(false)} />
         </View>
       </Sheet>
-      <Sheet
-        visible={creating && focused}
-        maxWidth={1000}
-        header={
-          <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-            <H3>Add equipment to register</H3>
-            <Button
-              title="Close"
-              icon="close"
-              variant="ghost"
-              disabled={busy || photoBusy || serialBusy}
-              onPress={() => setCreating(false)}
-            />
-          </Row>
-        }
-        footer={
-          <Row style={{ justifyContent: "flex-end" }}>
-            <Button
-              title="Create equipment"
-              loading={busy}
-              disabled={
-                photoBusy ||
-                serialBusy ||
-                locationPending ||
-                !validKit(contents) ||
-                !draft.name?.trim() ||
-                !draft.category
-              }
-              onPress={save}
-            />
-          </Row>
-        }
-        onClose={() => {
-          if (!busy && !photoBusy && !serialBusy) setCreating(false)
-        }}
-      >
-        <View style={{ gap: spacing.lg }}>
-          <View
-            testID="equipment-create-field-grid"
-            style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}
-          >
-            {(
-              [
-                ["code", "Kit ID (optional for ordinary equipment)"],
-                ["name", "Equipment name"],
-                ["legion_id", "Legion ID"],
-                ["make_model", "Make / Model"],
-                ["identifier", "Identifier (optional)"],
-                ...(profile.registration
-                  ? [
-                      ["registration_number", "Registration no."],
-                      ["registration_expiry", "Rego expiry (YYYY-MM-DD)"],
-                    ]
-                  : []),
-                ...(profile.service
-                  ? [
-                      ["next_service_date", "Next service (YYYY-MM-DD)"],
-                      ["last_serviced", "Last service (YYYY-MM-DD)"],
-                    ]
-                  : []),
-              ] as const
-            ).map(([key, label]) => (
-              <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
-                <Field
-                  key={key}
-                  testID={`equipment-create-${key}`}
-                  label={label}
-                  value={draft[key] || ""}
-                  editable={key !== "serial_number" || draft.generate_serial !== "yes"}
-                  style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
-                  maxLength={
-                    key === "nickname" ? 80 : key === "code" || key === "serial_number" ? 100 : 160
-                  }
-                  onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
-                />
-              </View>
-            ))}
-          </View>
-          <SerialField
-            testID="equipment-create-serial_number"
-            value={draft.serial_number || ""}
-            generated={draft.generate_serial === "yes"}
-            onBusyChange={setSerialBusy}
-            onChange={(serial_number) =>
-              setDraft((current) => ({
-                ...current,
-                serial_number,
-                generate_serial: "no",
-                serial_reference_token: "",
-              }))
-            }
-            onGenerated={(serial_number, serial_reference_token) =>
-              setDraft((current) => ({
-                ...current,
-                serial_number,
-                serial_reference_token,
-                generate_serial: "yes",
-              }))
-            }
-          />
-          <ProfileOption
-            registration={profile.registration}
-            service={profile.service}
-            onRegistration={(value) =>
-              setDraft((current) => ({ ...current, track_registration: value ? "yes" : "no" }))
-            }
-            onService={(value) =>
-              setDraft((current) => ({ ...current, track_service: value ? "yes" : "no" }))
-            }
-          />
-          <TermEditor
-            label="Equipment nicknames"
-            values={nicknames}
-            onChange={setNicknames}
-            disabled={busy}
-          />
-          <KitEditor items={contents} onChange={setContents} />
-          <ReferencePhoto
-            paths={referencePhotos}
-            onChange={setReferencePhotos}
-            onBusyChange={setPhotoBusy}
-            disabled={busy}
-          />
-          <Label>Equipment type</Label>
-          {options.isError ? (
-            <ErrorState message={options.error.message} onRetry={options.refetch} />
-          ) : (
-            <ChipRow
-              testIDPrefix="equipment-create-type"
-              value={draft.category || ""}
-              onChange={(category) => setDraft((current) => ({ ...current, category }))}
-              options={(options.data?.type || []).map((value) => ({ value, label: value }))}
-            />
-          )}
-          {user?.role === "admin" && (
-            <Button
-              testID="equipment-manage-types"
-              disabled={busy || photoBusy || serialBusy || locationPending}
-              title="Manage equipment types"
-              icon="cog-outline"
-              variant="ghost"
-              onPress={() =>
-                router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })
-              }
-            />
-          )}
-          {profile.service && (
-            <>
-              <Label>Maintenance status</Label>
-              <ChipRow
-                testIDPrefix="asset-create-maintenance"
-                value={draft.maintenance_status || ""}
-                onChange={(maintenance_status) =>
-                  setDraft((current) => ({ ...current, maintenance_status }))
-                }
-                options={[
-                  { value: "", label: "Not recorded" },
-                  ...(options.data?.maintenance || []).map((value) => ({ value, label: value })),
-                ]}
-              />
-            </>
-          )}
-          <Label>Equipment status</Label>
-          <ChipRow
-            testIDPrefix="equipment-create-asset-status"
-            value={draft.asset_status || "Active"}
-            onChange={(asset_status) => setDraft((current) => ({ ...current, asset_status }))}
-            options={(options.data?.asset_status || ["Active", "Inactive"]).map((value) => ({
-              value,
-              label: value,
-            }))}
-          />
-          <Label>Home base</Label>
-          <ChipRow
-            testIDPrefix="equipment-create-warehouse"
-            value={draft.warehouse_id}
-            onChange={(warehouse_id) =>
-              setDraft((current) => ({
-                ...current,
-                warehouse_id,
-                home_bin_id: "",
-                storage_location_text: "",
-              }))
-            }
-            options={(isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["QLD", "NSW"]).map(
-              (value) => ({ value, label: value }),
-            )}
-          />
-          <EquipmentLocation
-            key={draft.warehouse_id}
-            warehouse={draft.warehouse_id}
-            onPendingChange={setLocationPending}
-            binId={draft.home_bin_id || ""}
-            text={draft.storage_location_text || ""}
-            onChange={(home_bin_id, storage_location_text) =>
-              setDraft((current) => ({ ...current, home_bin_id, storage_location_text }))
-            }
-          />
-          <Body>
-            Active kits start as Available. Inactive kits cannot be loaned. Add reference photos and
-            expected contents before saving, or update them afterward. Signed out and Overdue are
-            set by loan activity.
-          </Body>
-        </View>
-      </Sheet>
+      <EquipmentCreate model={creation} focused={focused} desktop={desktop} admin={user?.role === "admin"} warehouses={isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["QLD", "NSW"]} options={options} onManageTypes={() => router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })} />
     </View>
   )
 }

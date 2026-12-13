@@ -79,11 +79,11 @@ async def seed(db):
 
     users = [
         (os.environ["ADMIN_EMAIL"], os.environ["ADMIN_PASSWORD"], "Site Admin", "admin", None),
-        ("qld.manager@drillstock.com", "Manager@123", "Kate Morrison", "manager", "QLD"),
-        ("nsw.manager@drillstock.com", "Manager@123", "Ben Walsh", "manager", "NSW"),
-        ("jake@drillstock.com", "Driller@123", "Jake Turner", "driller", "QLD"),
-        ("liam@drillstock.com", "Driller@123", "Liam O'Neill", "driller", "NSW"),
-        ("sam@drillstock.com", "Driller@123", "Sam Patel", "driller", "QLD"),
+        ("qld.manager@sis.app", "Manager@123", "Kate Morrison", "manager", "QLD"),
+        ("nsw.manager@sis.app", "Manager@123", "Ben Walsh", "manager", "NSW"),
+        ("jake@sis.app", "Driller@123", "Jake Turner", "driller", "QLD"),
+        ("liam@sis.app", "Driller@123", "Liam O'Neill", "driller", "NSW"),
+        ("sam@sis.app", "Driller@123", "Sam Patel", "driller", "QLD"),
     ]
     for email, pw, name, role, wh in users:
         await db.users.update_one({"email": email}, {"$setOnInsert": {

@@ -9,10 +9,10 @@ BASE = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://drill-stockroom.previe
 API = f"{BASE}/api"
 
 CREDS = {
-    "admin": ("admin@drillstock.com", "Admin@12345"),
-    "qld_mgr": ("qld.manager@drillstock.com", "Manager@123"),
-    "nsw_mgr": ("nsw.manager@drillstock.com", "Manager@123"),
-    "jake": ("jake@drillstock.com", "Driller@123"),
+    "admin": ("admin@sis.app", "Admin@12345"),
+    "qld_mgr": ("qld.manager@sis.app", "Manager@123"),
+    "nsw_mgr": ("nsw.manager@sis.app", "Manager@123"),
+    "jake": ("jake@sis.app", "Driller@123"),
 }
 
 
@@ -51,12 +51,12 @@ class TestAuthEdges:
         # against a Google-only user. We can't create one without a real Google flow, so simulate by
         # trying to log in with a wrong password for an existing user — must still be 401 (not 500).
         r = requests.post(f"{API}/auth/login",
-                          json={"email": "admin@drillstock.com", "password": "WRONG"},
+                          json={"email": "admin@sis.app", "password": "WRONG"},
                           timeout=10)
         assert r.status_code == 401, r.text
         # Also: a user that does not exist must be 401 (not 500) — covers None.password_hash branch.
         r2 = requests.post(f"{API}/auth/login",
-                           json={"email": f"ghost-{uuid.uuid4()}@drillstock.com", "password": "whatever"},
+                           json={"email": f"ghost-{uuid.uuid4()}@sis.app", "password": "whatever"},
                            timeout=10)
         assert r2.status_code == 401, r2.text
 

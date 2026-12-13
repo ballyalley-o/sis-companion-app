@@ -1,13 +1,12 @@
-import { isRegionalManager } from "state/auth"
+import { isRegionalManager, useAuth } from "state/auth"
 import { PATH } from 'route/path'
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { Pressable, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
-import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import { GoogleMapsAddress } from "component/google-maps-address"
 import { CommonItems, DidYouMean } from "component/suggest"
@@ -50,16 +49,19 @@ export default function TripForm() {
   const results = useApi<any[]>(search.trim().length >= 2 ? `/products?warehouse_id=${wh}&q=${encodeURIComponent(search.trim())}` : null)
   const kits = useApi<any[]>(rig ? `/kits?rig=${encodeURIComponent(rig)}&warehouse_id=${wh}` : null)
 
-  useEffect(() => {
-    const t = existing.data
-    if (t && !loaded) {
-      setWh(t.warehouse_id); setDriller(t.driller_name); setRig(t.rig_number); setSite(t.site); setStart(t.start_date)
-      setEnd(t.end_date); setNotes(t.notes)
-      setAddress(t.address || "")
-      setItems(t.items.map((i: any) => ({ product_id: i.product_id, sku: i.sku, name: i.name, unit: i.unit, qty: i.qty })))
-      setLoaded(true)
-    }
-  }, [existing.data, loaded])
+  const t = existing.data
+  if (t && !loaded) {
+    setWh(t.warehouse_id)
+    setDriller(t.driller_name)
+    setRig(t.rig_number)
+    setSite(t.site)
+    setStart(t.start_date)
+    setEnd(t.end_date)
+    setNotes(t.notes)
+    setAddress(t.address || "")
+    setItems(t.items.map((i: any) => ({ product_id: i.product_id, sku: i.sku, name: i.name, unit: i.unit, qty: i.qty })))
+    setLoaded(true)
+  }
 
   const drillerOpts = useMemo(() => {
     const names = (drillers.data || []).map((d) => d.name)

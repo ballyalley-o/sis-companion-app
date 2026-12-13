@@ -1,5 +1,5 @@
 import { GLOBAL } from 'config/global.config'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { View } from "react-native"
 import * as WebBrowser from "expo-web-browser"
 import { useQueryClient } from "@tanstack/react-query"
@@ -20,18 +20,14 @@ export default function Zoho() {
   const qc = useQueryClient()
   const q = useApi<any>("/zoho/settings")
   const log = useApi<any[]>("/zoho/sync-log")
-  const [f, setF] = useState<any>(null)
+  const [draft, setDraft] = useState<any>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [locs, setLocs] = useState<any[] | null>(null)
   const [importRes, setImportRes] = useState<any>(null)
-  useEffect(() => {
-    if (q.data && !f) {
-      setF({ ...q.data, client_secret: "", mode: q.data.selected_mode,
-        redirect_uri: q.data.redirect_uri || `${GLOBAL.BACKEND_URL}/api/zoho/callback` })
-    }
-  }, [q.data, f])
-  const set = (k: string) => (v: string) => setF({ ...f, [k]: v })
-  const consoleUrl = `https://api-console.zoho.${f?.data_center || "com.au"}`
+  const form = draft || (q.data ? { ...q.data, client_secret: "", mode: q.data.selected_mode,
+    redirect_uri: q.data.redirect_uri || `${GLOBAL.BACKEND_URL}/api/zoho/callback` } : null)
+  const set = (k: string) => (v: string) => setDraft({ ...form, [k]: v })
+  const consoleUrl = `https://api-console.zoho.${form?.data_center || "com.au"}`
 
   const loadLocations = async () => {
     setBusy("locs")
@@ -42,7 +38,7 @@ export default function Zoho() {
       const find = (re: RegExp) => r.locations.find((l: any) => re.test(`${l.name} ${l.state || ""}`))?.id
       const qld = find(/queensland|\bqld\b/i)
       const nsw = find(/new south wales|\bnsw\b/i)
-      setF((cur: any) => ({ ...cur, qld_warehouse_id: cur.qld_warehouse_id || qld || "", nsw_warehouse_id: cur.nsw_warehouse_id || nsw || "" }))
+      setDraft((cur: any) => ({ ...(cur || form), qld_warehouse_id: (cur || form).qld_warehouse_id || qld || "", nsw_warehouse_id: (cur || form).nsw_warehouse_id || nsw || "" }))
       if (qld || nsw) toast("Locations matched by name — check and tap Save settings", "info")
     } catch (e: any) { toast(e.message, "error") } finally { setBusy(null) }
   }
@@ -60,10 +56,10 @@ export default function Zoho() {
     setBusy("save")
     try {
       const r = await api("/zoho/settings", { method: "PUT", body: {
-        client_id: f.client_id, client_secret: f.client_secret, organization_id: f.organization_id, data_center: f.data_center,
-        redirect_uri: f.redirect_uri, qld_warehouse_id: f.qld_warehouse_id, nsw_warehouse_id: f.nsw_warehouse_id,
-        adjustment_account_id: f.adjustment_account_id || "", mode: f.mode, auto_sync: true } })
-      setF({ ...r, client_secret: "", mode: r.selected_mode })
+        client_id: form.client_id, client_secret: form.client_secret, organization_id: form.organization_id, data_center: form.data_center,
+        redirect_uri: form.redirect_uri, qld_warehouse_id: form.qld_warehouse_id, nsw_warehouse_id: form.nsw_warehouse_id,
+        adjustment_account_id: form.adjustment_account_id || "", mode: form.mode, auto_sync: true } })
+      setDraft({ ...r, client_secret: "", mode: r.selected_mode })
       toast("Zoho settings saved")
       qc.invalidateQueries()
     } catch (e: any) { toast(e.message, "error") } finally { setBusy(null) }
@@ -75,7 +71,7 @@ export default function Zoho() {
       if (r.auth_url) {
         await WebBrowser.openBrowserAsync(r.auth_url)
         await q.refetch()
-        setF(null) // re-seed form with auto-detected org / data center
+        setDraft(null) // re-seed form with auto-detected org / data center
       } else toast("Connected in mock mode — transactions are simulated")
       qc.invalidateQueries()
     } catch (e: any) { toast(e.message, "error") } finally { setBusy(null) }
@@ -89,7 +85,7 @@ export default function Zoho() {
   return (
     <View style={s.root} testID="zoho-screen">
       <Header title="Zoho Inventory" subtitle="OAuth connection & integration" />
-      {!f ? <Loading /> : (
+      {!form ? <Loading /> : (
         <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: insets.bottom + spacing.xl }}>
           <Card style={{ gap: spacing.sm }}>
             <Row style={{ justifyContent: "space-between" }}>
@@ -122,29 +118,29 @@ export default function Zoho() {
           <View style={{ gap: spacing.sm }}>
             <Label>Mode</Label>
             <View style={{ marginHorizontal: -spacing.lg }}>
-              <ChipRow testIDPrefix="zoho-mode" value={f.mode} onChange={set("mode")} options={[{ label: "Mock (simulated)", value: "mock" }, { label: "Live Zoho", value: "live" }]} />
+              <ChipRow testIDPrefix="zoho-mode" value={form.mode} onChange={set("mode")} options={[{ label: "Mock (simulated)", value: "mock" }, { label: "Live Zoho", value: "live" }]} />
             </View>
           </View>
 
           <H3>OAuth credentials</H3>
-          <Field testID="zoho-client-id-input" label="Client ID" value={f.client_id} onChangeText={set("client_id")} autoCapitalize="none" placeholder="1000.XXXX" />
-          <Field testID="zoho-client-secret-input" label={`Client secret ${f.client_secret_masked ? `(saved ${f.client_secret_masked})` : ""}`} value={f.client_secret} onChangeText={set("client_secret")} secureTextEntry autoCapitalize="none" placeholder="Leave blank to keep current" />
-          <Field testID="zoho-org-id-input" label="Organization ID (auto-filled after connecting)" value={f.organization_id} onChangeText={set("organization_id")} keyboardType="number-pad" />
+          <Field testID="zoho-client-id-input" label="Client ID" value={form.client_id} onChangeText={set("client_id")} autoCapitalize="none" placeholder="1000.XXXX" />
+          <Field testID="zoho-client-secret-input" label={`Client secret ${form.client_secret_masked ? `(saved ${form.client_secret_masked})` : ""}`} value={form.client_secret} onChangeText={set("client_secret")} secureTextEntry autoCapitalize="none" placeholder="Leave blank to keep current" />
+          <Field testID="zoho-org-id-input" label="Organization ID (auto-filled after connecting)" value={form.organization_id} onChangeText={set("organization_id")} keyboardType="number-pad" />
           {(q.data?.organizations || []).length > 1 && (
             <Label>Choose your Zoho organization</Label>
           )}
           {(q.data?.organizations || []).length > 1 && (
             <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
               {q.data.organizations.map((o: any) => (
-                <Chip key={o.id} testID={`zoho-org-${o.id}`} label={`${o.name} · ${o.id}`} selected={f.organization_id === o.id} onPress={() => setF({ ...f, organization_id: o.id })} />
+                <Chip key={o.id} testID={`zoho-org-${o.id}`} label={`${o.name} · ${o.id}`} selected={form.organization_id === o.id} onPress={() => setDraft({ ...form, organization_id: o.id })} />
               ))}
             </Row>
           )}
-          <Field testID="zoho-redirect-input" label="Redirect URI" value={f.redirect_uri} onChangeText={set("redirect_uri")} autoCapitalize="none" placeholder={`${GLOBAL.BACKEND_URL}/api/zoho/callback`} />
+          <Field testID="zoho-redirect-input" label="Redirect URI" value={form.redirect_uri} onChangeText={set("redirect_uri")} autoCapitalize="none" placeholder={`${GLOBAL.BACKEND_URL}/api/zoho/callback`} />
           <View style={{ gap: spacing.sm }}>
             <Label>Data center</Label>
             <View style={{ marginHorizontal: -spacing.lg }}>
-              <ChipRow testIDPrefix="zoho-dc" value={f.data_center} onChange={set("data_center")}
+              <ChipRow testIDPrefix="zoho-dc" value={form.data_center} onChange={set("data_center")}
                 options={[{ label: "Australia (.com.au)", value: "com.au" }, { label: "US (.com)", value: "com" }, { label: "EU", value: "eu" }, { label: "India", value: "in" }]} />
             </View>
           </View>
@@ -157,14 +153,14 @@ export default function Zoho() {
               <Body style={{ color: colors.onSurface, fontWeight: "800" }}>{l.name}</Body>
               <Label>{l.state || "—"} · ID {l.id}</Label>
               <Row>
-                <Chip testID={`zoho-map-qld-${l.id}`} label="Use for QLD" selected={f.qld_warehouse_id === l.id} onPress={() => setF({ ...f, qld_warehouse_id: l.id })} />
-                <Chip testID={`zoho-map-nsw-${l.id}`} label="Use for NSW" selected={f.nsw_warehouse_id === l.id} onPress={() => setF({ ...f, nsw_warehouse_id: l.id })} />
+                <Chip testID={`zoho-map-qld-${l.id}`} label="Use for QLD" selected={form.qld_warehouse_id === l.id} onPress={() => setDraft({ ...form, qld_warehouse_id: l.id })} />
+                <Chip testID={`zoho-map-nsw-${l.id}`} label="Use for NSW" selected={form.nsw_warehouse_id === l.id} onPress={() => setDraft({ ...form, nsw_warehouse_id: l.id })} />
               </Row>
             </Card>
           ))}
-          <Field testID="zoho-qld-wh-input" label="QLD → Zoho location ID" value={f.qld_warehouse_id} onChangeText={set("qld_warehouse_id")} />
-          <Field testID="zoho-nsw-wh-input" label="NSW → Zoho location ID" value={f.nsw_warehouse_id} onChangeText={set("nsw_warehouse_id")} />
-          <Field testID="zoho-adj-account-input" label="Adjustment account ID (optional)" value={f.adjustment_account_id} onChangeText={set("adjustment_account_id")} placeholder="Leave blank for Zoho default" />
+          <Field testID="zoho-qld-wh-input" label="QLD → Zoho location ID" value={form.qld_warehouse_id} onChangeText={set("qld_warehouse_id")} />
+          <Field testID="zoho-nsw-wh-input" label="NSW → Zoho location ID" value={form.nsw_warehouse_id} onChangeText={set("nsw_warehouse_id")} />
+          <Field testID="zoho-adj-account-input" label="Adjustment account ID (optional)" value={form.adjustment_account_id} onChangeText={set("adjustment_account_id")} placeholder="Leave blank for Zoho default" />
           <Button testID="zoho-save-button" title="Save settings" icon="content-save" large loading={busy === "save"} onPress={save} />
 
           {q.data?.selected_mode === "live" && (

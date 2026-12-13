@@ -5,7 +5,8 @@ import unittest
 from datetime import date
 from fastapi import HTTPException
 from motor.motor_asyncio import AsyncIOMotorClient
-from domain.usage.report import UsageReport, period_window
+from domain.usage.report import UsageReport
+from domain.usage.period import period_window
 
 class PeriodTest(unittest.TestCase):
     def test_calendar_period(self):

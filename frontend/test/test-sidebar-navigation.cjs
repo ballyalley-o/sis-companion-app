@@ -26,7 +26,7 @@ vm.runInNewContext(output, {
     if (name === 'expo-router') return { Link: 'Link', useRouter: () => ({ push() {} }) }
     if (name === 'expo-router/unstable-native-tabs') return {}
     if (name === 'config/navigation') return { SIDEBAR_WIDTH: { expanded: 248, collapsed: 80 } }
-    if (name === 'state/auth') return {}
+    if (name === 'state/auth') return { isStaff: user => user?.role !== 'driller',}
     if (name === 'route/path') return route
     if (name === 'component/version-info') return { VersionInfo: 'VersionInfo' }
     if (name === 'component/ui') return { Body: 'Body', Icon: 'Icon', Label: 'Label' }
@@ -43,7 +43,7 @@ function collect(element, type, result = []) {
   return result
 }
 const names = ['index', 'stock', 'equipment', 'orders', 'more']
-const titles = ['Home', 'Stock', 'Equipment', 'Orders', 'More']
+const titles = ['Home', 'Stock', 'Equipment', 'Order', 'More']
 const state = { routes: names.map(name => ({ name, key: name })), index: 0 }
 const descriptors = Object.fromEntries(names.map((name, i) => [name, { options: { title: titles[i] } }]))
 let prevented = false

@@ -1,4 +1,4 @@
-const CACHE_NAME = "drillstock-static-v1"
+const CACHE_NAME = "siscompanion-static-v1"
 const STATIC_PATH = /^\/(?:_expo\/static|assets)\//
 
 self.addEventListener("install", (event) => {
@@ -8,7 +8,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key.startsWith("drillstock-static-") && key !== CACHE_NAME)
+      keys.filter((key) => key.startsWith("siscompanion-static-") && key !== CACHE_NAME)
         .map((key) => caches.delete(key)),
     )).then(() => self.clients.claim()),
   )

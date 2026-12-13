@@ -1,4 +1,4 @@
-import { useRouter, type Href } from "expo-router"
+import { useRouter } from "expo-router"
 import { PATH as ROUTE } from "route/path"
 import { TabStrip } from "component/tab-strip"
 import { useState } from "react"
@@ -76,7 +76,7 @@ export default function Reports() {
   return (
     <View style={s.root} testID="reports-screen">
       <Header title="Reports" subtitle={isRegionalManager(user) ? `${user.warehouse_id} warehouse` : "All warehouses"} />
-      {staff && <View style={{ padding: spacing.md }}><Button title="Rig material usage" variant="secondary" onPress={() => router.push(ROUTE.RIG_USAGE as Href)} /></View>}
+      {staff && <View style={{ padding: spacing.md }}><Button title="Rig material usage" variant="secondary" onPress={() => router.push({ pathname: ROUTE.RIG_ACCOUNT, params: { tab: "usage" } })} /></View>}
       <View style={s.chips}><TabStrip testIDPrefix="reports-tab" value={tab} onChange={setTab} options={opts} /></View>
       {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={(q.error as Error).message} onRetry={q.refetch} /> : (
         <FlatList data={q.data} keyExtractor={(x, i) => x.id || `${x.product_id}-${x.warehouse_id}-${i}`} renderItem={render}

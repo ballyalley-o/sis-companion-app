@@ -72,3 +72,8 @@ them as evidence that production has been updated.
 
 These changes require both the backend and frontend release. Local verification
 does not confirm that the production app has been updated.
+
+Maintenance entries may describe internal module cleanup without changing the user
+workflow. The maintenance cleanup preserves existing accounts, stock, equipment,
+rig IDs, warehouse locations and history. Print previews retain a return link to
+the app; no records are cleared as part of a code cleanup.

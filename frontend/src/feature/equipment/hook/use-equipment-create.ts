@@ -1,0 +1,82 @@
+import { useState } from "react"
+import { equipmentProfile, validKit, type KitDraft } from "feature/equipment/model/setup"
+import { equipmentCreatePayload } from "feature/equipment/model/create"
+import { equipmentService } from "feature/equipment/service/equipment"
+
+type Callbacks = {
+  refresh: () => Promise<unknown>
+  open: (id: string) => void
+  notify: (message: string, kind?: "error") => void
+}
+
+export function useEquipmentCreate(
+  warehouse: string,
+  callbacks: Callbacks,
+  service = equipmentService,
+) {
+  const [creating, setCreating] = useState(false)
+  const [referencePhotos, setReferencePhotos] = useState<string[]>([])
+  const [nicknames, setNicknames] = useState<string[]>([])
+  const [contents, setContents] = useState<KitDraft[]>([])
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [draft, setDraft] = useState<Record<string, string>>({
+    warehouse_id: warehouse,
+  })
+  const profile = equipmentProfile({
+    ...draft,
+    track_registration:
+      draft.track_registration === undefined ? undefined : draft.track_registration === "yes",
+    track_service: draft.track_service === undefined ? undefined : draft.track_service === "yes",
+  })
+  const [serialBusy, setSerialBusy] = useState(false)
+  const [locationPending, setLocationPending] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const canClose = !busy && !photoBusy && !serialBusy
+  const canSave =
+    canClose && !locationPending && validKit(contents) && !!draft.name?.trim() && !!draft.category
+  const save = async () => {
+    if (!canSave) return
+    setBusy(true)
+    try {
+      const result = await service.create(
+        equipmentCreatePayload(draft, referencePhotos, contents, nicknames, profile),
+      )
+      await callbacks.refresh()
+      setCreating(false)
+      setReferencePhotos([])
+      setContents([])
+      setNicknames([])
+      setDraft({ warehouse_id: warehouse })
+      callbacks.notify("Kit added to Equipment Register")
+      callbacks.open(result.id)
+    } catch (error) {
+      callbacks.notify(error instanceof Error ? error.message : "Could not add kit", "error")
+    } finally {
+      setBusy(false)
+    }
+  }
+  return {
+    canClose,
+    canSave,
+    creating,
+    setCreating,
+    referencePhotos,
+    setReferencePhotos,
+    nicknames,
+    setNicknames,
+    contents,
+    setContents,
+    photoBusy,
+    setPhotoBusy,
+    serialBusy,
+    setSerialBusy,
+    locationPending,
+    setLocationPending,
+    draft,
+    setDraft,
+    profile,
+    busy,
+    save,
+  }
+}
+export type EquipmentCreateModel = ReturnType<typeof useEquipmentCreate>

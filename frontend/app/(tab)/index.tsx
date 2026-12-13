@@ -1,12 +1,11 @@
+import { isRegionalManager, roleLabel, canReviewRequest, isStaff, useAuth } from "state/auth"
 import { HelpLink } from "component/help-link"
 import { AppearanceShortcut } from "component/appearance-shortcut"
-import { isRegionalManager, roleLabel } from "state/auth"
 import { PATH } from 'route/path'
 import { useState } from "react"
 import { Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native"
 import { useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { canReviewRequest, isStaff, useAuth } from "state/auth"
 import { fmtDate, useApi } from "lib/hook"
 import { usesNativeTab } from "config/navigation"
 import { Body, Button, Card, ChipRow, ErrorState, H1, H3, Icon, IconButton, IconName, Label, Loading, Mono, Row, StatusPill } from "component/ui"

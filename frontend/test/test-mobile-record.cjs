@@ -1,18 +1,12 @@
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
-const ts = require('typescript')
 const React = require('react')
 const product = { id:'p1', sku:'SKU1', name:'Product', description:'Long product description', totals:{QLD:0}, reorder_level:2, unit:'ea', locations:[{bin_code:'SEC1-L1-B01',qty:0}] }
 const equipment = { id:'e1', code:'KIT1', name:'Satellite kit', status:'checked_out', warehouse_id:'QLD', category:'Communications', current_loan:{driller_name:'Collector',rig_number:'R1',due_at:'2026-12-10'} }
 function harness(file, row) {
   let state = [], cursor = 0, width = 390
   const push = []
-  const exported = {}
   const ui = new Proxy({}, { get: (_, key) => key })
-  const source = fs.readFileSync(path.join(__dirname, '../app/(tab)',file), 'utf8')
-  vm.runInNewContext(ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText, {exports:exported,require:name => {
+  function dependency(name) {
     if (name === 'component/appearance-shortcut') return { AppearanceShortcut: 'AppearanceShortcut' }
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react') return { useEffect() {}, useState: initial => {
@@ -28,15 +22,23 @@ function harness(file, row) {
     if (name === 'design/theme') return {fonts:{},radius:{},spacing:{sm:8,md:12,lg:20,xl:28},makeStyles:()=>()=>({}),useTheme:()=>({colors:{}})}
     if (name === 'route/path') return {PATH:{PRODUCT_DETAIL:'/product',EQUIPMENT_DETAIL:'/equipment'}}
     if (name === 'config/navigation') return {usesNativeTab:false}
-    if (name === 'component/ui' || name === 'component/suggest' || name === 'component/equipment-workspace') return ui
-    throw Error(name)
-  }})
+    if (name === 'component/ui' || name === 'component/suggest' || name === 'feature/equipment/screen/equipment-workspace') return ui
+    return undefined
+  }
+  const names=['react/jsx-runtime','react','react-native','expo-router','react-native-safe-area-context','state/auth','lib/hook','design/theme','route/path','config/navigation','component/ui','component/suggest','feature/equipment/screen/equipment-workspace']
+  const mocks=Object.fromEntries(names.map(name=>[name,dependency(name)]))
+  mocks['component/help-link']={HelpLink:'HelpLink'}
+  mocks['feature/equipment/component/nickname-chip']={NicknameChip:'NicknameChip'}
+  mocks['feature/product/component/stock-filter']={StockFilter:'StockFilter'}
+  mocks['feature/product/component/stock-table']={StockTable:'StockTable'}
+  const exported=require('./support/source.cjs').source(file==='stock.tsx'?'src/feature/product/screen/stock-list.tsx':'app/(tab)/equipment.tsx',mocks)
   function render() {
     cursor=0
     let tree=exported.default()
     if (typeof tree.type === 'function') tree=tree.type(tree.props)
     const list=nodes(tree).find(n=>n.type==='FlatList')
-    return list.props.data.map(item=>list.props.renderItem({item}))
+    if(list)return [list.props.ListHeaderComponent,...list.props.data.map(item=>list.props.renderItem({item}))]
+    return tree
   }
   return {render,push,desktop:()=>width=1200}
 }
@@ -65,8 +67,8 @@ for (const [file,row,prefix,first,second] of [['stock.tsx',product,'product','SK
   assert.ok(!nodes(h.render()).some(n=>n.props.testID===`${prefix}-expanded-${second}`))
   h.desktop()
   tree=h.render()
-  assert.ok(!nodes(tree).some(n=>n.type==='Pressable'),'Desktop retains existing full cards')
-  nodes(tree).find(n=>n.type==='Card').props.onPress()
+  if(prefix==='product'){const table=nodes(tree).find(n=>n.type==='StockTable');assert.ok(table,'Desktop stock uses the table');table.props.onOpen(table.props.products[0])}
+  else {assert.ok(!nodes(tree).some(n=>n.type==='Pressable'));nodes(tree).find(n=>n.type==='Card').props.onPress()}
   assert.equal(h.push.at(-1).params.id,row.id)
 }
 console.log('Mobile product/driller summaries, accessible expand/collapse, single open row, detail links and desktop cards passed.')

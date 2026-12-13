@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.4.2",
+    "date": "2026-12-13",
+    "title": "Rig account usage tabs",
+    "notes": [
+      "Material usage is now a separate tab inside Rig accounts, with a rig-specific Usage tab for authorised staff.",
+      "Equipment table nickname chips are more compact. Removed unused Emergent environment metadata."
+    ]
+  },
+  {
+    "version": "1.4.1",
+    "date": "2026-12-13",
+    "title": "Application maintenance cleanup",
+    "notes": [
+      "Equipment creation and material-usage reporting have clearer, smaller modules while retaining current workflows and permissions.",
+      "Print previews share the same return-navigation behaviour across labels, manifests, checklists and stock counts.",
+      "Removed unused starter code and dependencies; retained optional integrations and existing stock, rig and equipment identities."
+    ]
+  },
+  {
     "version": "1.4.0",
     "date": "2026-12-13",
     "title": "Rig material usage insights",

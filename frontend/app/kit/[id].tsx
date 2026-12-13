@@ -1,5 +1,5 @@
 import { FeatureGate } from "component/feature-gate"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Pressable, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
@@ -41,13 +41,13 @@ function KitEditor() {
   const [loaded, setLoaded] = useState(isNew)
   const results = useApi<any[]>(search.trim().length >= 2 ? `/products?warehouse_id=${wh}&q=${encodeURIComponent(search.trim())}` : null)
 
-  useEffect(() => {
-    if (kit.data && !loaded) {
-      setWh(kit.data.warehouse_id); setRig(kit.data.rig_number); setName(kit.data.name)
-      setItems(kit.data.items.map((i: any) => ({ product_id: i.product_id, sku: i.sku, name: i.name, unit: i.unit, qty: i.qty })))
-      setLoaded(true)
-    }
-  }, [kit.data, loaded])
+  if (kit.data && !loaded) {
+    setWh(kit.data.warehouse_id)
+    setRig(kit.data.rig_number)
+    setName(kit.data.name)
+    setItems(kit.data.items.map((i: any) => ({ product_id: i.product_id, sku: i.sku, name: i.name, unit: i.unit, qty: i.qty })))
+    setLoaded(true)
+  }
 
   const add = (p: any) => {
     if (items.some((i) => i.product_id === p.id)) return toast(`${p.sku} already in kit`, "info")

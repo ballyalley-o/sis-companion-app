@@ -1,27 +1,24 @@
 {
   "name": "frontend",
   "main": "expo-router/entry",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "scripts": {
     "preinstall": "./script/cmd-guard.js --preinstall",
     "start": "expo start",
-    "reset-project": "node ./script/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
-    "build:web": "node script/export-web.cjs"
+    "lint": "eslint .",
+    "build:web": "node script/export-web.cjs",
+    "test": "node script/test.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-vector-icons/material-design-icons": "13.1.4",
     "@tanstack/react-query": "5.102.8",
-    "date-fns": "4.1.0",
-    "dayjs": "1.11.13",
     "expo": "58.0.26",
     "expo-auth-session": "58.0.20",
-    "expo-blur": "~58.0.6",
     "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.16",
     "expo-crypto": "58.0.9",
@@ -32,7 +29,6 @@
     "expo-image": "~58.0.18",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
-    "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-print": "~58.0.9",
     "expo-router": "~58.0.32",
@@ -47,14 +43,12 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-dotenv": "3.4.11",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-keyboard-controller": "1.22.7",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-web": "^0.21.4",
-    "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
@@ -76,5 +70,5 @@
     "shell-quote": "1.9.0"
   },
   "private": true,
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  "packageManager": "npm@10.9.2"
 }

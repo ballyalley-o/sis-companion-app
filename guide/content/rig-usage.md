@@ -1,6 +1,8 @@
 # Rig material usage
 
-Open **More > Rig material usage**, or use the button in **Reports**. The dashboard
+Open **More > Rig accounts > Material usage**, or use the shortcut in **Reports**.
+For one rig, open its account and select **Usage**. These tabs retain the existing
+report permissions for authorised staff; the rig tab stays locked to that rig. The dashboard
 is available to administrators, Administrator 2, general managers, warehouse
 managers and senior drilling managers. Regional managers see activity from their
 assigned warehouse; other operational managers can compare both warehouses.

@@ -7,7 +7,7 @@ import { PATH } from "route/path"
 import { useApi } from "lib/hook"
 import { fileUrl } from "lib/api"
 import { recordDate, type EquipmentHandover } from "lib/type/equipment-handover"
-import { EquipmentSignature } from "component/equipment-signature"
+import { EquipmentSignature } from "feature/equipment/component/equipment-signature"
 import { Body, Button, Card, ErrorState, H3, Header, Label, Loading } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 

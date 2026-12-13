@@ -34,6 +34,8 @@ function resolve(name) {
   if (name === 'component/ui') return new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
   if (name === 'design/theme') return { spacing:{}, useTheme: () => ({colors:{}}) }
   if (name === 'route/path') return {PATH:{}}
+  if (name === 'feature/order/component/consignment-scanner') return {ConsignmentScanner:'ConsignmentScanner'}
+  if (name === 'feature/product/component/warehouse-transfer') return {WarehouseTransferList:'WarehouseTransferList'}
   if (name.startsWith('feature/')) {
     const source = require('node:path').join(__dirname, '../src', name)
     return loadSource(fs.existsSync(source+'.tsx') ? source+'.tsx' : source+'.ts')

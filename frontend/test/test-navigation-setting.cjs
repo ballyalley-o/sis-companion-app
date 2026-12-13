@@ -16,10 +16,10 @@ function load(file){
  if(name==='react/jsx-runtime')return require(name)
   if(name==='react')return {useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
   if(name==='react-native')return {Platform:{OS:'web'},View:'View',Pressable:'Pressable',ScrollView:'ScrollView',RefreshControl:'RefreshControl',Switch:'Switch',useWindowDimensions:()=>({width:390})}
-  if(name==='expo-router')return {useRouter:()=>({push(){},replace(){}}),usePathname:()=>'/counts',Redirect:'Redirect'}
+  if(name==='expo-router')return {useLocalSearchParams:()=>({}),useRouter:()=>({push(){},replace(){}}),usePathname:()=>'/counts',Redirect:'Redirect'}
   if(name==='@tanstack/react-query')return {useQueryClient:()=>({invalidateQueries:async()=>{}})}
   if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:0,bottom:34,right:0,left:0})}
-  if(name==='state/auth')return {useAuth:()=>({user,ready:true}),roleLabel:()=>'',isRegionalManager:u=>u?.role==='manager',isStaff:u=>u?.role!=='driller'}
+  if(name==='state/auth')return {canReviewRequest:actor=>actor?.role!=='driller',useAuth:()=>({user,ready:true}),roleLabel:()=>'',isRegionalManager:u=>u?.role==='manager',isStaff:u=>u?.role!=='driller'}
   if(name==='lib/feature')return {FEATURE_OPTION:options,useFeatures:()=>({data:{revision,flags},enabled:key=>flags[key],refetch(){}})}
   if(name==='lib/api')return {api:async(url,options)=>{calls.push({url,...options});revision++;flags={...options.body.flags};return{revision,flags}}}
   if(name==='lib/hook')return {fmtDate:v=>v,useApi:url=>({data:url==='/inventory-mode'?{provider:'internal'}:undefined})}
@@ -31,6 +31,7 @@ function load(file){
   if(name==='config/navigation')return {usesNativeTab:false}
   if(name==='route/path')return routes
   if(name==='design/theme')return {fonts:{},radius:{},spacing:{sm:8,md:12,lg:16,xl:24},makeStyles:()=>()=>({}),useTheme:()=>({colors:{}})}
+  if(name==='feature/equipment/component/equipment-choice')return {EquipmentChoice:'EquipmentChoice'}
   throw Error(name)
  }})
  return output
