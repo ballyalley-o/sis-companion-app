@@ -51,8 +51,10 @@ class StockTransferTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.db.stock.find_one({'bin_id':'b'}))['qty'],3)
         self.assertEqual(await self.db.movements.count_documents({}),2)
     async def test_cross_warehouse_and_scope(self):
-        await self.endpoint('p',self.body(destination_warehouse='NSW',destination_bin='c'),self.user)
-        self.assertEqual((await self.db.stock.find_one({'bin_id':'c'}))['warehouse_id'],'NSW')
+        with self.assertRaises(HTTPException) as blocked:
+            await self.endpoint('p',self.body(destination_warehouse='NSW',destination_bin='c'),self.user)
+        self.assertEqual(blocked.exception.status_code,409)
+        self.assertIsNone(await self.db.stock.find_one({'bin_id':'c'}))
         with self.assertRaises(HTTPException) as error:
             await self.endpoint('p',self.body(destination_warehouse='NSW',destination_bin='c'),{**self.user,'role':'manager','warehouse_id':'QLD'})
         self.assertEqual(error.exception.status_code,403)

@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 from inventory_mode import INTERNAL
+from domain.transfer.stock import available_filter
 
 class TransferIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -33,6 +34,8 @@ def register_transfer(api, db, roles, ensure_wh_access, iso, nid, reserved_qty):
         operation = await db.stock_transfers.find_one({"_id": key})
         if operation and operation["request"] != request:
             raise HTTPException(409, "This transfer reference belongs to different details")
+        if not operation and body.source_warehouse != body.destination_warehouse:
+            raise HTTPException(409, "Use the warehouse transfer workflow with dispatch and receipt")
         if not operation:
             product = await db.products.find_one({"id": pid, "archived": {"$ne": True}})
             source = await db.bins.find_one({"id": body.source_bin, "warehouse_id": body.source_warehouse, "active": True})
@@ -66,7 +69,7 @@ def register_transfer(api, db, roles, ensure_wh_access, iso, nid, reserved_qty):
         source_key = {"product_id": pid, "bin_id": body.source_bin, "warehouse_id": body.source_warehouse}
         debited = await db.stock.find_one({**source_key, "transfer_debit": key})
         if not debited:
-            result = await db.stock.update_one({**source_key, "removed": {"$ne": True}, "qty": {"$eq": body.expected_quantity, "$gte": body.quantity}, "transfer_debit": {"$ne": key}}, {"$inc": {"qty": -body.quantity}, "$addToSet": {"transfer_debit": key}})
+            result = await db.stock.update_one({**source_key, "removed": {"$ne": True}, "qty": {"$eq": body.expected_quantity, "$gte": body.quantity}, "transfer_debit": {"$ne": key}, **available_filter(body.quantity)}, {"$inc": {"qty": -body.quantity}, "$addToSet": {"transfer_debit": key}})
             if not result.modified_count and not await db.stock.find_one({**source_key, "transfer_debit": key}):
                 await db.stock_transfers.update_one({"_id": key}, {"$set": {"status": "rejected"}})
                 raise HTTPException(409, "Stock changed or quantity is insufficient. Refresh the source bin")

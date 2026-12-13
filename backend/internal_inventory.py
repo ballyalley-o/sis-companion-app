@@ -106,7 +106,7 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         if body.quantity == body.expected_quantity:
             return {"ok": True, "quantity": body.quantity, "changed": False}
         if old:
-            result = await db.stock.update_one({**key, "qty": body.expected_quantity}, {"$set": {"qty": body.quantity, "removed": False}})
+            result = await db.stock.update_one({**key, "qty": body.expected_quantity, "$expr": {"$lte": [{"$ifNull": ["$transfer_reserved", 0]}, body.quantity]}}, {"$set": {"qty": body.quantity, "removed": False}})
             if not result.modified_count:
                 raise HTTPException(409, "Stock changed; refresh and retry")
         else:

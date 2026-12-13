@@ -272,9 +272,12 @@ async def zoho_adjust(user, reason, warehouse_id, lines, ref):
         raise HTTPException(424, f"Zoho transaction failed: {str(e)[:200]}")
 
 
+from domain.transfer.stock import available_filter
+
+
 async def apply_stock(warehouse_id, bin_id, product_id, delta, *, mtype, ref, user, rig=None, driller=None, note=None, department=None, rig_id=None):
     if delta < 0:
-        res = await db.stock.update_one({"warehouse_id": warehouse_id, "bin_id": bin_id, "product_id": product_id, "qty": {"$gte": -delta}},
+        res = await db.stock.update_one({"warehouse_id": warehouse_id, "bin_id": bin_id, "product_id": product_id, "qty": {"$gte": -delta}, **available_filter(-delta)},
                                         {"$inc": {"qty": delta}})
         if res.modified_count == 0:
             return False
@@ -420,7 +423,7 @@ async def product_with_stock(p, warehouse_id=None):
     match = {"product_id": p["id"], **({"warehouse_id": warehouse_id} if warehouse_id else {})}
     rows = visible_stock(await db.stock.find(match, NOPROJ).to_list(500))
     bins = {b["id"]: b for b in await db.bins.find({"id": {"$in": [r["bin_id"] for r in rows]}}, NOPROJ).to_list(500)}
-    locs = [{"bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "warehouse_id": r["warehouse_id"], "qty": r["qty"]} for r in rows]
+    locs = [{"bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "warehouse_id": r["warehouse_id"], "qty": r["qty"], "reserved_qty": r.get("transfer_reserved", 0), "available_qty": max(0, r["qty"] - r.get("transfer_reserved", 0))} for r in rows]
     totals = {}
     for loc in locs:
         totals[loc["warehouse_id"]] = totals.get(loc["warehouse_id"], 0) + loc["qty"]
@@ -580,6 +583,8 @@ async def archive_bin(bid: str, body: BinArchiveIn, user=Depends(roles("admin"))
         raise HTTPException(400, "Bin contains stock, stored equipment or pallets. Move its contents before archiving.")
     if await db.equipment.find_one({"home_bin_id": bid, "archived": {"$ne": True}}):
         raise HTTPException(400, "Equipment still uses this home location. Reassign it before archiving.")
+    if await db.warehouse_transfers.find_one({"status": {"$nin": ["received", "cancelled"]}, "$or": [{"source_bin": bid}, {"destination_bin": bid}]}):
+        raise HTTPException(409, "An open warehouse transfer uses this bin. Complete or cancel the transfer before archiving.")
     await db.bins.update_one({"id": bid}, {"$set": {"active": False, "archived_at": iso(), "archived_by": user["id"], "archive_reason": body.reason}})
     await audit(user, "bin.archive", "bin", bid, {"code": b["code"], "warehouse_id": b["warehouse_id"], "reason": body.reason, "confirmed_code": body.expected_code})
     return {"ok": True}
@@ -1338,8 +1343,15 @@ async def reserved_qty(product_id, warehouse_id, exclude_trip=None):
         {"$match": {"warehouse_id": warehouse_id, "status": {"$in": RESERVING}, **({"id": {"$ne": exclude_trip}} if exclude_trip else {})}},
         {"$unwind": "$items"}, {"$match": {"items.product_id": product_id}},
         {"$group": {"_id": None, "q": {"$sum": "$items.qty"}}}]).to_list(1)
-    return rows[0]["q"] if rows else 0
+    transfer = await db.stock.aggregate([
+        {"$match": {"product_id": product_id, "warehouse_id": warehouse_id}},
+        {"$group": {"_id": None, "q": {"$sum": "$transfer_reserved"}}}
+    ]).to_list(1)
+    return (rows[0]["q"] if rows else 0) + (transfer[0]["q"] if transfer else 0)
 
+
+from domain.transfer.route import register_warehouse_transfer
+warehouse_transfer_service = register_warehouse_transfer(api, db, roles, ensure_wh_access, iso, nid, reserved_qty)
 
 from domain.product.transfer import register_transfer
 
@@ -1736,7 +1748,16 @@ async def complete_count(cid: str, user=Depends(roles("manager", "admin"))):
         await db.counts.update_one({"id": cid}, {"$set": {"status": "open"}})
         raise
     for a in adj:
-        await db.stock.update_one({"product_id": a["product_id"], "bin_id": a["bin_id"]}, {"$set": {"qty": a["counted"]}, "$setOnInsert": {"id": nid(), "warehouse_id": c["warehouse_id"]}}, upsert=True)
+        held = await db.stock.find_one({"product_id": a["product_id"], "bin_id": a["bin_id"]})
+        if held and held.get("transfer_reserved", 0):
+            await db.counts.update_one({"id": cid}, {"$set": {"status": "open"}})
+            raise HTTPException(409, "Cancel or dispatch the warehouse transfer reservation before posting this count")
+    for a in adj:
+        try:
+            await db.stock.update_one({"product_id": a["product_id"], "bin_id": a["bin_id"], "transfer_reserved": {"$in": [None, 0]}}, {"$set": {"qty": a["counted"]}, "$setOnInsert": {"id": nid(), "warehouse_id": c["warehouse_id"]}}, upsert=True)
+        except DuplicateKeyError:
+            await db.counts.update_one({"id": cid}, {"$set": {"status": "open"}})
+            raise HTTPException(409, "Stock was reserved while posting the count. Refresh and review")
         p = await db.products.find_one({"id": a["product_id"], "archived": {"$ne": True}}, NOPROJ)
         await db.movements.insert_one({"id": nid(), "at": iso(), "type": "count_adjust", "warehouse_id": c["warehouse_id"], "bin_id": a["bin_id"],
                                        "bin_code": a["bin_code"], "product_id": a["product_id"], "sku": p["sku"], "product_name": p["name"],
@@ -2479,6 +2500,7 @@ async def startup():
     await db.receipts.create_index("client_ref", unique=True)
     await db.stock.create_index([("product_id", 1), ("bin_id", 1)], unique=True)
     await resume_stock_transfers()
+    await warehouse_transfer_service.resume()
     if os.environ.get("SEED_DEMO_DATA", "false").lower() == "true":
         if APP_ENV != "development":
             raise RuntimeError("SEED_DEMO_DATA can only be enabled in development")
