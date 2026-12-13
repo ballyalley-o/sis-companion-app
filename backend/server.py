@@ -287,7 +287,7 @@ async def apply_stock(warehouse_id, bin_id, product_id, delta, *, mtype, ref, us
     p = await db.products.find_one({"id": product_id, "archived": {"$ne": True}}, NOPROJ)
     b = await db.bins.find_one({"id": bin_id}, NOPROJ)
     await db.movements.insert_one({"id": nid(), "at": iso(), "type": mtype, "warehouse_id": warehouse_id, "bin_id": bin_id,
-                                   "bin_code": b["code"] if b else None, "product_id": product_id, "sku": p["sku"], "product_name": p["name"],
+                                   "bin_code": b["code"] if b else None, "product_id": product_id, "sku": p["sku"], "product_name": p["name"], "unit": p.get("unit", "ea"),
                                    "delta": delta, "ref": ref, "user_name": user["name"], "rig_number": rig, "rig_id": rig_id, "department": department, "driller_name": driller, "note": note})
     return True
 
@@ -1601,6 +1601,10 @@ async def reorder_status(oid: str, body: ReorderStatusIn, user=Depends(roles("ma
     return await db.reorders.find_one({"id": oid}, NOPROJ)
 
 
+from domain.usage.route import register_usage
+register_usage(api, db, roles, scope_wh)
+
+
 # ---------------------------------------------------------------- stock trace (full history of one product)
 @api.get("/products/{pid}/trace")
 async def product_trace(pid: str, warehouse_id: Optional[str] = None, user=Depends(current_user)):
@@ -2498,6 +2502,8 @@ async def startup():
     await db.audit_logs.create_index("id", unique=True)
     await db.stock_requests.create_index("client_ref", unique=True)
     await db.receipts.create_index("client_ref", unique=True)
+    await db.movements.create_index([("type", 1), ("warehouse_id", 1), ("at", 1)])
+    await db.stock_requests.create_index([("status", 1), ("warehouse_id", 1), ("decided_at", 1)])
     await db.stock.create_index([("product_id", 1), ("bin_id", 1)], unique=True)
     await resume_stock_transfers()
     await warehouse_transfer_service.resume()
