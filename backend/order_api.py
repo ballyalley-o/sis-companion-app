@@ -3,6 +3,7 @@
 Works with standalone MongoDB. Stock bucket writes are atomic; multi-bin work is
 journalled and resumable, not presented as a multi-document transaction.
 """
+from domain.transfer.stock import available_filter, available_quantity
 import hashlib
 import json
 import re
@@ -115,7 +116,7 @@ class OrderService:
             if not product:
                 raise HTTPException(422, "An order product no longer exists; refresh your selection")
             rows = await self.db.stock.find({"warehouse_id": body.warehouse_id, "product_id": line.product_id, "bin_id": {"$in": list(allowed)}, "qty": {"$gt": 0}}, NOPROJ).to_list(10000)
-            available = sum(max(0, int(row["qty"])) for row in rows)
+            available = sum(available_quantity(row) for row in rows)
             if order and order["warehouse_id"] == body.warehouse_id:
                 available += sum(held["qty"] for row, held in await self.ledgers(order) if row["product_id"] == line.product_id and row["bin_id"] in allowed and not held.get("returned"))
             lines.append({"product_id": product["id"], "sku": product["sku"], "name": product["name"], "unit": product.get("unit", "ea"), "qty": line.qty, "available_qty": available, "short_qty": max(0, line.qty - available), "needs_po": line.qty > available})
@@ -162,8 +163,10 @@ class OrderService:
                     held = row.get("order_allocation", {}).get(order["id"], {})
                     if op in held.get("operations", {}):
                         break
-                    take = min(needed, int(row["qty"]))
-                    result = await self.db.stock.update_one({"id": row["id"], "qty": {"$gte": take}, f"{path}.operations.{op}": {"$exists": False}}, {"$inc": {"qty": -take, f"{path}.qty": take}, "$set": {f"{path}.operations.{op}": take, f"{path}.returned": False, f"{path}.bin_code": bin_["code"]}})
+                    take = min(needed, available_quantity(row))
+                    if take <= 0:
+                        break
+                    result = await self.db.stock.update_one({"id": row["id"], "qty": {"$gte": take}, **available_filter(take), f"{path}.operations.{op}": {"$exists": False}}, {"$inc": {"qty": -take, f"{path}.qty": take}, "$set": {f"{path}.operations.{op}": take, f"{path}.returned": False, f"{path}.bin_code": bin_["code"]}})
                     if result.modified_count:
                         needed -= take
                         break

@@ -83,3 +83,9 @@ class LocationProtectionTest(unittest.IsolatedAsyncioTestCase):
         await service.apply('QLD',LayoutIn(title='Shrink',expected_revision=2,sections=[shrink],confirmed_removed_bins=['SEC9-L1-B02'],removal_reason='Rack reduced'),self.actor)
         self.assertEqual((await self.db.bins.find_one({'id':old['id']}))['id'],old['id'])
         self.assertEqual(self.audit.await_args.args[-1]['removed_map_locations'],['SEC9-L1-B02'])
+
+    async def test_incoming_transfer_protects_empty_destination_bin(self):
+        await self.db.warehouse_transfers.insert_one({'id':'transfer1','status':'in_transit','source_bin':'other','destination_bin':'b'})
+        response=await self.client.request('DELETE','/bins/b',json={'expected_code':'TEMP','warehouse_id':'QLD','reason':'Remove empty bin'})
+        self.assertEqual(response.status_code,409)
+        self.assertTrue((await self.db.bins.find_one({'id':'b'}))['active'])

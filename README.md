@@ -752,3 +752,7 @@ On desktop, choose the printer in the system dialog. In an iPhone home-screen ap
 use **Share / Save PDF → Print**, or open the printable PDF in Files and print there.
 Use 100% scale, matching label stock, and disable browser headers/footers.
 Save or cancel equipment edits before printing, so the label reflects saved data.
+
+### Warehouse transfer workflow
+
+Internal stock transfers between warehouses use Draft → Ready for dispatch → In transit → Received. Choose SIS delivery, freight or pickup by rig in Edit stock. Ready reserves the source quantity; dispatch deducts it; receipt adds only the actual arrived quantity. Partial receipts retain the outstanding balance in transit. Within-warehouse bin moves remain immediate. See `guide/content/stock-setup.md` for operating steps. New warehouse transfers use `/api/stock-transfer`; the legacy product transfer endpoint rejects new immediate cross-warehouse moves. Deploy the frontend and backend together. No database reset or historical-record migration is required.

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.0",
+    "date": "2026-12-13",
+    "title": "Warehouse transfer dispatch and receipt",
+    "notes": [
+      "Choose SIS delivery, freight or pickup by rig, with driver/contact, vehicle, carrier/consignment or rig details and planned dates.",
+      "Create a transfer draft, reserve stock when ready, confirm dispatch into transit and receive the actual quantity at the destination.",
+      "Partial receipts require a discrepancy note and keep the outstanding quantity in transit. Retried actions do not post stock twice.",
+      "Transfer reservations are protected from stock deductions, order allocation, location removal and stock corrections; every stage is recorded in history."
+    ]
+  },
+  {
     "version": "1.2.10",
     "date": "2026-12-13",
     "title": "Equipment search pagination",
