@@ -33,7 +33,7 @@ def H(tok):
 @pytest.fixture(scope="module")
 def admin_tok():
     r = requests.post(f"{API}/auth/login",
-                      json={"email": "admin@drillstock.com", "password": "Admin@12345"},
+                      json={"email": "admin@sis.app", "password": "Admin@12345"},
                       timeout=15)
     assert r.status_code == 200, r.text
     return r.json()["access_token"]

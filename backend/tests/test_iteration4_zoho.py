@@ -24,9 +24,9 @@ BASE = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://drill-stockroom.previe
 API = f"{BASE}/api"
 
 CREDS = {
-    "admin": ("admin@drillstock.com", "Admin@12345"),
-    "qld_mgr": ("qld.manager@drillstock.com", "Manager@123"),
-    "jake": ("jake@drillstock.com", "Driller@123"),
+    "admin": ("admin@sis.app", "Admin@12345"),
+    "qld_mgr": ("qld.manager@sis.app", "Manager@123"),
+    "jake": ("jake@sis.app", "Driller@123"),
 }
 
 
@@ -48,7 +48,7 @@ def tokens():
 @pytest.fixture(scope="module")
 def mongo_coll():
     url = os.environ.get("MONGO_URL") or "mongodb://localhost:27017"
-    dbn = os.environ.get("DB_NAME") or "drillstock"
+    dbn = os.environ.get("DB_NAME") or "siscompanion_dev"
     return MongoClient(url)[dbn]["zoho_settings"]
 
 

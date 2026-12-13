@@ -83,7 +83,7 @@ if len(JWT_SECRET) < 32:
 app = FastAPI(title="SIS Companion API")
 api = APIRouter(prefix="/api")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-logger = logging.getLogger("drillstock")
+logger = logging.getLogger("siscompanion")
 
 NOPROJ = {"_id": 0}
 

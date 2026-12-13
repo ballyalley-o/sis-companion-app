@@ -9,10 +9,10 @@ BASE = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://drill-stockroom.previe
 API = f"{BASE}/api"
 
 CREDS = {
-    "admin": ("admin@drillstock.com", "Admin@12345"),
-    "qld_mgr": ("qld.manager@drillstock.com", "Manager@123"),
-    "nsw_mgr": ("nsw.manager@drillstock.com", "Manager@123"),
-    "jake": ("jake@drillstock.com", "Driller@123"),
+    "admin": ("admin@sis.app", "Admin@12345"),
+    "qld_mgr": ("qld.manager@sis.app", "Manager@123"),
+    "nsw_mgr": ("nsw.manager@sis.app", "Manager@123"),
+    "jake": ("jake@sis.app", "Driller@123"),
 }
 
 
