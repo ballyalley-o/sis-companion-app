@@ -32,11 +32,11 @@ services:
         EXPO_PUBLIC_BACKEND_URL: ""
         EXPO_PUBLIC_GOOGLE_CLIENT_ID: ""
         EXPO_PUBLIC_ENABLE_DEMO_ACCOUNTS: "true"
-        EXPO_PUBLIC_DEMO_DRILLER_EMAIL: jake@drillstock.com
+        EXPO_PUBLIC_DEMO_DRILLER_EMAIL: jake@sis.app
         EXPO_PUBLIC_DEMO_DRILLER_PASSWORD: Driller@123
-        EXPO_PUBLIC_DEMO_MANAGER_EMAIL: qld.manager@drillstock.com
+        EXPO_PUBLIC_DEMO_MANAGER_EMAIL: qld.manager@sis.app
         EXPO_PUBLIC_DEMO_MANAGER_PASSWORD: Manager@123
-        EXPO_PUBLIC_DEMO_ADMIN_EMAIL: admin@drillstock.com
+        EXPO_PUBLIC_DEMO_ADMIN_EMAIL: admin@sis.app
         EXPO_PUBLIC_DEMO_ADMIN_PASSWORD: ${PREVIEW_ADMIN_PASSWORD}
     volumes:
       - gateway-config:/etc/nginx/conf.d
