@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.4.0",
+    "date": "2026-12-13",
+    "title": "Rig material usage insights",
+    "notes": [
+      "Compare material issues and returns by rig for a calendar week, month or year in Brisbane time.",
+      "View top-rig comparison charts, issue/return trends and searchable rig/material detail with warehouse and rig filters.",
+      "Net issued excludes reservations and warehouse transfers, preserves rig number history and keeps different units separate. Product cost reporting remains unconfigured until historical price snapshots are available."
+    ]
+  },
+  {
     "version": "1.3.0",
     "date": "2026-12-13",
     "title": "Warehouse transfer dispatch and receipt",

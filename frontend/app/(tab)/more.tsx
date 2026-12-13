@@ -14,6 +14,7 @@ import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
 type Item = { icon: IconName; label: string; sub: string; href: Href; roles: string[]; id: string; feature?: Feature }
 const ITEMS: Item[] = [
+  { id: "rig-usage", icon: "chart-box-outline", label: "Rig material usage", sub: "Weekly, monthly and yearly issue comparisons", href: PATH.RIG_USAGE as Href, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "release", icon: "history", label: "What’s new", sub: "Release notes & current build", href: PATH.RELEASE as Href, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "settings", icon: "cog-outline", label: "Settings", sub: "Appearance & administrator feature controls", href: PATH.SETTING, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "order", icon: "clipboard-list-outline", label: "Order", sub: "Rig/customer dispatches & manifests", href: PATH.TAB_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
@@ -68,7 +69,7 @@ export default function More() {
         {[
           { title: "Account & notifications", ids: ["notifications", "account", "rig-account", "users"] },
           { title: "Order & request", ids: ["order", "new-request", "requests", "trips"] },
-          { title: "Warehouse tools", ids: ["warehouse-map", "bins", "receive", "counts", "kits", "history", "reports", "reorders", "export"] },
+          { title: "Warehouse tools", ids: ["warehouse-map", "bins", "receive", "counts", "kits", "history", "rig-usage", "reports", "reorders", "export"] },
           { title: "Settings & support", ids: ["settings", "release", "zoho"] },
         ].map(group => {
           const items = group.ids.map(id => ITEMS.find(item => item.id === id)!).filter(item => item.roles.includes(user?.role || "") && (!item.feature || features.enabled(item.feature)) && (item.id !== "zoho" || mode.data?.provider === "zoho"))

@@ -4,6 +4,7 @@ export const PATH = {
   STOCK_EDIT: "/stock-edit",
   ACCOUNT: "/account",
   ACCOUNT_PASSWORD: "/account/password",
+  RIG_USAGE: "/rig-usage",
   RIG_ACCOUNT: "/rig-account",
   RIG_DETAIL: "/rig-account/[id]",
   BIN: "/bins",
