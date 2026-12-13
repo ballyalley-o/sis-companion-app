@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict')
+const { source } = require('./support/source.cjs')
+const { purchaseArrivals } = source('src/feature/order/model/arrival.ts')
+const draft = { line1: { qty: 3, bin_id: 'selected-bin' }, removed: { qty: 99, bin_id: 'old' } }
+const rows = purchaseArrivals([{ line_id: 'line1' }, { line_id: 'line2' }], draft, 'default-bin')
+assert.equal(rows.line1.qty, 3)
+assert.equal(rows.line1.bin_id, 'selected-bin')
+assert.equal(rows.line2.qty, 0)
+assert.equal(rows.line2.bin_id, 'default-bin')
+assert.equal(rows.removed, undefined)
+assert.equal(draft.removed.qty, 99, 'Deriving arrivals does not mutate the user draft')
+assert.equal(purchaseArrivals([{ line_id: 'line2' }], {}, '').line2.bin_id, '')
+console.log('PO arrival defaults preserve entered quantities/bins, omit unrelated lines and wait safely for available bins.')

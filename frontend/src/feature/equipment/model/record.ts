@@ -1,0 +1,122 @@
+import { recordDate } from "lib/type/equipment-handover"
+
+export type ViewKind = "registry" | "loan" | "handover"
+export type RecordRow = {
+  id: string
+  code?: string
+  name?: string
+  kit_missing_total?: number
+  kit_incomplete?: boolean
+  nicknames?: string[]
+  nickname?: string
+  serial_number?: string
+  equipment_type?: string
+  category?: string
+  make_model?: string
+  identifier?: string
+  registration_expiry?: string
+  next_service_date?: string
+  maintenance_status?: string
+  track_service?: boolean
+  track_registration?: boolean
+  service_overdue?: boolean
+  registration_expired?: boolean
+  legion_id?: string
+  registration_number?: string
+  asset_status?: string
+  last_serviced?: string
+  csv_attachment_count?: number
+  warehouse_id: string
+  storage_location?: string
+  display_status?: string
+  reference_photos?: string[]
+  photo_path?: string
+  created_by?: string
+  status?: string
+  current_loan?: { driller_name: string; rig_number: string; checkout_at: string; due_at: string }
+  last_holder?: string
+  equipment_id?: string
+  equipment_code?: string
+  equipment_name?: string
+  loan_id?: string
+  action?: string
+  at?: string
+  condition?: string
+  tracker_status?: string
+  current_holder?: string
+  last_confirmed_location?: string
+  due_back?: string
+  missing_items?: string
+  latest_record_number?: string
+  latest_handover_id?: string
+  last_confirmed_at?: string
+  record_number?: string
+  event_time?: string
+  handed_over_by?: string
+  received_by?: string
+  destination?: string
+  accessory_check?: string
+  missing_items_damage?: string
+  photo_reference?: string
+  driller_name?: string
+  rig_number?: string
+  due_at?: string
+  notes?: string
+  photos?: string[]
+  collector_signed?: boolean
+  recorded_by?: string
+}
+export type Result = { items: RecordRow[]; total: number; page: number; has_more: boolean }
+export type Column = { label: string; value: (row: RecordRow) => string | undefined }
+export const columns: Record<ViewKind, Column[]> = {
+  registry: [
+    { label: "Kit ID", value: (r) => r.code },
+    { label: "Equipment Name", value: (r) => r.name },
+    { label: "Serial no.", value: (r) => r.serial_number },
+    { label: "Identifier", value: (r) => r.identifier || r.legion_id },
+    { label: "Home Base", value: (r) => r.warehouse_id },
+    { label: "Maintenance", value: (r) => r.maintenance_status || "Not recorded" },
+    { label: "Rego expiry", value: (r) => r.registration_expiry },
+    { label: "Loan status", value: (r) => r.display_status },
+  ],
+  loan: [
+    { label: "Kit ID", value: (r) => r.code },
+    { label: "Status", value: (r) => r.tracker_status },
+    { label: "Current holder", value: (r) => r.current_holder },
+    { label: "Last confirmed location", value: (r) => r.last_confirmed_location },
+    { label: "Due back", value: (r) => recordDate(r.due_back) },
+    { label: "Condition", value: (r) => r.condition },
+    { label: "Missing items", value: (r) => r.missing_items },
+    { label: "Latest Record no. (RN)", value: (r) => r.latest_record_number },
+    { label: "Last confirmed at", value: (r) => recordDate(r.last_confirmed_at) },
+  ],
+  handover: [
+    { label: "Record no. (RN)", value: (r) => r.record_number },
+    { label: "Kit ID", value: (r) => r.equipment_code },
+    { label: "Action", value: (r) => r.action },
+    { label: "Event time", value: (r) => recordDate(r.event_time) },
+    { label: "Handed over by", value: (r) => r.handed_over_by },
+    { label: "Received by", value: (r) => r.received_by },
+    { label: "Rig no.", value: (r) => r.rig_number },
+    { label: "Destination", value: (r) => r.destination },
+    { label: "Warehouse", value: (r) => r.warehouse_id },
+    { label: "Due back", value: (r) => recordDate(r.due_back) },
+    { label: "Condition", value: (r) => r.condition },
+    { label: "Accessory check", value: (r) => r.accessory_check },
+    { label: "Missing items or damage", value: (r) => r.missing_items_damage },
+    { label: "Photo reference", value: (r) => r.photo_reference },
+    { label: "Notes", value: (r) => r.notes },
+  ],
+}
+export const tone = (value?: string) =>
+  ({
+    Active: "available",
+    Inactive: "cancelled",
+    Available: "available",
+    Reserved: "on_hold",
+    "Signed out": "checked_out",
+    Overdue: "overdue",
+    "In transit": "dispatched",
+    "Needs inspection": "maintenance",
+    Retired: "cancelled",
+  })[value || ""] || "on_hold"

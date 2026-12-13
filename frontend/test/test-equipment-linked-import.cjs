@@ -11,7 +11,7 @@ let refreshed = 0
 const calls = []
 const exported = {}
 const compile = file => ts.transpileModule(fs.readFileSync(path.join(__dirname, '../', file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
-vm.runInNewContext(compile('src/component/equipment-linked-import.tsx'), {
+vm.runInNewContext(compile('src/feature/equipment/component/equipment-linked-import.tsx'), {
   exports: exported,
   require: name => {
     if (name === 'react/jsx-runtime') return require(name)
@@ -22,7 +22,7 @@ vm.runInNewContext(compile('src/component/equipment-linked-import.tsx'), {
     } }
     if (name === 'react-native') return { View: 'View' }
     if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => refreshed++ }) }
-    if (name === 'lib/tool/equipment-csv') return { pickRegistryCsv: async () => ({ csv_text: ++pick === 1 ? 'LOG' : 'TRACKER', filename: `file-${pick}.csv` }) }
+    if (name === 'feature/equipment/service/equipment-csv') return { pickRegistryCsv: async () => ({ csv_text: ++pick === 1 ? 'LOG' : 'TRACKER', filename: `file-${pick}.csv` }) }
     if (name === 'lib/api') return { api: async (url, options) => {
       calls.push({ url, body: options.body })
       if (url.endsWith('/import')) return { handovers_created: ['0001'], trackers_updated: ['TRUCK'] }
@@ -45,7 +45,7 @@ function find(tree, type, predicate) {
   return node.props
 }
 const button = (tree, title) => find(tree, 'Button', props => props.title === title)
-const render = () => { cursor = 0; return exported.EquipmentLinkedImport() }
+const render = () => { cursor = 0; return exported.EquipmentLinkedImport({}) }
 async function main() {
   let tree = render()
   button(tree, 'Import linked CSVs').onPress()

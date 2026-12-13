@@ -20,7 +20,7 @@ function compile(file) {
   return ts.transpileModule(fs.readFileSync(path.join(__dirname, '../', file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
 }
 const helper = {}
-vm.runInNewContext(compile('src/lib/tool/equipment-csv.ts'), {
+vm.runInNewContext(compile('src/feature/equipment/service/equipment-csv.ts'), {
   exports: helper, Uint8Array, setTimeout: callback => callback(),
   URL: { createObjectURL: () => 'blob:csv', revokeObjectURL() {} },
   document: { createElement: () => ({ click: () => downloaded++, remove() {} }), body: { appendChild() {} } },
@@ -39,7 +39,7 @@ let invalidated = 0
 const calls = []
 let errors = []
 const component = {}
-vm.runInNewContext(compile('src/component/equipment-csv-import.tsx'), {
+vm.runInNewContext(compile('src/feature/equipment/component/equipment-csv-import.tsx'), {
   exports: component,
   require: name => {
     if (name === 'react/jsx-runtime') return require(name)
@@ -50,7 +50,7 @@ vm.runInNewContext(compile('src/component/equipment-csv-import.tsx'), {
     } }
     if (name === 'react-native') return { View: 'View' }
     if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => invalidated++ }) }
-    if (name === 'lib/tool/equipment-csv') return { pickRegistryCsv: async () => ({ csv_text: 'Exact selected file', filename: 'registry.csv' }) }
+    if (name === 'feature/equipment/service/equipment-csv') return { pickRegistryCsv: async () => ({ csv_text: 'Exact selected file', filename: 'registry.csv' }) }
     if (name === 'lib/api') return { api: async (url, options) => {
       calls.push({ url, ...options })
       return url.endsWith('preview') ? { preview_hash: 'h'.repeat(64), create_count: 1, skip_count: 0, errors, items: [{ row: 2, code: 'KIT-01', name: 'Kit', action: 'create' }] } : { created: ['KIT-01'], skipped: [], failed: [], complete: true }
@@ -65,7 +65,7 @@ function nodes(tree) {
   if (!React.isValidElement(tree)) return []
   return [tree, ...nodes(tree.props.children)]
 }
-function render() { cursor = 0; return component.EquipmentCsvImport() }
+function render() { cursor = 0; return component.EquipmentCsvImport({}) }
 function button(tree, title) {
   const node = nodes(tree).find(n => n.type === 'Button' && n.props.title === title)
   assert.ok(node, 'Missing button ' + title)

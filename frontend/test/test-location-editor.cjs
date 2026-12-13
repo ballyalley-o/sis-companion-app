@@ -8,12 +8,16 @@ const helper={}
 const compile=file=>ts.transpileModule(fs.readFileSync(path.join(__dirname,'../',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
 vm.runInNewContext(compile('src/lib/tool/warehouse-map.ts'),{exports:helper})
 let state=[],cursor=0
+const reactState={useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
 const calls=[]
 const layout={warehouse_id:'QLD',title:'QLD',revision:1,configured:true,container_presets:['GPC07','C01'],sections:helper.mapSections.map(({bays,levels,...section})=>section)}
 const output={}
 vm.runInNewContext(compile('app/warehouse-layout.tsx'),{exports:output,require:name=>{
+ if(name==='lib/hook/draft-history')return require('./support/source.cjs').source('src/lib/hook/draft-history.ts',{react:reactState})
+ if(name==='component/term-editor')return {TermEditor:'TermEditor'}
+ if(name==='route/path')return {PATH:{WAREHOUSE_MAP:'/warehouse-map'}}
  if(name==='react/jsx-runtime')return require(name)
- if(name==='react')return {useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
+ if(name==='react')return reactState
  if(name==='react-native')return {View:'View',ScrollView:'ScrollView',Pressable:'Pressable'}
  if(name==='expo-router')return {useLocalSearchParams:()=>({}),useRouter:()=>({back(){},setParams(){}})}
  if(name==='@tanstack/react-query')return {useQueryClient:()=>({invalidateQueries:async()=>{}})}
@@ -41,7 +45,7 @@ async function main(){
  assert.equal(nodes(render()).filter(n=>n.props.accessibilityLabel?.startsWith('Edit STOREROOM')).length,0)
  byID('layout-add-container').onPress()
  field('Location ID').onChangeText('gpc07')
- field('Display name').onChangeText('Satellite storage')
+ field('Nickname / display name').onChangeText('Satellite storage')
  field('Container size / description').onChangeText('20 ft')
  field('Positions on each level, bottom to top').onChangeText('2, 3')
  byID('layout-add-yard').onPress()

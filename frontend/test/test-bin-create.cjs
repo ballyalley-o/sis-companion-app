@@ -25,7 +25,7 @@ async function main(){
  calls=[];t=render();await get(t,'bin-create-button').onPress();assert.equal(calls.length,0)
  get(t,'bins-add-location').onPress();assert.equal(get(render(),'new-bin-sheet').visible,true)
  state=[];user={role:'maintenance_manager',warehouse_id:'QLD'};params={create:'1'};render();t=render();assert.equal(get(t,'bins-add-location'),undefined);assert.equal(get(t,'new-bin-sheet').visible,false)
- state=[];user={role:'manager',warehouse_id:'QLD'};params={wh:'NSW',create:'1',code:'CUSTOM'};render();t=render();await get(t,'bin-create-button').onPress();assert.equal(calls[0].body.warehouse_id,'QLD')
+ state=[];user={role:'manager',warehouse_id:'QLD'};params={wh:'NSW',create:'1',code:'CUSTOM'};render();t=render();assert.equal(get(t,'bins-add-location'),undefined);assert.equal(get(t,'new-bin-sheet').visible,false)
  console.log('Bin deep-link, role, validation and submission checks passed')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

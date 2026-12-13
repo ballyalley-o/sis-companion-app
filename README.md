@@ -760,3 +760,7 @@ Internal stock transfers between warehouses use Draft → Ready for dispatch →
 ### Rig material usage
 
 More → Rig material usage provides week/month/year issue and return analysis, selected-material rig rankings, date trends and searchable per-rig/material detail. `/api/reports/rig-usage` is read-only and applies regional access controls. Reporting uses approved request records, dispatched rig orders and standalone legacy movements; it excludes allocation reservations and warehouse transfers. Net issued is a supply measure, not confirmed physical consumption. Quantities are not summed across products/units, and historical costs are not inferred from current prices. See `guide/content/rig-usage.md`.
+
+### Code maintenance
+
+Feature code owns its screens, components, hooks, pure models and API adapters. Shared code contains cross-feature UI and browser infrastructure only. See `documentation/code-structure.md` for equipment creation, print-preview and rig-usage boundaries, verified removals and regression-check guidance. The Expo starter reset command has been removed; it is not an application or database reset tool.

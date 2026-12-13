@@ -1,4 +1,4 @@
-import { isRegionalManager } from "state/auth"
+import { isRegionalManager, useAuth } from "state/auth"
 import { PATH } from 'route/path'
 import { useRef, useState } from "react"
 import { Linking, Platform, View } from "react-native"
@@ -8,7 +8,6 @@ import { useRouter } from "expo-router"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
-import { useAuth } from "state/auth"
 import { Body, Button, ChipRow, Field, H2, Header, Icon, Label, Loading, useToast } from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
 

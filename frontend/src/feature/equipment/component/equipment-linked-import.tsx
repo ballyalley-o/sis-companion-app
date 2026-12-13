@@ -2,7 +2,7 @@ import { useState } from "react"
 import { View } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
 import { api } from "lib/api"
-import { pickRegistryCsv, type RegistryCsvSource } from "lib/tool/equipment-csv"
+import { pickRegistryCsv, type RegistryCsvSource } from "feature/equipment/service/equipment-csv"
 import { Body, Button, ChipRow, H3, Label, Sheet, useToast } from "component/ui"
 import { spacing } from "design/theme"
 

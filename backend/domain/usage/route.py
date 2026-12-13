@@ -1,7 +1,8 @@
 from datetime import date, datetime
 from typing import Literal
 from fastapi import Depends, Query, HTTPException
-from .report import UsageReport, BRISBANE
+from .report import UsageReport
+from .period import BRISBANE
 
 
 def register_usage(api, db, roles, scope_wh):

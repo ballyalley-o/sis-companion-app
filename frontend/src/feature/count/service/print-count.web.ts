@@ -1,3 +1,4 @@
+import { printReturnLink } from "feature/print/service/preview.web"
 import { CountRecord, countHtml } from "feature/count/model/report"
 export async function printCount(count: CountRecord) {
   const source = window
@@ -17,17 +18,7 @@ export async function printCount(count: CountRecord) {
     preview.print()
   }
   toolbar.appendChild(button)
-  const back = preview.document.createElement("button")
-  back.textContent = "Back to count"
-  back.onclick = () => {
-    try {
-      if (!source.closed && source.location.href === returnUrl) {
-        source.focus()
-        preview.close()
-      }
-    } catch { /* The source tab may no longer be accessible. */ }
-    if (!preview.closed) preview.location.replace(returnUrl)
-  }
+  const back = printReturnLink(preview, "Back to count", source, returnUrl)
   toolbar.appendChild(back)
   try {
     const { jsPDF } = await import("jspdf")

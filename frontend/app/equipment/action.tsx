@@ -13,7 +13,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api, uploadPhoto } from "lib/api"
-import { EquipmentSignature, hasInk, type Signature } from "component/equipment-signature"
+import { EquipmentSignature, hasInk, type Signature } from "feature/equipment/component/equipment-signature"
 import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import {

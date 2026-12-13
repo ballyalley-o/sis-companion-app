@@ -1,10 +1,9 @@
-import { isRegionalManager } from "state/auth"
+import { isRegionalManager, useAuth } from "state/auth"
 import { useEffect, useState }                                                                                  from "react"
 import { Pressable, ScrollView, TextInput, View }                                                               from "react-native"
 import { PATH }                                                                                                 from 'route/path'
 import { useLocalSearchParams, useRouter }                                                                      from "expo-router"
 import { useSafeAreaInsets }                                                                                    from "react-native-safe-area-context"
-import { useAuth }                                                                                              from "state/auth"
 import { fmtDate, useApi }                                                                                      from "lib/hook"
 import { DidYouMean }                                                                                           from "component/suggest"
 import { Body, Card, ChipRow, EmptyState, ErrorState, H3, Header, Icon, Label, Loading, Mono, Row, StatusPill } from "component/ui"

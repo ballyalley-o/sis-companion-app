@@ -1,3 +1,4 @@
+import { printReturnLink, isIosBrowser } from "feature/print/service/preview.web"
 import type { Order } from "lib/type/order"
 import { fitManifest } from "feature/order/model/manifest-layout"
 import { manifestPdf } from "./manifest-pdf.web"
@@ -25,14 +26,7 @@ export async function printManifest(order: Order, html: string) {
   const toolbar = document.createElement("nav")
   toolbar.className = "manifest-toolbar"
   toolbar.setAttribute("aria-label", "Manifest actions")
-  const back = document.createElement("a")
-  back.textContent = "Back to order"
-  back.href = `${window.location.origin}/order/${encodeURIComponent(order.id)}`
-  back.onclick = (event) => {
-    event.preventDefault()
-    preview.close()
-    if (!preview.closed) preview.location.href = back.href
-  }
+  const back = printReturnLink(preview, "Back to order", window, `${window.location.origin}/order/${encodeURIComponent(order.id)}`)
   const print = document.createElement("button")
   print.textContent = "Choose printer / Print manifest"
   let printed = false
@@ -100,9 +94,7 @@ export async function printManifest(order: Order, html: string) {
   await document.fonts?.ready
   fitManifest(document)
   preview.focus()
-  const ios =
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  const ios = isIosBrowser(navigator)
   if (!ios && !printed) {
     printed = true
     preview.print()

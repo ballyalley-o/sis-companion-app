@@ -1,7 +1,7 @@
 # Code structure and refactoring boundaries
 
-The product-entry frontend and product/warehouse backend use the structure below.
-Other modules retain their current entry points and can adopt these boundaries when changed.
+Product, equipment, printing and rig-usage code use explicit feature boundaries.
+Legacy modules retain their existing entry points until their callers can be migrated safely.
 This refactor does not migrate records or change API URLs, permissions, stock rules or layout identities.
 
 ## Frontend
@@ -90,3 +90,52 @@ browser before publishing a structural change.
 Build with the existing Dockerfiles; no new runtime dependencies are required.
 A local build is not a deployment. Deploy the frontend and backend together after
 reviewing structural changes that touch both.
+
+## Equipment, printing and usage boundaries
+
+- `feature/equipment/screen/equipment-workspace.tsx` coordinates register, loan and
+  handover list navigation. Static row contracts and columns live in `model/record.ts`.
+- `hook/use-equipment-create.ts` owns the equipment draft, upload/serial busy states,
+  validation gating and save lifecycle. It accepts an equipment service dependency
+  and narrow refresh/navigation/notification callbacks. Failed saves retain the draft.
+- `model/create.ts` maps a validated draft to the existing API payload. The
+  `component/equipment-create.tsx` form renders inputs; it does not send HTTP requests.
+- Equipment CSV import, linked-log import, signatures and CSV file operations live
+  under `feature/equipment`, rather than the shared component/tool directories.
+- `feature/print/service/preview.web.ts` owns browser return navigation and iOS
+  detection. Label, checklist, manifest and count adapters keep their separate
+  document formats and stock-neutral print behaviour. Native print adapters remain
+  separate; do not import browser-only helpers into native entry points.
+- Usage charts and the detail table are independent presentation components.
+  The usage screen retains period/filter/navigation state.
+- Backend `domain/usage/period.py` defines calendar periods; `query.py` constructs
+  the read pipeline; `repository.py` implements the small `UsageReader` protocol;
+  `summary.py` calculates rankings, trends, legacy-rig grouping and unit-safe totals.
+  `report.py` scopes access and coordinates those pieces. HTTP validation stays in
+  `route.py`. Alternate readers can be injected without changing the calculations.
+
+## Removing unused code safely
+
+Use imports, route/config entry points, native/web variants, scripts and tests as
+reference evidence. An unreferenced-looking Expo peer dependency is not proof that
+it can be removed. Retain router/native prerequisites, app plugins, compatibility
+re-exports, optional integrations, backups and production data.
+
+This cleanup removed the unused equipment compliance field list, unused starter
+login-ID registry (the actual screen test IDs are unchanged), commented Metro
+experiments, the destructive Expo reset-project starter command and empty root
+npm lockfile. Frontend installs use the actual frontend lockfile and npm metadata.
+The unused direct dependencies removed were `date-fns`, `dayjs`, `react-native-dotenv`,
+`expo-blur`, `expo-linear-gradient` and `react-native-webview`. Expo auth-session's
+crypto dependency and router/native prerequisites remain installed.
+
+`frontend/test/support/source.cjs` resolves local TypeScript dependencies in isolated
+unit tests. Mock I/O and framework boundaries; load actual pure models and controllers
+so moving a module does not require duplicating its business rules in a test mock.
+
+Run `npm test` from `frontend` for the isolated regression suites, `npm run lint`
+for source/config/test linting, and `npx tsc --noEmit` for type checking. The lint
+configuration recognises Node-based tests and scripts and excludes generated bundles
+and untouched vendored tooling. Saved kit/trip forms hydrate once, PO defaults are
+derived from the current bin query, and Zoho user edits are separate from fetched
+settings. These boundaries prevent refreshes from replacing a user's draft.

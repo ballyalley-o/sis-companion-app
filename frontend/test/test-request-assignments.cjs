@@ -25,7 +25,7 @@ assert.equal(auth.requestAssignmentLabel({ department: 'SIS', assignment_type: '
 assert.equal(auth.requestAssignmentLabel({ rig_number: 'R01' }), 'Rig R01')
 function nodes(node, type, result = []) {
   if (Array.isArray(node)) node.forEach(n => nodes(n, type, result))
-  else if (node?.props) { if (node.type === type) result.push(node); nodes(node.props.children, type, result) }
+  else if (node?.props) { if (node.type === type) result.push(node); nodes(typeof node.type === 'function' ? node.type(node.props) : node.props.children, type, result) }
   return result
 }
 async function scenario(role, options, expectedType, desiredRig) {
@@ -33,7 +33,7 @@ async function scenario(role, options, expectedType, desiredRig) {
   const user = { id: 'u1', name: 'Person', role, warehouse_id: 'QLD' }
   const ui = new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
   const module = compile('app/request/new.tsx', name => {
-    if (name === 'react') return { ...React, useState(initial) { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value }] }, useMemo: fn => fn(), useRef: value => ({ current: value }), useEffect: fn => effects.push(fn) }
+    if (name === 'react') return { ...React, useState(initial) { const index = cursor++; if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial; return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value }] }, useMemo: fn => fn(), useRef: value => ({ current: value }), useEffect: fn => effects.push(fn) }
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react-native') return { View: 'View', Pressable: 'Pressable' }
     if (name === 'state/auth') return { ...auth, useAuth: () => ({ user }) }
@@ -51,6 +51,9 @@ async function scenario(role, options, expectedType, desiredRig) {
       if (endpoint.startsWith('/bins/')) return { id: 'b1', code: 'BIN', items: [{ product_id: 'p1', qty: 5 }] }
       posted = request.body; return { id: 'req', number: 'REQ1' }
     } }
+    if(name==='feature/request/model/draft')return require('./support/source.cjs').source('src/feature/request/model/draft.ts')
+    if(name==='feature/request/component/selected-product-list')return {SelectedProductList:'SelectedProductList'}
+    if(name==='feature/request/component/rig-picker')return {RigPicker:props=>React.createElement('ChipRow',{testIDPrefix:'request-rig',...props})}
     throw Error(name)
   })
   function render() { cursor = 0; effects = []; const tree = module.default(); return tree }

@@ -1,3 +1,4 @@
+import { printReturnLink } from "feature/print/service/preview.web"
 import { checklistHtml, type ChecklistEquipment } from "feature/equipment/model/checklist-form"
 import { checklistPdf } from "feature/equipment/service/checklist-pdf.web"
 export async function printEquipmentChecklist(e: ChecklistEquipment) {
@@ -12,22 +13,7 @@ export async function printEquipmentChecklist(e: ChecklistEquipment) {
   preview.document.close()
   const bar = preview.document.createElement("div")
   bar.className = "print-toolbar"
-  const back = preview.document.createElement("a")
-  back.textContent = "Back to equipment"
-  back.href = returnUrl
-  back.onclick = (event) => {
-    event.preventDefault()
-    try {
-      if (!source.closed && source.location.href === returnUrl) {
-        source.focus()
-        preview.close()
-      }
-    } catch {
-      // The source tab may have navigated to another origin.
-    }
-    // Standalone browsers can ignore close(); retain a same-window return path.
-    if (!preview.closed) preview.location.replace(returnUrl)
-  }
+  const back = printReturnLink(preview, "Back to equipment", source, returnUrl)
   const form = preview.document.createElement("section")
   while (preview.document.body.firstChild) form.appendChild(preview.document.body.firstChild)
   preview.document.body.appendChild(form)

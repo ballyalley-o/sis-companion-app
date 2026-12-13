@@ -1,10 +1,10 @@
+import { isRegionalManager, useAuth } from "state/auth"
+import { purchaseArrivals, type Arrival } from "feature/order/model/arrival"
 import { FeatureGate } from "component/feature-gate"
-import { isRegionalManager } from "state/auth"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
 import { api, uid } from "lib/api"
-import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import { Body, Button, Card, ChipRow, EmptyState, ErrorState, Field, H1, H2, H3, Header, Icon, Label, Loading, Mono, Row, StatusPill, useToast } from "component/ui"
 import { fonts, makeStyles, radius, spacing, useTheme } from "design/theme"
@@ -13,11 +13,10 @@ type OrderLine = {
   line_id: string; zoho_item_id: string; product_id: string | null; sku: string; name: string; unit: string
   ordered_qty: number; whole_units?: boolean; zoho_received_qty: number; local_received_qty: number; received_qty: number; remaining_qty: number
 }
-type PurchaseOrder = {
+type PurchaseOrderRecord = {
   id: string; number: string; reference_number: string; supplier: string; status: string; expected_delivery_date: string
   warehouse_id: string | null; mode: string; lines: OrderLine[]; remaining_units: number | null
 }
-type Arrival = { qty: number; bin_id: string }
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
@@ -40,36 +39,29 @@ function PurchaseOrder() {
   const { user } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const ordersQuery = useApi<PurchaseOrder[]>("/purchase-orders")
+  const ordersQuery = useApi<PurchaseOrderRecord[]>("/purchase-orders")
   const receiptsQuery = useApi<any[]>("/receipts")
   const receiptReference = useRef(uid())
   const [reference, setReference] = useState("")
-  const [order, setOrder] = useState<PurchaseOrder | null>(null)
-  const [arrivals, setArrivals] = useState<Record<string, Arrival>>({})
+  const [order, setOrder] = useState<PurchaseOrderRecord | null>(null)
+  const [arrivalDraft, setArrivals] = useState<Record<string, Arrival>>({})
   const [scan, setScan] = useState("")
   const [warehouse, setWarehouse] = useState(isRegionalManager(user) ? user.warehouse_id || "QLD" : "QLD")
   const [busy, setBusy] = useState(false)
   const binsQuery = useApi<any[]>(`/bins?warehouse_id=${warehouse}`)
   const bins = binsQuery.data || []
-  const binOptions = useMemo(() => bins.map((bin: any) => ({ label: bin.code, value: bin.id })), [bins])
+  const binOptions = useMemo(() => (binsQuery.data || []).map((bin: any) => ({ label: bin.code, value: bin.id })), [binsQuery.data])
+  const arrivals = purchaseArrivals(order?.lines || [], arrivalDraft, bins[0]?.id || "")
   const chosenWarehouse = order?.warehouse_id || warehouse
   const scannedUnits = Object.values(arrivals).reduce((sum, value) => sum + value.qty, 0)
   const remainingUnits = order?.lines.reduce((sum, line) => sum + line.remaining_qty, 0) || 0
-
-  useEffect(() => {
-    if (!order || !bins.length) return
-    setArrivals((current) => Object.fromEntries(order.lines.map((line) => [line.line_id, {
-      qty: current[line.line_id]?.qty || 0,
-      bin_id: current[line.line_id]?.bin_id || bins[0].id,
-    }])))
-  }, [order, bins])
 
   const loadOrder = async (value: string) => {
     const clean = value.trim()
     if (!clean) return toast("Scan or enter a PO number / reference", "error")
     setBusy(true)
     try {
-      const result = await api<PurchaseOrder>(`/purchase-orders/lookup?reference=${encodeURIComponent(clean)}`)
+      const result = await api<PurchaseOrderRecord>(`/purchase-orders/lookup?reference=${encodeURIComponent(clean)}`)
       setOrder(result)
       setReference(result.number)
       setWarehouse(result.warehouse_id || (isRegionalManager(user) ? user.warehouse_id || "QLD" : "QLD"))
