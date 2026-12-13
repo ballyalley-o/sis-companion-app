@@ -32,7 +32,10 @@ const today = () =>
     month: "2-digit",
     day: "2-digit",
   }).format(new Date())
-export function RigUsageScreen() {
+export function RigUsageScreen({
+  rigId,
+  embedded = false,
+}: { rigId?: string; embedded?: boolean } = {}) {
   const { user } = useAuth()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -49,9 +52,10 @@ export function RigUsageScreen() {
   const [rigSearch, setRigSearch] = useState("")
   const [detailSearch, setDetailSearch] = useState("")
   const [page, setPage] = useState(1)
+  const selectedRig = rigId || rig
   const report = useApi<Report>(
     isStaff(user)
-      ? `/reports/rig-usage?period=${period}&anchor=${anchor}${warehouse ? `&warehouse_id=${warehouse}` : ""}${product ? `&product_id=${encodeURIComponent(product)}` : ""}${rig ? `&rig_id=${encodeURIComponent(rig)}` : ""}`
+      ? `/reports/rig-usage?period=${period}&anchor=${anchor}${warehouse ? `&warehouse_id=${warehouse}` : ""}${product ? `&product_id=${encodeURIComponent(product)}` : ""}${selectedRig ? `&rig_id=${encodeURIComponent(selectedRig)}` : ""}`
       : null,
   )
   if (!user || !isStaff(user)) return <Redirect href={PATH.TAB} />
@@ -72,7 +76,9 @@ export function RigUsageScreen() {
   const reset = () => setPage(1)
   return (
     <View testID="rig-usage-screen" style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header title="Rig material usage" subtitle="Issues, returns and rig comparisons" />
+      {!embedded && (
+        <Header title="Rig material usage" subtitle="Issues, returns and rig comparisons" />
+      )}
       <ScrollView
         contentContainerStyle={{
           padding: spacing.lg,
@@ -123,19 +129,21 @@ export function RigUsageScreen() {
               disabled={report.isFetching}
             />
           </Row>
-          <ChipRow
-            testIDPrefix="usage-warehouse"
-            value={warehouse}
-            onChange={(value) => {
-              setWarehouse(value)
-              setRig("")
-              reset()
-            }}
-            options={(isRegionalManager(user)
-              ? [user?.warehouse_id || "QLD"]
-              : ["", "QLD", "NSW"]
-            ).map((value) => ({ value, label: value || "All warehouses" }))}
-          />
+          {!rigId && (
+            <ChipRow
+              testIDPrefix="usage-warehouse"
+              value={warehouse}
+              onChange={(value) => {
+                setWarehouse(value)
+                setRig("")
+                reset()
+              }}
+              options={(isRegionalManager(user)
+                ? [user?.warehouse_id || "QLD"]
+                : ["", "QLD", "NSW"]
+              ).map((value) => ({ value, label: value || "All warehouses" }))}
+            />
+          )}
           <Body>
             Net issued = issued − returned in the period. This measures material supplied, not
             confirmed site consumption. Quantities are never added across different products or
@@ -214,48 +222,50 @@ export function RigUsageScreen() {
                       <Label>Type to narrow {materialOptions.length} materials.</Label>
                     )}
                   </View>
-                  <View style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
-                    <Body>
-                      {rig
-                        ? `Rig: ${data.rigs.find((value) => value.id === rig)?.number || rig}`
-                        : "Comparing all rigs. Type a rig number to narrow the report."}
-                    </Body>
-                    <Field
-                      style={desktop ? { minHeight: 40, height: 40, fontSize: 14 } : undefined}
-                      label="Find a rig in this period"
-                      value={rigSearch}
-                      onChangeText={setRigSearch}
-                      placeholder="Rig number"
-                    />
-                    <Row style={{ flexWrap: "wrap" }}>
-                      {rig && (
-                        <Button
-                          title="All rigs"
-                          variant="secondary"
-                          onPress={() => {
-                            setRig("")
-                            reset()
-                          }}
-                        />
-                      )}
-                      {(rigSearch.trim() ? data.rigs : [])
-                        .filter((value) =>
-                          value.number.toLowerCase().includes(rigSearch.toLowerCase()),
-                        )
-                        .slice(0, 8)
-                        .map((value) => (
+                  {!rigId && (
+                    <View style={{ flex: 1, minWidth: 0, gap: spacing.sm }}>
+                      <Body>
+                        {rig
+                          ? `Rig: ${data.rigs.find((value) => value.id === rig)?.number || rig}`
+                          : "Comparing all rigs. Type a rig number to narrow the report."}
+                      </Body>
+                      <Field
+                        style={desktop ? { minHeight: 40, height: 40, fontSize: 14 } : undefined}
+                        label="Find a rig in this period"
+                        value={rigSearch}
+                        onChangeText={setRigSearch}
+                        placeholder="Rig number"
+                      />
+                      <Row style={{ flexWrap: "wrap" }}>
+                        {rig && (
                           <Button
-                            key={value.id}
-                            title={value.number}
-                            variant={rig === value.id ? "primary" : "secondary"}
+                            title="All rigs"
+                            variant="secondary"
                             onPress={() => {
-                              setRig(value.id)
+                              setRig("")
                               reset()
                             }}
                           />
-                        ))}
-                    </Row>
-                  </View>
+                        )}
+                        {(rigSearch.trim() ? data.rigs : [])
+                          .filter((value) =>
+                            value.number.toLowerCase().includes(rigSearch.toLowerCase()),
+                          )
+                          .slice(0, 8)
+                          .map((value) => (
+                            <Button
+                              key={value.id}
+                              title={value.number}
+                              variant={rig === value.id ? "primary" : "secondary"}
+                              onPress={() => {
+                                setRig(value.id)
+                                reset()
+                              }}
+                            />
+                          ))}
+                      </Row>
+                    </View>
+                  )}
                 </View>
               </Card>
               {data.mixed_units && (

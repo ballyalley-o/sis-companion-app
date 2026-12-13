@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.4.2",
+    "date": "2026-12-13",
+    "title": "Rig account usage tabs",
+    "notes": [
+      "Material usage is now a separate tab inside Rig accounts, with a rig-specific Usage tab for authorised staff.",
+      "Equipment table nickname chips are more compact. Removed unused Emergent environment metadata."
+    ]
+  },
+  {
     "version": "1.4.1",
     "date": "2026-12-13",
     "title": "Application maintenance cleanup",

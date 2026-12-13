@@ -1,9 +1,11 @@
+import { TabStrip } from "component/tab-strip"
+import { RigUsageScreen } from "feature/usage/screen/rig-usage"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { api } from "lib/api"
-import { hasMaintenanceDepartment, useAuth } from "state/auth"
+import { hasMaintenanceDepartment, isStaff, useAuth } from "state/auth"
 import { View, FlatList } from "react-native"
-import { useRouter } from "expo-router"
+import { useLocalSearchParams, useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useApi } from "lib/hook"
 import { PATH } from "route/path"
@@ -41,6 +43,9 @@ export default function RigAccountList() {
   const q = useApi<Rig[]>("/rig-accounts")
   const query = useQueryClient()
   const toast = useToast()
+  const params = useLocalSearchParams<{ tab?: string }>()
+  const tab = params.tab === "usage" && isStaff(user) ? "usage" : "account"
+  const setTab = (value: string) => router.setParams({ tab: value })
   const [open, setOpen] = useState(false)
   const [number, setNumber] = useState("")
   const [warehouse, setWarehouse] = useState("QLD")
@@ -75,54 +80,71 @@ export default function RigAccountList() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header title="Rig accounts" subtitle="Crew, Operations pallets & activity" />
-      {canCreate && (
-        <Row style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}>
-          <Button
-            testID="rig-add-button"
-            title="Add rig"
-            icon="plus"
-            onPress={() => setOpen(true)}
-          />
-        </Row>
-      )}
-      {q.isLoading ? (
-        <Loading />
-      ) : q.isError ? (
-        <ErrorState message={q.error.message} onRetry={q.refetch} />
+      <TabStrip
+        testIDPrefix="rig-list-tab"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "account", label: "Rig accounts" },
+          ...(isStaff(user) ? [{ value: "usage", label: "Material usage" }] : []),
+        ]}
+      />
+      {tab === "usage" ? (
+        <RigUsageScreen embedded />
       ) : (
-        <FlatList
-          data={q.data}
-          keyExtractor={(r) => r.id}
-          contentContainerStyle={{
-            padding: spacing.lg,
-            gap: spacing.md,
-            paddingBottom: insets.bottom + spacing.xl,
-          }}
-          ListEmptyComponent={
-            <EmptyState
-              title={
-                hasMaintenanceDepartment(user?.role)
-                  ? "Maintenance department"
-                  : "No rigs available"
-              }
-              text={
-                hasMaintenanceDepartment(user?.role)
-                  ? "Your requests are assigned to Maintenance."
-                  : "An administrator can configure rig access for your role."
-              }
-            />
-          }
-          renderItem={({ item }) => (
-            <Card
-              onPress={() => router.push({ pathname: PATH.RIG_DETAIL, params: { id: item.id } })}
-              style={{ gap: spacing.sm }}
-            >
-              <H3>{item.legion_id || item.number}</H3>
-              <Label>{item.warehouse_id || "Warehouse not configured"}</Label>
-              <Body>{item.base_area || "Base area not recorded"}</Body>
-            </Card>
+        <>
+          {canCreate && (
+            <Row style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}>
+              <Button
+                testID="rig-add-button"
+                title="Add rig"
+                icon="plus"
+                onPress={() => setOpen(true)}
+              />
+            </Row>
           )}
-        />
+          {q.isLoading ? (
+            <Loading />
+          ) : q.isError ? (
+            <ErrorState message={q.error.message} onRetry={q.refetch} />
+          ) : (
+            <FlatList
+              data={q.data}
+              keyExtractor={(r) => r.id}
+              contentContainerStyle={{
+                padding: spacing.lg,
+                gap: spacing.md,
+                paddingBottom: insets.bottom + spacing.xl,
+              }}
+              ListEmptyComponent={
+                <EmptyState
+                  title={
+                    hasMaintenanceDepartment(user?.role)
+                      ? "Maintenance department"
+                      : "No rigs available"
+                  }
+                  text={
+                    hasMaintenanceDepartment(user?.role)
+                      ? "Your requests are assigned to Maintenance."
+                      : "An administrator can configure rig access for your role."
+                  }
+                />
+              }
+              renderItem={({ item }) => (
+                <Card
+                  onPress={() =>
+                    router.push({ pathname: PATH.RIG_DETAIL, params: { id: item.id } })
+                  }
+                  style={{ gap: spacing.sm }}
+                >
+                  <H3>{item.legion_id || item.number}</H3>
+                  <Label>{item.warehouse_id || "Warehouse not configured"}</Label>
+                  <Body>{item.base_area || "Base area not recorded"}</Body>
+                </Card>
+              )}
+            />
+          )}
+        </>
       )}
       <Sheet
         visible={open && canCreate}

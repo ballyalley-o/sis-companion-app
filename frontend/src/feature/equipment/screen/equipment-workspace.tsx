@@ -131,7 +131,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         >
           {column.value(row)}
         </Body>
-        {column.label === "Equipment Name" && <NicknameChip equipment={row} />}
+        {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
