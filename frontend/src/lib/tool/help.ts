@@ -3,6 +3,7 @@ export const helpTopic = (pathname: string) => {
     if (/^\/(warehouse-map|warehouse-layout|bins|bin|scan)(\/|$)/.test(path)) return "warehouse-map"
     if (/^\/equipment(\/|$)/.test(path) || path === "/export") return "equipment"
     if (/^\/(order|orders)(\/|$)/.test(path)) return "order"
+    if (path === "/rig-usage") return "rig-usage"
     if (path === "/request/new") return "stock-request"
     if (/^\/(requests|request)(\/|$)/.test(path)) return "approval"
     if (/^\/(stock|stock-edit|product|history|counts|kits|kit)(\/|$)/.test(path)) return "stock-setup"

@@ -756,3 +756,7 @@ Save or cancel equipment edits before printing, so the label reflects saved data
 ### Warehouse transfer workflow
 
 Internal stock transfers between warehouses use Draft → Ready for dispatch → In transit → Received. Choose SIS delivery, freight or pickup by rig in Edit stock. Ready reserves the source quantity; dispatch deducts it; receipt adds only the actual arrived quantity. Partial receipts retain the outstanding balance in transit. Within-warehouse bin moves remain immediate. See `guide/content/stock-setup.md` for operating steps. New warehouse transfers use `/api/stock-transfer`; the legacy product transfer endpoint rejects new immediate cross-warehouse moves. Deploy the frontend and backend together. No database reset or historical-record migration is required.
+
+### Rig material usage
+
+More → Rig material usage provides week/month/year issue and return analysis, selected-material rig rankings, date trends and searchable per-rig/material detail. `/api/reports/rig-usage` is read-only and applies regional access controls. Reporting uses approved request records, dispatched rig orders and standalone legacy movements; it excludes allocation reservations and warehouse transfers. Net issued is a supply measure, not confirmed physical consumption. Quantities are not summed across products/units, and historical costs are not inferred from current prices. See `guide/content/rig-usage.md`.

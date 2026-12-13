@@ -88,5 +88,11 @@
     "title": "App version & updates",
     "group": "Reference",
     "description": "Identify the frontend build and understand documentation coverage."
+  },
+  {
+    "slug": "rig-usage",
+    "title": "Rig material usage",
+    "group": "Reference",
+    "description": "Compare weekly, monthly and yearly material issues and returns by rig."
   }
 ]
