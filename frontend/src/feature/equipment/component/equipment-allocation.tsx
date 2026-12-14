@@ -94,11 +94,7 @@ export function EquipmentAllocation({ asset }: Props) {
   }
   return (
     <Card style={{ gap: spacing.md }} testID="equipment-allocation">
-      <H3>Equipment allocation</H3>
-      <Body>
-        {asset.allocation?.label || "Unassigned"}
-        {asset.allocation ? ` · ${asset.allocation.tenure}` : ""}
-      </Body>
+      <H3>Ownership & transfer</H3>
       {!!asset.allocation?.until && <Label>Until {asset.allocation.until}</Label>}
       <Body>
         Allocation records the rig, state or group responsible for this asset. Storage and sign-out

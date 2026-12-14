@@ -1,3 +1,4 @@
+import { CurrentOwner } from "feature/equipment/component/current-owner"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { equipmentProfile } from "feature/equipment/model/setup"
 import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
@@ -7,6 +8,8 @@ import { Body, Card, H2, H3, Label, Row, StatusPill } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
 type Asset = {
+  allocation_label?: string
+  allocation?: { label?: string; kind?: string; tenure?: string }
   code: string
   name: string
   nicknames?: string[]
@@ -98,6 +101,7 @@ export function AssetSummary({
             {e.code} · {e.category || "Equipment"}
           </Label>
           <H2>{e.name}</H2>
+          <CurrentOwner asset={e} />
           <NicknameChip equipment={e} />
           <View testID="equipment-serial-summary" style={{ paddingVertical: spacing.sm, gap: 4 }}>
             <Label>

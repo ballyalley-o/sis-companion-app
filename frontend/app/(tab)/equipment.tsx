@@ -1,3 +1,4 @@
+import { CurrentOwner } from "feature/equipment/component/current-owner"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { HelpLink } from "component/help-link"
 import { EquipmentWorkspace } from "feature/equipment/screen/equipment-workspace"
@@ -140,6 +141,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                         {e.category} · {e.warehouse_id}
                       </Label>
                       <Body>Serial: {e.serial_number || "Not recorded"}</Body>
+                      <CurrentOwner asset={e} compact />
                       <NicknameChip equipment={e} />
                       {e.current_loan && (
                         <Body style={{ fontSize: 13 }}>
@@ -198,6 +200,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                     />
                   </Row>
                   <Body style={{ fontSize: 12 }}>Serial: {e.serial_number || "Not recorded"}</Body>
+                  <CurrentOwner asset={e} compact />
                   <NicknameChip equipment={e} />
                   <View style={{ alignItems: "flex-start" }}>
                     <StatusPill
