@@ -117,6 +117,20 @@ class VariantTest(unittest.IsolatedAsyncioTestCase):
         for product in result['products'] + added['products']:
             self.assertEqual(product['variant_value_key'],product['variant_value'].casefold())
 
+    async def test_append_via_pq_keeps_hq_and_nq_as_siblings(self):
+        await self.db.products.insert_many([
+            {'id':'nq','sku':'SPLIT-NQ','name':'PVC Splits 1m — NQ','unit':'ea','variant_group_id':'splits','variant_group_name':'PVC Splits 1m','variant_option':'Size','variant_value':'NQ','variant_value_key':'nq','archived':False},
+            {'id':'pq','sku':'SPLIT-PQ','name':'PVC Splits 1m — PQ','unit':'ea','variant_group_id':'splits','variant_group_name':'PVC Splits 1m','variant_option':'Size','variant_value':'PQ','variant_value_key':'pq','archived':False},
+        ])
+        await self.db.stock.insert_one({'product_id':'pq','bin_id':'bin','warehouse_id':'QLD','qty':12})
+        request=body(name='PVC Splits 1m',option='Size',parent_product_id='pq',base_value='PQ',client_ref='hq-to-splits-family',variants=[{'value':'HQ','sku':'SPLIT-HQ','quantity':0}],bin_id=None)
+        result=await self.service.create(request,self.user)
+        self.assertEqual(result['group_id'],'splits')
+        self.assertEqual(result['products'][0]['name'],'PVC Splits 1m — HQ')
+        self.assertEqual(await self.db.products.count_documents({'variant_group_id':'splits'}),3)
+        self.assertEqual((await self.db.stock.find_one({'product_id':'pq'}))['qty'],12)
+        self.assertEqual(await self.db.movements.count_documents({}),0)
+
     async def test_all_parent_preflight_errors_leave_parent_untouched(self):
         original = await self.parent()
         failures = [

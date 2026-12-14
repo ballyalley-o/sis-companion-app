@@ -43,8 +43,8 @@ function resolve(name) {
 const hook = loadSource(require('node:path').join(__dirname, '../src/feature/product/hook/use-product-form.ts'))
 let props = {}
 function render() { cursor = 0; return hook.useProductForm(props) }
-function reset(existing = null) {
-  state = []; calls = []; product = existing; props = existing ? { id: existing.id } : {}
+function reset(existing = null, addVariant = false) {
+  state = []; calls = []; product = existing; props = existing ? { id: existing.id, addVariant } : {}
   review = { conflict: null, can_archive: false, archive_blocker: null }
 }
 const suite = ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, 'product-flow.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText

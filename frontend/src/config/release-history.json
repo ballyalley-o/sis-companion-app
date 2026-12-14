@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.5.3",
+    "date": "2026-12-15",
+    "title": "Add variants to the product family",
+    "notes": [
+      "Product details now offer clear family-level actions to create a new sibling variant or add an existing ungrouped product.",
+      "Variant entry shows the family name, existing options and correct option type; linking an existing SKU preserves its stock, bins and history."
+    ]
+  },
+  {
     "version": "1.5.2",
     "date": "2026-12-14",
     "title": "Fix Owner column",

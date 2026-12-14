@@ -1,5 +1,5 @@
 import { View } from "react-native"
-import { Body, Icon, Label } from "component/ui"
+import { Body, Label } from "component/ui"
 import { useTheme } from "design/theme"
 
 type OwnerAsset = {

@@ -29,7 +29,10 @@ import type {
   SkuCheck,
 } from "feature/product/model/type"
 
-export function useProductForm({ id, wh }: ProductFormProps, service = productService) {
+export function useProductForm(
+  { id, wh, addVariant = false }: ProductFormProps,
+  service = productService,
+) {
   const { user } = useAuth()
   const router = useRouter()
   const toast = useToast()
@@ -82,7 +85,7 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const [searchChoice, setSearch] = useState<string | null>(null)
   const search = searchChoice ?? defaultLocation?.code ?? ""
   const [suggestionsOpen, setSuggestionsOpen] = useState(true)
-  const [withVariant, setWithVariant] = useState(false)
+  const [withVariant, setWithVariant] = useState(addVariant)
   const [baseValue, setBaseValue] = useState("")
   const [skuConfirm, setSkuConfirm] = useState(false)
   const [collision, setCollision] = useState<SkuCheck | null>(null)
@@ -94,7 +97,10 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const [otherValue, setOtherValue] = useState("")
   const [newValue, setNewValue] = useState("")
   const [newSku, setNewSku] = useState("")
-  const [option, setOption] = useState("Length")
+  const [optionChoice, setOption] = useState("Length")
+  const option = product.data?.variant_group_id
+    ? product.data.variant_option || optionChoice
+    : optionChoice
   const [variants, setVariants] = useState<VariantDraft[]>(() =>
     (id ? [""] : ["1m", "1.5m", "3m"]).map((value) => ({
       key: uid(),
@@ -182,7 +188,13 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
       id &&
       withVariant &&
       existingValue &&
-      variants.some((row) => row.value.trim().toLowerCase() === existingValue.trim().toLowerCase())
+      variants.some(
+        (row) =>
+          row.value.trim().toLowerCase() === existingValue.trim().toLowerCase() ||
+          product.data?.variants?.some(
+            (member) => member.variant_value.toLowerCase() === row.value.trim().toLowerCase(),
+          ),
+      )
     )
       return toast(
         "Add only new options; the existing product already has that option value",
@@ -256,7 +268,9 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
           variants: variantRows(variants),
         })
         await query.invalidateQueries()
-        toast(`${variants.length} variants created with separate SKUs and stock balances`)
+        toast(
+          `${variants.length} variants added to ${product.data?.variant_group_name || form.name.trim()} with separate SKUs and stock balances`,
+        )
         if (id) {
           setReference(uid())
           setBaseValue("")
