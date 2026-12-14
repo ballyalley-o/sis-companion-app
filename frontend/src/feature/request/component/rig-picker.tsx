@@ -1,4 +1,4 @@
-import { requestRigLabel } from "feature/rig/model/label"
+import { requestRigLabel, rigOptionLabel } from "feature/rig/model/label"
 import { useState } from "react"
 import { Pressable, ScrollView, View } from "react-native"
 import { Body, Button, Field, Icon, Label } from "component/ui"
@@ -25,7 +25,7 @@ export function RigPicker({
   const [expanded, setExpanded] = useState(!value)
   const selected = rigs.find((rig) => rig.id === value)
   const matches = rigs.filter((rig) =>
-    [requestRigLabel(rig), rig.number, rig.legion_id, ...(rig.nicknames || [])]
+    [rigOptionLabel(rig), requestRigLabel(rig), rig.number, rig.legion_id, ...(rig.nicknames || [])]
       .filter(Boolean)
       .join(" ")
       .toLowerCase()
@@ -72,7 +72,7 @@ export function RigPicker({
             key={rig.id}
             testID={`request-rig-${rig.id}`}
             accessibilityRole="radio"
-            accessibilityLabel={requestRigLabel(rig)}
+            accessibilityLabel={rigOptionLabel(rig)}
             accessibilityState={{ checked: value === rig.id }}
             onPress={() => {
               onChange(rig.id)
@@ -96,7 +96,7 @@ export function RigPicker({
               color={colors.onSurface}
             />
             <Body style={{ flex: 1, minWidth: 0 }}>
-              {requestRigLabel(rig)}
+              {rigOptionLabel(rig)}
               {rig.nicknames?.length ? ` · ${rig.nicknames.join(" · ")}` : ""}
             </Body>
           </Pressable>

@@ -1,12 +1,13 @@
 const assert=require('node:assert/strict')
 const React=require('react')
 const {source}=require('./support/source.cjs')
-const {rigLabel,requestRigLabel,ownerLabel}=source('src/feature/rig/model/label.ts')
+const {rigLabel,requestRigLabel,ownerLabel,rigOptionLabel}=source('src/feature/rig/model/label.ts')
 for (const number of ['10','RIG-10','R10','LGN010','RIG 010']) {
  assert.equal(rigLabel({number,legion_id:'LGN010'}),'RIG-10')
  assert.equal(requestRigLabel({number,legion_id:'LGN010'}),'Rig no.: 10')
 }
 assert.equal(rigLabel('R01'),'RIG-01')
+for(const [input,expected] of [['1','R01'],['RIG-08','R08'],['LGN009','R09'],['21','R21']])assert.equal(rigOptionLabel(input),expected)
 assert.equal(ownerLabel('LGN021','rig'),'RIG-21')
 assert.equal(ownerLabel('QLD Workshop','group'),'QLD Workshop')
 const rig={number:'10',legion_id:'LGN010'}

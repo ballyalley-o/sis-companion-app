@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.5",
+    "date": "2026-12-15",
+    "title": "Compact rig picker options",
+    "notes": [
+      "Rig picker options use short padded labels such as R01, R08 and R21; the highlighted selection retains Rig no.: 21. Stored rig identifiers are unchanged."
+    ]
+  },
+  {
     "version": "1.5.4",
     "date": "2026-12-15",
     "title": "Clear rig selection and allocated equipment",

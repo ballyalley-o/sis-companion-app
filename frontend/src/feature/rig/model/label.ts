@@ -8,6 +8,10 @@ export function rigLabel(rig: RigReference | string) {
   const number = rigNumber(rig)
   return /^\d+$/.test(number) ? `RIG-${number.padStart(2, "0")}` : number || "Rig account"
 }
+export function rigOptionLabel(rig: RigReference | string) {
+  const number = rigNumber(rig)
+  return /^\d+$/.test(number) ? `R${number.padStart(2, "0")}` : number || "Rig"
+}
 export function requestRigLabel(rig: RigReference | string) {
   return `Rig no.: ${rigNumber(rig) || "Not selected"}`
 }
