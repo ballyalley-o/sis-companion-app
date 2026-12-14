@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.5.6",
+    "date": "2026-12-15",
+    "title": "Read-only existing variant preview",
+    "notes": [
+      "Adding a variant shows the existing family options as compact collapsed rows with their option name and SKU.",
+      "Expand one row to view read-only stock and product details; use Edit to explicitly open the existing variant editor. Add-from-variant and new sibling creation remain available."
+    ]
+  },
+  {
     "version": "1.5.5",
     "date": "2026-12-15",
     "title": "Compact rig picker options",

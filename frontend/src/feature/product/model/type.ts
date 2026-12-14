@@ -27,6 +27,7 @@ export type BinLocation = {
   aliases?: string[]
   location_kind?: "rack" | "container" | "yard" | "storeroom"
 }
+export type VariantSummary = { id: string; sku: string; name?: string; variant_value: string }
 export type ProductRecord = {
   updated_at?: string
   id: string
@@ -40,8 +41,15 @@ export type ProductRecord = {
   variant_group_name?: string
   variant_option?: string
   variant_value?: string
-  variants?: { id: string; sku: string; variant_value: string }[]
-  locations: { bin_id: string; bin_code?: string; warehouse_id?: string; qty: number; available_qty?: number; reserved_qty?: number }[]
+  variants?: VariantSummary[]
+  locations: {
+    bin_id: string
+    bin_code?: string
+    warehouse_id?: string
+    qty: number
+    available_qty?: number
+    reserved_qty?: number
+  }[]
 }
 
 export type OpeningLocation = {
