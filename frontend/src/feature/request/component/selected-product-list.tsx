@@ -1,3 +1,4 @@
+import { ReturnBin } from "feature/request/component/return-bin"
 import { RequestTotal } from "feature/request/component/request-total"
 import { View } from "react-native"
 import { Body, Card, H3, IconButton, Label, Row, Stepper } from "component/ui"
@@ -65,6 +66,9 @@ export function SelectedProductList({
               }
             />
           </View>
+          {type === "return" && (
+            <ReturnBin line={line} warehouse={warehouse} lines={lines} onChange={onChange} />
+          )}
           {type === "take" && line.qty > line.avail && (
             <Body style={{ color: colors.warning }}>
               Short by {line.qty - line.avail} {line.unit}. Warehouse staff will review stock and

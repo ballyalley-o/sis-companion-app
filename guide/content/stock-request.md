@@ -76,3 +76,9 @@ identifiers and are not used as request selection labels.
 
 Rig options use short labels such as **R01**, **R08**, **R09** and **R21**.
 After selecting one, the highlighted panel shows **Rig no.: 21**.
+
+## Choose a different return bin
+
+In a **Return** request, each selected product has **Change return bin (optional)**. Open it, search an active location in the selected warehouse by code or nickname, select the destination and choose **Use return bin**. The quantity you entered stays the same. **Keep current bin** cancels the change. Take requests retain their selected source location.
+
+Submitting a return requests approval; stock and its movement history update when warehouse staff approve it, using the chosen return destination.

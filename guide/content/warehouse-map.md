@@ -164,3 +164,11 @@ drawing. Undo can restore a section in the draft before saving.
 
 If a section disappears, check saved layout history before recreating locations.
 Restoring the section with its original codes preserves all existing bin links.
+
+## Move a pallet or record unlisted storage
+
+Warehouse staff can select **Manage pallet / storage** in a section’s detailed view. **Add storage** records a pallet, stillage, tool or equipment grouping without needing a product or a detailed contents list. Add nicknames for easier search; administrators can also edit the selected bin’s nicknames.
+
+Hold a stored pallet for a moment and drag it onto a clear bin, or tap the pallet and choose a destination using the search field. A drop opens a draft, not a saved move. Enter a reason, choose **Save and review**, then confirm the move. Occupied bins cannot be swapped automatically. The server rechecks stock, stored equipment, other pallets and incoming transfers before saving. Conflicting pallet moves or stale versions are rejected so you can refresh and review.
+
+Rig-linked storage belongs in its rig’s home warehouse Operations rack. Add and manage it from **Rig account → Storage**. Other storage can use active bins in the selected warehouse. Use **Show bin contents** to return to the usual locator.

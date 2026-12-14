@@ -301,17 +301,19 @@ export default function BinDetail() {
                       borderColor: colors.divider,
                     }}
                   >
-                    <Label>Stored rig pallet</Label>
+                    <Label>{pallet.rig_id ? "Stored rig pallet" : "Stored pallet / tools"}</Label>
                     <Body>
                       {pallet.reference} · {pallet.description || "No description"}
                     </Body>
-                    <Button
-                      title="Rig account"
-                      variant="secondary"
-                      onPress={() =>
-                        router.push({ pathname: PATH.RIG_DETAIL, params: { id: pallet.rig_id } })
-                      }
-                    />
+                    {!!pallet.rig_id && (
+                      <Button
+                        title="Rig account"
+                        variant="secondary"
+                        onPress={() =>
+                          router.push({ pathname: PATH.RIG_DETAIL, params: { id: pallet.rig_id } })
+                        }
+                      />
+                    )}
                   </View>
                 ))}
               </Card>

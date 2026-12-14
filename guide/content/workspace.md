@@ -93,3 +93,9 @@ existing department to edit its nicknames. Department names stay stable for hist
 Operational staff can edit rig nicknames in **Rig accounts > Manage rig details**.
 Use a nickname to find a rig in the take/return picker. Adding a department does not
 grant new permissions; fitters and maintenance managers keep their Maintenance scope.
+
+## Rig storage
+
+Open a rig account and select **Storage** to see its warehouse pallets and other stored items. Warehouse staff can add storage without creating a product: enter a unique reference, optional contents note and nicknames, then choose a clear Operations bin in the rig’s home warehouse.
+
+Use **Move** to choose another clear bin, or **Sign out** to record who collected it. Enter a movement reason, select **Save and review**, check the old and new locations, then confirm. Cancelling leaves the saved record unchanged. Sign-out frees the current bin while preserving the reference and history; **Store again** records its later return. Movement history includes locations, staff member, collector and reason. These physical storage records do not change product quantities or replace equipment loan checks and signatures.
