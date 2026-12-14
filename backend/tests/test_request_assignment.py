@@ -162,7 +162,7 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
         async def current_user():
             return actor
         await self.db.products.insert_one({"id":"behalf-product", "sku":"TEST", "name":"Test product", "unit":"ea"})
-        await self.db.bins.insert_many([{"id":"behalf-" + wh, "code":"SEC1-L1-B01", "warehouse_id":wh} for wh in ["QLD", "NSW"]])
+        await self.db.bins.insert_many([{"id":"behalf-" + wh, "code":"SEC1-L1-B01", "warehouse_id":wh, "active":True} for wh in ["QLD", "NSW"]])
         server.app.dependency_overrides[server.current_user] = current_user
         try:
             with patch.object(server, "db", self.db), patch.object(server, "audit", AsyncMock()), patch.object(server, "notify", AsyncMock()):
@@ -348,3 +348,26 @@ class AssignmentTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(assigned["rig_ids"], [])
         with self.assertRaises(HTTPException):
             await assignment_values(self.db, AssignmentIn(role="maintenance_manager"))
+
+    async def test_return_to_new_bin_only_credits_that_destination_on_approval(self):
+        import server
+        import httpx
+        async def current_user():return dict(self.gm)
+        await self.db.products.insert_one({'id':'p','sku':'RETURN','name':'Return product','unit':'ea'})
+        await self.db.bins.insert_many([{'id':key,'code':code,'warehouse_id':'QLD','active':True} for key,code in [('old','SEC4-L1-B05'),('new','SEC4-L2-B06')]])
+        await self.db.stock.insert_one({'product_id':'p','bin_id':'old','warehouse_id':'QLD','qty':8})
+        server.app.dependency_overrides[server.current_user]=current_user
+        try:
+            with patch.object(server,'db',self.db),patch.object(server,'audit',AsyncMock()),patch.object(server,'notify',AsyncMock()),patch.object(server,'check_low_stock',AsyncMock()),patch.object(server,'zoho_adjust',AsyncMock(return_value={'txn_id':'test','mode':'internal'})):
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app),base_url='http://test') as client:
+                    response=await client.post('/api/requests',json={'type':'return','warehouse_id':'QLD','assignment_type':'rig','rig_id':'q1','driller_name':'Returning crew','items':[{'product_id':'p','bin_id':'new','qty':3}],'client_ref':uuid.uuid4().hex})
+                    self.assertEqual(response.status_code,200,response.text)
+                    self.assertIsNone(await self.db.stock.find_one({'bin_id':'new'}))
+                    approved=await client.post('/api/requests/'+response.json()['id']+'/approve',json={})
+                    self.assertEqual(approved.status_code,200,approved.text)
+            self.assertEqual((await self.db.stock.find_one({'bin_id':'new'}))['qty'],3)
+            self.assertEqual((await self.db.stock.find_one({'bin_id':'old'}))['qty'],8)
+            movement=await self.db.movements.find_one({'product_id':'p','bin_id':'new'})
+            self.assertEqual(movement['bin_code'],'SEC4-L2-B06')
+            self.assertEqual(movement['delta'],3)
+        finally:server.app.dependency_overrides.clear()

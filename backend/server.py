@@ -17,6 +17,7 @@ from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
 from domain.directory.service import register_directory
 from domain.allocation.service import register_allocation
+from domain.storage.route import register_storage
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
@@ -756,7 +757,7 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
     items = []
     for it in body.items:
         p = await db.products.find_one({"id": it.product_id, "archived": {"$ne": True}}, NOPROJ)
-        b = await db.bins.find_one({"id": it.bin_id, "warehouse_id": body.warehouse_id}, NOPROJ)
+        b = await db.bins.find_one({"id": it.bin_id, "warehouse_id": body.warehouse_id, "active": True}, NOPROJ)
         if not p or not b:
             raise HTTPException(400, "Invalid product or bin for this warehouse")
         items.append({"product_id": p["id"], "sku": p["sku"], "name": p["name"], "unit": p["unit"],
@@ -2456,6 +2457,7 @@ register_delete_routes(api, db, roles, audit, iso)
 register_feature_setting(api, db, current_user, roles, audit, iso)
 register_directory(api, db, current_user, roles, audit, iso, ensure_wh_access)
 register_allocation(api, db, roles, ensure_wh_access, audit, iso)
+register_storage(api, db, current_user, roles, ensure_wh_access, audit, iso)
 
 @app.middleware("http")
 async def integration_guard(request: Request, call_next):

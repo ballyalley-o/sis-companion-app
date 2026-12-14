@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-15",
+    "title": "Rig storage and optional return destinations",
+    "notes": [
+      "Return requests can optionally choose another active bin per product without changing the entered quantity.",
+      "Rig accounts include a Storage tab for pallets, tools and stillages without product records, with nicknames and movement history.",
+      "Warehouse rack storage mode supports hold-and-drag or tap-to-move. Clear destinations, movement reasons, explicit Save and confirmation protect moves; sign-out records the collector and frees the bin."
+    ]
+  },
+  {
     "version": "1.5.6",
     "date": "2026-12-15",
     "title": "Read-only existing variant preview",

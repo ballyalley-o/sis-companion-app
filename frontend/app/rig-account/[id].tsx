@@ -1,3 +1,4 @@
+import { StorageWorkspace } from "feature/storage/component/storage-workspace"
 import { rigLabel } from "feature/rig/model/label"
 import { AllocatedEquipment } from "feature/rig/component/allocated-equipment"
 import { TermEditor } from "component/term-editor"
@@ -17,7 +18,6 @@ import {
   Button,
   Card,
   ChipRow,
-  EmptyState,
   ErrorState,
   Field,
   H3,
@@ -53,18 +53,7 @@ export default function RigAccount() {
   const [base, setBase] = useState("")
   const [warehouse, setWarehouse] = useState("QLD")
   const [supervisor, setSupervisor] = useState("")
-  const [palletOpen, setPalletOpen] = useState(false)
-  const [pallet, setPallet] = useState<any>(null)
-  const [reference, setReference] = useState("")
-  const [description, setDescription] = useState("")
-  const [bin, setBin] = useState("")
-  const [binSearch, setBinSearch] = useState("")
   const [busy, setBusy] = useState(false)
-  const bins = useApi<any[]>(
-    staff && palletOpen && q.data?.rig.warehouse_id
-      ? `/bins?warehouse_id=${q.data.rig.warehouse_id}`
-      : null,
-  )
   const d = q.data
   const mutate = async (path: string, method: string, body: any, message: string) => {
     if (busy) return
@@ -72,7 +61,6 @@ export default function RigAccount() {
     try {
       await api(path, { method, body })
       setEdit(false)
-      setPalletOpen(false)
       await qc.invalidateQueries()
       toast(message)
     } catch (error) {
@@ -80,14 +68,6 @@ export default function RigAccount() {
     } finally {
       setBusy(false)
     }
-  }
-  const openPallet = (existing: any = null) => {
-    setPallet(existing)
-    setReference(existing?.reference || "")
-    setDescription(existing?.description || "")
-    setBin(existing?.bin_id || "")
-    setBinSearch("")
-    setPalletOpen(true)
   }
   const empty = (text: string) => <Body>{text}</Body>
   return (
@@ -109,7 +89,7 @@ export default function RigAccount() {
               onChange={setTab}
               options={[
                 { value: "overview", label: "Overview" },
-                { value: "pallet", label: "Pallets" },
+                { value: "pallet", label: "Storage" },
                 { value: "trip", label: "Trips" },
                 { value: "loan", label: "Equipment" },
                 { value: "request", label: "Requests" },
@@ -226,77 +206,7 @@ export default function RigAccount() {
                     </Body>
                   </>
                 )}
-                {tab === "pallet" && (
-                  <>
-                    <H3>Operations rack pallets</H3>
-                    <Body>
-                      Only active Operations rack locations in this rig&apos;s warehouse can be
-                      assigned.
-                    </Body>
-                    {staff && (
-                      <Button
-                        title="Allocate pallet"
-                        icon="archive-outline"
-                        disabled={!d.rig.warehouse_id}
-                        onPress={() => openPallet()}
-                      />
-                    )}
-                    {!d.pallets.length && (
-                      <EmptyState
-                        title="No pallet allocations"
-                        text="Warehouse staff can record a labelled pallet and its Operations bin."
-                      />
-                    )}
-                    {d.pallets.map((p: any) => (
-                      <Card key={p.id} style={{ gap: spacing.sm }}>
-                        <Mono>{p.reference}</Mono>
-                        <StatusPill
-                          status={p.status === "stored" ? "available" : "returned"}
-                          label={p.status}
-                        />
-                        <Body>{p.description || "No contents description"}</Body>
-                        <Label>
-                          {p.bin_code} · {fmtDate(p.updated_at)}
-                        </Label>
-                        <Button
-                          title="View rack location"
-                          variant="ghost"
-                          onPress={() =>
-                            router.push({
-                              pathname: PATH.WAREHOUSE_MAP,
-                              params: { wh: d.rig.warehouse_id, bin_id: p.bin_id },
-                            })
-                          }
-                        />
-                        {staff && (
-                          <Row style={{ flexWrap: "wrap" }}>
-                            <Button
-                              title={p.status === "stored" ? "Move pallet" : "Store again"}
-                              variant="secondary"
-                              disabled={busy}
-                              onPress={() => openPallet(p)}
-                            />
-                            {p.status === "stored" && (
-                              <Button
-                                title="Release pallet"
-                                variant="ghost"
-                                disabled={busy}
-                                onPress={() =>
-                                  mutate(
-                                    `/rig-accounts/${id}/pallet/${p.id}`,
-                                    "PATCH",
-                                    { status: "released" },
-                                    "Pallet released",
-                                  )
-                                }
-                              />
-                            )}
-                          </Row>
-                        )}
-                      </Card>
-                    ))}
-                  </>
-                )}
+                {tab === "pallet" && <StorageWorkspace warehouse={d.rig.warehouse_id} rigId={id} />}
                 {tab === "trip" && (
                   <>
                     <H3>Current & upcoming trips</H3>
@@ -534,80 +444,6 @@ export default function RigAccount() {
               },
               "Rig updated",
             )
-          }
-        />
-      </Sheet>
-      <Sheet
-        visible={palletOpen}
-        onClose={() => {
-          if (!busy) setPalletOpen(false)
-        }}
-      >
-        <H3>{pallet ? "Store or move pallet" : "Allocate pallet"}</H3>
-        {!pallet && (
-          <>
-            <Field
-              label="Pallet reference"
-              value={reference}
-              onChangeText={setReference}
-              maxLength={80}
-              autoCapitalize="characters"
-            />
-            <Field
-              label="Contents / description"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              maxLength={1000}
-            />
-          </>
-        )}
-        <Label>Selected bin: {bins.data?.find((b) => b.id === bin)?.code || "Choose a bin"}</Label>
-        <Field
-          label="Find Operations bin"
-          value={binSearch}
-          onChangeText={setBinSearch}
-          placeholder="SEC1-L1-B01"
-        />
-        {bins.isLoading ? (
-          <Loading />
-        ) : bins.isError ? (
-          <ErrorState message={bins.error.message} onRetry={bins.refetch} />
-        ) : (
-          (bins.data || [])
-            .filter(
-              (b) =>
-                b.area?.toLowerCase() === "operations" &&
-                b.code.toLowerCase().includes(binSearch.toLowerCase()),
-            )
-            .slice(0, 12)
-            .map((b) => (
-              <Button
-                key={b.id}
-                title={b.code}
-                variant={bin === b.id ? "primary" : "secondary"}
-                onPress={() => setBin(b.id)}
-              />
-            ))
-        )}
-        <Button
-          title="Save pallet allocation"
-          loading={busy}
-          disabled={!bin || (!pallet && !reference.trim())}
-          onPress={() =>
-            pallet
-              ? mutate(
-                  `/rig-accounts/${id}/pallet/${pallet.id}`,
-                  "PATCH",
-                  { status: "stored", bin_id: bin },
-                  "Pallet location updated",
-                )
-              : mutate(
-                  `/rig-accounts/${id}/pallet`,
-                  "POST",
-                  { reference: reference.trim(), description, bin_id: bin },
-                  "Pallet allocated",
-                )
           }
         />
       </Sheet>

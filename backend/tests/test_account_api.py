@@ -1,5 +1,6 @@
 """Account route tests with a stub database: never connects to production services."""
 import copy
+import re
 import unittest
 from types import SimpleNamespace
 import bcrypt
@@ -17,6 +18,11 @@ def matches(doc, query):
             continue
         value = doc.get(key)
         if isinstance(expected, dict):
+            if "$regex" in expected and (not isinstance(value,str) or not re.search(expected["$regex"],value,re.I if expected.get("$options")=="i" else 0)):return False
+            if "$ne" in expected and value == expected["$ne"]:return False
+            if "$exists" in expected and (key in doc) != expected["$exists"]:return False
+            if "$lte" in expected and (value is None or value > expected["$lte"]):return False
+            if "$gt" in expected and (value is None or value <= expected["$gt"]):return False
             if "$in" in expected and value not in expected["$in"]:
                 return False
             if "$nin" in expected and value in expected["$nin"]:
@@ -64,7 +70,14 @@ class Collection:
         doc.update(update.get("$set", {}))
         for key, value in update.get("$inc", {}).items():
             doc[key] = doc.get(key, 0) + value
+        for key, value in update.get("$push", {}).items():
+            doc.setdefault(key, []).append(copy.deepcopy(value))
         return SimpleNamespace(modified_count=1, matched_count=1)
+    async def delete_one(self, query):
+        found = next((d for d in self.rows if matches(d, query)), None)
+        if found is not None:self.rows.remove(found)
+    async def delete_many(self, query):
+        self.rows = [d for d in self.rows if not matches(d, query)]
 
 
 class AccountTest(unittest.TestCase):
@@ -74,7 +87,7 @@ class AccountTest(unittest.TestCase):
         self.senior = dict(id="s", name="Senior", role="senior_drilling_manager", active=True, warehouse_id="QLD")
         self.admin = dict(id="a", name="Admin", role="admin", active=True)
         self.gm = dict(id="g", name="General", role="general_manager", active=True)
-        self.db = SimpleNamespace(**{key: Collection() for key in ("equipment", "users", "rigs", "files", "trips", "equipment_loans", "stock_requests", "movements", "pallet_allocations", "audit_logs", "bins", "warehouse_layouts")})
+        self.db = SimpleNamespace(**{key: Collection() for key in ("equipment", "users", "rigs", "files", "trips", "equipment_loans", "stock_requests", "movements", "pallet_allocations", "audit_logs", "bins", "warehouse_layouts", "storage_bin_claims", "stock", "warehouse_transfers")})
         self.db.users.rows = [self.driller, self.senior, self.admin, self.gm]
         self.db.rigs.rows = [dict(id="rq", number="RIG-Q", warehouse_id="QLD", supervisor_id="s"), dict(id="rn", number="RIG-N", warehouse_id="NSW"), dict(id="ru", number="UNASSIGNED")]
         self.db.bins.rows = [dict(id="op", warehouse_id="QLD", active=True, code="SEC1-L1-B1"), dict(id="cons", warehouse_id="QLD", active=True, code="SEC2-L1-B1")]
@@ -175,8 +188,8 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(old.status_code, 422)
 
     def test_pallet_release_preserves_record(self):
-        self.client.post("/api/rig-accounts/rq/pallet", json={"reference": "PAL-1", "bin_id": "op"}, headers={"x-test-user": "s"})
-        response = self.client.patch("/api/rig-accounts/rq/pallet/new-id", json={"status": "released"}, headers={"x-test-user": "s"})
+        created = self.client.post("/api/rig-accounts/rq/pallet", json={"reference": "PAL-1", "bin_id": "op"}, headers={"x-test-user": "s"}).json()
+        response = self.client.patch(f"/api/rig-accounts/rq/pallet/{created['id']}", json={"status": "released"}, headers={"x-test-user": "s"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "released")
         self.assertEqual(len(self.db.pallet_allocations.rows), 1)

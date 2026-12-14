@@ -2,13 +2,13 @@
 import re
 from rig_identity import rig_numbers
 from search_terms import SearchTerms
+from domain.storage.service import StorageService
+from domain.storage.schema import StorageCreate, StorageMove
 from typing import Literal, Optional
 import bcrypt
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from pymongo.errors import DuplicateKeyError
-from domain.warehouse.repository import read_layout
-from domain.warehouse.identity import layout_codes, canonical_location
 from account_policy import REGIONAL_ROLES, USER_ROLES, STATE_ROLES, RIG_ROLES, Role, assigned_rig_ids, can_view_rig
 from account_assignment import assignment_values
 
@@ -99,6 +99,7 @@ class PalletMoveIn(BaseModel):
 
 
 def register_account_routes(api, db, current_user, roles, public_user, audit, make_token, iso, nid):
+    storage = StorageService(db, lambda user, warehouse: None, audit, iso)
     async def rig_for(rig_id, user):
         rig = await db.rigs.find_one({"id": rig_id}, NOPROJ)
         if not rig:
@@ -111,19 +112,6 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         if not rig.get("supervisor_id"):
             return None
         return await db.users.find_one({"id": rig["supervisor_id"], "active": True}, {"_id": 0, "id": 1, "name": 1, "role": 1, "warehouse_id": 1})
-
-    async def operations_bin(bin_id, warehouse):
-        bin_ = await db.bins.find_one({"id": bin_id, "warehouse_id": warehouse, "active": True}, NOPROJ)
-        section = None
-        if bin_:
-            try:
-                plan = await read_layout(db, warehouse)
-                section = layout_codes(plan["sections"]).get(canonical_location(bin_["code"]))
-            except ValueError:
-                pass
-        if not section or section["area"].casefold() != "operations":
-            raise HTTPException(422, "Choose an active Operations rack bin in the rig's warehouse")
-        return bin_
 
     @api.get("/account")
     async def account(user=Depends(current_user)):
@@ -267,26 +255,16 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
     @api.post("/rig-accounts/{rig_id}/pallet")
     async def allocate_pallet(rig_id: str, body: PalletIn, user=Depends(roles("manager", "admin"))):
         rig = await rig_for(rig_id, user)
-        bin_ = await operations_bin(body.bin_id, rig.get("warehouse_id"))
-        doc = {"_id": f"{rig['warehouse_id']}:{body.reference}", "id": nid(), "rig_id": rig_id, "warehouse_id": rig["warehouse_id"], "reference": body.reference, "description": body.description, "bin_id": bin_["id"], "bin_code": bin_["code"], "status": "stored", "updated_at": iso(), "updated_by": user["name"]}
-        try:
-            await db.pallet_allocations.insert_one(dict(doc))
-        except DuplicateKeyError:
-            raise HTTPException(409, "This pallet reference already exists in the warehouse")
-        await audit(user, "rig.pallet_allocate", "rig", rig_id, {"reference": body.reference, "bin_code": bin_["code"]})
-        doc.pop("_id")
-        return doc
+        if await db.pallet_allocations.find_one({'rig_id':rig_id,'reference':body.reference.upper()}):
+            raise HTTPException(409,'Pallet reference already exists')
+        return await storage.create(StorageCreate(**body.model_dump(),warehouse_id=rig['warehouse_id'],rig_id=rig_id,confirm=True),user)
 
     @api.patch("/rig-accounts/{rig_id}/pallet/{pallet_id}")
     async def move_pallet(rig_id: str, pallet_id: str, body: PalletMoveIn, user=Depends(roles("manager", "admin"))):
-        rig = await rig_for(rig_id, user)
-        pallet = await db.pallet_allocations.find_one({"id": pallet_id, "rig_id": rig_id}, NOPROJ)
-        if not pallet:
-            raise HTTPException(404, "Pallet allocation not found")
-        values = {"status": body.status, "updated_at": iso(), "updated_by": user["name"]}
-        if body.bin_id:
-            bin_ = await operations_bin(body.bin_id, rig.get("warehouse_id"))
-            values.update(bin_id=bin_["id"], bin_code=bin_["code"])
-        await db.pallet_allocations.update_one({"id": pallet_id, "rig_id": rig_id}, {"$set": values})
-        await audit(user, "rig.pallet_update", "rig", rig_id, {"reference": pallet["reference"], **values})
-        return await db.pallet_allocations.find_one({"id": pallet_id}, NOPROJ)
+        await rig_for(rig_id, user)
+        pallet = await db.pallet_allocations.find_one({'id':pallet_id,'rig_id':rig_id},NOPROJ)
+        if not pallet:raise HTTPException(404,'Pallet allocation not found')
+        action = 'release' if body.status == 'released' else 'move' if pallet['status']=='stored' else 'store'
+        if action != 'release' and not body.bin_id:
+            raise HTTPException(422,'Choose a destination bin')
+        return await storage.move(pallet_id,StorageMove(action=action,bin_id=None if action=='release' else body.bin_id,expected_version=pallet.get('version',0),reason='Rig account storage update',collected_by=user['name'] if action=='release' else '',confirm=True),user)

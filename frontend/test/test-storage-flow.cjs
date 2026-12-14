@@ -1,0 +1,148 @@
+const assert = require("node:assert/strict")
+const React = require("react")
+const { source } = require("./support/source.cjs")
+let state = [],
+  cursor = 0,
+  requests = [],
+  writes = [],
+  changed
+const ui = new Proxy({}, { get: (_, key) => key })
+const react = {
+  useState(initial) {
+    const i = cursor++
+    if (!(i in state)) state[i] = initial
+    return [state[i], (value) => (state[i] = value)]
+  },
+}
+function nodes(node) {
+  return Array.isArray(node)
+    ? node.flatMap(nodes)
+    : React.isValidElement(node)
+      ? [
+          node,
+          ...nodes(typeof node.type === "function" ? node.type(node.props) : node.props.children),
+        ]
+      : []
+}
+const bins = [
+  { id: "a", code: "SEC1-L1-B01", area: "Operations", content_count: 1 },
+  { id: "b", code: "SEC1-L1-B02", area: "Operations", content_count: 0 },
+]
+const { ReturnBin } = source("src/feature/request/component/return-bin.tsx", {
+  react,
+  "component/ui": ui,
+  "lib/hook": {
+    useApi: (url) => {
+      requests.push(url)
+      return {
+        data: url?.startsWith("/products") ? { locations: [{ bin_id: "b", qty: 8 }] } : bins,
+        isLoading: false,
+        isError: false,
+      }
+    },
+  },
+})
+const lines = [
+  {
+    product_id: "p",
+    sku: "SKU",
+    name: "Product",
+    unit: "ea",
+    bin_id: "a",
+    bin_code: bins[0].code,
+    qty: 3,
+    avail: 1,
+  },
+]
+const render = () => {
+  cursor = 0
+  requests = []
+  return nodes(
+    ReturnBin({ line: lines[0], lines, warehouse: "QLD", onChange: (value) => (changed = value) }),
+  )
+}
+let tree = render()
+assert(
+  requests.every((url) => url === null),
+  "Return bins fetch only after opening the optional control",
+)
+tree.find((n) => n.props.testID === "return-bin-open-SKU").props.onPress()
+tree = render()
+tree.find((n) => n.props.testID === "return-bin-b").props.onPress()
+tree = render()
+tree.find((n) => n.props.title === "Keep current bin").props.onPress()
+assert.equal(changed, undefined, "Cancel must not change the request")
+tree = render()
+tree.find((n) => n.props.testID === "return-bin-open-SKU").props.onPress()
+tree = render()
+tree.find((n) => n.props.testID === "return-bin-b").props.onPress()
+tree = render()
+tree.find((n) => n.props.testID === "return-bin-save").props.onPress()
+assert.equal(changed[0].bin_id, "b")
+assert.equal(changed[0].qty, 3)
+assert.equal(changed[0].avail, 8)
+state = []
+const { StorageEditor } = source("src/feature/storage/component/storage-editor.tsx", {
+  react,
+  "component/ui": {
+    ...ui,
+    Body: "Body",
+    Button: "Button",
+    ChipRow: "ChipRow",
+    ErrorState: "ErrorState",
+    Field: "Field",
+    H3: "H3",
+    Label: "Label",
+    Loading: "Loading",
+    Sheet: "Sheet",
+    useToast: () => () => {},
+  },
+  "@tanstack/react-query": { useQueryClient: () => ({ invalidateQueries: async () => {} }) },
+  "lib/api": { api: async (path, options) => writes.push({ path, ...options }) },
+  "state/auth": { useAuth: () => ({ user: { role: "manager" } }) },
+  "component/term-editor": { TermEditor: "TermEditor" },
+  "feature/warehouse/component/bin-nickname": { BinNickname: "BinNickname" },
+})
+const record = {
+  id: "pallet",
+  reference: "TOOLS-01",
+  warehouse_id: "QLD",
+  bin_id: "a",
+  bin_code: bins[0].code,
+  status: "stored",
+  version: 4,
+}
+const edit = () => {
+  cursor = 0
+  return nodes(
+    StorageEditor({
+      plan: { record, destination: "b", action: "move" },
+      warehouse: "QLD",
+      bins: { data: bins, isLoading: false, isError: false, error: null, refetch() {} },
+      close() {},
+    }),
+  )
+}
+tree = edit()
+assert.equal(writes.length, 0, "A drop must open an unsaved draft")
+tree
+  .find((n) => n.props.testID === "storage-reason")
+  .props.onChangeText("Moved pallet to clear bay")
+tree = edit()
+assert.equal(tree.find((n) => n.props.testID === "storage-save").props.disabled, false)
+tree.find((n) => n.props.testID === "storage-save").props.onPress()
+tree = edit()
+assert.equal(writes.length, 0, "Save opens a review before sending a mutation")
+;(async () => {
+  await tree.find((n) => n.props.testID === "storage-confirm").props.onPress()
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0].body.expected_version, 4)
+  assert.equal(writes[0].body.confirm, true)
+  assert.equal(writes[0].body.bin_id, "b")
+  console.log(
+    "Optional return destinations preserve quantities; pallet moves remain drafts until explicit confirmation and carry a concurrency version.",
+  )
+})().catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})
