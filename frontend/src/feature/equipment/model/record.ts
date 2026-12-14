@@ -73,9 +73,9 @@ export const columns: Record<ViewKind, Column[]> = {
   registry: [
     { label: "Kit ID", value: (r) => r.code },
     { label: "Equipment Name", value: (r) => r.name },
+    { label: "Current owner", value: (r) => r.allocation_label || "Unassigned" },
     { label: "Serial no.", value: (r) => r.serial_number },
     { label: "Identifier", value: (r) => r.identifier || r.legion_id },
-    { label: "Allocation", value: (r) => r.allocation_label || "Unassigned" },
     { label: "Home Base", value: (r) => r.warehouse_id },
     { label: "Maintenance", value: (r) => r.maintenance_status || "Not recorded" },
     { label: "Rego expiry", value: (r) => r.registration_expiry },

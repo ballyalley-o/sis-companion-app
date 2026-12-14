@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.5.1",
+    "date": "2026-12-14",
+    "title": "Clear current equipment ownership",
+    "notes": [
+      "Current owner is highlighted beneath the equipment name, displayed in mobile summaries, and moved beside the name in the desktop equipment table.",
+      "Ownership remains distinct from the person holding an equipment loan; storage and allocation records are unchanged."
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-14",
     "title": "Request recap and equipment allocation",

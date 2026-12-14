@@ -1,3 +1,4 @@
+import { CurrentOwner } from "feature/equipment/component/current-owner"
 import { columns, tone, type ViewKind, type RecordRow, type Result, type Column } from "feature/equipment/model/record"
 import { EquipmentCreate } from "feature/equipment/component/equipment-create"
 import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
@@ -136,6 +137,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
       </Pressable>
+    ) : column.label === "Current owner" ? (
+      <CurrentOwner asset={row} compact />
     ) : column.label === "Maintenance" ? (
       row.track_service === false ? (
         <Body style={{ fontSize: 13 }}>Not applicable</Body>
@@ -535,6 +538,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     </Row>
                     {view !== "handover" && (
                       <View style={{ gap: 4 }}>
+                        <CurrentOwner asset={row} compact />
                         <NicknameChip equipment={row} />
                         <Body style={{ fontSize: 12 }}>
                           Serial: {row.serial_number || "Not recorded"}

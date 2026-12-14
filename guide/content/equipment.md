@@ -244,3 +244,8 @@ The December 2026 vehicle allocation import used the workbook's REVISED column.
 Five newly registered vehicles remain Needs inspection / Inactive until their
 serial, service and physical home details are verified. A full pre-import database
 backup and private import/verification reports are retained by the administrator.
+
+**Current owner** is highlighted beneath the equipment name and shown beside the
+name in the desktop register and in mobile summaries. It identifies the allocated
+rig, state or group responsible for the asset—not the person holding it on loan.
+Unassigned assets are labelled explicitly.
