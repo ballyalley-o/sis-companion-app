@@ -1,3 +1,4 @@
+import { DepartmentSetting } from "feature/directory/component/department-setting"
 import { useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { ScrollView, Switch, View } from "react-native"
@@ -56,6 +57,7 @@ export default function Setting() {
       >
         {user?.role === "admin" && equipmentFirst && <EquipmentChoice key="equipment-focused" />}
         <AppearanceSetting />
+        {user?.role === "admin" && <DepartmentSetting />}
         {user?.role === "admin" && !equipmentFirst && <EquipmentChoice />}
         {user?.role === "admin" && (
           <Card style={{ gap: spacing.lg }}>

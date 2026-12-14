@@ -764,3 +764,16 @@ More → Rig accounts → Material usage provides week/month/year issue and retu
 ### Code maintenance
 
 Feature code owns its screens, components, hooks, pure models and API adapters. Shared code contains cross-feature UI and browser infrastructure only. See `documentation/code-structure.md` for equipment creation, print-preview and rig-usage boundaries, verified removals and regression-check guidance. The Expo starter reset command has been removed; it is not an application or database reset tool.
+
+### Equipment allocation and request recap
+
+Equipment allocation stores responsibility separately from physical warehouse and loan custody.
+Feature modules live under `backend/domain/allocation` and the equipment feature on the client.
+Department aliases and user/warehouse-specific recent bins live under `backend/domain/directory`.
+Only administrators can create departments; existing request and regional permissions apply.
+
+`backend/maintenance/allocate_vehicle.py` reads the REVISED ASSETS column, performs exact vehicle/rig matching,
+previews all changes, and requires a verified full database backup before application.
+Missing or ambiguous assets block application unless explicitly reviewed. Only named
+`--create-missing` vehicles may be created, with unknown serial/service details and held out of service.
+The import never creates rigs or overwrites loan/stock records. Keep reports/backups in `.maintenance-backup/`.

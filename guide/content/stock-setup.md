@@ -209,3 +209,11 @@ In Add/Edit stock, use **Other names / search terms** to add optional chips such
 chip to stop matching that term. Terms supplement the product name and SKU; they
 never replace its identity, stock quantities or variant links. Stock search and
 product suggestions match the saved terms.
+
+## Remembered bin locations
+
+When editing stock, the form prefers an existing product bin in the chosen warehouse.
+If there is none, it suggests your recent active bin for that warehouse. Changing or
+clearing the field replaces the suggestion. Newly created bins and selected bins
+are remembered per user and warehouse; inactive or deleted bins are not reused.
+The suggested location never copies or transfers an existing stock quantity.

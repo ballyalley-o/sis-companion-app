@@ -29,6 +29,7 @@ import { spacing, useTheme } from "design/theme"
 
 type Rig = {
   id: string
+  nicknames?: string[]
   number: string
   legion_id?: string
   warehouse_id?: string
@@ -138,6 +139,7 @@ export default function RigAccountList() {
                   style={{ gap: spacing.sm }}
                 >
                   <H3>{item.legion_id || item.number}</H3>
+                  {!!item.nicknames?.length && <Body>{item.nicknames.join(" · ")}</Body>}
                   <Label>{item.warehouse_id || "Warehouse not configured"}</Label>
                   <Body>{item.base_area || "Base area not recorded"}</Body>
                 </Card>

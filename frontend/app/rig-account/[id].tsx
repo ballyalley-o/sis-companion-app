@@ -1,3 +1,4 @@
+import { TermEditor } from "component/term-editor"
 import { RigUsageScreen } from "feature/usage/screen/rig-usage"
 import { TabStrip } from "component/tab-strip"
 import { useState } from "react"
@@ -46,6 +47,7 @@ export default function RigAccount() {
   const [location, setLocation] = useState("")
   const [seniorDriller, setSeniorDriller] = useState("")
   const [requestStatus, setRequestStatus] = useState("all")
+  const [nicknames, setNicknames] = useState<string[]>([])
   const [base, setBase] = useState("")
   const [warehouse, setWarehouse] = useState("QLD")
   const [supervisor, setSupervisor] = useState("")
@@ -132,6 +134,7 @@ export default function RigAccount() {
                   <>
                     <Card style={{ gap: spacing.md }}>
                       <H3>Rig details</H3>
+                      {!!d.rig.nicknames?.length && <Body>{d.rig.nicknames.join(" · ")}</Body>}
                       <Label>Current / previous identifiers</Label>
                       <Body>{(d.number_history || [d.rig.number]).join(" · ")}</Body>
                       <Label>Current location</Label>
@@ -158,6 +161,7 @@ export default function RigAccount() {
                           title="Manage rig details"
                           variant="secondary"
                           onPress={() => {
+                            setNicknames(d.rig.nicknames || [])
                             setBase(d.rig.base_area || "")
                             setWarehouse(d.rig.warehouse_id || "QLD")
                             setSupervisor(d.rig.supervisor_id || "")
@@ -196,7 +200,32 @@ export default function RigAccount() {
                         : empty("No crew assigned. An administrator can assign users to this rig.")}
                     </Card>
                     <Card style={{ gap: spacing.sm }}>
-                      <H3>Current equipment</H3>
+                      <H3>Allocated equipment</H3>
+                      {(d.allocated_equipment || []).map((asset: any) => (
+                        <View key={asset.id} style={{ gap: 4 }}>
+                          <Body>
+                            {asset.code} · {asset.name}
+                          </Body>
+                          <Label>
+                            {asset.allocation?.tenure} · Serial{" "}
+                            {asset.serial_number || "Not recorded"}
+                          </Label>
+                          <Button
+                            title="View equipment"
+                            variant="ghost"
+                            onPress={() =>
+                              router.push({
+                                pathname: PATH.EQUIPMENT_DETAIL,
+                                params: { id: asset.id },
+                              })
+                            }
+                          />
+                        </View>
+                      ))}
+                      {!d.allocated_equipment?.length && (
+                        <Body>No permanent or temporary equipment allocations recorded.</Body>
+                      )}
+                      <H3>Equipment on loan</H3>
                       {d.loans
                         .filter((loan: any) => ["out", "import_pending"].includes(loan.status))
                         .map((loan: any) => (
@@ -495,9 +524,16 @@ export default function RigAccount() {
             ]}
           />
         )}
+        <TermEditor
+          label="Rig nicknames"
+          values={nicknames}
+          onChange={setNicknames}
+          disabled={busy}
+        />
         <Button
           title="Save rig details"
           disabled={
+            JSON.stringify(nicknames) === JSON.stringify(d?.rig.nicknames || []) &&
             base.trim() === (d?.rig.base_area || "") &&
             warehouse === (d?.rig.warehouse_id || "") &&
             supervisor === (d?.rig.supervisor_id || "") &&
@@ -510,6 +546,7 @@ export default function RigAccount() {
               `/rig-accounts/${id}`,
               "PATCH",
               {
+                nicknames,
                 warehouse_id: warehouse,
                 base_area: base.trim(),
                 supervisor_id: supervisor || null,

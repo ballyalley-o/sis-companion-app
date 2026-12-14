@@ -60,3 +60,9 @@ summary rows. Search by product, SKU or bin, then select a row to open its detai
 drawer. Enter quantity and notes there and save the item. Unsaved edits remain
 when you close the drawer or review another item; printing and posting remain
 unavailable until those edits are saved.
+
+## Recent putaway location
+
+Adding a received product prefers its current bin. If it has none, the form can use
+your recent active bin in that warehouse. Selecting a putaway bin remembers it for
+next time. Check the destination and quantity before submitting.

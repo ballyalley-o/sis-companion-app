@@ -1,3 +1,4 @@
+import { RequestTotal } from "feature/request/component/request-total"
 import { View } from "react-native"
 import { Body, Card, H3, IconButton, Label, Row, Stepper } from "component/ui"
 import { spacing, useTheme } from "design/theme"
@@ -18,9 +19,7 @@ export function SelectedProductList({
   return (
     <Card style={{ gap: spacing.md }} testID="request-selected-products">
       <H3>Selected products · {warehouse}</H3>
-      <Label>
-        {lines.length} lines · {lines.reduce((sum, line) => sum + line.qty, 0)} total units
-      </Label>
+      <RequestTotal lines={lines} />
       {!lines.length && (
         <Body>
           No products selected for {warehouse}. Use common items or search below to add a product.
@@ -39,7 +38,7 @@ export function SelectedProductList({
         >
           <Row style={{ alignItems: "flex-start" }}>
             <Label>{index + 1}.</Label>
-            <View style={{ flex: 1, gap: spacing.xs }}>
+            <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
               <Body style={{ fontWeight: "800", color: colors.onSurface }}>{line.name}</Body>
               <Label>
                 {line.sku} · {line.unit} · Bin {line.bin_code}
@@ -54,9 +53,10 @@ export function SelectedProductList({
               onPress={() => onChange(lines.filter((_, i) => i !== index))}
             />
           </Row>
-          <Row style={{ flexWrap: "wrap", justifyContent: "space-between" }}>
+          <View style={{ gap: spacing.sm, width: "100%" }}>
             <Body>Quantity ({line.unit})</Body>
             <Stepper
+              fullWidth
               testID={`request-line-qty-${line.sku}`}
               value={line.qty}
               max={9999}
@@ -64,7 +64,7 @@ export function SelectedProductList({
                 onChange(lines.map((item, i) => (i === index ? { ...item, qty } : item)))
               }
             />
-          </Row>
+          </View>
           {type === "take" && line.qty > line.avail && (
             <Body style={{ color: colors.warning }}>
               Short by {line.qty - line.avail} {line.unit}. Warehouse staff will review stock and

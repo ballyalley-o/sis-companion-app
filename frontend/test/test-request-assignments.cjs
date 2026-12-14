@@ -51,6 +51,7 @@ async function scenario(role, options, expectedType, desiredRig) {
       if (endpoint.startsWith('/bins/')) return { id: 'b1', code: 'BIN', items: [{ product_id: 'p1', qty: 5 }] }
       posted = request.body; return { id: 'req', number: 'REQ1' }
     } }
+    if(name==='feature/request/component/request-total')return {RequestTotal:'RequestTotal'}
     if(name==='feature/request/model/draft')return require('./support/source.cjs').source('src/feature/request/model/draft.ts')
     if(name==='feature/request/component/selected-product-list')return {SelectedProductList:'SelectedProductList'}
     if(name==='feature/request/component/rig-picker')return {RigPicker:props=>React.createElement('ChipRow',{testIDPrefix:'request-rig',...props})}

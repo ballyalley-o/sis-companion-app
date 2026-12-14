@@ -3,6 +3,7 @@ import { recordDate } from "lib/type/equipment-handover"
 export type ViewKind = "registry" | "loan" | "handover"
 export type RecordRow = {
   id: string
+  allocation_label?: string
   code?: string
   name?: string
   kit_missing_total?: number
@@ -74,6 +75,7 @@ export const columns: Record<ViewKind, Column[]> = {
     { label: "Equipment Name", value: (r) => r.name },
     { label: "Serial no.", value: (r) => r.serial_number },
     { label: "Identifier", value: (r) => r.identifier || r.legion_id },
+    { label: "Allocation", value: (r) => r.allocation_label || "Unassigned" },
     { label: "Home Base", value: (r) => r.warehouse_id },
     { label: "Maintenance", value: (r) => r.maintenance_status || "Not recorded" },
     { label: "Rego expiry", value: (r) => r.registration_expiry },

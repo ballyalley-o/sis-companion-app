@@ -1,9 +1,15 @@
 import { useState } from "react"
 import { Pressable, ScrollView, View } from "react-native"
-import { Body, Field, Icon } from "component/ui"
+import { Body, Button, Field, Icon } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
-export type RequestRig = { id: string; number: string; warehouse_id?: string }
+export type RequestRig = {
+  id: string
+  number: string
+  warehouse_id?: string
+  nicknames?: string[]
+  legion_id?: string
+}
 export function RigPicker({
   rigs,
   value,
@@ -15,9 +21,25 @@ export function RigPicker({
 }) {
   const { colors } = useTheme()
   const [search, setSearch] = useState("")
+  const [expanded, setExpanded] = useState(!value)
+  const selected = rigs.find((rig) => rig.id === value)
   const matches = rigs.filter((rig) =>
-    rig.number.toLowerCase().includes(search.trim().toLowerCase()),
+    [rig.number, rig.legion_id, ...(rig.nicknames || [])]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
   )
+  if (selected && !expanded)
+    return (
+      <View style={{ gap: spacing.sm }} testID="request-rig-selection">
+        <Body>
+          {selected.legion_id || selected.number}
+          {selected.nicknames?.length ? ` · ${selected.nicknames.join(" · ")}` : ""}
+        </Body>
+        <Button title="Change rig" variant="secondary" onPress={() => setExpanded(true)} />
+      </View>
+    )
   return (
     <View style={{ gap: spacing.sm }}>
       <Field
@@ -40,7 +62,11 @@ export function RigPicker({
             accessibilityRole="radio"
             accessibilityLabel={rig.number}
             accessibilityState={{ checked: value === rig.id }}
-            onPress={() => onChange(rig.id)}
+            onPress={() => {
+              onChange(rig.id)
+              setExpanded(false)
+              setSearch("")
+            }}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -57,7 +83,10 @@ export function RigPicker({
               size={22}
               color={colors.onSurface}
             />
-            <Body>{rig.number}</Body>
+            <Body style={{ flex: 1, minWidth: 0 }}>
+              {rig.number}
+              {rig.nicknames?.length ? ` · ${rig.nicknames.join(" · ")}` : ""}
+            </Body>
           </Pressable>
         ))}
       </ScrollView>

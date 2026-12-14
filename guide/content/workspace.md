@@ -85,3 +85,11 @@ Administrators manage shared equipment types and status choices under
 editing an individual equipment record.
 
 On phones, the Help centre Menu opens a navigation panel over the article without changing your reading position. Tap Close or the dimmed backdrop to return. The app bottom navigation keeps a small clear area for the phone home gesture.
+
+## Department and rig nicknames
+
+Administrators can add departments under **Settings > Department**, or select an
+existing department to edit its nicknames. Department names stay stable for history.
+Operational staff can edit rig nicknames in **Rig accounts > Manage rig details**.
+Use a nickname to find a rig in the take/return picker. Adding a department does not
+grant new permissions; fitters and maintenance managers keep their Maintenance scope.

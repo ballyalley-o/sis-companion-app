@@ -1,3 +1,4 @@
+import { RequestTotal } from "feature/request/component/request-total"
 import { newRequestDraft, RequestDraft } from "feature/request/model/draft"
 import { SelectedProductList } from "feature/request/component/selected-product-list"
 import { RigPicker, RequestRig } from "feature/request/component/rig-picker"
@@ -108,6 +109,7 @@ export default function NewRequest() {
   const options = useApi<{
     rigs: RequestRig[]
     departments: string[]
+    department_options?: { name: string; nicknames?: string[] }[]
     can_choose_department: boolean
   }>(`/request-options?warehouse_id=${encodeURIComponent(wh)}`)
   const availableRigs = useMemo(
@@ -398,7 +400,14 @@ export default function NewRequest() {
                 testIDPrefix="request-department"
                 value={department}
                 onChange={setDepartment}
-                options={departments.map((value) => ({ label: value, value }))}
+                options={departments.map((value) => ({
+                  label: [
+                    value,
+                    ...(options.data?.department_options?.find((item) => item.name === value)
+                      ?.nicknames || []),
+                  ].join(" · "),
+                  value,
+                }))}
               />
             )}
             {canSubmitForRig && (
@@ -573,7 +582,8 @@ export default function NewRequest() {
         )}
       </Sheet>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
-        <View style={[s.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+        <View style={[s.footer, { paddingBottom: insets.bottom + spacing.md, gap: spacing.sm }]}>
+          <RequestTotal lines={lines} />
           <Button
             testID="request-submit-button"
             large
@@ -581,6 +591,7 @@ export default function NewRequest() {
             icon="send"
             loading={busy}
             disabled={
+              !lines.length ||
               !driller.trim() ||
               options.isLoading ||
               options.isError ||

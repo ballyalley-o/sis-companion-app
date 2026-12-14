@@ -228,3 +228,19 @@ are hidden on the printed form.
 Equipment QR labels include the kit ID, equipment name and serial number (or Not recorded). Use **Back to app** in the label preview to return, including from the embedded PDF. **Back to labels** returns to the sticker view.
 
 Search applies across the equipment register, not just the visible page. Changing a search, warehouse, filter or sort starts at page 1 of its matches. Next and Previous become available when loading finishes.
+
+## Permanent and temporary allocation
+
+Open an asset and choose **Allocate / transfer**. Select **Rig owned**,
+**State owned** (QLD/NSW), or a group such as Direct Sensing, Townsville, Albury,
+National, NSW Workshop, QLD Workshop or Remediation. Choose permanent or temporary,
+optionally enter an end date, and give a reason. Temporary assignments do not clear
+automatically: confirm a transfer or clear the allocation when responsibility changes.
+The asset and rig account show its allocation and change history. This does not
+move its physical home bin/state, sign it out, return it, or overwrite loan history.
+Concurrent edits require a refresh. Regional staff remain limited to their state.
+
+The December 2026 vehicle allocation import used the workbook's REVISED column.
+Five newly registered vehicles remain Needs inspection / Inactive until their
+serial, service and physical home details are verified. A full pre-import database
+backup and private import/verification reports are retained by the administrator.

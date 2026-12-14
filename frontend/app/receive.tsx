@@ -74,6 +74,7 @@ export default function Receive() {
   const [busy, setBusy] = useState(false)
   const clientRef = useRef(uid())
   const bins = useApi<any[]>(`/bins?warehouse_id=${wh}`)
+  const recent = useApi<{ id: string } | null>(`/location-preference?warehouse_id=${wh}`)
   const results = useApi<any[]>(
     search.trim().length >= 2
       ? `/products?warehouse_id=${wh}&q=${encodeURIComponent(search.trim())}`
@@ -113,7 +114,11 @@ export default function Receive() {
     if (lines.some((l) => l.product_id === prod.id))
       return toast(`${prod.sku} already added`, "info")
     const home = prod.locations?.find((l: any) => l.warehouse_id === wh)
-    const bin_id = p.bin_id || home?.bin_id || bins.data?.[0]?.id
+    const bin_id =
+      p.bin_id ||
+      home?.bin_id ||
+      bins.data?.find((bin) => bin.id === recent.data?.id)?.id ||
+      bins.data?.[0]?.id
     if (!bin_id) return toast("Create a bin in this warehouse first", "error")
     setLines([
       ...lines,
@@ -226,9 +231,16 @@ export default function Receive() {
                 loading={bins.isLoading}
                 error={bins.error}
                 onRetry={bins.refetch}
-                onChange={(ids) =>
+                onChange={(ids) => {
                   setLines(lines.map((item, j) => (j === i ? { ...item, bin_id: ids[0] } : item)))
-                }
+                  if (ids[0])
+                    void api("/location-preference", {
+                      method: "PUT",
+                      body: { warehouse_id: wh, bin_id: ids[0] },
+                    })
+                      .then(() => recent.refetch())
+                      .catch(() => {})
+                }}
               />
 
               <Stepper

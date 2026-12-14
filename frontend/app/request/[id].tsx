@@ -1,3 +1,4 @@
+import { RequestTotal } from "feature/request/component/request-total"
 import { requestAssignmentLabel, canReviewRequest, isStaff, useAuth } from "state/auth"
 import { useFeatures } from "lib/feature"
 import { useState } from "react"
@@ -103,10 +104,16 @@ export default function RequestDetail() {
               {!!r.notes && <Body style={{ color: colors.onSurface }}>“{r.notes}”</Body>}
             </Card>
             <Card style={{ gap: spacing.md }}>
-              <Label>Items</Label>
+              <H3>Request recap</H3>
+              <Body>
+                Verify the product, bin and quantity below.{" "}
+                {r.status === "pending"
+                  ? "Stock changes only after approval."
+                  : "This is the recorded request."}
+              </Body>
               {r.items.map((it: any) => (
                 <Row key={it.product_id + it.bin_id} style={{ justifyContent: "space-between" }}>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Mono>{it.sku}</Mono>
                     <Body>
                       {it.name} · bin {it.bin_code}
@@ -114,10 +121,11 @@ export default function RequestDetail() {
                   </View>
                   <Body style={{ color: colors.onSurface, fontSize: 22, fontWeight: "800" }}>
                     {r.type === "take" ? "−" : "+"}
-                    {it.qty}
+                    {it.qty} {it.unit || "ea"}
                   </Body>
                 </Row>
               ))}
+              <RequestTotal lines={r.items} />
             </Card>
             {(r.shortage?.length > 0 || r.purchase) && (
               <Card style={{ gap: spacing.md }} testID="request-purchase-review">

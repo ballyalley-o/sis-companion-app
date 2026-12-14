@@ -211,15 +211,15 @@ export function Field({ label, style, passwordToggleTestID, ...props }: TextInpu
   </View>
 }
 
-export function Stepper({ value, onChange, min = 1, max = 9999, testID }: { value: number; onChange: (n: number) => void; min?: number; max?: number; testID?: string }) {
+export function Stepper({ value, onChange, min = 1, max = 9999, testID, fullWidth = false }: { fullWidth?: boolean; value: number; onChange: (n: number) => void; min?: number; max?: number; testID?: string }) {
   const s = useStyles()
   const { colors } = useTheme()
   return (
-    <View style={s.stepper}>
+    <View style={[s.stepper, { maxWidth: "100%", flexShrink: 1 }, fullWidth && { width: "100%" }]}>
       <Pressable testID={`${testID}-minus`} style={s.stepBtn} onPress={() => onChange(Math.max(min, value - 1))}>
         <Icon name="minus" size={26} color={colors.onSurface} />
       </Pressable>
-      <TextInput testID={`${testID}-input`} style={s.stepVal} keyboardType="number-pad" value={String(value)}
+      <TextInput testID={`${testID}-input`} style={[s.stepVal, { width: 64, flexShrink: 1 }, fullWidth && { flex: 1, minWidth: 0 }]} keyboardType="number-pad" value={String(value)}
         onChangeText={(t) => { const n = parseInt(t.replace(/\D/g, ""), 10); onChange(isNaN(n) ? min : Math.min(max, Math.max(min, n))) }} />
       <Pressable testID={`${testID}-plus`} style={s.stepBtn} onPress={() => onChange(Math.min(max, value + 1))}>
         <Icon name="plus" size={26} color={colors.onSurface} />
