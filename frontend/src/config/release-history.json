@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.2",
+    "date": "2026-12-14",
+    "title": "Fix Owner column",
+    "notes": [
+      "Ownership remains distinct from the person holding an equipment loan; storage and allocation records are unchanged."
+    ]
+  },
+  {
     "version": "1.5.1",
     "date": "2026-12-14",
     "title": "Clear current equipment ownership",
