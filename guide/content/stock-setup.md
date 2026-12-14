@@ -229,3 +229,12 @@ If HQ is already a product, choose **Add existing product to this family**, sear
 its SKU, enter HQ as its Size value, and confirm. Both SKUs must use the same unit.
 This links its existing identity and retains stock, bins and history. A product
 already in another family needs separate review. No duplicate SKU is created.
+
+### Review existing variants safely
+
+When adding a new family variant, **Existing variants** lists each current option
+and SKU in a compact collapsed row. Expand a row to view its product details,
+unit, reorder level and stock locations. These details are read-only.
+Choose **Edit** to open that existing SKU's normal editor; use Back to return
+to the add-variant screen. Existing rows are not submitted as new variants.
+You can still start the add-variant flow from any family member.

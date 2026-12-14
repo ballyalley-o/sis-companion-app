@@ -73,3 +73,6 @@ A pending request does not change stock until it is approved.
 The selected rig is highlighted as **Rig no.: 10**, with its nicknames below.
 Choose **Change rig** to reopen the list. Legion asset codes remain internal
 identifiers and are not used as request selection labels.
+
+Rig options use short labels such as **R01**, **R08**, **R09** and **R21**.
+After selecting one, the highlighted panel shows **Rig no.: 21**.

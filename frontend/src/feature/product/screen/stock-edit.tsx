@@ -1,3 +1,4 @@
+import { ExistingVariant } from "feature/product/component/existing-variant"
 import { TermEditor } from "component/term-editor"
 import { TransferStock } from "feature/product/component/transfer-stock"
 import { ProductFamilyEditor } from "feature/product/component/family-editor"
@@ -57,7 +58,12 @@ export function StockEditScreen(props: ProductFormProps) {
   const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header title={id && withVariant ? "Add variant" : id ? "Edit stock" : "Add product & starting stock"} subtitle={id && withVariant ? product.data?.variant_group_name : undefined} />
+      <Header
+        title={
+          id && withVariant ? "Add variant" : id ? "Edit stock" : "Add product & starting stock"
+        }
+        subtitle={id && withVariant ? product.data?.variant_group_name : undefined}
+      />
       {!isStaff(user) ? (
         <Body>Warehouse staff access is required.</Body>
       ) : mode.isLoading || (id && product.isLoading) ? (
@@ -182,15 +188,6 @@ export function StockEditScreen(props: ProductFormProps) {
               {!!id && (
                 <Card>
                   <H3>{product.data?.variant_group_name || "Add variants"}</H3>
-                  {!!product.data?.variant_group_id && (
-                    <Body>
-                      Existing options:{" "}
-                      {(product.data.variants || [])
-                        .map((item) => item.variant_value)
-                        .join(" · ") || product.data.variant_value}
-                      . New options are siblings in this family.
-                    </Body>
-                  )}
                   <Body>
                     The existing SKU and stock stay with this product. Name, description and reorder
                     level apply to new variants only. The parent’s unit stays fixed. Only new rows
@@ -204,6 +201,13 @@ export function StockEditScreen(props: ProductFormProps) {
                     />
                   )}
                 </Card>
+              )}
+              {!!id && !!product.data?.variant_group_id && (
+                <ExistingVariant
+                  variants={product.data.variants || []}
+                  warehouse={warehouse}
+                  disabled={busy}
+                />
               )}
               <VariantField model={model} />
               {!!id && (
