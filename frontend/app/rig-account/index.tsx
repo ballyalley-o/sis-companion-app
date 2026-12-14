@@ -1,3 +1,4 @@
+import { rigLabel } from "feature/rig/model/label"
 import { TabStrip } from "component/tab-strip"
 import { RigUsageScreen } from "feature/usage/screen/rig-usage"
 import { useState } from "react"
@@ -71,7 +72,7 @@ export default function RigAccountList() {
       setOpen(false)
       setNumber("")
       setBase("")
-      toast(`${rig.number} added to ${rig.warehouse_id}`)
+      toast(`${rigLabel(rig)} added to ${rig.warehouse_id}`)
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not add rig", "error")
     } finally {
@@ -138,7 +139,7 @@ export default function RigAccountList() {
                   }
                   style={{ gap: spacing.sm }}
                 >
-                  <H3>{item.legion_id || item.number}</H3>
+                  <H3>{rigLabel(item)}</H3>
                   {!!item.nicknames?.length && <Body>{item.nicknames.join(" · ")}</Body>}
                   <Label>{item.warehouse_id || "Warehouse not configured"}</Label>
                   <Body>{item.base_area || "Base area not recorded"}</Body>

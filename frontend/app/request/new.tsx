@@ -1,3 +1,4 @@
+import { requestRigLabel } from "feature/rig/model/label"
 import { RequestTotal } from "feature/request/component/request-total"
 import { newRequestDraft, RequestDraft } from "feature/request/model/draft"
 import { SelectedProductList } from "feature/request/component/selected-product-list"
@@ -419,7 +420,7 @@ export default function NewRequest() {
             )}
             {selectedRig && assignmentType === "rig" && (
               <Body testID="request-recipient-summary">
-                Request for {selectedRig.number} · {wh} · submitted by {user?.name}
+                Request for {requestRigLabel(selectedRig)} · {wh} · submitted by {user?.name}
               </Body>
             )}
             <Button

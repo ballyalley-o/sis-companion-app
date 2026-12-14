@@ -16,7 +16,7 @@ declare const assert: {
   deepEqual(actual: unknown, expected: unknown, message?: string): void
 }
 declare function render(): any
-declare function reset(product?: Existing): void
+declare function reset(product?: Existing, addVariant?: boolean): void
 declare function getCalls(): { url: string; body: any }[]
 declare function setReview(value: unknown): void
 declare function setRace(): void
@@ -84,13 +84,14 @@ async function run() {
     name: "Pipes — 1m",
     variant_group_id: "group",
     variant_group_name: "Pipes",
-    variant_option: "Length",
+    variant_option: "Size",
     variant_value: "1m",
-  })
+  }, true)
   render().setWithVariant(true)
   render().setBaseValue("stale value")
   render().setVariants([{ key: "grouped", value: "9m", sku: "PIPE9", quantity: "0" }])
   await render().saveProduct()
+  assert.equal(render().option, "Size", "Direct family entry uses the existing Size option rather than the default Length")
   assert.equal(getCalls()[0].body.name, "Pipes")
   assert.equal(
     getCalls()[0].body.base_value,

@@ -249,3 +249,7 @@ backup and private import/verification reports are retained by the administrator
 name in the desktop register and in mobile summaries. It identifies the allocated
 rig, state or group responsible for the asset—not the person holding it on loan.
 Unassigned assets are labelled explicitly.
+
+Open **Rig accounts > RIG-10 > Equipment** to see the vehicles and equipment
+allocated to that rig. Permanent/temporary allocation and equipment loan history
+appear in separate sections; an allocated vehicle is visible without a loan.

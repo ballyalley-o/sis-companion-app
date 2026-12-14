@@ -1,4 +1,4 @@
-export type ProductFormProps = { id?: string; wh?: string }
+export type ProductFormProps = { id?: string; wh?: string; addVariant?: boolean }
 export type ProductDraft = {
   sku: string
   name: string
@@ -40,6 +40,7 @@ export type ProductRecord = {
   variant_group_name?: string
   variant_option?: string
   variant_value?: string
+  variants?: { id: string; sku: string; variant_value: string }[]
   locations: { bin_id: string; bin_code?: string; warehouse_id?: string; qty: number; available_qty?: number; reserved_qty?: number }[]
 }
 

@@ -69,3 +69,7 @@ At the bottom, check item lines and quantities, grouped by unit (for example,
 **6 ea · 3 m**). Different units are not added into one quantity.
 After submission, **Request recap** lists every product, SKU, bin and quantity.
 A pending request does not change stock until it is approved.
+
+The selected rig is highlighted as **Rig no.: 10**, with its nicknames below.
+Choose **Change rig** to reopen the list. Legion asset codes remain internal
+identifiers and are not used as request selection labels.

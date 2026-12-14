@@ -217,3 +217,15 @@ If there is none, it suggests your recent active bin for that warehouse. Changin
 clearing the field replaces the suggestion. Newly created bins and selected bins
 are remembered per user and warehouse; inactive or deleted bins are not reused.
 The suggested location never copies or transfers an existing stock quantity.
+
+## Add another option to an existing family
+
+Open any member of the family, such as PVC Splits 1m — PQ. In **Product family**,
+choose **Create new variant in this family** to add HQ alongside NQ and PQ, with
+a unique SKU and its own optional starting stock. The form shows the family name,
+existing options and the existing option type (for example Size).
+
+If HQ is already a product, choose **Add existing product to this family**, search
+its SKU, enter HQ as its Size value, and confirm. Both SKUs must use the same unit.
+This links its existing identity and retains stock, bins and history. A product
+already in another family needs separate review. No duplicate SKU is created.

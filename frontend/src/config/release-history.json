@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.5.4",
+    "date": "2026-12-15",
+    "title": "Clear rig selection and allocated equipment",
+    "notes": [
+      "Rig accounts use readable RIG-number labels; stock request choices highlight the selected Rig no. without displaying Legion asset codes.",
+      "The Equipment tab in each rig account includes permanently and temporarily allocated vehicles/equipment alongside the separate loan history. Internal IDs and historical identifiers are retained."
+    ]
+  },
+  {
+    "version": "1.5.3",
+    "date": "2026-12-15",
+    "title": "Add variants to the product family",
+    "notes": [
+      "Product details now offer clear family-level actions to create a new sibling variant or add an existing ungrouped product.",
+      "Variant entry shows the family name, existing options and correct option type; linking an existing SKU preserves its stock, bins and history."
+    ]
+  },
+  {
     "version": "1.5.2",
     "date": "2026-12-14",
     "title": "Fix Owner column",
