@@ -14,23 +14,18 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
     <View
       testID='equipment-current-owner'
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: compact ? 6 : 10,
-        paddingHorizontal: compact ? 8 : 12,
-        paddingVertical: compact ? 5 : 10,
-        borderLeftWidth: 3,
-        borderLeftColor: assigned ? colors.info : colors.border,
-        backgroundColor: colors.surfaceTertiary,
-        maxWidth: '100%',
-        alignSelf: 'flex-start',
+        flexDirection    : 'row',
+        alignItems       : 'center',
+        gap              : compact ? 6           : 10,
+        paddingHorizontal: compact ? 8           : 12,
+        paddingVertical  : compact ? 5           : 10,
+        borderLeftWidth  : 3,
+        borderLeftColor  : assigned ? colors.info: colors.border,
+        backgroundColor  : colors.surfaceTertiary,
+        maxWidth         : '100%',
+        alignSelf        : 'flex-start',
       }}
     >
-      <Icon
-        name={asset.allocation?.kind === 'rig' ? 'truck-outline' : 'domain'}
-        size={compact ? 16 : 24}
-        color={assigned ? colors.info : colors.muted}
-      />
       <View style={{ flexShrink: 1, minWidth: 0, gap: 2 }}>
         {!compact && <Label>Current owner</Label>}
         <Body
