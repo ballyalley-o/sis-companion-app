@@ -1,8 +1,8 @@
 """Resolve recipients on the server; never trust free-typed rig names as authority."""
 
 from fastapi import HTTPException
+from domain.directory.service import department_records, department_names
 from account_policy import (
-    DEPARTMENTS,
     OPERATIONAL_ROLES,
     STATE_ROLES,
     assigned_rig_ids,
@@ -30,20 +30,21 @@ async def request_options(db, user, warehouse=None):
         if warehouse and warehouse != user.get("warehouse_id"):
             query["id"] = {"$in": []}
     rigs = await db.rigs.find(query, {"_id": 0}).sort("number", 1).to_list(200)
+    records = await department_records(db)
     departments = (
-        list(DEPARTMENTS)
+        [row["name"] for row in records]
         if user["role"] in OPERATIONAL_ROLES
         else (["Maintenance"] if user["role"] in ("fitter", "maintenance_manager") else [])
     )
-    return {"rigs": rigs, "departments": departments, "can_choose_department": bool(departments)}
+    return {"rigs": rigs, "departments": departments, "can_choose_department": bool(departments), "department_options": [row for row in records if row["name"] in departments]}
 
 
 async def resolve_recipient(db, user, body):
     if body.assignment_type == "department":
         if body.rig_id or body.rig_number.strip():
             raise HTTPException(422, "A department request cannot also be assigned to a rig")
-        if body.department not in DEPARTMENTS:
-            raise HTTPException(422, "Choose Maintenance, SIS, Legion or Other")
+        if body.department not in await department_names(db):
+            raise HTTPException(422, "Choose an existing department")
         if user["role"] not in OPERATIONAL_ROLES and not (
             user["role"] in ("fitter", "maintenance_manager")
             and body.department == "Maintenance"

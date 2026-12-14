@@ -68,8 +68,19 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const change = (key: keyof ProductDraft, value: string | string[]) =>
     setDraft({ ...form, [key]: value })
-  const [bin, setBin] = useState("")
-  const [search, setSearch] = useState("")
+  const recent = useApi<BinLocation | null>(`/location-preference?warehouse_id=${warehouse}`)
+  const [binChoice, setBin] = useState<string | null>(null)
+  const currentLocation = product.data?.locations?.find(
+    (location) =>
+      location.warehouse_id === warehouse &&
+      bins.data?.some((candidate) => candidate.id === location.bin_id),
+  )
+  const defaultLocation =
+    bins.data?.find((location) => location.id === currentLocation?.bin_id) ||
+    bins.data?.find((location) => location.id === recent.data?.id)
+  const bin = binChoice ?? defaultLocation?.id ?? ""
+  const [searchChoice, setSearch] = useState<string | null>(null)
+  const search = searchChoice ?? defaultLocation?.code ?? ""
   const [suggestionsOpen, setSuggestionsOpen] = useState(true)
   const [withVariant, setWithVariant] = useState(false)
   const [baseValue, setBaseValue] = useState("")
@@ -108,9 +119,9 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
       rows.map((row) => ({ ...row, bin_id: undefined, bin_search: "", bin_open: false })),
     )
     setWarehouse(value)
-    setBin("")
-    setSearch("")
-    setSuggestionsOpen(true)
+    setBin(null)
+    setSearch(null)
+    setSuggestionsOpen(false)
     setStockDraft(null)
   }
   const searchLocation = (value: string) => {
@@ -124,6 +135,10 @@ export function useProductForm({ id, wh }: ProductFormProps, service = productSe
     setSearch(location.code)
     setStockDraft(null)
     setSuggestionsOpen(false)
+    void service
+      .rememberLocation?.(warehouse, location.id)
+      .then(() => recent.refetch())
+      .catch(() => {})
   }
   const showSuggestions = () => setSuggestionsOpen(true)
   const addOpening = () => {

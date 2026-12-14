@@ -1,6 +1,7 @@
 """User self-service, rig account dashboards, and operational pallet records."""
 import re
 from rig_identity import rig_numbers
+from search_terms import SearchTerms
 from typing import Literal, Optional
 import bcrypt
 from fastapi import Depends, HTTPException
@@ -71,6 +72,7 @@ class AssignmentIn(BaseModel):
 
 
 class RigProfileIn(BaseModel):
+    nicknames: SearchTerms | None = None
     current_location: str = Field(default="", max_length=300)
     senior_driller_id: Optional[str] = None
     warehouse_id: Literal["QLD", "NSW"]
@@ -226,6 +228,8 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
             if not senior or rig_id not in assigned_rig_ids(senior):
                 raise HTTPException(422, "Choose an active senior driller assigned to this rig")
         changes = body.model_dump(exclude_unset=True)
+        if "nicknames" in changes and changes["nicknames"] is None:
+            changes.pop("nicknames")
         changes["updated_at"] = iso()
         if "current_location" in body.model_fields_set and body.current_location.strip() != rig.get("current_location", ""):
             changes["location_updated_at"] = iso()
@@ -257,7 +261,8 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         pallets = await db.pallet_allocations.find({"rig_id": rig_id}, NOPROJ).sort("updated_at", -1).to_list(200)
         crew = await db.users.find({"$or": [{"rig_id": rig_id}, {"rig_ids": rig_id}], "role": {"$in": list(RIG_ROLES)}, "active": True, "warehouse_id": rig.get("warehouse_id")}, {"_id": 0, "id": 1, "name": 1, "role": 1}).sort("name", 1).to_list(200)
         history = await db.audit_logs.find({"entity": "rig", "entity_id": rig_id}, {"_id": 0, "id": 1, "at": 1, "action": 1, "user_name": 1}).sort("at", -1).to_list(100)
-        return {"rig": rig, "number_history": numbers, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
+        allocated = await db.equipment.find({"allocation.kind": "rig", "allocation.rig_id": rig_id, "archived": {"$ne": True}}, {"_id": 0, "id": 1, "code": 1, "name": 1, "allocation": 1, "serial_number": 1}).sort("code", 1).to_list(500)
+        return {"allocated_equipment": allocated, "rig": rig, "number_history": numbers, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
 
     @api.post("/rig-accounts/{rig_id}/pallet")
     async def allocate_pallet(rig_id: str, body: PalletIn, user=Depends(roles("manager", "admin"))):

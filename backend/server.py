@@ -15,6 +15,8 @@ from domain.warehouse.repository import read_layout
 from domain.warehouse.identity import canonical_location, layout_codes
 from microsoft_auth import register_microsoft_routes
 from account_api import register_account_routes
+from domain.directory.service import register_directory
+from domain.allocation.service import register_allocation
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
@@ -558,6 +560,7 @@ async def create_bin(body: BinIn, user=Depends(roles("admin"))):
     doc = {"id": nid(), "code": code, "warehouse_id": body.warehouse_id, "zone": body.zone, "description": body.description,
            "name": body.name.strip(), "active": True}
     await db.bins.insert_one(dict(doc))
+    await db.location_preferences.update_one({"_id": f"{user['id']}:{body.warehouse_id}"}, {"$set": {"warehouse_id": body.warehouse_id, "bin_id": doc["id"], "updated_at": iso()}}, upsert=True)
     await audit(user, "bin.create", "bin", doc["id"], {"code": code})
     return doc
 
@@ -722,7 +725,7 @@ class StockRequestIn(BaseModel):
     assignment_type: Literal["rig", "department"] = "rig"
     rig_id: Optional[str] = None
     rig_number: str = ""
-    department: Optional[Literal["Maintenance", "SIS", "Legion", "Other"]] = None
+    department: Optional[str] = Field(default=None, max_length=80)
     items: List[ReqItem] = Field(min_length=1)
     notes: str = ""
     client_ref: str
@@ -2451,6 +2454,8 @@ register_equipment_csv(api, db, roles, scope_wh, audit, iso, nid)
 register_equipment_link_csv(api, db, roles, scope_wh, audit, iso)
 register_delete_routes(api, db, roles, audit, iso)
 register_feature_setting(api, db, current_user, roles, audit, iso)
+register_directory(api, db, current_user, roles, audit, iso, ensure_wh_access)
+register_allocation(api, db, roles, ensure_wh_access, audit, iso)
 
 @app.middleware("http")
 async def integration_guard(request: Request, call_next):

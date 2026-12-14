@@ -1,3 +1,4 @@
+import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
 import { TermEditor } from "component/term-editor"
 import { equipmentNicknames } from "feature/equipment/model/nickname"
 import { EquipmentLocation } from "feature/equipment/component/equipment-location"
@@ -455,6 +456,7 @@ export default function EquipmentDetail() {
               status={displayedStatus}
               qr={qr.data?.data_uri}
             />
+            <EquipmentAllocation asset={e} />
             <View
               testID="equipment-media-grid"
               style={{

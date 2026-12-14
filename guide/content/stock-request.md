@@ -60,3 +60,12 @@ Choose **Customize** beside Common items. Search products, tick up to 20 shortcu
 ## Add a rig
 
 Administrators can open **More → Rig accounts → Add rig**, enter its number/name, choose QLD or NSW, optionally add a base area and select **Create rig**. Duplicate rig numbers are rejected. The new rig appears in crew-assignment and request choices for its home state. Open the rig account to configure its senior drilling manager and other details.
+
+## Check your request
+
+After choosing a rig, its options collapse. Choose **Change rig** to select another.
+Search accepts rig nicknames. Department choices include nicknames configured in Settings.
+At the bottom, check item lines and quantities, grouped by unit (for example,
+**6 ea · 3 m**). Different units are not added into one quantity.
+After submission, **Request recap** lists every product, SKU, bin and quantity.
+A pending request does not change stock until it is approved.

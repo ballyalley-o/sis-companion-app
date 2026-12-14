@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.5.0",
+    "date": "2026-12-14",
+    "title": "Request recap and equipment allocation",
+    "notes": [
+      "Take/return requests show an easy-to-check recap and totals by unit, collapse selected rig options, and keep quantity controls inside the mobile layout.",
+      "Product allocation prefers an existing bin or your recent active location; receiving and equipment selection can reuse recent bins.",
+      "Add rig and department nicknames; administrators can create departments in Settings.",
+      "Record permanent or temporary equipment allocations to rigs, states or operating groups, with transfer reasons and history separate from loan custody.",
+      "Imported revised allocations for 70 vehicles; five missing vehicles were added with unknown serial/service details and remain held out of service pending inspection."
+    ]
+  },
+  {
     "version": "1.4.2",
     "date": "2026-12-13",
     "title": "Rig account usage tabs",

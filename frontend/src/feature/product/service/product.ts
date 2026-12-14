@@ -15,6 +15,7 @@ type VariantRequest = Details & {
 }
 
 export const productService = {
+  rememberLocation: (warehouse_id: string, bin_id: string) => api("/location-preference", { method: "PUT", body: { warehouse_id, bin_id } }),
   checkSku: (sku: string, exclude?: string) =>
     api<SkuCheck>(
       `/product-sku?sku=${encodeURIComponent(sku)}${exclude ? `&exclude_product_id=${encodeURIComponent(exclude)}` : ""}`,
