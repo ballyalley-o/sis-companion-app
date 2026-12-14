@@ -1,3 +1,4 @@
+import { ownerLabel } from "feature/rig/model/label"
 import { View } from "react-native"
 import { Body, Label } from "component/ui"
 import { useTheme } from "design/theme"
@@ -8,7 +9,7 @@ type OwnerAsset = {
 }
 export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; compact?: boolean }) {
   const { colors } = useTheme()
-  const name = asset.allocation?.label || asset.allocation_label || "Unassigned"
+  const name = ownerLabel(asset.allocation?.label || asset.allocation_label || "Unassigned", asset.allocation?.kind)
   const assigned = name !== "Unassigned"
   return (
     <View

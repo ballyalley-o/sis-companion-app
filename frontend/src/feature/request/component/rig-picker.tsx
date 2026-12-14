@@ -1,6 +1,7 @@
+import { requestRigLabel } from "feature/rig/model/label"
 import { useState } from "react"
 import { Pressable, ScrollView, View } from "react-native"
-import { Body, Button, Field, Icon } from "component/ui"
+import { Body, Button, Field, Icon, Label } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 
 export type RequestRig = {
@@ -24,7 +25,7 @@ export function RigPicker({
   const [expanded, setExpanded] = useState(!value)
   const selected = rigs.find((rig) => rig.id === value)
   const matches = rigs.filter((rig) =>
-    [rig.number, rig.legion_id, ...(rig.nicknames || [])]
+    [requestRigLabel(rig), rig.number, rig.legion_id, ...(rig.nicknames || [])]
       .filter(Boolean)
       .join(" ")
       .toLowerCase()
@@ -32,11 +33,22 @@ export function RigPicker({
   )
   if (selected && !expanded)
     return (
-      <View style={{ gap: spacing.sm }} testID="request-rig-selection">
-        <Body>
-          {selected.legion_id || selected.number}
-          {selected.nicknames?.length ? ` · ${selected.nicknames.join(" · ")}` : ""}
+      <View
+        style={{
+          gap: spacing.sm,
+          padding: spacing.md,
+          borderWidth: 1,
+          borderColor: colors.info,
+          borderLeftWidth: 4,
+          backgroundColor: colors.surfaceTertiary,
+        }}
+        testID="request-rig-selection"
+      >
+        <Label>Selected rig</Label>
+        <Body style={{ fontSize: 24, lineHeight: 30, fontWeight: "800", color: colors.onSurface }}>
+          {requestRigLabel(selected)}
         </Body>
+        {!!selected.nicknames?.length && <Body>{selected.nicknames.join(" · ")}</Body>}
         <Button title="Change rig" variant="secondary" onPress={() => setExpanded(true)} />
       </View>
     )
@@ -60,7 +72,7 @@ export function RigPicker({
             key={rig.id}
             testID={`request-rig-${rig.id}`}
             accessibilityRole="radio"
-            accessibilityLabel={rig.number}
+            accessibilityLabel={requestRigLabel(rig)}
             accessibilityState={{ checked: value === rig.id }}
             onPress={() => {
               onChange(rig.id)
@@ -84,7 +96,7 @@ export function RigPicker({
               color={colors.onSurface}
             />
             <Body style={{ flex: 1, minWidth: 0 }}>
-              {rig.number}
+              {requestRigLabel(rig)}
               {rig.nicknames?.length ? ` · ${rig.nicknames.join(" · ")}` : ""}
             </Body>
           </Pressable>

@@ -52,6 +52,7 @@ async function scenario(role, options, expectedType, desiredRig) {
       posted = request.body; return { id: 'req', number: 'REQ1' }
     } }
     if(name==='feature/request/component/request-total')return {RequestTotal:'RequestTotal'}
+    if(name==='feature/rig/model/label')return require('./support/source.cjs').source('src/feature/rig/model/label.ts')
     if(name==='feature/request/model/draft')return require('./support/source.cjs').source('src/feature/request/model/draft.ts')
     if(name==='feature/request/component/selected-product-list')return {SelectedProductList:'SelectedProductList'}
     if(name==='feature/request/component/rig-picker')return {RigPicker:props=>React.createElement('ChipRow',{testIDPrefix:'request-rig',...props})}

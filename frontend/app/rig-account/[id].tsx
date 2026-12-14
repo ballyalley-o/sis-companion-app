@@ -1,3 +1,5 @@
+import { rigLabel } from "feature/rig/model/label"
+import { AllocatedEquipment } from "feature/rig/component/allocated-equipment"
 import { TermEditor } from "component/term-editor"
 import { RigUsageScreen } from "feature/usage/screen/rig-usage"
 import { TabStrip } from "component/tab-strip"
@@ -91,7 +93,7 @@ export default function RigAccount() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header
-        title={d?.rig.legion_id || d?.rig.number || "Rig account"}
+        title={d?.rig ? rigLabel(d.rig) : "Rig account"}
         subtitle={d?.rig.warehouse_id || "Configure warehouse assignment"}
       />
       {q.isLoading ? (
@@ -200,31 +202,7 @@ export default function RigAccount() {
                         : empty("No crew assigned. An administrator can assign users to this rig.")}
                     </Card>
                     <Card style={{ gap: spacing.sm }}>
-                      <H3>Allocated equipment</H3>
-                      {(d.allocated_equipment || []).map((asset: any) => (
-                        <View key={asset.id} style={{ gap: 4 }}>
-                          <Body>
-                            {asset.code} · {asset.name}
-                          </Body>
-                          <Label>
-                            {asset.allocation?.tenure} · Serial{" "}
-                            {asset.serial_number || "Not recorded"}
-                          </Label>
-                          <Button
-                            title="View equipment"
-                            variant="ghost"
-                            onPress={() =>
-                              router.push({
-                                pathname: PATH.EQUIPMENT_DETAIL,
-                                params: { id: asset.id },
-                              })
-                            }
-                          />
-                        </View>
-                      ))}
-                      {!d.allocated_equipment?.length && (
-                        <Body>No permanent or temporary equipment allocations recorded.</Body>
-                      )}
+                      <AllocatedEquipment assets={d.allocated_equipment || []} />
                       <H3>Equipment on loan</H3>
                       {d.loans
                         .filter((loan: any) => ["out", "import_pending"].includes(loan.status))
@@ -359,6 +337,7 @@ export default function RigAccount() {
                 )}
                 {tab === "loan" && (
                   <>
+                    <AllocatedEquipment assets={d.allocated_equipment || []} />
                     <H3>Equipment loan history</H3>
                     {!d.loans.length && empty("No recorded equipment loans for this rig.")}
                     {d.loans.map((l: any) => (
