@@ -101,7 +101,28 @@ export default function Home() {
               </Pressable>
             </View>
 
-            {reviewer && d.pending_requests > 0 && (
+            {staff && (d.ready_order_count || 0) > 0 && (
+                <View style={s.section} testID="dashboard-ready-order">
+                  <H3>Ready order · {d.ready_order_count}</H3>
+                  {(d.ready_orders || []).map((order: any) => (
+                    <Card
+                      key={order.id}
+                      onPress={() =>
+                        router.push({ pathname: PATH.ORDER_DETAIL, params: { id: order.id } })
+                      }
+                    >
+                      <Body style={{ fontWeight: "700" }}>
+                        {order.order_number || `Manifest ${order.manifest_id}`}
+                      </Body>
+                      <Label>
+                        {order.customer_name || order.rig_number || "Rig order"} ·{" "}
+                        {order.warehouse_id} · {order.dispatch_type}
+                      </Label>
+                    </Card>
+                  ))}
+                </View>
+              )}
+              {reviewer && d.pending_requests > 0 && (
               <View style={{ paddingHorizontal: spacing.lg }}>
                 <Button testID="dashboard-review-approvals" title={`Review ${d.pending_requests} request${d.pending_requests > 1 ? "s" : ""}`} icon="gavel" onPress={() => router.push(PATH.REQUEST)} />
               </View>

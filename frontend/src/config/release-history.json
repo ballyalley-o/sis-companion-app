@@ -1,5 +1,25 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-15",
+    "title": "Operational presets and stock workspace",
+    "notes": [
+      "Administrators can maintain supplier, freight and site-address presets. Forms suggest saved names and previously used suppliers/carriers; editable Legion/SIS QLD and NSW addresses are included. Address presets and Google Maps lookup links work without an API key; live Google autocomplete is not enabled.",
+      "Receiving and PO receiving record a selected received date separately from posting time. Ready orders appear on the staff dashboard.",
+      "Manage stock has its own screen for adding products, receiving and opening stock editors. Administrators can restore a missing or inactive published bin position without changing its ID, contents or historical snapshots."
+    ]
+  },
+  {
+    "version": "1.7.0",
+    "date": "2026-12-15",
+    "title": "Rig classification, contents and pickup allocation",
+    "notes": [
+      "Classify rigs as Sonic, Geotechnical or Geoprobe in Add rig and Manage rig details; existing rigs remain unclassified until edited.",
+      "Rig accounts include Contents & pickup: reserve products by source bin, confirm collection to deduct stock, or cancel to release the reservation. Product balances use recorded issues minus returns; declared tools and equipment are shown separately.",
+      "Bin & QR labels includes admin editing for labels, nicknames, zones and notes, plus a naming guide and padded-code preview when creating locations. Structural IDs, codes and historical links are retained."
+    ]
+  },
+  {
     "version": "1.6.1",
     "date": "2026-12-15",
     "title": "Storage photos and allocation",

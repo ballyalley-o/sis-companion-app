@@ -28,7 +28,8 @@ export default function ReceiptDetail() {
             <Card>
               <H3>{q.data.supplier || "Goods received"}</H3>
               <Body>
-                {q.data.warehouse_id} · {fmtDate(q.data.created_at)}
+                {q.data.warehouse_id} · Received{" "}
+                {q.data.received_date || fmtDate(q.data.created_at)}
               </Body>
               <Body>Received by: {q.data.received_by}</Body>
               <Body>Reference: {q.data.reference || "Not supplied"}</Body>

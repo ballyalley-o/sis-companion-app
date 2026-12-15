@@ -1,3 +1,4 @@
+import { rigClassificationOptions, rigClassificationLabel } from "feature/rig/model/classification"
 import { rigLabel } from "feature/rig/model/label"
 import { TabStrip } from "component/tab-strip"
 import { RigUsageScreen } from "feature/usage/screen/rig-usage"
@@ -34,6 +35,7 @@ type Rig = {
   number: string
   legion_id?: string
   warehouse_id?: string
+  classification?: string | null
   base_area?: string
 }
 
@@ -52,6 +54,7 @@ export default function RigAccountList() {
   const [number, setNumber] = useState("")
   const [warehouse, setWarehouse] = useState("QLD")
   const [base, setBase] = useState("")
+  const [classification, setClassification] = useState("")
   const [busy, setBusy] = useState(false)
   const canCreate = user?.role === "admin"
   async function create() {
@@ -60,7 +63,12 @@ export default function RigAccountList() {
     try {
       const rig = await api<Rig>("/rigs", {
         method: "POST",
-        body: { number: number.trim(), warehouse_id: warehouse, base_area: base.trim() },
+        body: {
+          number: number.trim(),
+          warehouse_id: warehouse,
+          base_area: base.trim(),
+          classification: classification || null,
+        },
       })
       await query.invalidateQueries({
         predicate: (entry) =>
@@ -140,6 +148,7 @@ export default function RigAccountList() {
                   style={{ gap: spacing.sm }}
                 >
                   <H3>{rigLabel(item)}</H3>
+                  <Label>{rigClassificationLabel(item.classification)}</Label>
                   {!!item.nicknames?.length && <Body>{item.nicknames.join(" · ")}</Body>}
                   <Label>{item.warehouse_id || "Warehouse not configured"}</Label>
                   <Body>{item.base_area || "Base area not recorded"}</Body>
@@ -187,6 +196,13 @@ export default function RigAccountList() {
             { value: "QLD", label: "Queensland" },
             { value: "NSW", label: "New South Wales" },
           ]}
+        />
+        <Label>Rig classification (optional)</Label>
+        <ChipRow
+          testIDPrefix="rig-create-classification"
+          value={classification}
+          onChange={setClassification}
+          options={rigClassificationOptions}
         />
         <Field
           testID="rig-base-input"

@@ -36,6 +36,7 @@ function resolve(name) {
   if (name === 'route/path') return {PATH:{}}
   if (name === 'feature/order/component/consignment-scanner') return {ConsignmentScanner:'ConsignmentScanner'}
   if (name === 'feature/product/component/warehouse-transfer') return {WarehouseTransferList:'WarehouseTransferList'}
+  if (name === 'feature/preset/component/preset-field') return {PresetField:'PresetField'}
   if (name.startsWith('feature/')) {
     const source = require('node:path').join(__dirname, '../src', name)
     return loadSource(fs.existsSync(source+'.tsx') ? source+'.tsx' : source+'.ts')

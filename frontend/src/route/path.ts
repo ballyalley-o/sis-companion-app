@@ -2,6 +2,7 @@ export const PATH = {
   MICROSOFT_CALLBACK: "/auth/microsoft",
   EXPORT: "/export",
   STOCK_EDIT: "/stock-edit",
+  STOCK_MANAGE: "/stock/manage",
   ACCOUNT: "/account",
   ACCOUNT_PASSWORD: "/account/password",
   RIG_USAGE: "/rig-usage",

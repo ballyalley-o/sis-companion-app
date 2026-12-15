@@ -65,3 +65,13 @@ export function stockLocation(product: StockProduct, warehouse: string) {
       .join(" · ") || "No bin assigned"
   )
 }
+
+export function stockEditWarehouse(product: StockProduct, selected?: string, home?: string | null) {
+  return (
+    selected ||
+    product.locations.find((location) => location.qty > 0)?.warehouse_id ||
+    product.locations[0]?.warehouse_id ||
+    home ||
+    "QLD"
+  )
+}

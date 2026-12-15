@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const React = require('react')
 const product = { id:'p1', sku:'SKU1', name:'Product', description:'Long product description', totals:{QLD:0}, reorder_level:2, unit:'ea', locations:[{bin_code:'SEC1-L1-B01',qty:0}] }
 const equipment = { id:'e1', code:'KIT1', name:'Satellite kit', status:'checked_out', warehouse_id:'QLD', category:'Communications', current_loan:{driller_name:'Collector',rig_number:'R1',due_at:'2026-12-10'} }
-function harness(file, row) {
+function harness(file, row, management = false) {
   let state = [], cursor = 0, width = 390
   const push = []
   const ui = new Proxy({}, { get: (_, key) => key })
@@ -17,10 +17,10 @@ function harness(file, row) {
     if (name === 'react-native') return {...ui, View:'View',Pressable:'Pressable',FlatList:'FlatList',RefreshControl:'RefreshControl',TextInput:'TextInput',useWindowDimensions:()=>({width})}
     if (name === 'expo-router') return {useRouter:()=>({push:value=>push.push(value)}),useLocalSearchParams:()=>({})}
     if (name === 'react-native-safe-area-context') return {useSafeAreaInsets:()=>({top:0,bottom:34})}
-    if (name === 'state/auth') return {useAuth:()=>({user:{role:'driller',warehouse_id:'QLD'}}),isStaff:()=>false,isRegionalManager:()=>false}
+    if (name === 'state/auth') return {useAuth:()=>({user:{role:management?'admin':'driller',warehouse_id:'QLD'}}),isStaff:()=>management,isRegionalManager:()=>false}
     if (name === 'lib/hook') return {fmtDate:value=>value,useApi:url=>({data:url === '/inventory-mode' ? {provider:'internal'} : [row,{...row,id:'second',sku:'SKU2',code:'KIT2'}],refetch() {}})}
     if (name === 'design/theme') return {fonts:{},radius:{},spacing:{sm:8,md:12,lg:20,xl:28},makeStyles:()=>()=>({}),useTheme:()=>({colors:{}})}
-    if (name === 'route/path') return {PATH:{PRODUCT_DETAIL:'/product',EQUIPMENT_DETAIL:'/equipment'}}
+    if (name === 'route/path') return {PATH:{PRODUCT_DETAIL:'/product',EQUIPMENT_DETAIL:'/equipment',STOCK_EDIT:'/stock-edit',TAB_STOCK:'/stock'}}
     if (name === 'config/navigation') return {usesNativeTab:false}
     if (name === 'component/ui' || name === 'component/suggest' || name === 'feature/equipment/screen/equipment-workspace') return ui
     return undefined
@@ -34,7 +34,7 @@ function harness(file, row) {
   const exported=require('./support/source.cjs').source(file==='stock.tsx'?'src/feature/product/screen/stock-list.tsx':'app/(tab)/equipment.tsx',mocks)
   function render() {
     cursor=0
-    let tree=exported.default()
+    let tree=exported.default({management})
     if (typeof tree.type === 'function') tree=tree.type(tree.props)
     const list=nodes(tree).find(n=>n.type==='FlatList')
     if(list)return [list.props.ListHeaderComponent,...list.props.data.map(item=>list.props.renderItem({item}))]
@@ -72,3 +72,15 @@ for (const [file,row,prefix,first,second] of [['stock.tsx',product,'product','SK
   assert.equal(h.push.at(-1).params.id,row.id)
 }
 console.log('Mobile product/driller summaries, accessible expand/collapse, single open row, detail links and desktop cards passed.')
+
+const manage=harness('stock.tsx',{...product,locations:[{warehouse_id:'NSW',bin_code:'SEC4-L1-B06',qty:10}]},true)
+let managed=manage.render()
+byID(managed,'product-toggle-SKU1').onPress()
+managed=manage.render()
+button(managed,'Edit stock').onPress()
+assert.equal(manage.push.at(-1).pathname,'/stock-edit')
+assert.equal(manage.push.at(-1).params.wh,'NSW')
+manage.desktop()
+const managementTable=nodes(manage.render()).find(node=>node.type==='StockTable')
+managementTable.props.onOpen(managementTable.props.products[0])
+assert.equal(manage.push.at(-1).params.wh,'NSW')

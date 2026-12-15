@@ -1,3 +1,4 @@
+import { localDate } from "feature/request/model/draft"
 import { isRegionalManager, useAuth } from "state/auth"
 import { purchaseArrivals, type Arrival } from "feature/order/model/arrival"
 import { FeatureGate } from "component/feature-gate"
@@ -47,6 +48,7 @@ function PurchaseOrder() {
   const [arrivalDraft, setArrivals] = useState<Record<string, Arrival>>({})
   const [scan, setScan] = useState("")
   const [warehouse, setWarehouse] = useState(isRegionalManager(user) ? user.warehouse_id || "QLD" : "QLD")
+  const [receivedDate,setReceivedDate] = useState(localDate())
   const [busy, setBusy] = useState(false)
   const binsQuery = useApi<any[]>(`/bins?warehouse_id=${warehouse}`)
   const bins = binsQuery.data || []
@@ -110,7 +112,7 @@ function PurchaseOrder() {
     try {
       const receipt = await api(`/purchase-orders/${encodeURIComponent(order.id)}/receive`, { method: "POST", body: {
         warehouse_id: chosenWarehouse,
-        client_ref: receiptReference.current,
+        client_ref: receiptReference.current, received_date: receivedDate,
         notes: "Received using PO scanner workspace",
         items: lines.map((line) => ({ line_id: line.line_id, product_id: line.product_id, bin_id: arrivals[line.line_id].bin_id, qty: arrivals[line.line_id].qty })),
       } })
@@ -130,7 +132,7 @@ function PurchaseOrder() {
     setBusy(true)
     try {
       await api(`/purchase-orders/${encodeURIComponent(receipt.purchase_order_id)}/receive`, { method: "POST", body: {
-        warehouse_id: receipt.warehouse_id, client_ref: receipt.client_ref, notes: receipt.notes,
+        warehouse_id: receipt.warehouse_id, client_ref: receipt.client_ref, received_date: receipt.received_date || receipt.created_at?.slice(0,10) || receivedDate, notes: receipt.notes,
         items: receipt.items.map((item: any) => ({ line_id: item.purchase_order_line_id, product_id: item.product_id, bin_id: item.bin_id, qty: item.qty })),
       } })
       queryClient.invalidateQueries()
@@ -202,6 +204,7 @@ function PurchaseOrder() {
             {!order ? <EmptyState icon="barcode-scan" title="Ready for a purchase order" text="Scan the PO reference to load its ordered lines and begin counting arrivals." /> : <>
               <Row style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}>
                 <View style={{ gap: 4, flex: 1 }}>
+                  <Field testID="po-received-date" label="Received date (YYYY-MM-DD)" value={receivedDate} onChangeText={setReceivedDate} maxLength={10}/>
                   <Label>{order.supplier || "SUPPLIER"} · {chosenWarehouse} WAREHOUSE</Label>
                   <H2>{order.number}</H2>
                   <Body style={{ color: colors.muted }}>{order.reference_number ? `Supplier ref ${order.reference_number} · ` : ""}{order.status.replaceAll("_", " ")}</Body>

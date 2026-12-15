@@ -13,6 +13,31 @@ def register_bin_nickname(api, db, roles, ensure_wh_access, audit, iso):
         old = await db.bins.find_one({'id':bid,'active':True})
         if not old: raise HTTPException(404,'Bin not found')
         ensure_wh_access(user,old['warehouse_id'])
-        await db.bins.update_one({'id':bid,'active':True},{'$set':{**body.model_dump(),'updated_at':iso()}})
+        version=old.get('metadata_version',0)
+        guard={'metadata_version':version} if version else {'$or':[{'metadata_version':0},{'metadata_version':{'$exists':False}}]}
+        result=await db.bins.update_one({'id':bid,'active':True,**guard},{'$set':{**body.model_dump(),'updated_at':iso()},'$inc':{'metadata_version':1}})
+        if not result.matched_count:raise HTTPException(409,'Bin changed; reopen before editing')
         await audit(user,'bin.nickname','bin',bid,{'before':{'name':old.get('name',''),'nicknames':old.get('nicknames',[])},'after':body.model_dump()})
+        return {'ok':True}
+
+class BinDetailIn(BinNicknameIn):
+    zone: str = Field(default='',max_length=120)
+    description: str = Field(default='',max_length=1000)
+    reason: str = Field(min_length=3,max_length=500)
+    expected_version: int = Field(ge=0)
+
+def register_bin_detail(api,db,roles,ensure_wh_access,audit,iso):
+    @api.put('/bins/{bid}/details')
+    async def detail(bid:str,body:BinDetailIn,user=Depends(roles('admin'))):
+        old=await db.bins.find_one({'id':bid,'active':True},{'_id':0})
+        if not old:raise HTTPException(404,'Bin not found')
+        ensure_wh_access(user,old['warehouse_id'])
+        values=body.model_dump(exclude={'reason','expected_version'})
+        version=old.get('metadata_version',0)
+        if version!=body.expected_version:raise HTTPException(409,'Bin changed; reopen before editing')
+        guard={'metadata_version':version} if version else {'$or':[{'metadata_version':0},{'metadata_version':{'$exists':False}}]}
+        event={'at':iso(),'by':user['name'],'reason':body.reason,'before':{key:old.get(key) for key in values},'after':values}
+        result=await db.bins.update_one({'id':bid,'active':True,**guard},{'$set':{**values,'updated_at':event['at']},'$inc':{'metadata_version':1},'$push':{'metadata_history':event}})
+        if not result.matched_count:raise HTTPException(409,'Bin changed; reopen before editing')
+        await audit(user,'bin.details','bin',bid,event)
         return {'ok':True}

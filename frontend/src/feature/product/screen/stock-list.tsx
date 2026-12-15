@@ -6,6 +6,7 @@ import {
   selectStock,
   stockLocation,
   stockQuantity,
+  stockEditWarehouse,
 } from "feature/product/model/stock-list"
 import { HelpLink } from "component/help-link"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
@@ -19,7 +20,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native"
-import { useRouter } from "expo-router"
+import { Redirect, useRouter, type Href } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useApi } from "lib/hook"
 import { usesNativeTab } from "config/navigation"
@@ -66,7 +67,7 @@ const useStyles = makeStyles((c) => ({
   input: { flex: 1, color: c.onSurface, fontFamily: fonts.text, fontSize: 17, height: 56 },
 }))
 
-export default function Stock() {
+export default function Stock({ management = false }: { management?: boolean } = {}) {
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -90,17 +91,36 @@ export default function Stock() {
   const filtered = selectStock(res.data || [], effWh, filter)
   const openProduct = (product: StockProduct) =>
     router.push({
-      pathname: PATH.PRODUCT_DETAIL,
-      params: { id: product.id, ...(effWh ? { wh: effWh } : {}) },
+      pathname: management ? PATH.STOCK_EDIT : PATH.PRODUCT_DETAIL,
+      params: {
+        id: product.id,
+        ...(management
+          ? { wh: stockEditWarehouse(product, effWh, user?.warehouse_id) }
+          : effWh
+            ? { wh: effWh }
+            : {}),
+      },
     })
   const [expanded, setExpanded] = useState<string | null>(null)
   const bottomChrome = usesNativeTab ? insets.bottom : 0
 
+  if (management && !isStaff(user)) return <Redirect href={PATH.TAB_STOCK} />
   return (
     <View style={s.root} testID="stock-screen">
       <View style={[s.header, { paddingTop: insets.top + spacing.sm }]}>
         <Row style={{ paddingHorizontal: spacing.lg, justifyContent: "space-between" }}>
-          <H1>Stock</H1>
+          <Row>
+            {management && (
+              <IconButton
+                testID="stock-manage-back"
+                icon="arrow-left"
+                onPress={() =>
+                  router.canGoBack() ? router.back() : router.replace(PATH.TAB_STOCK)
+                }
+              />
+            )}
+            <H1>{management ? "Manage stock" : "Stock"}</H1>
+          </Row>
           <Row>
             <HelpLink />
             <IconButton
@@ -110,8 +130,37 @@ export default function Stock() {
             />
           </Row>
         </Row>
+        {management && (
+          <Body style={{ paddingHorizontal: spacing.lg }}>
+            Add products, receive stock, or select a product below to edit its quantity and
+            locations.
+          </Body>
+        )}
         {isStaff(user) && mode.data?.provider === "internal" && (
           <Row style={{ paddingHorizontal: spacing.lg, flexWrap: "wrap" }}>
+            {!management && (
+              <Button
+                testID="stock-manage-open"
+                title="Manage stock"
+                icon="package-variant"
+                variant="secondary"
+                onPress={() => router.push(PATH.STOCK_MANAGE as Href)}
+              />
+            )}
+            {management && (
+              <>
+                <Button
+                  title="Receive stock"
+                  variant="secondary"
+                  onPress={() => router.push(PATH.RECEIVE)}
+                />
+                <Button
+                  title="Bin location"
+                  variant="ghost"
+                  onPress={() => router.push(PATH.BIN)}
+                />
+              </>
+            )}
             <Button
               title="Add product"
               icon="plus"
@@ -304,14 +353,9 @@ export default function Stock() {
                       {!!p.description && <Body>{p.description}</Body>}
                       <Label>{stockLocation(p, effWh)}</Label>
                       <Button
-                        title="View product"
+                        title={management ? "Edit stock" : "View product"}
                         variant="secondary"
-                        onPress={() =>
-                          router.push({
-                            pathname: PATH.PRODUCT_DETAIL,
-                            params: { id: p.id, wh: effWh },
-                          })
-                        }
+                        onPress={() => openProduct(p)}
                       />
                     </View>
                   )}

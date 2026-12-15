@@ -1,3 +1,5 @@
+import { PresetField } from "feature/preset/component/preset-field"
+import { localDate } from "feature/request/model/draft"
 import { BinSelector } from "feature/warehouse/component/bin-selector"
 import { isRegionalManager, useAuth } from "state/auth"
 import { useEffect, useRef, useState } from "react"
@@ -67,6 +69,7 @@ export default function Receive() {
   const p = useLocalSearchParams<{ wh?: string; bin_id?: string; reorder_id?: string }>()
   const [wh, setWh] = useState<string>(isRegionalManager(user) ? user.warehouse_id! : p.wh || "QLD")
   const [supplier, setSupplier] = useState("")
+  const [receivedDate, setReceivedDate] = useState(localDate())
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
   const [lines, setLines] = useState<Line[]>([])
@@ -135,6 +138,7 @@ export default function Receive() {
         method: "POST",
         body: {
           warehouse_id: wh,
+          received_date: receivedDate,
           supplier,
           reference: reference.trim() ? `PO-${reference.replace(/^(PO[-\s]*)+/i, "").trim()}` : "",
           notes,
@@ -185,6 +189,15 @@ export default function Receive() {
           </View>
         )}
         <Field
+          testID="receive-date-input"
+          label="Received date (YYYY-MM-DD)"
+          value={receivedDate}
+          onChangeText={setReceivedDate}
+          placeholder="YYYY-MM-DD"
+          maxLength={10}
+        />
+        <PresetField
+          kind="supplier"
           testID="receive-supplier-input"
           label="Supplier"
           value={supplier}

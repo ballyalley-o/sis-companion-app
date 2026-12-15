@@ -238,3 +238,7 @@ unit, reorder level and stock locations. These details are read-only.
 Choose **Edit** to open that existing SKU's normal editor; use Back to return
 to the add-variant screen. Existing rows are not submitted as new variants.
 You can still start the add-variant flow from any family member.
+
+## Dedicated stock-management screen
+
+From **Stock**, warehouse staff can select **Manage stock**. This separate screen provides Add product, Receive stock and Bin location actions. Select an existing product to open its stock editor, or use the search and filter tools to find it. Back returns to the previous screen. The normal Stock tab remains available for browsing; field users do not get the management screen.

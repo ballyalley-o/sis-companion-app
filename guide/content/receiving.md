@@ -66,3 +66,9 @@ unavailable until those edits are saved.
 Adding a received product prefers its current bin. If it has none, the form can use
 your recent active bin in that warehouse. Selecting a putaway bin remembers it for
 next time. Check the destination and quantity before submitting.
+
+## Received date and supplier suggestions
+
+Before posting a normal or purchase-order receipt, enter the **Received date (YYYY-MM-DD)**. It starts with today’s date and can be changed to the actual receiving date. The receipt stores this separately from the system posting timestamp; it does not backdate stock movement timestamps. Older receipts without a received date continue to display their original posting time.
+
+Supplier fields suggest administrator-maintained presets and previously recorded supplier names. You can select a suggestion or type another supplier. Administrators maintain the official list in Settings.

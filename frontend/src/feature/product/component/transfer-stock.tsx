@@ -1,3 +1,4 @@
+import { PresetField } from "feature/preset/component/preset-field"
 import { ConsignmentScanner } from "feature/order/component/consignment-scanner"
 import { WarehouseTransferList } from "feature/product/component/warehouse-transfer"
 import { useState } from "react"
@@ -370,7 +371,7 @@ export function TransferStock({
                 )}
                 {method === "freight" && (
                   <>
-                    <Field
+                    <PresetField testID="transfer-freight-input" kind="freight"
                       label="Freight company"
                       value={freight}
                       onChangeText={setFreight}

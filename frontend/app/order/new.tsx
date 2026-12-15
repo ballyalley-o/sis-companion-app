@@ -1,3 +1,4 @@
+import { PresetField } from "feature/preset/component/preset-field"
 import { PackageDimensionEditor } from "feature/order/component/package-dimension"
 import { packageDraft, readPackageDimensions } from "feature/order/model/package-dimension"
 import { ConsignmentScanner } from "feature/order/component/consignment-scanner"
@@ -321,13 +322,29 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               ] as const
             ).map(([key, label]) => (
               <View key={key} style={{ gap: spacing.sm }}>
-                <Field
-                  testID={key === "connote_number" ? "order-consignment-input" : undefined}
-                  label={label}
-                  value={manifest[key] || ""}
-                  maxLength={key === "connote_number" ? 160 : undefined}
-                  onChangeText={(value) => setManifest((current) => ({ ...current, [key]: value }))}
-                />
+                {key === "pickup_address" ? (
+                  <PresetField
+                    kind="address"
+                    warehouse={warehouse}
+                    testID="order-pickup-address"
+                    label={label}
+                    value={manifest[key] || ""}
+                    onChangeText={(value) =>
+                      setManifest((current) => ({ ...current, [key]: value }))
+                    }
+                    maxLength={1000}
+                  />
+                ) : (
+                  <Field
+                    testID={key === "connote_number" ? "order-consignment-input" : undefined}
+                    label={label}
+                    value={manifest[key] || ""}
+                    maxLength={key === "connote_number" ? 160 : undefined}
+                    onChangeText={(value) =>
+                      setManifest((current) => ({ ...current, [key]: value }))
+                    }
+                  />
+                )}
                 {key === "connote_number" && (
                   <Button
                     testID="order-scan-consignment"
@@ -340,14 +357,19 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               </View>
             ))}
 
-            <Field
+            <PresetField
+              testID="order-freight-input"
+              kind="freight"
               label="Freight handler (optional)"
               value={freight}
               onChangeText={setFreight}
               maxLength={160}
             />
             {dispatch !== "collection" && (
-              <Field
+              <PresetField
+                kind="address"
+                warehouse={warehouse}
+                testID="order-delivery-address"
                 label="Delivery address"
                 value={address}
                 onChangeText={setAddress}

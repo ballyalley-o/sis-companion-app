@@ -194,6 +194,14 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(response.json()["status"], "released")
         self.assertEqual(len(self.db.pallet_allocations.rows), 1)
 
+    def test_rig_classification_is_optional_validated_and_preserved(self):
+        for value in ['sonic','geotechnical','geoprobe',None]:
+            response=self.client.patch('/api/rig-accounts/rq',json={'warehouse_id':'QLD','classification':value},headers={'x-test-user':'a'})
+            self.assertEqual(response.status_code,200,response.text)
+            self.assertEqual(response.json()['classification'],value)
+        response=self.client.patch('/api/rig-accounts/rq',json={'warehouse_id':'QLD','classification':'unknown'},headers={'x-test-user':'a'})
+        self.assertEqual(response.status_code,422)
+
     def test_supervisor_must_be_active_senior_in_same_region(self):
         payload = dict(warehouse_id="QLD", base_area="Brisbane", supervisor_id="g")
         self.assertEqual(self.client.patch("/api/rig-accounts/rq", json=payload, headers={"x-test-user": "s"}).status_code, 422)
