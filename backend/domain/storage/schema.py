@@ -1,11 +1,32 @@
-from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from search_terms import SearchTerms
 
-class StorageCreate(BaseModel):
+class StorageDetail(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    rig_id: str | None = None
+    department: str | None = Field(default=None,max_length=80)
+    photos: list[Annotated[str, Field(min_length=1,max_length=512)]] = Field(default_factory=list,max_length=12)
+
+    @field_validator('photos')
+    @classmethod
+    def unique_photos(cls, values):
+        if len(values)!=len(set(values)):raise ValueError('Choose unique uploaded photos')
+        return values
+
+    @model_validator(mode='after')
+    def assignment(self):
+        if self.rig_id and self.department:raise ValueError('Choose a rig or department, not both')
+        return self
+
+class StorageEdit(StorageDetail):
+    expected_version: int = Field(ge=0)
+    reason: str = Field(min_length=3,max_length=500)
+    confirm: Literal[True]
+
+class StorageCreate(StorageDetail):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     warehouse_id: Literal['QLD','NSW']
-    rig_id: str | None = None
     reference: str = Field(min_length=1,max_length=80)
     description: str = Field(default='',max_length=1000)
     nicknames: SearchTerms = Field(default_factory=list)

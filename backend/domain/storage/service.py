@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 from bin_content import stored_equipment_query
 from account_policy import can_view_rig, OPERATIONAL_ROLES, assigned_rig_ids
+from domain.directory.service import department_names
 from domain.warehouse.repository import read_layout
 from domain.warehouse.identity import layout_codes, canonical_location
 
@@ -20,6 +21,42 @@ class StorageService:
         if not rig:raise HTTPException(404,'Rig not found')
         if not can_view_rig(user,rig):raise HTTPException(403,'Rig outside your account access')
         return rig
+
+    async def assignment(self,body,warehouse,user):
+        rig=None
+        if body.rig_id:
+            rig=await self.rig(body.rig_id,user)
+            if rig.get('active') is False or rig.get('warehouse_id')!=warehouse:
+                raise HTTPException(422,'Choose an active rig in this warehouse')
+        department=None
+        if body.department:
+            department=next((name for name in await department_names(self.db) if name.casefold()==body.department.casefold()),None)
+            if not department:raise HTTPException(422,'Choose an existing department')
+        return {'rig_id':body.rig_id,'rig_number':(rig or {}).get('number'),'department':department}
+
+    async def photos(self,paths,user,existing=()):
+        for path in paths:
+            query={'storage_path':path,'is_deleted':False,'content_type':{'$regex':'^image/'}}
+            if path not in existing:query['owner_id']=user['id']
+            if not await self.db.files.find_one(query):raise HTTPException(422,'Upload each storage photo before attaching it')
+
+    async def edit(self,identity,body,user):
+        row=await self.db.pallet_allocations.find_one({'id':identity},NOPROJ)
+        if not row:raise HTTPException(404,'Storage record not found')
+        self.access(user,row['warehouse_id'])
+        if row.get('rig_id'):await self.rig(row['rig_id'],user)
+        if row.get('version',0)!=body.expected_version:raise HTTPException(409,'Storage changed; close and reopen before saving')
+        allocation=await self.assignment(body,row['warehouse_id'],user)
+        if row['status']=='stored':await self.location(row['bin_id'],row['warehouse_id'],body.rig_id)
+        await self.photos(body.photos,user,row.get('photos',[]))
+        event={'at':self.iso(),'action':'details','from_bin':row.get('bin_code'),'to_bin':row.get('bin_code'),'by':user['name'],'reason':body.reason,'before':{key:row.get(key) for key in ('rig_id','rig_number','department','photos')},'after':{**allocation,'photos':body.photos}}
+        guard={'version':body.expected_version} if body.expected_version else {'$or':[{'version':0},{'version':{'$exists':False}}]}
+        result=await self.db.pallet_allocations.update_one({'id':identity,**guard},{'$set':{**allocation,'photos':body.photos,'updated_at':event['at'],'updated_by':user['name']},'$inc':{'version':1},'$push':{'history':event}})
+        if not result.matched_count:raise HTTPException(409,'Storage changed; close and reopen before saving')
+        for rig_id in set(filter(None,[row.get('rig_id'),body.rig_id])):
+            await self.audit(user,'storage.details','rig',rig_id,{'reference':row['reference'],**event})
+        await self.audit(user,'storage.details','storage',identity,{'reference':row['reference'],**event})
+        return await self.db.pallet_allocations.find_one({'id':identity},NOPROJ)
 
     async def records(self,user,warehouse,rig_id=None):
         self.access(user,warehouse)
@@ -67,12 +104,11 @@ class StorageService:
 
     async def create(self,body,user):
         self.access(user,body.warehouse_id)
-        if body.rig_id:
-            rig=await self.rig(body.rig_id,user)
-            if rig.get('warehouse_id')!=body.warehouse_id:raise HTTPException(422,'Choose the rig’s home warehouse')
+        allocation=await self.assignment(body,body.warehouse_id,user)
+        await self.photos(body.photos,user)
         reference=body.reference.upper()
         key=f'{body.warehouse_id}:{reference}'
-        expected={'rig_id':body.rig_id,'bin_id':body.bin_id,'description':body.description,'nicknames':body.nicknames,'storage_kind':body.storage_kind}
+        expected={'rig_id':body.rig_id,'bin_id':body.bin_id,'description':body.description,'nicknames':body.nicknames,'storage_kind':body.storage_kind,'department':allocation['department'],'photos':body.photos}
         existing=await self.db.pallet_allocations.find_one({'$or':[{'_id':key},{'warehouse_id':body.warehouse_id,'reference':{'$regex':'^'+re.escape(reference)+'$','$options':'i'}}]},NOPROJ)
         if existing:
             if all(existing.get(k)==v for k,v in expected.items()) and existing['status']=='stored':return existing
@@ -81,7 +117,7 @@ class StorageService:
         bin_=await self.location(body.bin_id,body.warehouse_id,body.rig_id)
         token=await self.claim(bin_,identity,0)
         event={'at':self.iso(),'action':'store','from_bin':None,'to_bin':bin_['code'],'by':user['name'],'reason':'Initial storage allocation'}
-        doc={'_id':key,'id':identity,'reference':reference,'rig_id':body.rig_id,'warehouse_id':body.warehouse_id,'description':body.description,'nicknames':body.nicknames,'storage_kind':body.storage_kind,'bin_id':bin_['id'],'bin_code':bin_['code'],'status':'stored','version':0,'history':[event],'updated_at':event['at'],'updated_by':user['name']}
+        doc={'_id':key,'id':identity,'reference':reference,**allocation,'photos':body.photos,'warehouse_id':body.warehouse_id,'description':body.description,'nicknames':body.nicknames,'storage_kind':body.storage_kind,'bin_id':bin_['id'],'bin_code':bin_['code'],'status':'stored','version':0,'history':[event],'updated_at':event['at'],'updated_by':user['name']}
         try:await self.db.pallet_allocations.insert_one(dict(doc))
         except DuplicateKeyError:
             saved=await self.db.pallet_allocations.find_one({'_id':key},NOPROJ)

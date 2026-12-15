@@ -172,3 +172,11 @@ Warehouse staff can select **Manage pallet / storage** in a section’s detailed
 Hold a stored pallet for a moment and drag it onto a clear bin, or tap the pallet and choose a destination using the search field. A drop opens a draft, not a saved move. Enter a reason, choose **Save and review**, then confirm the move. Occupied bins cannot be swapped automatically. The server rechecks stock, stored equipment, other pallets and incoming transfers before saving. Conflicting pallet moves or stale versions are rejected so you can refresh and review.
 
 Rig-linked storage belongs in its rig’s home warehouse Operations rack. Add and manage it from **Rig account → Storage**. Other storage can use active bins in the selected warehouse. Use **Show bin contents** to return to the usual locator.
+
+### Storage photos and allocation
+
+In **Add storage**, choose **Take photo** or **Upload photos** to add up to 12 images of the pallet, its contents or labels. Camera access requires permission on your device. Photos use the app’s managed file storage.
+
+Allocation is optional: choose **Unassigned**, **Rig**, or **Department**, then select a matching rig or department. Rig allocations use active rigs in the current warehouse and require an Operations bin. To assign a rig to storage currently elsewhere, first move it into an Operations bin. Custom departments come from the administrator’s department list.
+
+For an existing record, choose **Edit photos / allocation**. Add or remove photos, change the allocation, enter a reason, then **Save and review → Confirm storage change**. This edits the record without moving it or changing stock. The register displays the allocation and photo previews; history records the previous and new allocation and photo references. Removed photos are detached from this record, not deleted from managed file storage.

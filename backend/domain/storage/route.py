@@ -1,6 +1,6 @@
 from typing import Literal
 from fastapi import Depends
-from .schema import StorageCreate,StorageMove
+from .schema import StorageCreate,StorageMove,StorageEdit
 from .service import StorageService
 
 def register_storage(api,db,current_user,roles,ensure_wh_access,audit,iso):
@@ -14,3 +14,7 @@ def register_storage(api,db,current_user,roles,ensure_wh_access,audit,iso):
     @api.post('/storage/{identity}/move')
     async def move(identity:str,body:StorageMove,user=Depends(roles('manager','admin'))):
         return await service.move(identity,body,user)
+
+    @api.put('/storage/{identity}')
+    async def edit(identity:str,body:StorageEdit,user=Depends(roles('manager','admin'))):
+        return await service.edit(identity,body,user)

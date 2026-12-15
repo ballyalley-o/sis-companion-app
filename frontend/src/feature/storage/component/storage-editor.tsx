@@ -1,3 +1,6 @@
+import { rigOptionLabel } from "feature/rig/model/label"
+import { ReferencePhoto } from "feature/equipment/component/reference-photo"
+import { StorageAssignment } from "feature/storage/component/storage-assignment"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { api } from "lib/api"
@@ -52,51 +55,77 @@ export function StorageEditor({
   const [review, setReview] = useState(false)
   const [busy, setBusy] = useState(false)
   const action = record ? plan.action || (record.status === "stored" ? "move" : "store") : "store"
+  const edit = action === "edit"
+  const details = !record || edit
+  const [allocation, setAllocation] = useState({
+    rig_id: record?.rig_id || rigId || null,
+    department: record?.department || null,
+  })
+  const [photos, setPhotos] = useState<string[]>(record?.photos || [])
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [allocationLabel, setAllocationLabel] = useState(
+    record?.department || (record?.rig_number ? rigOptionLabel(record.rig_number) : "Unassigned"),
+  )
+  const [assignmentValid, setAssignmentValid] = useState(true)
+  const effectiveRig = details ? allocation.rig_id : record?.rig_id || rigId
   const release = action === "release"
   const target = bins.data?.find((bin) => bin.id === destination)
   const matches = suggestBin(
     (bins.data || []).filter(
-      (bin) => (!rigId || bin.area?.toLowerCase() === "operations") && bin.id !== record?.bin_id,
+      (bin) =>
+        (!effectiveRig || bin.area?.toLowerCase() === "operations") && bin.id !== record?.bin_id,
     ),
     search,
   )
   const invalid =
-    (!release && (target?.content_count || 0) > 0) ||
+    photoBusy ||
+    (details && !assignmentValid) ||
+    (!edit && !release && (target?.content_count || 0) > 0) ||
     (record
-      ? reason.trim().length < 3 || (!release && !target) || (release && !collector.trim())
+      ? reason.trim().length < 3 || (!edit && !release && !target) || (release && !collector.trim())
       : !reference.trim() || !target)
   const save = async () => {
     if (busy || invalid) return
     setBusy(true)
     try {
-      await api(record ? `/storage/${record.id}/move` : "/storage", {
-        method: "POST",
-        body: record
-          ? {
-              action,
-              bin_id: release ? null : destination,
-              expected_version: record.version || 0,
-              reason,
-              collected_by: release ? collector : "",
-              confirm: true,
-            }
-          : {
-              warehouse_id: warehouse,
-              rig_id: rigId || null,
-              reference,
-              description,
-              nicknames,
-              storage_kind: kind,
-              bin_id: destination,
-              confirm: true,
-            },
+      await api(record ? `/storage/${record.id}${edit ? "" : "/move"}` : "/storage", {
+        method: edit ? "PUT" : "POST",
+        body: edit
+          ? { ...allocation, photos, expected_version: record?.version || 0, reason, confirm: true }
+          : record
+            ? {
+                action,
+                bin_id: release ? null : destination,
+                expected_version: record.version || 0,
+                reason,
+                collected_by: release ? collector : "",
+                confirm: true,
+              }
+            : {
+                warehouse_id: warehouse,
+                ...allocation,
+                photos,
+                reference,
+                description,
+                nicknames,
+                storage_kind: kind,
+                bin_id: destination,
+                confirm: true,
+              },
       })
       await query.invalidateQueries()
-      toast(release ? "Storage signed out; its bin is now free" : "Storage location saved")
+      toast(
+        edit
+          ? "Storage photos and allocation updated"
+          : release
+            ? "Storage signed out; its bin is now free"
+            : "Storage location saved",
+      )
       close()
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not save storage", "error")
       void bins.refetch()
+      void query.invalidateQueries()
     } finally {
       setBusy(false)
     }
@@ -105,7 +134,7 @@ export function StorageEditor({
     <Sheet
       visible
       onClose={() => {
-        if (!busy) close()
+        if (!busy && !photoBusy) close()
       }}
       testID="storage-editor"
     >
@@ -113,17 +142,32 @@ export function StorageEditor({
         {review
           ? "Confirm storage change"
           : record
-            ? `${release ? "Sign out" : "Move / store"} ${record.reference}`
+            ? `${edit ? "Edit photos / allocation" : release ? "Sign out" : "Move / store"} ${record.reference}`
             : "Add storage"}
       </H3>
       {review ? (
         <>
           <Body>{record?.reference || reference}</Body>
           <Body>From: {record?.status === "stored" ? record.bin_code : "Not stored"}</Body>
-          <Body>To: {release ? `Signed out to ${collector}` : target?.code}</Body>
+          <Body>
+            To:{" "}
+            {edit
+              ? record?.bin_code || "Signed out"
+              : release
+                ? `Signed out to ${collector}`
+                : target?.code}
+          </Body>
+          {details && (
+            <Body>
+              Allocation: {allocationLabel} · {photos.length} photo(s)
+            </Body>
+          )}
           <Body>{record ? reason : description || "No contents list required"}</Body>
           <Body>
-            The destination is checked again when you confirm. Stock quantities are unchanged.
+            {edit
+              ? "Allocation and photo access are checked when you confirm."
+              : "The destination is checked again when you confirm."}{" "}
+            Stock quantities are unchanged.
           </Body>
           <Button
             testID="storage-confirm"
@@ -173,7 +217,25 @@ export function StorageEditor({
               />
             </>
           )}
-          {!release && (
+          {details && (
+            <>
+              <StorageAssignment
+                warehouse={warehouse}
+                value={allocation}
+                onChange={setAllocation}
+                onLabelChange={setAllocationLabel}
+                onValidChange={setAssignmentValid}
+              />
+              <ReferencePhoto
+                purpose="storage"
+                paths={photos}
+                onChange={setPhotos}
+                onBusyChange={setPhotoBusy}
+                disabled={busy}
+              />
+            </>
+          )}
+          {!edit && !release && (
             <>
               <Label>Destination: {target?.code || "Choose a clear bin"}</Label>
               <Field
@@ -235,7 +297,7 @@ export function StorageEditor({
           />
         </>
       )}
-      <Button title="Cancel" variant="ghost" disabled={busy} onPress={close} />
+      <Button title="Cancel" variant="ghost" disabled={busy || photoBusy} onPress={close} />
     </Sheet>
   )
 }
