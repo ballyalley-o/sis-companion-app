@@ -6,6 +6,18 @@ export type StorageEvent = {
   by: string
   reason: string
   collected_by?: string
+  before?: {
+    rig_id?: string | null
+    rig_number?: string | null
+    department?: string | null
+    photos?: string[]
+  }
+  after?: {
+    rig_id?: string | null
+    rig_number?: string | null
+    department?: string | null
+    photos?: string[]
+  }
 }
 export type StorageRecord = {
   id: string
@@ -14,6 +26,9 @@ export type StorageRecord = {
   nicknames?: string[]
   storage_kind?: string
   rig_id?: string | null
+  rig_number?: string | null
+  department?: string | null
+  photos?: string[]
   warehouse_id: string
   bin_id?: string | null
   bin_code?: string | null
@@ -39,5 +54,5 @@ export type StorageBin = {
 export type StoragePlan = {
   record?: StorageRecord
   destination?: string
-  action?: "move" | "store" | "release"
+  action?: "move" | "store" | "release" | "edit"
 }

@@ -101,6 +101,8 @@ const { StorageEditor } = source("src/feature/storage/component/storage-editor.t
   "lib/api": { api: async (path, options) => writes.push({ path, ...options }) },
   "state/auth": { useAuth: () => ({ user: { role: "manager" } }) },
   "component/term-editor": { TermEditor: "TermEditor" },
+  "feature/equipment/component/reference-photo": { ReferencePhoto: "ReferencePhoto" },
+  "feature/storage/component/storage-assignment": { StorageAssignment: "StorageAssignment" },
   "feature/warehouse/component/bin-nickname": { BinNickname: "BinNickname" },
 })
 const record = {
@@ -139,6 +141,44 @@ assert.equal(writes.length, 0, "Save opens a review before sending a mutation")
   assert.equal(writes[0].body.expected_version, 4)
   assert.equal(writes[0].body.confirm, true)
   assert.equal(writes[0].body.bin_id, "b")
+  state = []
+  const detail = () => {
+    cursor = 0
+    return nodes(
+      StorageEditor({
+        plan: { record, action: "edit" },
+        warehouse: "QLD",
+        bins: { data: bins, isLoading: false, isError: false, error: null, refetch() {} },
+        close() {},
+      }),
+    )
+  }
+  tree = detail()
+  tree
+    .find((n) => n.type === "StorageAssignment")
+    .props.onChange({ rig_id: null, department: "Maintenance" })
+  tree.find((n) => n.type === "ReferencePhoto").props.onChange(["stored/photo.jpg"])
+  tree
+    .find((n) => n.props.testID === "storage-reason")
+    .props.onChangeText("Allocated to maintenance")
+  tree.find((n) => n.type === "ReferencePhoto").props.onBusyChange(true)
+  tree = detail()
+  assert.equal(
+    tree.find((n) => n.props.testID === "storage-save").props.disabled,
+    true,
+    "Wait for photo uploads before saving",
+  )
+  tree.find((n) => n.type === "ReferencePhoto").props.onBusyChange(false)
+  tree = detail()
+  tree.find((n) => n.props.testID === "storage-save").props.onPress()
+  tree = detail()
+  assert.equal(writes.length, 1, "Editing allocation must also wait for confirmation")
+  await tree.find((n) => n.props.testID === "storage-confirm").props.onPress()
+  assert.equal(writes[1].method, "PUT")
+  assert.equal(writes[1].path, "/storage/pallet")
+  assert.equal(writes[1].body.department, "Maintenance")
+  assert.equal(writes[1].body.photos[0], "stored/photo.jpg")
+  assert.equal(writes[1].body.bin_id, undefined, "Photo edits must not move storage")
   console.log(
     "Optional return destinations preserve quantities; pallet moves remain drafts until explicit confirmation and carry a concurrency version.",
   )

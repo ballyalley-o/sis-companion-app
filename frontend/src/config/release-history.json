@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.6.1",
+    "date": "2026-12-15",
+    "title": "Storage photos and allocation",
+    "notes": [
+      "Take or upload photos when adding storage, or use Edit photos / allocation for an existing pallet.",
+      "Optionally allocate storage to a rig in its warehouse or an existing department. The current allocation and photos are visible in the register; changes require confirmation and retain history."
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-15",
     "title": "Rig storage and optional return destinations",

@@ -1,3 +1,5 @@
+import { ReferencePhoto } from "feature/equipment/component/reference-photo"
+import { rigOptionLabel } from "feature/rig/model/label"
 import { useState } from "react"
 import { View } from "react-native"
 import { useRouter } from "expo-router"
@@ -48,7 +50,14 @@ export function StorageWorkspace({
   const [plan, setPlan] = useState<StoragePlan | null>(null)
   const [history, setHistory] = useState<string | null>(null)
   const visible = (records.data || []).filter((record) =>
-    [record.reference, record.description, record.bin_code, ...(record.nicknames || [])]
+    [
+      record.reference,
+      record.description,
+      record.bin_code,
+      record.department,
+      record.rig_number,
+      ...(record.nicknames || []),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(search.toLowerCase()),
@@ -102,6 +111,12 @@ export function StorageWorkspace({
                 ? record.bin_code
                 : `Collected by ${record.collected_by || "Not recorded"}`}
             </Label>
+            <Label>
+              Allocated to:{" "}
+              {record.department ||
+                (record.rig_id ? rigOptionLabel(record.rig_number || "Rig") : "Unassigned")}
+            </Label>
+            {!!record.photos?.length && <ReferencePhoto purpose="storage" paths={record.photos} />}
             {!!record.nicknames?.length && <Body>{record.nicknames.join(" · ")}</Body>}
             {!!record.description && <Body>{record.description}</Body>}
             <Body style={{ color: colors.muted }}>{fmtDate(record.updated_at)}</Body>
@@ -116,6 +131,14 @@ export function StorageWorkspace({
                       params: { wh: warehouse, bin_id: record.bin_id },
                     })
                   }
+                />
+              )}
+              {staff && (
+                <Button
+                  testID={`storage-edit-${record.id}`}
+                  title="Edit photos / allocation"
+                  variant="secondary"
+                  onPress={() => setPlan({ record, action: "edit" })}
                 />
               )}
               {staff && (
@@ -152,10 +175,27 @@ export function StorageWorkspace({
                     <Label>
                       {event.action} · {fmtDate(event.at)}
                     </Label>
-                    <Body>
-                      {event.from_bin || "Outside storage"} →{" "}
-                      {event.to_bin || `Signed out to ${event.collected_by || "collector"}`}
-                    </Body>
+                    {event.action === "details" ? (
+                      <Body>
+                        Allocation:{" "}
+                        {event.before?.department ||
+                          (event.before?.rig_id
+                            ? rigOptionLabel(event.before.rig_number || "Rig")
+                            : "Unassigned")}{" "}
+                        →{" "}
+                        {event.after?.department ||
+                          (event.after?.rig_id
+                            ? rigOptionLabel(event.after.rig_number || "Rig")
+                            : "Unassigned")}
+                        . Photos: {event.before?.photos?.length || 0} →{" "}
+                        {event.after?.photos?.length || 0}
+                      </Body>
+                    ) : (
+                      <Body>
+                        {event.from_bin || "Outside storage"} →{" "}
+                        {event.to_bin || `Signed out to ${event.collected_by || "collector"}`}
+                      </Body>
+                    )}
                     <Body>
                       {event.reason} · {event.by}
                     </Body>

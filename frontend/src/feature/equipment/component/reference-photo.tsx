@@ -20,8 +20,10 @@ export function ReferencePhoto({
   onChange,
   onBusyChange,
   disabled = false,
+  purpose = "equipment",
 }: {
   paths: string[]
+  purpose?: "equipment" | "storage"
   onChange?: (paths: string[]) => void | Promise<void>
   onBusyChange?: (busy: boolean) => void
   disabled?: boolean
@@ -81,11 +83,12 @@ export function ReferencePhoto({
     }
   }
   return (
-    <View style={{ gap: spacing.sm }} testID="equipment-reference-gallery">
+    <View style={{ gap: spacing.sm }} testID={`${purpose}-reference-gallery`}>
       <H3>Reference photos</H3>
       <Body style={{ fontSize: 13 }}>
-        Use these photos to identify the equipment and how its complete kit should look. Sign-out
-        condition photos are recorded separately.
+        {purpose === "storage"
+          ? "Photograph the pallet, its contents and identifying labels."
+          : "Use these photos to identify the equipment and how its complete kit should look. Sign-out condition photos are recorded separately."}
       </Body>
       <ScrollView
         horizontal
@@ -98,11 +101,11 @@ export function ReferencePhoto({
               accessibilityRole="button"
               accessibilityLabel={`View reference photo ${index + 1}`}
               onPress={() => setPreview(path)}
-              testID={`equipment-reference-photo-${index}`}
+              testID={`${purpose}-reference-photo-${index}`}
             >
               <Image
                 source={{ uri: fileUrl(path) }}
-                accessibilityLabel={`Equipment reference ${index + 1}`}
+                accessibilityLabel={`${purpose === "storage" ? "Storage" : "Equipment"} reference ${index + 1}`}
                 style={{ width: 148, height: 120, borderWidth: 1, borderColor: colors.border }}
                 contentFit="contain"
               />
@@ -125,7 +128,7 @@ export function ReferencePhoto({
       {onChange && (
         <Row style={{ flexWrap: "wrap" }}>
           <Button
-            testID="equipment-reference-upload"
+            testID={`${purpose}-reference-upload`}
             title="Upload photos"
             icon="image-multiple"
             variant="secondary"
@@ -148,7 +151,7 @@ export function ReferencePhoto({
         </Row>
       )}
       <Sheet visible={!!preview} onClose={() => setPreview(null)}>
-        <H3>Equipment reference</H3>
+        <H3>{purpose === "storage" ? "Storage photo" : "Equipment reference"}</H3>
         {preview && (
           <Image
             source={{ uri: fileUrl(preview) }}
