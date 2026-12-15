@@ -18,6 +18,7 @@ from account_api import register_account_routes
 from domain.directory.service import register_directory
 from domain.allocation.service import register_allocation
 from domain.storage.route import register_storage
+from domain.rig.route import register_rig_content
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
@@ -307,6 +308,7 @@ async def list_rigs(user=Depends(current_user)):
 
 
 class RigIn(BaseModel):
+    classification: Literal["sonic", "geotechnical", "geoprobe"] | None = None
     number: str = Field(min_length=1, max_length=80)
     base_area: str = Field(default="", max_length=200)
 
@@ -334,7 +336,7 @@ async def add_rig(body: RigIn, user=Depends(roles("admin", "manager"))):
         raise HTTPException(422, str(exc))
     if await db.rigs.find_one({"legion_id": rig_legion_id}):
         raise HTTPException(409, "This Legion rig already exists")
-    doc = {"id": nid(), "legion_id": rig_legion_id, "number": num, "warehouse_id": warehouse, "base_area": body.base_area.strip(), "supervisor_id": None}
+    doc = {"id": nid(), "legion_id": rig_legion_id, "number": num, "warehouse_id": warehouse, "base_area": body.base_area.strip(), "classification": body.classification, "supervisor_id": None}
     try:
         await db.rigs.insert_one({"_id": f"rig-legion:{rig_legion_id}", **doc})
     except DuplicateKeyError:
@@ -523,8 +525,9 @@ async def list_bins(warehouse_id: Optional[str] = None, user=Depends(current_use
     return result
 
 
-from location_nickname import register_bin_nickname
+from location_nickname import register_bin_nickname, register_bin_detail
 register_bin_nickname(api, db, roles, ensure_wh_access, audit, iso)
+register_bin_detail(api, db, roles, ensure_wh_access, audit, iso)
 
 class BinIn(BaseModel):
     code: str = Field(min_length=1, max_length=80)
@@ -1759,7 +1762,7 @@ async def complete_count(cid: str, user=Depends(roles("manager", "admin"))):
         held = await db.stock.find_one({"product_id": a["product_id"], "bin_id": a["bin_id"]})
         if held and held.get("transfer_reserved", 0):
             await db.counts.update_one({"id": cid}, {"$set": {"status": "open"}})
-            raise HTTPException(409, "Cancel or dispatch the warehouse transfer reservation before posting this count")
+            raise HTTPException(409, "Release pending stock reservations before posting this count")
     for a in adj:
         try:
             await db.stock.update_one({"product_id": a["product_id"], "bin_id": a["bin_id"], "transfer_reserved": {"$in": [None, 0]}}, {"$set": {"qty": a["counted"]}, "$setOnInsert": {"id": nid(), "warehouse_id": c["warehouse_id"]}}, upsert=True)
@@ -2458,6 +2461,7 @@ register_feature_setting(api, db, current_user, roles, audit, iso)
 register_directory(api, db, current_user, roles, audit, iso, ensure_wh_access)
 register_allocation(api, db, roles, ensure_wh_access, audit, iso)
 register_storage(api, db, current_user, roles, ensure_wh_access, audit, iso)
+register_rig_content(api, db, current_user, roles, ensure_wh_access, audit, iso)
 
 @app.middleware("http")
 async def integration_guard(request: Request, call_next):
@@ -2498,6 +2502,10 @@ async def startup():
     await db.products.create_index([("variant_group_id", 1), ("variant_value_key", 1)], unique=True, name="product_variant_value", partialFilterExpression={"archived": False, "variant_group_id": {"$type": "string"}, "variant_value_key": {"$type": "string"}})
     await db.products.create_index("creation_ref", unique=True, sparse=True)
     await db.users.create_index("rig_id")
+    await db.rig_pickups.create_index("id", unique=True)
+    await db.rig_pickups.create_index([("rig_id",1),("created_at",-1)])
+    await db.rig_contents.create_index("id", unique=True)
+    await db.rig_contents.create_index([("rig_id",1),("name",1)])
     await db.pallet_allocations.create_index("id", unique=True)
     await db.pallet_allocations.create_index([("rig_id", 1), ("updated_at", -1)])
     for collection in (db.trips, db.stock_requests, db.equipment_loans, db.movements):

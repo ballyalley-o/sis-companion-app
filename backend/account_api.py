@@ -72,6 +72,7 @@ class AssignmentIn(BaseModel):
 
 
 class RigProfileIn(BaseModel):
+    classification: Literal["sonic", "geotechnical", "geoprobe"] | None = None
     nicknames: SearchTerms | None = None
     current_location: str = Field(default="", max_length=300)
     senior_driller_id: Optional[str] = None

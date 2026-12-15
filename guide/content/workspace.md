@@ -101,3 +101,20 @@ Open a rig account and select **Storage** to see its warehouse pallets and other
 Use **Move** to choose another clear bin, or **Sign out** to record who collected it. Enter a movement reason, select **Save and review**, check the old and new locations, then confirm. Cancelling leaves the saved record unchanged. Sign-out frees the current bin while preserving the reference and history; **Store again** records its later return. Movement history includes locations, staff member, collector and reason. These physical storage records do not change product quantities or replace equipment loan checks and signatures.
 
 Storage can include camera photos or uploaded images and an optional allocation to a rig or department. In a rig account the allocation starts with that rig selected. **Edit photos / allocation** changes an existing record after a reason and confirmation; reassignment to another rig or department removes it from the original rig’s Storage tab while retaining its history in the warehouse storage register.
+
+## Rig classification
+
+When adding a rig or opening **Manage rig details**, choose **Sonic**, **Geotechnical**, **Geoprobe**, or **Not set**. Existing rigs are not assigned a classification automatically. The rig account and rig list display the saved classification.
+
+## Rig contents and collection
+
+Open **Rig accounts → a rig → Contents & pickup**.
+
+- **Awaiting pickup** shows reserved products, their quantities and source bins. Warehouse staff use **Allocate stock for pickup**, search a product, select its source bin and quantity, then review and confirm. On-hand stock stays in the warehouse; the reserved amount is unavailable to other take requests, orders or stock transfers.
+- Use **Confirm collection** only once the goods physically leave. Record the collector and a confirmation note. Stock is deducted once, a rig issue movement is recorded, and the allocation moves to pickup history. Repeating a completed collection does not deduct it again.
+- **Cancel allocation** records a reason and releases the reserved quantity without deducting stock. A failed allocation can be retried or cancelled. If an interrupted operation is shown as preparing/collecting, retry that operation before starting another one.
+- **Recorded product balance** totals recorded issues less returns, including collected allocations and dispatched rig orders. It is not a physical count and does not automatically subtract materials consumed on site.
+- **Tools / declared contents** lets warehouse staff add a named item and unit, or edit its quantity after a check. Use zero when an item is no longer on the rig; the record and change history remain. These declarations do not alter warehouse product stock.
+- Equipment allocations and current loans appear below. Allocation shows assigned equipment; the loan record shows a current handover. They should not be treated as proof of the same physical location.
+
+Drillers can view their assigned rig’s contents; warehouse staff manage allocation, collection and declared tools within their existing rig/state permissions.

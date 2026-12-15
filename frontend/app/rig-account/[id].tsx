@@ -1,3 +1,5 @@
+import { rigClassificationOptions, rigClassificationLabel } from "feature/rig/model/classification"
+import { RigContents } from "feature/rig/component/rig-contents"
 import { StorageWorkspace } from "feature/storage/component/storage-workspace"
 import { rigLabel } from "feature/rig/model/label"
 import { AllocatedEquipment } from "feature/rig/component/allocated-equipment"
@@ -51,6 +53,7 @@ export default function RigAccount() {
   const [requestStatus, setRequestStatus] = useState("all")
   const [nicknames, setNicknames] = useState<string[]>([])
   const [base, setBase] = useState("")
+  const [classification, setClassification] = useState("")
   const [warehouse, setWarehouse] = useState("QLD")
   const [supervisor, setSupervisor] = useState("")
   const [busy, setBusy] = useState(false)
@@ -90,6 +93,7 @@ export default function RigAccount() {
               options={[
                 { value: "overview", label: "Overview" },
                 { value: "pallet", label: "Storage" },
+                { value: "contents", label: "Contents & pickup" },
                 { value: "trip", label: "Trips" },
                 { value: "loan", label: "Equipment" },
                 { value: "request", label: "Requests" },
@@ -116,6 +120,8 @@ export default function RigAccount() {
                   <>
                     <Card style={{ gap: spacing.md }}>
                       <H3>Rig details</H3>
+                      <Label>Classification</Label>
+                      <Body>{rigClassificationLabel(d.rig.classification)}</Body>
                       {!!d.rig.nicknames?.length && <Body>{d.rig.nicknames.join(" · ")}</Body>}
                       <Label>Current / previous identifiers</Label>
                       <Body>{(d.number_history || [d.rig.number]).join(" · ")}</Body>
@@ -145,6 +151,7 @@ export default function RigAccount() {
                           onPress={() => {
                             setNicknames(d.rig.nicknames || [])
                             setBase(d.rig.base_area || "")
+                            setClassification(d.rig.classification || "")
                             setWarehouse(d.rig.warehouse_id || "QLD")
                             setSupervisor(d.rig.supervisor_id || "")
                             setLocation(d.rig.current_location || "")
@@ -205,6 +212,14 @@ export default function RigAccount() {
                       describe physical allocations and do not change inventory quantities.
                     </Body>
                   </>
+                )}
+                {tab === "contents" && (
+                  <RigContents
+                    id={id}
+                    warehouse={d.rig.warehouse_id}
+                    equipment={d.allocated_equipment || []}
+                    loans={d.loans || []}
+                  />
                 )}
                 {tab === "pallet" && <StorageWorkspace warehouse={d.rig.warehouse_id} rigId={id} />}
                 {tab === "trip" && (
@@ -419,11 +434,19 @@ export default function RigAccount() {
           onChange={setNicknames}
           disabled={busy}
         />
+        <Label>Rig classification</Label>
+        <ChipRow
+          testIDPrefix="rig-classification"
+          value={classification}
+          onChange={setClassification}
+          options={rigClassificationOptions}
+        />
         <Button
           title="Save rig details"
           disabled={
             JSON.stringify(nicknames) === JSON.stringify(d?.rig.nicknames || []) &&
             base.trim() === (d?.rig.base_area || "") &&
+            classification === (d?.rig.classification || "") &&
             warehouse === (d?.rig.warehouse_id || "") &&
             supervisor === (d?.rig.supervisor_id || "") &&
             location.trim() === (d?.rig.current_location || "") &&
@@ -438,6 +461,7 @@ export default function RigAccount() {
                 nicknames,
                 warehouse_id: warehouse,
                 base_area: base.trim(),
+                classification: classification || null,
                 supervisor_id: supervisor || null,
                 current_location: location.trim(),
                 senior_driller_id: seniorDriller || null,

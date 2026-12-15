@@ -1,3 +1,5 @@
+import { BinEditor } from "feature/warehouse/component/bin-editor"
+import { BinNamingGuide } from "feature/warehouse/component/bin-naming-guide"
 import type { WarehouseLayout } from "lib/tool/warehouse-map"
 import { PATH } from "route/path"
 import { useState } from "react"
@@ -49,6 +51,7 @@ export default function Bins() {
   const qc = useQueryClient()
   const { user } = useAuth()
   const canManage = user?.role === "admin"
+  const [editing, setEditing] = useState<any>(null)
   const [removing, setRemoving] = useState<any>(null)
   const [removeCode, setRemoveCode] = useState("")
   const [removeReason, setRemoveReason] = useState("")
@@ -371,6 +374,13 @@ export default function Bins() {
                 />
                 {canManage && (
                   <IconButton
+                    testID={`bin-edit-${b.code}`}
+                    icon="pencil"
+                    onPress={() => setEditing(b)}
+                  />
+                )}
+                {canManage && (
+                  <IconButton
                     testID={`bin-archive-${b.code}`}
                     icon="archive-arrow-down-outline"
                     onPress={() => {
@@ -385,6 +395,7 @@ export default function Bins() {
           )}
         />
       )}
+      {canManage && editing && <BinEditor bin={editing} close={() => setEditing(null)} />}
       <Sheet
         visible={canManage && !!removing}
         onClose={() => {
@@ -463,6 +474,7 @@ export default function Bins() {
             router.push({ pathname: PATH.WAREHOUSE_LAYOUT, params: { wh } })
           }}
         />
+        <BinNamingGuide code={code} />
         <Field
           testID="bin-code-input"
           label="Bin code"

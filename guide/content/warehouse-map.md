@@ -180,3 +180,15 @@ In **Add storage**, choose **Take photo** or **Upload photos** to add up to 12 i
 Allocation is optional: choose **Unassigned**, **Rig**, or **Department**, then select a matching rig or department. Rig allocations use active rigs in the current warehouse and require an Operations bin. To assign a rig to storage currently elsewhere, first move it into an Operations bin. Custom departments come from the administrator’s department list.
 
 For an existing record, choose **Edit photos / allocation**. Add or remove photos, change the allocation, enter a reason, then **Save and review → Confirm storage change**. This edits the record without moving it or changing stock. The register displays the allocation and photo previews; history records the previous and new allocation and photo references. Removed photos are detached from this record, not deleted from managed file storage.
+
+## Search and edit bin details
+
+In **Bin & QR labels**, search by full or partial code, label title, nickname, zone, description or section. Administrators can select the **pencil** beside a bin to edit its label title, nicknames, zone and notes. A reason is required and changes are recorded in history. A stale edit is rejected so you can reopen the latest record.
+
+The structural code and location ID remain fixed in this editor, preserving existing labels, contents and historical links. Use **Edit warehouse layout** to change the published structure.
+
+### Naming a new location
+
+**Add bin location** includes a naming guide and the code that will be saved. Rack positions use `SEC{section}-L{level}-B{bin}`: for example, `SEC4-L2-B06`. Level 1 is the bottom; bin numbers 1–9 are padded to 01–09. Container positions use the existing container ID, optionally followed by `-L1-B01`. Yard positions use `YARD-P01`. Storeroom locations use `STOREROOM-SHELF` and `STOREROOM-STOCK`. Put informal names in nicknames rather than inventing another structural code.
+
+Check the published warehouse layout before creating a new position; adding a bin alone does not add a rack or container to the floor plan.
