@@ -11,6 +11,7 @@ from domain.request.access import request_filter, ensure_request_access
 from domain.request.recipient import request_options, resolve_recipient, recipient_label
 from order_api import register_order_routes
 from domain.warehouse.route import register_warehouse_layout
+from domain.warehouse.repair import register_position_repair
 from domain.warehouse.repository import read_layout
 from domain.warehouse.identity import canonical_location, layout_codes
 from microsoft_auth import register_microsoft_routes
@@ -19,6 +20,7 @@ from domain.directory.service import register_directory
 from domain.allocation.service import register_allocation
 from domain.storage.route import register_storage
 from domain.rig.route import register_rig_content
+from domain.preset.route import register_preset
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
@@ -35,7 +37,8 @@ from inventory_workbook import equipment_status
 from purchase_shortage import purchase_shortage
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Annotated, List, Literal, Optional
 from urllib.parse import parse_qs, unquote, urlparse
@@ -528,6 +531,7 @@ async def list_bins(warehouse_id: Optional[str] = None, user=Depends(current_use
 from location_nickname import register_bin_nickname, register_bin_detail
 register_bin_nickname(api, db, roles, ensure_wh_access, audit, iso)
 register_bin_detail(api, db, roles, ensure_wh_access, audit, iso)
+register_position_repair(api, db, roles, audit, iso, nid)
 
 class BinIn(BaseModel):
     code: str = Field(min_length=1, max_length=80)
@@ -939,6 +943,7 @@ async def cancel_request(rid: str, user=Depends(current_user)):
 
 # ---------------------------------------------------------------- receiving (goods in)
 class ReceiptIn(BaseModel):
+    received_date: Optional[date] = None
     @field_validator("reference")
     @classmethod
     def po_prefix(cls, value):
@@ -976,7 +981,7 @@ async def create_receipt(body: ReceiptIn, user=Depends(roles("manager", "admin")
         await apply_stock(body.warehouse_id, it["bin_id"], it["product_id"], it["qty"], mtype="receive",
                           ref={"type": "receipt", "id": rid, "number": number}, user=user, note=body.reference or body.supplier)
     doc = {"id": rid, "number": number, "warehouse_id": body.warehouse_id, "supplier": body.supplier, "reference": body.reference,
-           "notes": body.notes, "items": items, "received_by": user["name"], "created_at": iso(), "client_ref": body.client_ref,
+           "notes": body.notes, "items": items, "received_by": user["name"], "received_date": (body.received_date or now().astimezone(ZoneInfo("Australia/Brisbane")).date()).isoformat(), "created_at": iso(), "client_ref": body.client_ref,
            "zoho_txn_id": res["txn_id"], "zoho_mode": res["mode"], "reorder_id": body.reorder_id}
     await db.receipts.insert_one(dict(doc))
     if body.reorder_id:
@@ -1146,6 +1151,7 @@ class POReceiveLine(BaseModel):
 
 
 class POReceiveIn(BaseModel):
+    received_date: Optional[date] = None
     warehouse_id: str
     client_ref: str = Field(min_length=8, max_length=100)
     notes: str = ""
@@ -1208,7 +1214,7 @@ async def _receive_purchase_order_locked(order_id, body, user):
     doc = {"id": receipt_id, "number": receipt_number, "warehouse_id": body.warehouse_id,
            "supplier": order["supplier"], "reference": order["number"], "purchase_order_id": order_id,
            "purchase_order_number": order["number"], "notes": body.notes, "items": receipts,
-           "received_by": user["name"], "created_at": iso(), "client_ref": body.client_ref,
+           "received_by": user["name"], "received_date": (body.received_date or now().astimezone(ZoneInfo("Australia/Brisbane")).date()).isoformat(), "created_at": iso(), "client_ref": body.client_ref,
            "zoho_txn_id": "LOCAL-ONLY", "zoho_mode": "local_only", "status": "posting"}
     try:
         await db.receipts.insert_one(dict(doc))
@@ -1823,7 +1829,9 @@ async def dashboard(warehouse_id: Optional[str] = None, user=Depends(current_use
     open_counts = await db.counts.count_documents({**whf, "status": "open"}) if user["role"] not in FIELD_ROLES else 0
     recent = await db.movements.find(whf, NOPROJ).sort("at", -1).to_list(6)
     zs = await zoho_settings()
-    return {"pending_requests": pending, "low_stock_count": len(low), "low_stock": low[:5], "equipment_out": out,
+    ready_orders = await db.orders.find({**whf, "status": "ready"}, {"_id":0,"id":1,"order_number":1,"manifest_id":1,"customer_name":1,"rig_number":1,"warehouse_id":1,"dispatch_type":1}).sort("created_at",1).to_list(20) if user["role"] in (*REGIONAL_ROLES,"admin","administrator_2","general_manager") else []
+    ready_order_count = await db.orders.count_documents({**whf,"status":"ready"}) if ready_orders else 0
+    return {"ready_orders":ready_orders,"ready_order_count":ready_order_count,"pending_requests": pending, "low_stock_count": len(low), "low_stock": low[:5], "equipment_out": out,
             "equipment_available": avail, "equipment_overdue": overdue, "my_equipment_out": my_out, "open_counts": open_counts,
             "recent_movements": recent, "zoho_connected": bool(zs.get("connected")), "zoho_mode": "internal" if INTERNAL else "live" if zoho.is_live(zs) else "mock"}
 
@@ -2462,6 +2470,7 @@ register_directory(api, db, current_user, roles, audit, iso, ensure_wh_access)
 register_allocation(api, db, roles, ensure_wh_access, audit, iso)
 register_storage(api, db, current_user, roles, ensure_wh_access, audit, iso)
 register_rig_content(api, db, current_user, roles, ensure_wh_access, audit, iso)
+register_preset(api, db, current_user, roles, audit, iso)
 
 @app.middleware("http")
 async def integration_guard(request: Request, call_next):
@@ -2502,6 +2511,7 @@ async def startup():
     await db.products.create_index([("variant_group_id", 1), ("variant_value_key", 1)], unique=True, name="product_variant_value", partialFilterExpression={"archived": False, "variant_group_id": {"$type": "string"}, "variant_value_key": {"$type": "string"}})
     await db.products.create_index("creation_ref", unique=True, sparse=True)
     await db.users.create_index("rig_id")
+    await db.operational_presets.create_index("name_key", unique=True)
     await db.rig_pickups.create_index("id", unique=True)
     await db.rig_pickups.create_index([("rig_id",1),("created_at",-1)])
     await db.rig_contents.create_index("id", unique=True)

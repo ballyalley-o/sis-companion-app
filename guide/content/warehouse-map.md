@@ -192,3 +192,9 @@ The structural code and location ID remain fixed in this editor, preserving exis
 **Add bin location** includes a naming guide and the code that will be saved. Rack positions use `SEC{section}-L{level}-B{bin}`: for example, `SEC4-L2-B06`. Level 1 is the bottom; bin numbers 1–9 are padded to 01–09. Container positions use the existing container ID, optionally followed by `-L1-B01`. Yard positions use `YARD-P01`. Storeroom locations use `STOREROOM-SHELF` and `STOREROOM-STOCK`. Put informal names in nicknames rather than inventing another structural code.
 
 Check the published warehouse layout before creating a new position; adding a bin alone does not add a rack or container to the floor plan.
+
+## Restore a missing layout position
+
+Administrators can use **Bin & QR labels → Restore a layout position**. Enter the full code, such as `SEC4-L1-B06`, provide a reason and confirm. The app checks the current layout revision and that the position exists in it. An existing inactive bin is reactivated with its original ID; a missing record is created only for that position. Stock, equipment, other bins and historical movement snapshots are not rewritten.
+
+If the position is not configured in the published layout, update the layout first. Duplicate legacy records require administrator review rather than automatic replacement.

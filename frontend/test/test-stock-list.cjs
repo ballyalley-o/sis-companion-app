@@ -35,3 +35,6 @@ for (const sort of ['name', 'sku', 'quantity']) {
 }
 assert.deepEqual(ids({availability:'available', sort:'quantity', direction:'desc'}), ['3','2'])
 console.log('Unfiltered all-warehouse defaults, totals, location scope and stock filters passed.')
+
+assert.equal(moduleValue.exports.stockEditWarehouse(products[0]),'NSW')
+assert.equal(moduleValue.exports.stockEditWarehouse(products[0],'QLD'),'QLD')

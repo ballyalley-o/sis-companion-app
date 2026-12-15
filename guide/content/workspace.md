@@ -118,3 +118,17 @@ Open **Rig accounts → a rig → Contents & pickup**.
 - Equipment allocations and current loans appear below. Allocation shows assigned equipment; the loan record shows a current handover. They should not be treated as proof of the same physical location.
 
 Drillers can view their assigned rig’s contents; warehouse staff manage allocation, collection and declared tools within their existing rig/state permissions.
+
+## Supplier, freight and site-address presets
+
+Administrators use **Settings → Supplier, freight & address presets**. Select Supplier, Freight or Site address, then add or edit a preset. Set an outdated preset to Inactive to hide it from suggestions; existing documents keep their saved names and addresses.
+
+Supplier fields also suggest names previously recorded in receipts and purchase orders. Freight fields suggest carriers previously used on orders and transfers. Selecting a suggestion fills the field; free typing remains available. Admins can add their regular companies to the official preset list.
+
+Editable address presets include **Legion / SIS QLD** at 57 Unwin St., Pinkenba, QLD 4008, Australia, and **Legion / SIS NSW** at 11-13 Metters Pl, Wetheril Park 2164, Sydney NSW, Australia. Pickup and delivery addresses in order forms and destination addresses in trip forms offer these presets. Selecting a preset copies its address into the document; later preset edits do not rewrite old documents.
+
+Saved-address suggestions and the Google Maps lookup link need no API key. The lookup opens Google Maps when selected; it does not provide live Google address autocomplete or return an address automatically. Live Google Places autocomplete requires separate API configuration.
+
+## Ready orders
+
+The staff Home dashboard shows ready orders in the selected warehouse, with the order number prominent. Select one to open its details. General managers and administrators can view both warehouses; regional managers remain scoped to their state. Customer order details are not shown to drillers.

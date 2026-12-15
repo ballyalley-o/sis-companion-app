@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-15",
+    "title": "Operational presets and stock workspace",
+    "notes": [
+      "Administrators can maintain supplier, freight and site-address presets. Forms suggest saved names and previously used suppliers/carriers; editable Legion/SIS QLD and NSW addresses are included. Address presets and Google Maps lookup links work without an API key; live Google autocomplete is not enabled.",
+      "Receiving and PO receiving record a selected received date separately from posting time. Ready orders appear on the staff dashboard.",
+      "Manage stock has its own screen for adding products, receiving and opening stock editors. Administrators can restore a missing or inactive published bin position without changing its ID, contents or historical snapshots."
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-15",
     "title": "Rig classification, contents and pickup allocation",

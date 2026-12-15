@@ -1,3 +1,4 @@
+import { BinRepair } from "feature/warehouse/component/bin-repair"
 import { BinEditor } from "feature/warehouse/component/bin-editor"
 import { BinNamingGuide } from "feature/warehouse/component/bin-naming-guide"
 import type { WarehouseLayout } from "lib/tool/warehouse-map"
@@ -395,6 +396,7 @@ export default function Bins() {
           )}
         />
       )}
+      {canManage && layout.data && <BinRepair warehouse={wh} revision={layout.data.revision} />}
       {canManage && editing && <BinEditor bin={editing} close={() => setEditing(null)} />}
       <Sheet
         visible={canManage && !!removing}

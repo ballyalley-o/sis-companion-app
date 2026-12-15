@@ -1,3 +1,4 @@
+import { PresetField } from "feature/preset/component/preset-field"
 import { isRegionalManager, useAuth } from "state/auth"
 import { PATH } from 'route/path'
 import { useMemo, useState } from "react"
@@ -8,7 +9,6 @@ import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboa
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
 import { useApi } from "lib/hook"
-import { GoogleMapsAddress } from "component/google-maps-address"
 import { CommonItems, DidYouMean } from "component/suggest"
 import { Body, Button, Card, ChipRow, Field, Header, Icon, IconButton, Label, Loading, Mono, Row, Stepper, useToast } from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
@@ -123,9 +123,8 @@ export default function TripForm() {
         </Row>
         <Field testID="trip-site-input" label="Site / project" value={site} onChangeText={setSite} placeholder="e.g. Mt Isa — Hole MI-204" />
         <View style={{ gap: spacing.sm }}>
-          <Field testID="trip-address-input" label="Destination address" value={address} onChangeText={setAddress}
+          <PresetField kind="address" warehouse={wh} testID="trip-address-input" label="Destination address" value={address} onChangeText={setAddress}
             placeholder="Street address, town and postcode" autoComplete="street-address" maxLength={500} />
-          <GoogleMapsAddress address={address} testID="trip-form-address" />
           <Body style={{ color: colors.muted, fontSize: 13 }}>Enter the destination, then open it in Google Maps to check the location or get directions.</Body>
         </View>
 

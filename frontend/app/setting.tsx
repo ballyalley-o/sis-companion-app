@@ -1,3 +1,4 @@
+import { PresetSetting } from "feature/preset/component/preset-setting"
 import { DepartmentSetting } from "feature/directory/component/department-setting"
 import { useLocalSearchParams } from "expo-router"
 import { useState } from "react"
@@ -57,6 +58,7 @@ export default function Setting() {
       >
         {user?.role === "admin" && equipmentFirst && <EquipmentChoice key="equipment-focused" />}
         <AppearanceSetting />
+        {user?.role === "admin" && <PresetSetting />}
         {user?.role === "admin" && <DepartmentSetting />}
         {user?.role === "admin" && !equipmentFirst && <EquipmentChoice />}
         {user?.role === "admin" && (
