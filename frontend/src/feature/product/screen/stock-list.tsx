@@ -1,3 +1,4 @@
+import { warehouseOptions } from "config/warehouse"
 import { StockFilter } from "feature/product/component/stock-filter"
 import { StockTable } from "feature/product/component/stock-table"
 import {
@@ -203,8 +204,7 @@ export default function Stock({ management = false }: { management?: boolean } =
             onChange={setWh}
             options={[
               { label: "All warehouses", value: "" },
-              { label: "Queensland", value: "QLD" },
-              { label: "New South Wales", value: "NSW" },
+              ...warehouseOptions,
             ]}
           />
         ) : (

@@ -1,3 +1,4 @@
+import { warehouseIds, warehouseOptions } from "config/warehouse"
 import { BinRepair } from "feature/warehouse/component/bin-repair"
 import { BinEditor } from "feature/warehouse/component/bin-editor"
 import { BinNamingGuide } from "feature/warehouse/component/bin-naming-guide"
@@ -61,7 +62,7 @@ export default function Bins() {
   const [warehouse, setWarehouse] = useState(user?.warehouse_id || "QLD")
   const wh = isRegionalManager(user)
     ? user.warehouse_id || "QLD"
-    : ["QLD", "NSW"].includes(params.wh || "")
+    : warehouseIds.includes(params.wh || "")
       ? params.wh!
       : warehouse
   const setWh = (value: string) => {
@@ -231,8 +232,7 @@ export default function Bins() {
             value={wh}
             onChange={setWh}
             options={[
-              { label: "Queensland", value: "QLD" },
-              { label: "New South Wales", value: "NSW" },
+              ...warehouseOptions,
             ]}
           />
         </View>

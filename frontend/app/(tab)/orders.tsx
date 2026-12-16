@@ -114,6 +114,8 @@ export default function OrderScreen() {
                 { value: "", label: "All" },
                 ...(
                   [
+                    "draft",
+                    "preparing",
                     "waiting_for_stock",
                     "ready",
                     "on_hold",

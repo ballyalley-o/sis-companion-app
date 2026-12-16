@@ -1,3 +1,4 @@
+from warehouse import WarehouseId, WAREHOUSE_IDS
 """Validate the three-list relationships before importing historical tracking data."""
 import csv
 import hashlib
@@ -108,8 +109,8 @@ class LinkedEquipmentImport:
                 if rn in seen:
                     raise ValueError("Record number is repeated in this file")
                 seen.add(rn)
-                if row["Warehouse"].upper() not in ("QLD", "NSW"):
-                    raise ValueError("Warehouse must be QLD or NSW")
+                if row["Warehouse"].upper() not in WAREHOUSE_IDS:
+                    raise ValueError("Warehouse must be QLD, NSW or TOWNSVILLE")
                 when = source_date(row["Event time"])
                 if not when or not row["Action"]:
                     raise ValueError("Action and Event time are required")
@@ -231,7 +232,7 @@ def register_equipment_link_csv(api, db, roles, scope_wh, audit, iso):
     async def commit(body: LinkedCsvIn, user=Depends(roles("admin"))):
         return await service.commit(body, user)
     @api.get("/equipment-linked-csv/export/{view}")
-    async def export(view: Literal["loan", "handover"], warehouse_id: Literal["QLD", "NSW"] | None = None, user=Depends(roles("admin", "manager"))):
+    async def export(view: Literal["loan", "handover"], warehouse_id: WarehouseId | None = None, user=Depends(roles("admin", "manager"))):
         wh = scope_wh(user, warehouse_id)
         if view == "handover":
             result = await EquipmentHandover(db).list(wh, size=5001)

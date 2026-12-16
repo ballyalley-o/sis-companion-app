@@ -1,3 +1,4 @@
+from warehouse import WarehouseId, WAREHOUSE_IDS
 """Rig/customer dispatch orders with durable, idempotent per-bin allocations.
 
 Works with standalone MongoDB. Stock bucket writes are atomic; multi-bin work is
@@ -35,10 +36,11 @@ class PackageDimensionIn(BaseModel):
 
 class OrderIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    recipient_type: Literal["rig", "customer"]
-    warehouse_id: Literal["QLD", "NSW"]
+    recipient_type: Literal["rig", "customer", "warehouse"]
+    warehouse_id: WarehouseId
     order_number: str = Field(default="", max_length=100)
-    representative_name: str = Field(min_length=1, max_length=160)
+    destination_site: str = Field(default="", max_length=120)
+    representative_name: str = Field(default="", min_length=0, max_length=160)
     dispatch_type: Literal["collection", "delivery", "freight"]
     dispatch_date: str = Field(default="", max_length=10)
     contact_number: str = Field(default="", max_length=80)
@@ -52,24 +54,30 @@ class OrderIn(BaseModel):
     rig_number: str = Field(default="", max_length=80)
     customer_name: str = Field(default="", max_length=200)
     delivery_address: str = Field(default="", max_length=1000)
-    status: Literal["ready", "on_hold"] = "ready"
+    status: Literal["draft", "preparing", "ready", "on_hold"] = "ready"
     pallet_count: int = Field(default=0, ge=0, le=10000)
     stillage_count: int = Field(default=0, ge=0, le=10000)
     notes: str = Field(default="", max_length=4000)
     package_dimensions: list[PackageDimensionIn] = Field(default_factory=list, max_length=1000)
-    items: list[OrderLineIn] = Field(min_length=1, max_length=100)
+    items: list[OrderLineIn] = Field(default_factory=list, max_length=100)
     @model_validator(mode="after")
     def recipient(self):
         if self.dispatch_date:
             date.fromisoformat(self.dispatch_date)
-        if self.recipient_type == "customer":
-            if not self.customer_name:
+        if self.status != "draft" and (not self.items or not self.representative_name):
+            raise ValueError("Enter a representative and at least one product")
+        if self.recipient_type == "warehouse":
+            if self.status != "draft" and self.destination_site not in WAREHOUSE_IDS:raise ValueError("Choose the destination warehouse")
+            self.customer_name = "Legion / SIS " + ("Townsville" if self.destination_site == "TOWNSVILLE" else self.destination_site)
+            self.rig_number = ""
+        elif self.recipient_type == "customer":
+            if self.status != "draft" and not self.customer_name:
                 raise ValueError("Enter the customer name")
             self.rig_number = ""
         else:
             self.customer_name = "Legion Drilling"
             self.rig_number = self.rig_number.upper()
-        if self.dispatch_type in {"delivery", "freight"} and not self.delivery_address:
+        if self.status != "draft" and self.dispatch_type in {"delivery", "freight"} and not self.delivery_address:
             raise ValueError("Enter the delivery address")
         if self.dispatch_type == "collection":
             self.delivery_address = ""
@@ -214,20 +222,21 @@ class OrderService:
                     raise HTTPException(409, "Finish the interrupted operation before editing")
                 if edit is None or order["updated_at"] != edit.expected_updated_at:
                     raise HTTPException(409, "Order changed. Reload it before saving your edits")
-                if order["status"] not in {"ready", "on_hold", "waiting_for_stock"}:
+                if order["status"] not in {"ready", "on_hold", "waiting_for_stock", "draft", "preparing"}:
                     raise HTTPException(409, "Only open orders can be edited")
                 availability = await self.preview(edit, order)
-                if availability["needs_po"] and not edit.allow_waiting_stock:
+                if edit.status not in ("draft","preparing") and availability["needs_po"] and not edit.allow_waiting_stock:
                     raise HTTPException(409, "NEEDS PO: confirm saving this order as Waiting for stock")
                 raw = edit.model_dump(exclude={"client_ref", "expected_updated_at", "allow_waiting_stock"})
                 before = {key: order.get(key) for key in raw}
                 same_stock = order["warehouse_id"] == raw["warehouse_id"] and sorted((line["product_id"], line["qty"]) for line in order["items"]) == sorted((line["product_id"], line["qty"]) for line in raw["items"])
+                same_stock = same_stock and ((order["status"] in ("draft","preparing")) == (raw["status"] in ("draft","preparing")))
                 if same_stock:
                     at = self.iso()
                     new_status = raw["status"] if order["status"] != "waiting_for_stock" else order["status"]
                     await self.db.orders.update_one({"id": oid}, {"$set": {**raw, "items": order["items"], "requested_status": raw["status"], "status": new_status, "total_pallet_stillage": raw["pallet_count"] + raw["stillage_count"], "updated_at": at, f"operations.{op}": True}, "$push": {"history": {"at": at, "status": new_status, "by": user["name"], "action": "edit", "before": before, "after": raw}}})
                     committed = True
-                    await self.audit(user, "order.edit", "order", oid, {"manifest_id": order["manifest_id"]})
+                    await self.audit(user, "order.edit", "order", oid, {"manifest_id": order.get("manifest_id")})
                     return await self.record(oid)
                 pending = {"id": op, "kind": kind, "allow_waiting": True, "phase": "restore_edit", "body": raw, "before": before, "preview": availability}
             if pending and (pending["id"] != op or pending["kind"] != kind) and kind != "cancel":
@@ -242,7 +251,7 @@ class OrderService:
                 pending["phase"] = "allocate_edit"
                 await self.db.orders.update_one({"id": oid}, {"$set": {**raw, "requested_status": raw["status"], "status": "processing", "items": pending["preview"]["items"], "total_item": pending["preview"]["total_item"], "item_line_count": pending["preview"]["item_line_count"], "total_pallet_stillage": pending["preview"]["total_pallet_stillage"], "allocations": [], "pending_operation": pending}})
                 order = await self.record(oid)
-            if not order.get("manifest_id"):
+            if not order.get("manifest_id") and order.get("requested_status") not in ("draft","preparing"):
                 manifest = await self.next_manifest()
                 await self.db.orders.update_one({"id": oid}, {"$set": {"manifest_id": manifest}})
                 order["manifest_id"] = manifest
@@ -250,6 +259,10 @@ class OrderService:
                 lines, allocations = await self.restore(order, user)
                 lines = [{**line, "remaining_qty": 0, "needs_po": False} for line in lines]
                 status = "cancelled"
+            elif order.get("requested_status") in ("draft","preparing"):
+                lines, allocations = await self.summary(order)
+                lines = [{**line,"allocated_qty":0,"needs_po":False} for line in lines]
+                status = order["requested_status"]
             else:
                 lines, allocations = await self.summary(order)
                 # A completed rollback may have left only returned journal entries if cleanup failed.
@@ -280,7 +293,7 @@ class OrderService:
             committed = True
             if status in ("cancelled", "aborted", "waiting_for_stock"):
                 await self.clean(oid)
-            await self.audit(user, f"order.{kind}", "order", oid, {"manifest_id": order["manifest_id"], "status": status})
+            await self.audit(user, f"order.{kind}", "order", oid, {"manifest_id": order.get("manifest_id"), "status": status})
             if status == "aborted":
                 raise HTTPException(409, "Stock changed before creation. Allocations were returned. Review stock and confirm Waiting for stock before trying again.")
             return await self.record(oid)
@@ -305,7 +318,7 @@ class OrderService:
                 raise HTTPException(409, "The earlier submission was cancelled due to changing stock. Review and submit a new reference.")
             return existing
         preview = await self.preview(body)
-        if preview["needs_po"] and not body.allow_waiting_stock:
+        if body.status not in ("draft","preparing") and preview["needs_po"] and not body.allow_waiting_stock:
             raise HTTPException(409, "NEEDS PO: confirm creating this order as Waiting for stock")
         oid, at = uuid.uuid4().hex, self.iso()
         doc = {"id": oid, **raw, "requested_status": body.status, "status": "processing", "items": preview["items"], "total_item": preview["total_item"], "item_line_count": preview["item_line_count"], "total_pallet_stillage": preview["total_pallet_stillage"], "created_at": at, "updated_at": at, "created_by": user["name"], "created_by_id": user["id"], "request_key": key, "fingerprint": fingerprint, "allocations": [], "operations": {}, "pending_operation": {"id": "create", "kind": "create", "allow_waiting": body.allow_waiting_stock}, "history": []}
@@ -341,7 +354,7 @@ def register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso
         query = {"warehouse_id": wh} if wh else {}
         query["status"] = status if status else {"$ne": "aborted"}
         if q.strip():
-            query["$or"] = [{field: {"$regex": re.escape(q.strip()), "$options": "i"}} for field in ("manifest_id", "order_number", "customer_name", "rig_number", "representative_name")]
+            query["$or"] = [{field: {"$regex": re.escape(q.strip()), "$options": "i"}} for field in ("manifest_id", "order_number", "customer_name", "destination_site", "rig_number", "representative_name")]
         total = await db.orders.count_documents(query)
         rows = await db.orders.find(query, NOPROJ).sort("created_at", -1).skip((page - 1) * 50).to_list(50)
         return {"items": rows, "total": total, "page": page, "has_more": page * 50 < total}
@@ -390,6 +403,8 @@ def register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso
             order = await scoped(oid, user)
             if order.get("pending_operation") or order.get("attention_required"):
                 raise HTTPException(409, "Finish the interrupted operation first")
+            if order["status"] in ("draft","preparing"):
+                raise HTTPException(409,"Edit and review this order before allocating or dispatching stock")
             if body.status == order["status"]:
                 if body.status in ("dispatched", "completed"):
                     await service.clean(oid)

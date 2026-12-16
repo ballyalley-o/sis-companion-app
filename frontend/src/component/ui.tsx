@@ -1,3 +1,4 @@
+import { warehouseOptions } from "config/warehouse"
 import { HelpLink } from "component/help-link"
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
@@ -365,7 +366,4 @@ export function Row({ children, style, testID }: { children: React.ReactNode; st
   return <View testID={testID} style={[{ flexDirection: "row", alignItems: "center", gap: spacing.md }, style]}>{children}</View>
 }
 
-export const WAREHOUSES = [
-  { label: "QLD", value: "QLD" },
-  { label: "NSW", value: "NSW" },
-]
+export const WAREHOUSES = warehouseOptions

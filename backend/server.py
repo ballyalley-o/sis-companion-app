@@ -1,3 +1,5 @@
+from warehouse import WarehouseId, WAREHOUSE_IDS, initialize_warehouses
+from pick_list import register_pick_list
 from count_extra import register_count_extra
 from common_item import register_common_items, preferred_products
 from domain.product.location import visible_stock
@@ -143,7 +145,7 @@ def roles(*allowed):
 def scope_wh(user, warehouse_id: Optional[str]):
     """Managers are locked to their warehouse; others may filter or see all."""
     if user["role"] in STATE_ROLES:
-        if user.get("warehouse_id") not in ("QLD", "NSW"):
+        if user.get("warehouse_id") not in WAREHOUSE_IDS:
             raise HTTPException(403, "Your regional warehouse assignment is missing")
         if warehouse_id and warehouse_id != user["warehouse_id"]:
             raise HTTPException(403, "Managers can only access their own warehouse")
@@ -322,15 +324,15 @@ class RigIn(BaseModel):
         if not value:
             raise ValueError("Enter a rig number")
         return value
-    warehouse_id: Optional[Literal["QLD", "NSW"]] = None
+    warehouse_id: Optional[WarehouseId] = None
 
 
 @api.post("/rigs")
 async def add_rig(body: RigIn, user=Depends(roles("admin", "manager"))):
     num = body.number
     warehouse = scope_wh(user, body.warehouse_id)
-    if warehouse not in ("QLD", "NSW"):
-        raise HTTPException(422, "Choose the rig's home state: QLD or NSW")
+    if warehouse not in WAREHOUSE_IDS:
+        raise HTTPException(422, "Choose the rig's home warehouse")
     if await db.rigs.find_one({"number": {"$regex": f"^{re.escape(num)}$", "$options": "i"}}):
         raise HTTPException(409, "Rig already exists")
     try:
@@ -507,6 +509,7 @@ async def common_products(warehouse_id: Optional[str] = None, rig: Optional[str]
 
 
 register_common_items(api, db, current_user, scope_wh, product_with_stock)
+register_pick_list(api, db, current_user, scope_wh)
 
 register_product_routes(api, db, current_user, roles, product_with_stock, ensure_wh_access, audit, iso, nid)
 
@@ -535,7 +538,7 @@ register_position_repair(api, db, roles, audit, iso, nid)
 
 class BinIn(BaseModel):
     code: str = Field(min_length=1, max_length=80)
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     zone: str = ""
     description: str = ""
     name: str = ""
@@ -576,7 +579,7 @@ async def create_bin(body: BinIn, user=Depends(roles("admin"))):
 class BinArchiveIn(BaseModel):
     model_config = {"extra": "forbid", "str_strip_whitespace": True}
     expected_code: str = Field(min_length=1, max_length=80)
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     reason: str = Field(min_length=3, max_length=500)
 
 
@@ -728,7 +731,7 @@ class StockRequestIn(BaseModel):
         return date.fromisoformat(value).isoformat()
 
     type: Literal["take", "return"]
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     driller_name: str = Field(min_length=1, max_length=100)
     assignment_type: Literal["rig", "department"] = "rig"
     rig_id: Optional[str] = None
@@ -1629,7 +1632,7 @@ async def product_trace(pid: str, warehouse_id: Optional[str] = None, user=Depen
     moves = await db.movements.find({"product_id": pid, **whf}, NOPROJ).sort("at", -1).to_list(500)
     # running balance (newest first): walk backwards from current totals
     totals = await warehouse_totals(wh)
-    bal = {w: totals.get((pid, w), 0) for w in (["QLD", "NSW"] if not wh else [wh])}
+    bal = {w: totals.get((pid, w), 0) for w in (list(WAREHOUSE_IDS) if not wh else [wh])}
     for m in moves:
         m["balance_after"] = bal.get(m["warehouse_id"], 0)
         bal[m["warehouse_id"]] = bal.get(m["warehouse_id"], 0) - m["delta"]
@@ -1646,7 +1649,7 @@ async def product_trace(pid: str, warehouse_id: Optional[str] = None, user=Depen
 
 # ---------------------------------------------------------------- stock counts
 class CountIn(BaseModel):
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     type: Literal["stocktake", "cycle"]
     bin_ids: List[str] = []
     name: str = ""
@@ -1898,7 +1901,7 @@ class EquipmentIn(RegistryField):
     name: str = Field(min_length=1, max_length=160)
     category: str = Field(default="", max_length=80)
     make_model: str = Field(default="", max_length=160)
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     home_bin_id: Optional[str] = None
 
 
@@ -2436,7 +2439,7 @@ async def submit_join_request(request: Request):
     email = fields.get("email", [""])[0].strip().lower()
     warehouse = fields.get("warehouse", [""])[0]
     if not (1 <= len(name) <= 100 and len(email) <= 254 and
-            re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) and warehouse in ("QLD", "NSW")):
+            re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) and warehouse in WAREHOUSE_IDS):
         raise HTTPException(422, "Enter a name, valid work email and home warehouse")
     if not fields.get("website") and not await db.users.find_one({"email": email}, {"_id": 1}):
         try:
@@ -2536,6 +2539,8 @@ async def startup():
         if APP_ENV != "development":
             raise RuntimeError("SEED_DEMO_DATA can only be enabled in development")
         await seed_mod.seed(db)
+    await db.warehouses.create_index("id", unique=True)
+    await initialize_warehouses(db)
     await run_in_threadpool(storage.init_storage)
     logger.info("object storage ready")
 

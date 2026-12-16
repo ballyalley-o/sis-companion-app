@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Restore a published position without replacing its identity or publishing a new layout."""
 from typing import Literal
 from fastapi import Depends,HTTPException
@@ -7,7 +8,7 @@ from .repository import WarehouseRepository,read_layout
 
 class PositionRepair(BaseModel):
     model_config=ConfigDict(extra="forbid",str_strip_whitespace=True)
-    warehouse_id:Literal['QLD','NSW']
+    warehouse_id:WarehouseId
     code:str=Field(min_length=1,max_length=80)
     expected_revision:int=Field(ge=0)
     reason:str=Field(min_length=3,max_length=500)

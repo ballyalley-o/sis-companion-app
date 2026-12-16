@@ -1,3 +1,4 @@
+from warehouse import initialize_warehouses
 import asyncio
 import os
 import uuid
@@ -23,16 +24,7 @@ async def main():
             raise RuntimeError("An administrator already exists; bootstrap is only for an empty deployment")
         if await db.users.find_one({"email": email}, {"_id": 1}):
             raise RuntimeError("That email already exists; account setup requires manual review")
-        await db.warehouses.update_one(
-            {"id": "QLD"},
-            {"$setOnInsert": {"code": "QLD", "name": "Queensland Warehouse", "location": "Brisbane, QLD", "zoho_warehouse_id": ""}},
-            upsert=True,
-        )
-        await db.warehouses.update_one(
-            {"id": "NSW"},
-            {"$setOnInsert": {"code": "NSW", "name": "New South Wales Warehouse", "location": "Newcastle, NSW", "zoho_warehouse_id": ""}},
-            upsert=True,
-        )
+        await initialize_warehouses(db)
         await db.users.insert_one({
             "id": uuid.uuid4().hex,
             "email": email,

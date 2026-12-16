@@ -25,6 +25,14 @@ def stamp(): return datetime.now(timezone.utc).isoformat()
 USER = {"id":"admin","name":"Warehouse Admin","role":"admin"}
 
 class ValidationTest(unittest.TestCase):
+    def test_warehouse_destination_and_draft_validation(self):
+        with self.assertRaises(ValidationError): OrderIn(**draft(recipient_type="warehouse"))
+        warehouse = OrderIn(**draft(recipient_type="warehouse", destination_site="TOWNSVILLE"))
+        self.assertEqual(warehouse.customer_name, "Legion / SIS Townsville")
+        self.assertEqual(warehouse.warehouse_id, "QLD")
+        OrderIn(**draft(status="draft", items=[], representative_name=""))
+        with self.assertRaises(ValidationError): OrderIn(**draft(status="ready", items=[]))
+
     def test_conditional_fields(self):
         rig = OrderIn(**draft(rig_number='rig-01',customer_name='ignored'))
         self.assertEqual(rig.customer_name,'Legion Drilling')
@@ -100,6 +108,65 @@ class MongoOrderTest(unittest.IsolatedAsyncioTestCase):
     async def edit(self, order, **changes):
         body = EditIn(**draft(client_ref=uuid.uuid4().hex, expected_updated_at=order["updated_at"], **changes))
         return await self.service.operate(order["id"], "edit_" + body.client_ref, "edit", USER, edit=body)
+    async def test_draft_preparing_ready_stock_lifecycle(self):
+        order = await self.create(status="draft", items=[], representative_name="")
+        second = await self.create(status="draft", items=[], representative_name="")
+        self.assertNotEqual(order["id"], second["id"])
+        self.assertFalse(order.get("manifest_id"))
+        self.assertEqual(await self.quantity(), 6)
+        self.assertIsNone(order["pending_operation"])
+        planning = await self.edit(order, status="preparing")
+        self.assertEqual(planning["status"], "preparing")
+        self.assertEqual(await self.quantity(), 6)
+        ready = await self.edit(planning, status="ready")
+        self.assertEqual(ready["status"], "ready")
+        self.assertEqual(ready["manifest_id"], "0014")
+        self.assertEqual(await self.quantity(), 2)
+        draft_again = await self.edit(ready, status="draft", items=[], representative_name="")
+        self.assertEqual(draft_again["status"], "draft")
+        self.assertEqual(await self.quantity(), 6)
+        self.assertEqual(draft_again["manifest_id"], "0014")
+        self.assertEqual(draft_again["items"], [])
+
+    async def test_preparing_shortage_never_deducts_and_blocks_direct_allocation(self):
+        order = await self.create(status="preparing", items=[{"product_id":"p1","qty":20}])
+        self.assertEqual(order["status"], "preparing")
+        self.assertEqual(await self.quantity(), 6)
+        with self.assertRaises(HTTPException):
+            await self.service.operate(order["id"], "direct-allocate", "allocate", USER)
+        with self.assertRaises(HTTPException):
+            await self.edit(order, status="ready", items=[{"product_id":"p1","qty":20}])
+        waiting = await self.edit(order, status="ready", items=[{"product_id":"p1","qty":20}], allow_waiting_stock=True)
+        self.assertEqual(waiting["status"], "waiting_for_stock")
+        self.assertEqual(await self.quantity(), 6)
+
+    async def test_townsville_stock_is_independent_and_order_cancellation_restores_it(self):
+        from warehouse import initialize_warehouses
+        from domain.warehouse.repository import read_layout
+        await self.db.warehouses.insert_one({"id":"QLD", "name":"Existing warehouse"})
+        await initialize_warehouses(self.db)
+        await initialize_warehouses(self.db)
+        self.assertEqual(await self.db.warehouses.count_documents({}),3)
+        self.assertEqual((await self.db.warehouses.find_one({"id":"QLD"}))["name"],"Existing warehouse")
+        self.assertEqual((await read_layout(self.db,"TOWNSVILLE"))["sections"],[])
+        await self.db.bins.insert_one({"id":"town-bin", "code":"SEC1-L1-B01", "warehouse_id":"TOWNSVILLE", "active":True})
+        await self.db.stock.insert_one({"id":"town-stock", "product_id":"p1", "bin_id":"town-bin", "warehouse_id":"TOWNSVILLE", "qty":9})
+        order = await self.create(warehouse_id="TOWNSVILLE", recipient_type="warehouse", destination_site="QLD")
+        self.assertEqual(order["status"],"ready")
+        self.assertEqual((await self.db.stock.find_one({"id":"town-stock"}))["qty"],5)
+        self.assertEqual((await self.db.stock.find_one({"id":"s1"}))["qty"],6)
+        await self.service.operate(order["id"],"cancel","cancel",USER)
+        self.assertEqual((await self.db.stock.find_one({"id":"town-stock"}))["qty"],9)
+        self.assertEqual((await self.db.stock.find_one({"id":"s1"}))["qty"],6)
+
+    async def test_cancel_draft_without_manifest_or_stock_changes(self):
+        order = await self.create(status="draft", items=[], representative_name="")
+        cancelled = await self.service.operate(order["id"], "cancel", "cancel", USER)
+        self.assertEqual(cancelled["status"], "cancelled")
+        self.assertFalse(cancelled.get("manifest_id"))
+        self.assertEqual(await self.quantity(), 6)
+        self.assertEqual(await self.db.movements.count_documents({}), 0)
+
     async def test_edit_metadata_preserves_allocation_and_manifest(self):
         order = await self.create()
         updated = await self.edit(order, notes="Revised notes", pallet_count=2)

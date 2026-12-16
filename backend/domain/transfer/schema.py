@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Validated transport details and explicit warehouse-transfer commands."""
 from datetime import date
 from typing import Literal
@@ -6,9 +7,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class TransferDraft(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     product_id: str = Field(min_length=1)
-    source_warehouse: Literal["QLD", "NSW"]
+    source_warehouse: WarehouseId
     source_bin: str = Field(min_length=1)
-    destination_warehouse: Literal["QLD", "NSW"]
+    destination_warehouse: WarehouseId
     destination_bin: str = Field(min_length=1)
     quantity: int = Field(ge=1, le=100000000)
     method: Literal["delivery", "freight", "rig_pickup"]

@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Personal common-product shortcuts, isolated by user, warehouse and workflow."""
 from typing import Literal
 from fastapi import Depends, HTTPException
@@ -24,13 +25,13 @@ async def preferred_products(db, user, warehouse, kind, with_stock):
 
 def register_common_items(api, db, current_user, scope_wh, with_stock):
     @api.get("/common-item-preferences")
-    async def get_preferences(warehouse_id: Literal["QLD", "NSW"], kind: Literal["request", "receive"] = "request", user=Depends(current_user)):
+    async def get_preferences(warehouse_id: WarehouseId, kind: Literal["request", "receive"] = "request", user=Depends(current_user)):
         warehouse = scope_wh(user, warehouse_id)
         products = await preferred_products(db, user, warehouse, kind, with_stock)
         return {"customized": products is not None, "products": products or []}
 
     @api.put("/common-item-preferences")
-    async def save_preferences(body: CommonItemIn, warehouse_id: Literal["QLD", "NSW"], kind: Literal["request", "receive"] = "request", user=Depends(current_user)):
+    async def save_preferences(body: CommonItemIn, warehouse_id: WarehouseId, kind: Literal["request", "receive"] = "request", user=Depends(current_user)):
         warehouse = scope_wh(user, warehouse_id)
         key = preference_key(user, warehouse, kind)
         if body.product_ids is None:

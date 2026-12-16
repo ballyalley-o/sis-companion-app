@@ -1,3 +1,4 @@
+import { warehouseIds } from "config/warehouse"
 import { VariantFamily } from "feature/product/component/variant-family"
 import { DeleteCatalogue } from "component/delete-catalogue"
 import { isStaff, useAuth } from "state/auth"
@@ -94,7 +95,7 @@ export default function ProductDetail() {
                 />
               )}
               <Row style={{ marginTop: spacing.sm }}>
-                {["QLD", "NSW"].map((w) => (
+                {warehouseIds.map((w) => (
                   <Card key={w} style={{ flex: 1, backgroundColor: colors.surfaceTertiary }}>
                     <Label>{w}</Label>
                     <Body

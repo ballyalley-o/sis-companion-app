@@ -58,7 +58,8 @@ async function main() {
   const appearance = {}
   const appearanceSource = fs.readFileSync(path.join(__dirname,'../src/component/appearance-setting.tsx'),'utf8')
   vm.runInNewContext(ts.transpileModule(appearanceSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:appearance,require:name=>{
-    if(name==='react/jsx-runtime')return require(name)
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
+    if (name === 'react/jsx-runtime')return require(name)
     if(name==='react-native')return {View:'View'}
     if(name==='component/ui')return new Proxy({}, {get:(_,key)=>key})
     if(name==='design/theme')return h.theme

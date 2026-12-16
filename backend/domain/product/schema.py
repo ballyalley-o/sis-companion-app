@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 from search_terms import SearchTerms
 """Single-SKU product and opening-balance validation."""
 
@@ -7,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class OpeningIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     bin_id: str | None = None
     quantity: int = Field(ge=0, le=100000000)
 

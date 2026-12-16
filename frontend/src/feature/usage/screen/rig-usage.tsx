@@ -1,3 +1,5 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
+import { DateField } from "component/date-field"
 import type { Period, Report } from "feature/usage/model/type"
 import { UsageCharts } from "feature/usage/component/usage-charts"
 import { UsageDetail } from "feature/usage/component/usage-detail"
@@ -105,7 +107,7 @@ export function RigUsageScreen({
         <Card style={{ gap: spacing.md }}>
           <Row style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
             <View style={{ flexGrow: 1, minWidth: 180 }}>
-              <Field
+              <DateField
                 testID="usage-anchor"
                 label="Date within reporting period (YYYY-MM-DD)"
                 value={date}
@@ -140,8 +142,8 @@ export function RigUsageScreen({
               }}
               options={(isRegionalManager(user)
                 ? [user?.warehouse_id || "QLD"]
-                : ["", "QLD", "NSW"]
-              ).map((value) => ({ value, label: value || "All warehouses" }))}
+                : ["", ...warehouseIds]
+              ).map((value) => ({ value, label: warehouseLabel(value) || "All warehouses" }))}
             />
           )}
           <Body>

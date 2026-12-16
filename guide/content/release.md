@@ -77,3 +77,7 @@ Maintenance entries may describe internal module cleanup without changing the us
 workflow. The maintenance cleanup preserves existing accounts, stock, equipment,
 rig IDs, warehouse locations and history. Print previews retain a return link to
 the app; no records are cleared as part of a code cleanup.
+
+## 1.9.0 — Order planning and pick lists
+
+Draft / Preparing orders keep inventory unchanged, Townsville has its own inventory warehouse and is available as an order source or destination, and compact review confirms order details before saving. Personal common pick worksheets can be saved and printed from the stock request form or More. Warehouse editing controls remain visible and date-only inputs use a calendar with DD-Mon-YYYY display.

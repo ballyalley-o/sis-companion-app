@@ -777,3 +777,9 @@ previews all changes, and requires a verified full database backup before applic
 Missing or ambiguous assets block application unless explicitly reviewed. Only named
 `--create-missing` vehicles may be created, with unknown serial/service details and held out of service.
 The import never creates rigs or overwrites loan/stock records. Keep reports/backups in `.maintenance-backup/`.
+
+### Townsville inventory and planning worksheets
+
+Townsville uses the stable warehouse ID `TOWNSVILLE`, separate from the QLD ledger. Startup adds the warehouse reference idempotently without replacing existing warehouse records or seeding stock. Its layout starts empty: an administrator should add the real locations before receiving stock. Orders can dispatch from any warehouse; inter-warehouse inventory movements use the transfer dispatch / receive flow. Asset ownership groups are separate and are not rewritten.
+
+Orders support stock-neutral Draft and Preparing stages. Common pick lists are personal per warehouse and print as worksheets; they do not post stock requests or equipment loans. See the Help centre Order, Stock request and Warehouse map guides.

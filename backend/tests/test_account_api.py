@@ -13,6 +13,14 @@ from account_policy import can_view_rig, role_allowed, session_current
 
 def matches(doc, query):
     for key, expected in query.items():
+        if key == "$expr":
+            # Stock corrections use Mongo's reservation guard; the stub must evaluate it.
+            left, right = expected["$lte"]
+            field, fallback = left["$ifNull"]
+            value = doc.get(field.removeprefix("$"))
+            if (fallback if value is None else value) > right:
+                return False
+            continue
         if key == "$or":
             if not any(matches(doc, branch) for branch in expected): return False
             continue

@@ -72,3 +72,7 @@ next time. Check the destination and quantity before submitting.
 Before posting a normal or purchase-order receipt, enter the **Received date (YYYY-MM-DD)**. It starts with today’s date and can be changed to the actual receiving date. The receipt stores this separately from the system posting timestamp; it does not backdate stock movement timestamps. Older receipts without a received date continue to display their original posting time.
 
 Supplier fields suggest administrator-maintained presets and previously recorded supplier names. You can select a suggestion or type another supplier. Administrators maintain the official list in Settings.
+
+## Calendar date entry
+
+Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.

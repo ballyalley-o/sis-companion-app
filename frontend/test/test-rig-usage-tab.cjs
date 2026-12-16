@@ -9,6 +9,7 @@ const Screen = source('src/feature/usage/screen/rig-usage.tsx', {
   'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': { Redirect: 'Redirect' },
   'component/ui': ui,
+    'component/date-field': { DateField: 'Field' },
   'component/tab-strip': { TabStrip: 'TabStrip' },
   'feature/usage/component/usage-charts': { UsageCharts: 'UsageCharts' },
   'feature/usage/component/usage-detail': { UsageDetail: 'UsageDetail' },

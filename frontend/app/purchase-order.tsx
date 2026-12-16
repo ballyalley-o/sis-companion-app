@@ -1,3 +1,5 @@
+import { warehouseOptions } from "config/warehouse"
+import { DateField } from "component/date-field"
 import { localDate } from "feature/request/model/draft"
 import { isRegionalManager, useAuth } from "state/auth"
 import { purchaseArrivals, type Arrival } from "feature/order/model/arrival"
@@ -204,7 +206,7 @@ function PurchaseOrder() {
             {!order ? <EmptyState icon="barcode-scan" title="Ready for a purchase order" text="Scan the PO reference to load its ordered lines and begin counting arrivals." /> : <>
               <Row style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}>
                 <View style={{ gap: 4, flex: 1 }}>
-                  <Field testID="po-received-date" label="Received date (YYYY-MM-DD)" value={receivedDate} onChangeText={setReceivedDate} maxLength={10}/>
+                  <DateField testID="po-received-date" label="Received date (YYYY-MM-DD)" value={receivedDate} onChangeText={setReceivedDate} maxLength={10}/>
                   <Label>{order.supplier || "SUPPLIER"} · {chosenWarehouse} WAREHOUSE</Label>
                   <H2>{order.number}</H2>
                   <Body style={{ color: colors.muted }}>{order.reference_number ? `Supplier ref ${order.reference_number} · ` : ""}{order.status.replaceAll("_", " ")}</Body>
@@ -216,7 +218,7 @@ function PurchaseOrder() {
               </Row>
 
               {user?.role === "admin" && !order.warehouse_id && (
-                <ChipRow testIDPrefix="po-warehouse" value={warehouse} onChange={setWarehouse} options={[{ label: "Queensland", value: "QLD" }, { label: "New South Wales", value: "NSW" }]} />
+                <ChipRow testIDPrefix="po-warehouse" value={warehouse} onChange={setWarehouse} options={[...warehouseOptions]} />
               )}
 
               <Card style={{ gap: spacing.sm, borderColor: colors.brandPrimary }}>

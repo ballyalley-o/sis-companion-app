@@ -8,6 +8,7 @@ function harness(file, row, management = false) {
   const ui = new Proxy({}, { get: (_, key) => key })
   function dependency(name) {
     if (name === 'component/appearance-shortcut') return { AppearanceShortcut: 'AppearanceShortcut' }
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react') return { useEffect() {}, useState: initial => {
       const i = cursor++

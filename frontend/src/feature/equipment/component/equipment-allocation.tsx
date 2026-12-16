@@ -1,3 +1,5 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
+import { DateField } from "component/date-field"
 import { useState } from "react"
 import { View } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
@@ -149,7 +151,7 @@ export function EquipmentAllocation({ asset }: Props) {
             testIDPrefix="allocation-group"
             value={group}
             onChange={setGroup}
-            options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
+            options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
           />
         )}
         {kind === "group" &&
@@ -160,7 +162,7 @@ export function EquipmentAllocation({ asset }: Props) {
               testIDPrefix="allocation-group"
               value={group}
               onChange={setGroup}
-              options={(groups.data?.groups || []).map((value) => ({ value, label: value }))}
+              options={(groups.data?.groups || []).map((value) => ({ value, label: warehouseLabel(value) }))}
             />
           ))}
         <ChipRow
@@ -173,7 +175,7 @@ export function EquipmentAllocation({ asset }: Props) {
           ]}
         />
         {tenure === "temporary" && (
-          <Field
+          <DateField
             label="Until (optional, YYYY-MM-DD)"
             value={until}
             onChangeText={setUntil}

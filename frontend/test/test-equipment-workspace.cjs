@@ -19,6 +19,7 @@ function dependency(name) {
     if (name === 'feature/equipment/component/equipment-csv-import') return { EquipmentCsvImport: 'EquipmentCsvImport' }
     if (name === 'feature/equipment/service/equipment-csv') return { exportRegistryCsv: async () => {} }
     if (name === 'component/appearance-shortcut') return { AppearanceShortcut: 'AppearanceShortcut' }
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react') return { useState: initial => {
       const i = cursor++
@@ -42,6 +43,7 @@ function dependency(name) {
       else if (url) data = { type: ['Satellite communications'] }
       return { data, refetch: async () => {}, isLoading: false, isFetching: false, isError: false }
     } }
+    if (name === 'component/date-field') return { DateField: 'Field' }
     if (name === 'component/ui') return UI
     if (name === 'design/theme') return { spacing: { sm: 8, md: 12, lg: 20 }, useTheme: () => ({ colors: {} }) }
     return undefined

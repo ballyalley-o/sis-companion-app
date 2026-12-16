@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 from search_terms import SearchTerms
 from domain.product.conflict import sku_conflict
 from domain.product.location import LocationRemoval, LocationRemovalIn, visible_stock
@@ -14,7 +15,7 @@ from equipment_link_csv import latest_loans
 
 class StockIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     bin_id: str
     quantity: int = Field(ge=0, le=100000000)
     expected_quantity: int = Field(ge=0)
@@ -120,7 +121,7 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         return {"ok": True, "quantity": body.quantity, "changed": True}
 
     @api.get("/export/workbook")
-    async def export_workbook(warehouse_id: Literal["QLD", "NSW"] | None = None, user=Depends(roles("admin", "manager"))):
+    async def export_workbook(warehouse_id: WarehouseId | None = None, user=Depends(roles("admin", "manager"))):
         wh = scope_wh(user, warehouse_id)
         query = {"warehouse_id": wh} if wh else {}
         async def rows(collection, filt):

@@ -1,18 +1,28 @@
-# Rig and customer orders
+# Rig, customer and warehouse orders
 
-For warehouse staff managing dispatches from QLD or NSW. Orders are separate from supplier purchase orders and equipment loans.
+For warehouse staff managing dispatches from QLD, NSW or Townsville. Orders are separate from supplier purchase orders and equipment loans.
 
 ## Create an order
 
 1. Open **Order**, then **New order**.
-2. Choose **Internal** or **Customer**. The form changes: rig orders have an optional rig number; customer orders require the customer name.
+2. Choose **Internal rig**, **Customer** or **Warehouse / site**. The form changes: rig orders have an optional rig number; customer orders require the customer name.
 3. Enter the representative, optional order number and dispatch warehouse.
-4. Choose **Customer collection** or **Delivery**. Delivery requires an address. Record the freight handler if applicable.
+4. Choose **Customer collection**, **SIS delivery** or **Freight**. Delivery requires an address. Record the freight handler if applicable.
 5. Add products and quantities. Review available stock; a shortage is highlighted **NEEDS PO**.
 6. Enter pallet/stillage counts and notes. Total items is calculated from quantities, with product-line count shown separately.
-7. Select **Review & create order**.
+7. Select the order stage, then review the compact product / quantity summary and **Confirm & save**. Expand **Dispatch detail** for date, contact, vehicle, consignment and pickup address. Expand **Packing & dimensions** for package counts and dimensions.
 
-Manifest IDs are assigned automatically, starting at **0014** and increasing across warehouses. Printing or revisiting an order does not issue another ID. Failed or cancelled attempts may leave gaps.
+Manifest IDs are assigned when stock allocation is first processed, starting at **0014** and increasing across warehouses. Printing or revisiting an order does not issue another ID. Failed or cancelled attempts may leave gaps.
+
+## Draft and Preparing
+
+Choose **Draft** to save an incomplete order, including one with no products yet. **Preparing** requires a representative, products and the applicable destination / delivery details. Both stages deduct and reserve **no stock**. Other requests and orders can use that stock while planning continues.
+
+Open the saved order and choose **Edit order** to finish it. Select **Ready** or **On hold**, review again and save to allocate the full order. Shortages require explicit Waiting for stock confirmation. Moving an allocated, undispatched order back to Draft or Preparing returns its stock to the original bins and records the change. Its existing manifest ID is retained.
+
+## Warehouse destinations
+
+Choose QLD, NSW or Townsville under **Warehouse / site** and enter the receiving representative and delivery address when required. Townsville is a separate warehouse with its own inventory ledger. Select Townsville as the dispatch warehouse to use its stock; selecting it as the destination does not deduct from its ledger. An order does not credit a receiving warehouse. Use the stock-transfer dispatch / receive workflow when moving inventory between warehouse ledgers.
 
 ## If stock is short
 
@@ -26,6 +36,7 @@ Arrange the purchase outside this module and [receive the missing stock](../rece
 
 Use the Orders list to search for a manifest, order number, customer, representative or rig. Filter by warehouse and status; use Next/Previous for more orders.
 
+- **Draft / Preparing:** planning only; no inventory allocation.
 - **Waiting for stock:** no stock is allocated; receive shortages, then allocate the full order.
 - **Ready:** all stock is allocated and deducted from available inventory.
 - **On hold:** stock is fully allocated, but dispatch is paused.
@@ -37,7 +48,7 @@ Use the Orders list to search for a manifest, order number, customer, representa
 
 Open an order and select **Print manifest / PDF**. Use the browser's Save as PDF option or the device's print sheet.
 
-The manifest includes the automatic ID, representative, customer/rig, dispatch details, items and allocated bins, pallet/stillage totals, notes and receipt-signature space. Waiting/processing and cancelled manifests display a prominent **not for dispatch** warning. Print only the allocated quantities for physical dispatch.
+The manifest includes the automatic ID, representative, customer/rig, dispatch details, items and allocated bins, pallet/stillage totals, notes and receipt-signature space. Draft/Preparing, waiting/processing and cancelled manifests display a prominent **not for dispatch** warning. Print only the allocated quantities for physical dispatch.
 
 ## Cancel or recover
 

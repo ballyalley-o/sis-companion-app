@@ -8,6 +8,8 @@ export type PackageDimension = {
 }
 
 export type OrderStatus =
+  | "draft"
+  | "preparing"
   | "processing"
   | "waiting_for_stock"
   | "ready"
@@ -17,6 +19,8 @@ export type OrderStatus =
   | "cancelled"
   | "aborted"
 export const ORDER_STATUS: Record<OrderStatus, string> = {
+  draft: "Draft",
+  preparing: "Preparing",
   processing: "Allocating stock",
   waiting_for_stock: "Waiting for stock",
   ready: "Ready",
@@ -40,10 +44,11 @@ export type OrderLine = {
 }
 export type Order = {
   package_dimensions?: PackageDimension[]
-  requested_status?: "ready" | "on_hold"
+  requested_status?: "draft" | "preparing" | "ready" | "on_hold"
   id: string
   manifest_id?: string
-  recipient_type: "rig" | "customer"
+  recipient_type: "rig" | "customer" | "warehouse"
+  destination_site?: string
   warehouse_id: string
   order_number: string
   representative_name: string

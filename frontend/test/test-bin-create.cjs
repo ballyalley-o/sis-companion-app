@@ -3,6 +3,7 @@ let state=[],cursor=0,effects=[],params={wh:'NSW',create:'1',code:'SEC1-L1-B1'},
 const router={setParams:p=>Object.assign(params,p)}
 const output={}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/bins.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:output,require:n=>{
+ if(n==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
  if(n==='react/jsx-runtime')return require(n)
  if(n==='react')return {useState:x=>{let i=cursor++;if(!(i in state))state[i]=x;return[state[i],v=>state[i]=v]},useEffect:f=>effects.push(f)}
  if(n==='react-native')return {View:'View',FlatList:'FlatList',RefreshControl:'RefreshControl',Platform:{OS:'web'}}

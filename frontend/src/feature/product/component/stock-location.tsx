@@ -1,3 +1,4 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { Pressable, View } from "react-native"
 import { isRegionalManager } from "state/auth"
 import { PATH } from "route/path"
@@ -52,7 +53,7 @@ export function StockLocation({
           testIDPrefix="stock-edit-warehouse"
           value={warehouse}
           onChange={chooseWarehouse}
-          options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
+          options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
         />
       )}
       <Field

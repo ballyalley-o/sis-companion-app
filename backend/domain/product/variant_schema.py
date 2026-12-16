@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 from search_terms import SearchTerms
 """Variant-group request validation."""
 
@@ -26,7 +27,7 @@ class VariantGroupIn(BaseModel):
     description: str = Field(default="", max_length=2000)
     unit: str = Field(default="ea", min_length=1, max_length=30)
     reorder_level: int = Field(default=0, ge=0)
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     bin_id: str | None = None
     parent_product_id: str | None = Field(default=None, min_length=1)
     base_value: str | None = Field(default=None, min_length=1, max_length=80)

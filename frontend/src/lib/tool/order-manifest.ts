@@ -18,7 +18,7 @@ export function manifestHtml(order: Order) {
   const waiting =
     !order.manifest_id ||
     order.status === "waiting_for_stock" ||
-    order.status === "processing" ||
+    order.status === "processing" || order.status === "draft" || order.status === "preparing" ||
     order.attention_required
   const cancelled = order.status === "cancelled" || order.status === "aborted"
   const field = (label: string, value?: unknown) =>

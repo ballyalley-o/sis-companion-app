@@ -54,6 +54,13 @@ class InternalTest(unittest.TestCase):
         self.assertEqual(self.db.movements.rows[0]["bin_code"], "SEC1-L1-B1")
         self.assertEqual(self.stock().status_code, 409)
         self.assertEqual(len(self.db.movements.rows), 1)
+    def test_stock_correction_cannot_reduce_below_reserved_quantity(self):
+        self.db.stock.rows[0]["transfer_reserved"] = 4
+        self.assertEqual(self.stock(quantity=3).status_code,409)
+        self.assertEqual(self.db.stock.rows[0]["qty"],5)
+        self.assertEqual(len(self.db.movements.rows),0)
+        self.assertEqual(self.stock(quantity=8).status_code,200)
+
     def test_insufficient_access_and_wrong_bin(self):
         self.assertEqual(self.stock(warehouse_id="NSW").status_code, 403)
         self.assertEqual(self.stock(bin_id="missing").status_code, 400)
