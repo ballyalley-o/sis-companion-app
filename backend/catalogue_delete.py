@@ -1,11 +1,17 @@
 """Remove individual catalogue entries without discarding transaction evidence."""
 from fastapi import Depends, HTTPException
 from inventory_mode import INTERNAL
+from pydantic import BaseModel
+from typing import Literal
+
+class ProductDeleteIn(BaseModel):
+    confirm: Literal[True]
+
 
 
 def register_delete_routes(api, db, roles, audit, iso):
     @api.delete("/products/{pid}")
-    async def delete_product(pid: str, user=Depends(roles("admin"))):
+    async def delete_product(pid: str, body: ProductDeleteIn, user=Depends(roles("admin"))):
         if not INTERNAL:
             raise HTTPException(409, "Catalogue deletion is available in internal mode only")
         product = await db.products.find_one({"id": pid, "archived": {"$ne": True}})
@@ -15,8 +21,10 @@ def register_delete_routes(api, db, roles, audit, iso):
             raise HTTPException(409, "Record the removal or correction of remaining stock in every bin before deleting this product")
         if await db.stock_requests.find_one({"items.product_id": pid, "status": {"$in": ["pending", "awaiting_purchase", "processing"]}}):
             raise HTTPException(409, "Resolve this product's open stock requests before deleting it")
-        if await db.orders.find_one({"items.product_id": pid, "status": {"$in": ["processing", "ready", "on_hold", "waiting_for_stock"]}}):
+        if await db.orders.find_one({"items.product_id": pid, "status": {"$in": ["draft", "preparing", "processing", "ready", "on_hold", "waiting_for_stock"]}}):
             raise HTTPException(409, "Complete or cancel this product's active dispatch orders before deleting it")
+        if await db.warehouse_transfers.find_one({"product_id": pid, "status": {"$in": ["draft", "preparing", "ready", "dispatching", "in_transit", "cancelling"]}}):
+            raise HTTPException(409, "Complete or cancel this product's warehouse transfers before deleting it")
         if await db.trips.find_one({"items.product_id": pid, "status": {"$in": ["pending", "approved", "prepared"]}}):
             raise HTTPException(409, "Remove this product from upcoming trip allocations before deleting it")
         await db.products.update_one({"id": pid}, {"$set": {"archived": True, "deleted_at": iso(), "deleted_by": user["id"]}})
