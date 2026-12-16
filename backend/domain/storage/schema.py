@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from search_terms import SearchTerms
@@ -26,7 +27,7 @@ class StorageEdit(StorageDetail):
 
 class StorageCreate(StorageDetail):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    warehouse_id: Literal['QLD','NSW']
+    warehouse_id: WarehouseId
     reference: str = Field(min_length=1,max_length=80)
     description: str = Field(default='',max_length=1000)
     nicknames: SearchTerms = Field(default_factory=list)

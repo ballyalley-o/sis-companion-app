@@ -82,3 +82,11 @@ After selecting one, the highlighted panel shows **Rig no.: 21**.
 In a **Return** request, each selected product has **Change return bin (optional)**. Open it, search an active location in the selected warehouse by code or nickname, select the destination and choose **Use return bin**. The quantity you entered stays the same. **Keep current bin** cancels the change. Take requests retain their selected source location.
 
 Submitting a return requests approval; stock and its movement history update when warehouse staff approve it, using the chosen return destination.
+
+## Printable common pick list
+
+Open **Customize / print pick list** from the request form, or **More → Order & request → Common pick list**. Select your warehouse, use your common products, search for additional products, or add a manual tool / equipment name. Adjust quantities, units and bin notes, and remove unwanted lines. **Save my list** stores your personal worksheet for that warehouse.
+
+Select **Print / PDF** to open the printable worksheet. On the web, choose **Print / save PDF** and the printer or Save as PDF destination. **Back to pick list** returns to the app. Native devices use the system PDF sharing / printing options. Blank quantities can be completed by hand.
+
+This is a picking worksheet only: it does not submit a take request, change stock or sign out equipment. Submit the actual request and complete any equipment checklist / sign-out separately.

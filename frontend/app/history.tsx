@@ -1,3 +1,4 @@
+import { warehouseOptions } from "config/warehouse"
 import { isRegionalManager, useAuth } from "state/auth"
 import { useEffect, useState }                                                                                  from "react"
 import { Pressable, ScrollView, TextInput, View }                                                               from "react-native"
@@ -78,7 +79,7 @@ export default function StockHistory() {
             </Card>
             {!isRegionalManager(user) && (
               <View style={{ marginHorizontal: -spacing.lg }}>
-                <ChipRow testIDPrefix="history-wh" value={wh} onChange={setWh} options={[{ label: "All", value: "ALL" }, { label: "QLD", value: "QLD" }, { label: "NSW", value: "NSW" }]} />
+                <ChipRow testIDPrefix="history-wh" value={wh} onChange={setWh} options={[{ label: "All", value: "ALL" }, ...warehouseOptions]} />
               </View>
             )}
 

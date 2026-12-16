@@ -1,3 +1,4 @@
+from warehouse import WarehouseId, WAREHOUSE_IDS
 """Warehouse transfer commands; each side is controlled by its warehouse staff."""
 from typing import Literal
 from fastapi import Depends, Query, HTTPException
@@ -10,7 +11,7 @@ def register_warehouse_transfer(api, db, roles, ensure, iso, nid, reserved_qty):
     staff = roles("manager", "admin")
 
     @api.get("/stock-transfer/destination-bin")
-    async def destination_bins(warehouse_id: Literal["QLD", "NSW"], user=Depends(staff)):
+    async def destination_bins(warehouse_id: WarehouseId, user=Depends(staff)):
         # Source staff may choose a receiving bin, but cannot edit its warehouse.
         if user.get("warehouse_id"):
             service.access(user, user["warehouse_id"])
@@ -29,8 +30,8 @@ def register_warehouse_transfer(api, db, roles, ensure, iso, nid, reserved_qty):
             service.access(user, warehouse)
         else:
             try:
-                service.access(user, "QLD")
-                service.access(user, "NSW")
+                for known_warehouse in WAREHOUSE_IDS:
+                    service.access(user, known_warehouse)
             except HTTPException:
                 warehouse = user.get("warehouse_id")
                 if not warehouse:

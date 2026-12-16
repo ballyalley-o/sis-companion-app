@@ -198,3 +198,11 @@ Check the published warehouse layout before creating a new position; adding a bi
 Administrators can use **Bin & QR labels → Restore a layout position**. Enter the full code, such as `SEC4-L1-B06`, provide a reason and confirm. The app checks the current layout revision and that the position exists in it. An existing inactive bin is reactivated with its original ID; a missing record is created only for that position. Stock, equipment, other bins and historical movement snapshots are not rewritten.
 
 If the position is not configured in the published layout, update the layout first. Duplicate legacy records require administrator review rather than automatic replacement.
+
+## Editing controls beside the layout
+
+Administrators have an always-visible editing toolbar at the bottom of the layout editor. Select an area on the drawing, then use the arrow controls to move it by the configured step. **Settings** scrolls to the selected area's detailed controls; **Map** returns to the drawing. Undo and Redo apply to unsaved changes. The toolbar's **Save** follows the same confirmation and location-removal checks as the detailed editor; moving an area alone never changes stock or bin IDs.
+
+## Townsville warehouse
+
+Townsville has its own inventory quantities, bins and layout. It begins with an empty map; an administrator should select **Townsville → Edit warehouse layout**, add and name its actual areas, then Save. No QLD racks, bins, addresses or stock are copied. Receive stock directly into its bins or dispatch and receive a warehouse transfer to move stock there. Existing QLD and NSW records keep their IDs and history. Warehouse-specific accounts retain their existing access boundaries.

@@ -1,3 +1,4 @@
+import { warehouseOptions } from "config/warehouse"
 import { isRegionalManager, roleLabel, canReviewRequest, isStaff, useAuth } from "state/auth"
 import { HelpLink } from "component/help-link"
 import { AppearanceShortcut } from "component/appearance-shortcut"
@@ -73,7 +74,7 @@ export default function Home() {
 
         {!isRegionalManager(user) && (
           <ChipRow testIDPrefix="dashboard-wh" value={wh} onChange={setWh}
-            options={[{ label: "All sites", value: "ALL" }, { label: "Queensland", value: "QLD" }, { label: "New South Wales", value: "NSW" }]} />
+            options={[{ label: "All sites", value: "ALL" }, ...warehouseOptions]} />
         )}
 
         <View style={[s.grid, desktop && { gap: spacing.lg }]}>

@@ -1,3 +1,4 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { rigClassificationOptions, rigClassificationLabel } from "feature/rig/model/classification"
 import { RigContents } from "feature/rig/component/rig-contents"
 import { StorageWorkspace } from "feature/storage/component/storage-workspace"
@@ -387,8 +388,8 @@ export default function RigAccount() {
             setWarehouse(value)
             setSupervisor("")
           }}
-          options={(isRegionalManager(user) ? [user?.warehouse_id || "QLD"] : ["QLD", "NSW"]).map(
-            (value) => ({ value, label: value }),
+          options={(isRegionalManager(user) ? [user?.warehouse_id || "QLD"] : warehouseIds).map(
+            (value) => ({ value, label: warehouseLabel(value) }),
           )}
         />
         <Body>Existing configured rigs cannot be transferred between warehouses here.</Body>

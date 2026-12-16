@@ -1,3 +1,5 @@
+import { warehouseOptions } from "config/warehouse"
+import { DateField } from "component/date-field"
 import { PresetField } from "feature/preset/component/preset-field"
 import { isRegionalManager, useAuth } from "state/auth"
 import { PATH } from 'route/path'
@@ -77,7 +79,7 @@ export default function TripForm() {
 
   const submit = async () => {
     if (!driller || !rig) return toast("Select driller and rig", "error")
-    if (!DATE_RE.test(start) || !DATE_RE.test(end)) return toast("Dates must be YYYY-MM-DD", "error")
+    if (!DATE_RE.test(start) || !DATE_RE.test(end)) return toast("Choose valid start and end dates", "error")
     if (end < start) return toast("End date is before start date", "error")
     if (!items.length) return toast("Add the items you need", "error")
     setBusy(true)
@@ -105,7 +107,7 @@ export default function TripForm() {
           <View style={{ gap: spacing.sm }}>
             <Label>Warehouse</Label>
             <View style={{ marginHorizontal: -spacing.lg }}>
-              <ChipRow testIDPrefix="trip-wh" value={wh} onChange={setWh} options={[{ label: "Queensland", value: "QLD" }, { label: "New South Wales", value: "NSW" }]} />
+              <ChipRow testIDPrefix="trip-wh" value={wh} onChange={setWh} options={[...warehouseOptions]} />
             </View>
           </View>
         )}
@@ -118,8 +120,8 @@ export default function TripForm() {
           <View style={{ marginHorizontal: -spacing.lg }}><ChipRow testIDPrefix="trip-rig" value={rig} onChange={setRig} options={(rigs.data || []).map((r) => ({ label: r.number, value: r.number }))} /></View>
         </View>
         <Row style={{ alignItems: "flex-start" }}>
-          <View style={{ flex: 1 }}><Field testID="trip-start-input" label="Start (YYYY-MM-DD)" value={start} onChangeText={setStart} placeholder="2026-07-01" keyboardType="numbers-and-punctuation" /></View>
-          <View style={{ flex: 1 }}><Field testID="trip-end-input" label="End (YYYY-MM-DD)" value={end} onChangeText={setEnd} placeholder="2026-07-14" keyboardType="numbers-and-punctuation" /></View>
+          <View style={{ flex: 1 }}><DateField testID="trip-start-input" label="Start (YYYY-MM-DD)" value={start} onChangeText={setStart} placeholder="2026-07-01" keyboardType="numbers-and-punctuation" /></View>
+          <View style={{ flex: 1 }}><DateField testID="trip-end-input" label="End (YYYY-MM-DD)" value={end} onChangeText={setEnd} placeholder="2026-07-14" keyboardType="numbers-and-punctuation" /></View>
         </Row>
         <Field testID="trip-site-input" label="Site / project" value={site} onChangeText={setSite} placeholder="e.g. Mt Isa — Hole MI-204" />
         <View style={{ gap: spacing.sm }}>

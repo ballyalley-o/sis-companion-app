@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Retry-safe internal stock transfers for standalone MongoDB and Atlas."""
 import hashlib
 import logging
@@ -10,9 +11,9 @@ from domain.transfer.stock import available_filter
 
 class TransferIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    source_warehouse: Literal["QLD", "NSW"]
+    source_warehouse: WarehouseId
     source_bin: str
-    destination_warehouse: Literal["QLD", "NSW"]
+    destination_warehouse: WarehouseId
     destination_bin: str
     quantity: int = Field(ge=1, le=100000000)
     expected_quantity: int = Field(ge=0)

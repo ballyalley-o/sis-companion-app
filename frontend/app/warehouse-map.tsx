@@ -1,3 +1,4 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { StorageWorkspace } from "feature/storage/component/storage-workspace"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ScrollViewInstance } from "react-native"
@@ -325,8 +326,8 @@ function WarehouseMapContent() {
               testIDPrefix="map-warehouse"
               options={(isRegionalManager(user)
                 ? [user.warehouse_id || "QLD"]
-                : ["QLD", "NSW"]
-              ).map((value) => ({ label: value, value }))}
+                : warehouseIds
+              ).map((value) => ({ label: warehouseLabel(value), value }))}
               value={wh}
               onChange={(value) => {
                 setWh(value)

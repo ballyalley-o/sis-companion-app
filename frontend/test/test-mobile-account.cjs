@@ -27,6 +27,7 @@ function load(file, native = false) {
   vm.runInNewContext(output, { exports: exported, require: name => {
     if (name === 'react') return { ...realReact, useState: value => [value, () => {}], useEffect() {}, useRef: value => ({ current: value }) }
     if (name === 'component/appearance-shortcut') return { AppearanceShortcut: 'AppearanceShortcut' }
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react-native') return { Platform: { OS: os }, View: 'View', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width: 320 }) }
     if (name === 'expo-image') return { Image: 'Image' }
@@ -40,6 +41,7 @@ function load(file, native = false) {
     if (name === 'lib/hook') return { useApi: endpoint => ({ data: endpoint === '/account' ? { user: { ...user, active: true }, rigs: user.role === "senior_driller" ? assignedRigs : [] } : [] }), fmtDate: () => '' }
     if (name === 'state/auth') return { useAuth: () => ({ user, ready: true }), roleLabel: role => role, isStaff: account => Boolean(account && ['manager','senior_drilling_manager','general_manager','administrator_2','admin'].includes(account.role)), hasMaintenanceDepartment: role => ["fitter", "maintenance_manager"].includes(role), hasPersonalRigs: role => ["driller", "senior_driller"].includes(role), accountRoles: [], assignmentFields: () => ({}) }
     if (name === 'route/path') return { PATH: {} }
+    if (name === 'component/date-field') return { DateField: 'Field' }
     if (name === 'component/ui') return ui
     if (name === 'component/microsoft-sign-in') return { MicrosoftConnect: 'MicrosoftConnect' }
     if (name === 'component/version-info') return { VersionInfo: 'VersionInfo' }

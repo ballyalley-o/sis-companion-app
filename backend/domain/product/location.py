@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Reasoned, replayable removal of one product/location allocation."""
 
 import hashlib
@@ -11,7 +12,7 @@ from inventory_mode import INTERNAL
 
 class LocationRemovalIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     bin_id: str = Field(min_length=1)
     expected_quantity: int = Field(ge=0, le=100000000)
     reason: str = Field(min_length=3, max_length=500)

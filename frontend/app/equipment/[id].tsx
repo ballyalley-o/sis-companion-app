@@ -1,3 +1,5 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
+import { DateField } from "component/date-field"
 import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
 import { TermEditor } from "component/term-editor"
 import { equipmentNicknames } from "feature/equipment/model/nickname"
@@ -524,8 +526,10 @@ export default function EquipmentDetail() {
                               ]
                             : []),
                         ] as const
-                      ).map(([key, label]) => (
-                        <Field
+                      ).map(([key, label]) => {
+                        const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(key) ? DateField : Field
+                        return (
+                        <Input
                           key={key}
                           label={label}
                           value={registry[key] || ""}
@@ -534,7 +538,8 @@ export default function EquipmentDetail() {
                           }
                           maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
                         />
-                      ))}
+                        )
+                      })}
                       <TermEditor
                         label="Equipment nicknames"
                         values={nicknames}
@@ -589,7 +594,7 @@ export default function EquipmentDetail() {
                             setRegistry((current) => ({ ...current, asset_status }))
                           }
                           options={(options.data?.asset_status || ["Active", "Inactive"]).map(
-                            (value) => ({ value, label: value }),
+                            (value) => ({ value, label: warehouseLabel(value) }),
                           )}
                         />
                       )}
@@ -661,7 +666,7 @@ export default function EquipmentDetail() {
                           onChange={setRegistryStatus}
                           options={(options.data?.status || [])
                             .filter((value) => !["Signed out", "Overdue"].includes(value))
-                            .map((value) => ({ value, label: value }))}
+                            .map((value) => ({ value, label: warehouseLabel(value) }))}
                         />
                       )}
                       <Label>Home base</Label>
@@ -676,7 +681,7 @@ export default function EquipmentDetail() {
                             setStorageBin("")
                             setRegistry((current) => ({ ...current, storage_location_text: "" }))
                           }}
-                          options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
+                          options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
                         />
                       )}
                       {!loan && (

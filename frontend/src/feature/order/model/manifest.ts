@@ -8,11 +8,13 @@ export const manifestTitle = (order: Order) =>
       : "Customer delivery manifest"
 
 export const manifestNotice = (order: Order) =>
-  order.status === "cancelled" || order.status === "aborted"
-    ? "CANCELLED — NOT FOR DISPATCH"
-    : !order.manifest_id ||
-        order.status === "waiting_for_stock" ||
-        order.status === "processing" ||
-        order.attention_required
-      ? "NOT READY — WAITING FOR STOCK / PROCESSING"
-      : orderStatus(order)
+  order.status === "draft" || order.status === "preparing"
+    ? "DRAFT / PREPARING — NOT FOR DISPATCH"
+    : order.status === "cancelled" || order.status === "aborted"
+      ? "CANCELLED — NOT FOR DISPATCH"
+      : !order.manifest_id ||
+          order.status === "waiting_for_stock" ||
+          order.status === "processing" ||
+          order.attention_required
+        ? "NOT READY — WAITING FOR STOCK / PROCESSING"
+        : orderStatus(order)

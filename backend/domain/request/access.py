@@ -1,3 +1,4 @@
+from warehouse import WAREHOUSE_IDS
 """Visibility and review scope for stock requests."""
 
 from fastapi import HTTPException
@@ -7,7 +8,7 @@ from account_policy import FIELD_ROLES
 def request_filter(user, warehouse=None, mine=False):
     if user["role"] == "maintenance_manager":
         home = user.get("warehouse_id")
-        if home not in ("QLD", "NSW") or warehouse and warehouse != home:
+        if home not in WAREHOUSE_IDS or warehouse and warehouse != home:
             raise HTTPException(403, "Choose your assigned warehouse")
         return {
             "warehouse_id": home,
@@ -23,7 +24,7 @@ def ensure_request_access(user, request):
     if user["role"] == "maintenance_manager":
         if (
             request.get("department") != "Maintenance"
-            or user.get("warehouse_id") not in ("QLD", "NSW")
+            or user.get("warehouse_id") not in WAREHOUSE_IDS
             or request["warehouse_id"] != user["warehouse_id"]
         ):
             raise HTTPException(

@@ -1,3 +1,4 @@
+import { warehouseOptions } from "config/warehouse"
 import { FeatureGate } from "component/feature-gate"
 import { useState } from "react"
 import { Pressable, View } from "react-native"
@@ -94,7 +95,7 @@ function KitEditor() {
           <View style={{ gap: spacing.sm }}>
             <Label>Warehouse</Label>
             <View style={{ marginHorizontal: -spacing.lg }}>
-              <ChipRow testIDPrefix="kit-wh" value={wh} onChange={setWh} options={[{ label: "Queensland", value: "QLD" }, { label: "New South Wales", value: "NSW" }]} />
+              <ChipRow testIDPrefix="kit-wh" value={wh} onChange={setWh} options={[...warehouseOptions]} />
             </View>
           </View>
         )}

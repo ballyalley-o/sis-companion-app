@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.9.0",
+    "date": "2026-12-16",
+    "title": "Order planning and printable pick lists",
+    "notes": [
+      "Save incomplete Draft orders or complete Preparing orders without deducting or reserving stock. Review the compact item summary before saving; Ready / On hold allocates only a fully available order. Draft printouts are marked not for dispatch.",
+      "Townsville is a separate inventory warehouse with independent stock, bin layout, receiving, transfers and order dispatch. Its layout starts empty for administrators to configure; existing QLD/NSW stock is unchanged. Warehouse orders support all three destinations; stock transfers retain their dispatch / receive workflow.",
+      "Customize a personal common product / tool pick list per warehouse, save quantities and notes, and print or save a PDF worksheet with a Back option. Worksheets never post requests or equipment loans.",
+      "Warehouse layout editing has an always-visible move, undo, redo and Save toolbar. Date-only fields use calendar selection and DD-Mon-YYYY display while preserving ISO dates in records."
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2026-12-15",
     "title": "Operational presets and stock workspace",

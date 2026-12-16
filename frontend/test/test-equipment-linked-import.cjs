@@ -14,6 +14,7 @@ const compile = file => ts.transpileModule(fs.readFileSync(path.join(__dirname, 
 vm.runInNewContext(compile('src/feature/equipment/component/equipment-linked-import.tsx'), {
   exports: exported,
   require: name => {
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react') return { useState: initial => {
       const index = cursor++

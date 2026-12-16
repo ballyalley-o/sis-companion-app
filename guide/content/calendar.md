@@ -20,3 +20,7 @@ Use the address actions available on your deployment to open a map or directions
 ## Reorders
 
 The Reorders screen also tracks reorder records associated with trips and low stock. These records are distinct from the stock-request purchase draft. Do not assume that marking a local reorder Ordered has sent a supplier PO in Zoho.
+
+## Calendar date entry
+
+Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.

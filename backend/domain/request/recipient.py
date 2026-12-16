@@ -1,3 +1,4 @@
+from warehouse import WAREHOUSE_IDS
 """Resolve recipients on the server; never trust free-typed rig names as authority."""
 
 from fastapi import HTTPException
@@ -11,11 +12,11 @@ from account_policy import (
 
 
 async def request_options(db, user, warehouse=None):
-    if warehouse and warehouse not in ("QLD", "NSW"):
-        raise HTTPException(422, "Choose QLD or NSW")
+    if warehouse and warehouse not in WAREHOUSE_IDS:
+        raise HTTPException(422, "Choose QLD, NSW or Townsville")
     if user["role"] in STATE_ROLES:
         if (
-            user.get("warehouse_id") not in ("QLD", "NSW")
+            user.get("warehouse_id") not in WAREHOUSE_IDS
             or warehouse
             and warehouse != user["warehouse_id"]
         ):

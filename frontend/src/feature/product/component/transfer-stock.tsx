@@ -1,3 +1,5 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
+import { DateField } from "component/date-field"
 import { PresetField } from "feature/preset/component/preset-field"
 import { ConsignmentScanner } from "feature/order/component/consignment-scanner"
 import { WarehouseTransferList } from "feature/product/component/warehouse-transfer"
@@ -301,7 +303,7 @@ export function TransferStock({
                 setDestinationWarehouse(value)
                 setDestination([])
               }}
-              options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
+              options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
             />
             <BinSelector
               testID="transfer-destination"
@@ -391,13 +393,13 @@ export function TransferStock({
                     />
                   </>
                 )}
-                <Field
+                <DateField
                   label="Planned dispatch / collection date (YYYY-MM-DD)"
                   value={dispatchDate}
                   onChangeText={setDispatchDate}
                   maxLength={10}
                 />
-                <Field
+                <DateField
                   label="Expected arrival (YYYY-MM-DD)"
                   value={arrival}
                   onChangeText={setArrival}

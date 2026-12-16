@@ -1,3 +1,4 @@
+import { DateField } from "component/date-field"
 import { View } from "react-native"
 import { TermEditor } from "component/term-editor"
 import { Body, Button, ChipRow, ErrorState, Field, H3, Label, Row, Sheet } from "component/ui"
@@ -103,9 +104,11 @@ export function EquipmentCreate({
                   ]
                 : []),
             ] as const
-          ).map(([key, label]) => (
+          ).map(([key, label]) => {
+            const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(key) ? DateField : Field
+            return (
             <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
-              <Field
+              <Input
                 key={key}
                 testID={`equipment-create-${key}`}
                 label={label}
@@ -115,7 +118,8 @@ export function EquipmentCreate({
                 onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
               />
             </View>
-          ))}
+            )
+          })}
         </View>
         <SerialField
           testID="equipment-create-serial_number"

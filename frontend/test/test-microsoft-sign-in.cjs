@@ -14,6 +14,7 @@ async function check(purpose, cancelled = false) {
   const exports = {}
   vm.runInNewContext(source, { exports, require: name => {
     if (name === 'react') return { useState: v => [v, () => {}], useMemo: fn => fn(), useEffect() {} }
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react-native') return { Platform: { OS: 'web' }, View: 'View' }
     if (name === 'expo-constants') return { default: {}, ExecutionEnvironment: { StoreClient: 'storeClient' } }

@@ -1,3 +1,4 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { CurrentOwner } from "feature/equipment/component/current-owner"
 import { columns, tone, type ViewKind, type RecordRow, type Result, type Column } from "feature/equipment/model/record"
 import { EquipmentCreate } from "feature/equipment/component/equipment-create"
@@ -357,8 +358,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }}
             options={(isRegionalManager(user)
               ? [user.warehouse_id || "QLD"]
-              : ["", "QLD", "NSW"]
-            ).map((value) => ({ value, label: value || "All warehouses" }))}
+              : ["", ...warehouseIds]
+            ).map((value) => ({ value, label: warehouseLabel(value) || "All warehouses" }))}
           />
         </View>
         {view !== "handover" && (
@@ -644,7 +645,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }}
             options={[
               { value: "", label: "All" },
-              ...(options.data?.type || []).map((value) => ({ value, label: value })),
+              ...(options.data?.type || []).map((value) => ({ value, label: warehouseLabel(value) })),
             ]}
           />
           <Label>Maintenance</Label>
@@ -657,7 +658,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }}
             options={[
               { value: "", label: "All" },
-              ...(options.data?.maintenance || []).map((value) => ({ value, label: value })),
+              ...(options.data?.maintenance || []).map((value) => ({ value, label: warehouseLabel(value) })),
             ]}
           />
           <Label>Sort by</Label>
@@ -703,7 +704,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <Button title="Done" onPress={() => setTools(false)} />
         </View>
       </Sheet>
-      <EquipmentCreate model={creation} focused={focused} desktop={desktop} admin={user?.role === "admin"} warehouses={isRegionalManager(user) ? [user.warehouse_id || "QLD"] : ["QLD", "NSW"]} options={options} onManageTypes={() => router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })} />
+      <EquipmentCreate model={creation} focused={focused} desktop={desktop} admin={user?.role === "admin"} warehouses={isRegionalManager(user) ? [user.warehouse_id || "QLD"] : warehouseIds} options={options} onManageTypes={() => router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })} />
     </View>
   )
 }

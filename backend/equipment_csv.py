@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Microsoft Lists-compatible registry CSV, with a preview and create-only import."""
 import csv
 import hashlib
@@ -164,7 +165,7 @@ def register_equipment_csv(api, db, roles, scope_wh, audit, iso, nid):
         return await service.commit(body, user)
 
     @api.get("/equipment-csv/export")
-    async def export(warehouse_id: Literal["QLD", "NSW"] | None = None, user=Depends(roles("admin", "manager"))):
+    async def export(warehouse_id: WarehouseId | None = None, user=Depends(roles("admin", "manager"))):
         wh = scope_wh(user, warehouse_id)
         scope = {"warehouse_id": wh} if wh else {}
         equipment = await db.equipment.find({**scope, "archived": {"$ne": True}}, {"_id": 0}).sort("code", 1).to_list(MAX_EXPORT + 1)

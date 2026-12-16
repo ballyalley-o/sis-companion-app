@@ -16,6 +16,7 @@ function harness(file, params, record) {
     'lib/hook': { fmtDate: value => value, useApi: url => ({ data: !url ? undefined : url?.startsWith('/kits?') || url === '/rigs' || url === '/drillers' || url === '/zoho/sync-log' || url?.startsWith('/products') ? [] : data, refetch() {} }) },
     'lib/api': { api: async () => ({}) },
     'component/ui': ui,
+    'component/date-field': { DateField: props => React.createElement('Field',props) },
     'component/feature-gate': { FeatureGate: 'FeatureGate' },
     'component/suggest': { CommonItems: 'CommonItems', DidYouMean: 'DidYouMean' },
     'component/google-maps-address': { GoogleMapsAddress: 'GoogleMapsAddress' },

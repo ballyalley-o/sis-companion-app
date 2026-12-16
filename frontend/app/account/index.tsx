@@ -1,3 +1,4 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { MicrosoftConnect } from "component/microsoft-sign-in"
 import { useState } from "react"
 import { Platform, ScrollView, View, useWindowDimensions } from "react-native"
@@ -150,7 +151,7 @@ export default function Account() {
       <Label>Role</Label>
       <ChipRow testIDPrefix="account-role" value={accessRole} onChange={value => { setAccessRole(value); setAccessRig([]) }} options={accountRoles.map(value => ({ value, label: roleLabel(value) }))} />
       <Label>Home warehouse</Label>
-      <ChipRow testIDPrefix="account-warehouse" value={accessWarehouse} onChange={value => { setAccessWarehouse(value); setAccessRig([]) }} options={[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), "QLD", "NSW"].map(value => ({ value, label: value || "All warehouses" }))} />
+      <ChipRow testIDPrefix="account-warehouse" value={accessWarehouse} onChange={value => { setAccessWarehouse(value); setAccessRig([]) }} options={[...(["admin", "general_manager", "administrator_2"].includes(accessRole) ? [""] : []), ...warehouseIds].map(value => ({ value, label: warehouseLabel(value) || "All warehouses" }))} />
       {hasPersonalRigs(accessRole) && <Label>{accessRole === "senior_driller" ? "Assigned rigs" : "Assigned rig"}</Label>}
       {hasMaintenanceDepartment(accessRole) && <Body>Department: Maintenance</Body>}
       {hasPersonalRigs(accessRole) && (rig.isError ? <ErrorState message={rig.error.message} onRetry={rig.refetch} /> : <Row style={{ flexWrap: "wrap" }}>{(rig.data || []).filter(r => r.warehouse_id === accessWarehouse).map(r => <Button key={r.id} title={r.number} variant={accessRig.includes(r.id) ? "primary" : "secondary"} onPress={() => setAccessRig(accessRig.includes(r.id) ? accessRig.filter(id => id !== r.id) : accessRole === "driller" ? [r.id] : [...accessRig, r.id])} />)}</Row>)}

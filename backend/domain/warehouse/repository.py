@@ -17,7 +17,7 @@ async def read_layout(db, warehouse):
         "title": f"{warehouse} warehouse",
         "revision": 0,
         "configured": False,
-        "sections": DEFAULT_SECTIONS,
+        "sections": [] if warehouse == "TOWNSVILLE" else DEFAULT_SECTIONS,
     }
 
 
