@@ -1,3 +1,4 @@
+import { ArchiveEmptyAllocation, type EmptyAllocation } from "feature/product/component/archive-empty-allocation"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { DateField } from "component/date-field"
 import { PresetField } from "feature/preset/component/preset-field"
@@ -48,6 +49,7 @@ export function TransferStock({
   const { user } = useAuth()
   const query = useQueryClient()
   const toast = useToast()
+  const [emptyAllocation,setEmptyAllocation]=useState<EmptyAllocation|null>(null)
   const [open, setOpen] = useState(false)
   const [sourceId, setSourceId] = useState("")
   const [destinationWarehouse, setDestinationWarehouse] = useState(warehouse)
@@ -165,8 +167,10 @@ export function TransferStock({
         }
         setTransportPending(draft)
         await api("/stock-transfer", { method: "POST", body: draft })
-      } else
-        await api(`/products/${product.id}/transfer`, { method: "POST", body })
+      } else {
+        const result = await api<{empty_source_allocation?:EmptyAllocation|null}>(`/products/${product.id}/transfer`, { method: "POST", body })
+        setEmptyAllocation(result.empty_source_allocation || null)
+      }
       setTransportPending(null)
       setPending(null)
       setOpen(false)
@@ -195,6 +199,7 @@ export function TransferStock({
   }
   return (
     <>
+      {emptyAllocation && <ArchiveEmptyAllocation key={`${emptyAllocation.bin_id}:${emptyAllocation.warehouse_id}`} allocation={emptyAllocation} onClose={()=>setEmptyAllocation(null)}/>}
       <Card style={{ gap: spacing.sm }}>
         <H3>Transfer stock</H3>
         <Body>

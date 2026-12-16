@@ -81,3 +81,7 @@ the app; no records are cleared as part of a code cleanup.
 ## 1.9.0 — Order planning and pick lists
 
 Draft / Preparing orders keep inventory unchanged, Townsville has its own inventory warehouse and is available as an order source or destination, and compact review confirms order details before saving. Personal common pick worksheets can be saved and printed from the stock request form or More. Warehouse editing controls remain visible and date-only inputs use a calendar with DD-Mon-YYYY display.
+
+## 1.9.1 — Product deletion and empty allocations
+
+Administrators confirm product deletion before it leaves the active catalogue. Transfers which empty a source allocation offer to archive that product allocation, with a recorded reason, while retaining the physical bin. Keeping the allocation makes no change.
