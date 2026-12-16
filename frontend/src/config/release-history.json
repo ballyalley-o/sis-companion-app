@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-16",
+    "title": "Rig tool lists and printable stock requests",
+    "notes": [
+      "Manage rig has a visible Back button. Rig tool lists support editable categories, quantities or measurements, identifiers, specifications and custom detail fields. Suggested tool names follow the supplied packing-list categories; quantities remain user-entered.",
+      "Warehouse tools in More includes Printable stock request. Suggested products are ranked by approved take requests for the selected warehouse. Customize the saved items and blank rows, then print a Take or Return form with name, rig, department, date, time, SKU, quantity and signature.",
+      "Shared buttons, cards, fields and drawers use more compact spacing while retaining readable input text and touch targets."
+    ]
+  },
+  {
+    "version": "1.9.1",
+    "date": "2026-12-16",
+    "title": "Confirmed product deletion and empty allocations",
+    "notes": [
+      "Only administrators can delete a product. Deletion requires explicit confirmation and keeps transaction history; stock and open order / transfer checks must be resolved first.",
+      "After a bin transfer or warehouse dispatch empties a product allocation, choose Archive product allocation or Keep allocation. Archiving records the reason in history and keeps the physical bin and other products available. Stock is checked again before archiving."
+    ]
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-16",
     "title": "Order planning and printable pick lists",

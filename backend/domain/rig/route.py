@@ -69,8 +69,12 @@ def register_rig_content(api,db,current_user,roles,ensure_wh_access,audit,iso):
         await rig_for(identity,user)
         old=await db.rig_contents.find_one({'id':item,'rig_id':identity},{'_id':0})
         if not old:raise HTTPException(404,'Rig item not found')
-        event={'at':iso(),'by':user['name'],'reason':body.note,'before':{key:old.get(key) for key in ('name','quantity','unit')},'after':body.model_dump(exclude={'expected_version'})}
-        result=await db.rig_contents.update_one({'id':item,'rig_id':identity,'version':body.expected_version},{'$set':{**body.model_dump(exclude={'expected_version'}),'updated_at':event['at'],'updated_by':user['name']},'$inc':{'version':1},'$push':{'history':event}})
+        values=body.model_dump(exclude={'expected_version'})
+        for field in ('category','details','identifier','detail_fields'):
+            if field not in body.model_fields_set:
+                values.pop(field,None)
+        event={'at':iso(),'by':user['name'],'reason':body.note,'before':{key:old.get(key) for key in ('name','quantity','unit','category','details','identifier','detail_fields')},'after':{**{key:old.get(key) for key in ('name','quantity','unit','category','details','identifier','detail_fields')},**values}}
+        result=await db.rig_contents.update_one({'id':item,'rig_id':identity,'version':body.expected_version},{'$set':{**values,'updated_at':event['at'],'updated_by':user['name']},'$inc':{'version':1},'$push':{'history':event}})
         if not result.matched_count:raise HTTPException(409,'Rig contents changed; reopen before editing')
         await audit(user,'rig.contents_update','rig',identity,event)
         return {'ok':True}

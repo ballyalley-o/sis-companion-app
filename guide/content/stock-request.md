@@ -83,10 +83,12 @@ In a **Return** request, each selected product has **Change return bin (optional
 
 Submitting a return requests approval; stock and its movement history update when warehouse staff approve it, using the chosen return destination.
 
-## Printable common pick list
+## Printable stock request form
 
-Open **Customize / print pick list** from the request form, or **More → Order & request → Common pick list**. Select your warehouse, use your common products, search for additional products, or add a manual tool / equipment name. Adjust quantities, units and bin notes, and remove unwanted lines. **Save my list** stores your personal worksheet for that warehouse.
+Open **More → Warehouse tools → Printable stock request**, or the print-list shortcut in the request form. Suggestions are ranked by the number of approved Take requests in the selected warehouse, counting a product once per request even when it came from multiple bins. Pending requests and returns are excluded. With no picking history, search the catalogue and choose your own products.
 
-Select **Print / PDF** to open the printable worksheet. On the web, choose **Print / save PDF** and the printer or Save as PDF destination. **Back to pick list** returns to the app. Native devices use the system PDF sharing / printing options. Blank quantities can be completed by hand.
+Add suggested items individually or use the suggested list, then remove unwanted rows and add other catalogue products or manual items. Quantity may remain blank for handwriting. Choose **0–20 blank rows** (six by default) so crews can write in extra items. **Save form** stores your personal item selection and blank-row count for that warehouse.
 
-This is a picking worksheet only: it does not submit a take request, change stock or sign out equipment. Submit the actual request and complete any equipment checklist / sign-out separately.
+Choose Take or Return. Leave requester details blank for a reusable form, or expand **Requester details** to enter name, rig, department, date and time. The printed form has separate Product / item, SKU and Qty / unit columns, blank rows and a signature line. **Print / PDF** opens a preview with a Back option and the browser print / Save as PDF controls; native devices use the system sharing / printing options.
+
+Printing does not submit a request or change stock. Give the signed form to the warehouse team for approval and recording, and complete equipment sign-out separately when required.

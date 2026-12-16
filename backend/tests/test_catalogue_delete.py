@@ -29,7 +29,7 @@ class Collection(EditableCollection):
 class DeleteTest(unittest.TestCase):
     def setUp(self):
         self.user = {'id': 'admin', 'name': 'Admin', 'role': 'admin'}
-        self.db = SimpleNamespace(**{key: Collection() for key in ('products', 'equipment', 'stock', 'stock_requests', 'trips', 'orders')})
+        self.db = SimpleNamespace(**{key: Collection() for key in ('products', 'equipment', 'stock', 'stock_requests', 'trips', 'orders', 'warehouse_transfers')})
         self.db.products.rows = [{'id': 'p', 'sku': 'SKU'}]
         self.db.equipment.rows = [{'id': 'e', 'code': 'KIT', 'status': 'available', 'current_loan_id': None}]
         self.audit = AsyncMock()
@@ -44,27 +44,42 @@ class DeleteTest(unittest.TestCase):
         app.include_router(api)
         self.client = TestClient(app)
     def test_product_removed_without_destroying_history(self):
-        self.assertEqual(self.client.delete('/products/p').status_code, 200)
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code, 200)
         self.assertTrue(self.db.products.rows[0]['archived'])
-        self.assertEqual(self.client.delete('/products/p').status_code, 404)
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code, 404)
         self.audit.assert_awaited_once()
+    def test_product_delete_requires_explicit_confirmation_and_admin(self):
+        self.assertEqual(self.client.delete('/products/p').status_code,422)
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':False}).status_code,422)
+        for role in ['driller','manager','senior_drilling_manager','general_manager','administrator_2','fitter','maintenance_manager','senior_driller']:
+            self.user['role']=role
+            self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code,403)
+        self.assertNotIn('archived',self.db.products.rows[0])
+
+    def test_draft_order_and_in_transit_stock_block_deletion(self):
+        self.db.orders.rows.append({'items':[{'product_id':'p'}],'status':'draft'})
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code,409)
+        self.db.orders.rows.clear()
+        self.db.warehouse_transfers.rows.append({'product_id':'p','status':'in_transit'})
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code,409)
+
     def test_remaining_stock_blocks_deletion(self):
         self.db.stock.rows.append({'product_id': 'p', 'qty': 1})
-        self.assertEqual(self.client.delete('/products/p').status_code, 409)
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code, 409)
         self.assertNotIn('archived', self.db.products.rows[0])
     def test_pending_request_and_upcoming_trip_block_deletion(self):
         self.db.stock_requests.rows.append({'items': [{'product_id': 'p'}], 'status': 'pending'})
-        self.assertEqual(self.client.delete('/products/p').status_code, 409)
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code, 409)
         self.db.stock_requests.rows.clear()
         self.db.trips.rows.append({'items': [{'product_id': 'p'}], 'status': 'approved'})
-        self.assertEqual(self.client.delete('/products/p').status_code, 409)
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code, 409)
     def test_equipment_loan_blocks_deletion(self):
         self.db.equipment.rows[0].update(status='checked_out', current_loan_id='l')
         self.assertEqual(self.client.delete('/equipment/e').status_code, 409)
     def test_equipment_delete_and_permissions(self):
         self.user['role'] = 'administrator_2'
         self.assertEqual(self.client.delete('/equipment/e').status_code, 403)
-        self.assertEqual(self.client.delete('/products/p').status_code, 403)
+        self.assertEqual(self.client.request('DELETE','/products/p',json={'confirm':True}).status_code, 403)
         self.user['role'] = 'admin'
         self.assertEqual(self.client.delete('/equipment/e').status_code, 200)
         self.assertTrue(self.db.equipment.rows[0]['archived'])

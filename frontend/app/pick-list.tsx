@@ -1,6 +1,6 @@
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { useState } from "react"
-import { ScrollView, View } from "react-native"
+import { ScrollView, View, useWindowDimensions } from "react-native"
 import { useLocalSearchParams } from "expo-router"
 import { api } from "lib/api"
 import { useApi } from "lib/hook"
@@ -20,10 +20,22 @@ import {
   Row,
   useToast,
 } from "component/ui"
+import { DateField } from "component/date-field"
 import { useTheme } from "design/theme"
 import { printPickList } from "feature/pick-list/service/print"
-import { type PickLine, type PickTemplate } from "feature/pick-list/model/worksheet"
-type Product = { id: string; name: string; sku: string; unit?: string }
+import {
+  type PickLine,
+  type PickTemplate,
+  type RequestForm,
+} from "feature/pick-list/model/worksheet"
+type Product = { id: string; name: string; sku: string; unit?: string; uses?: number }
+const asLine = (product: Product): PickLine => ({
+  name: product.name,
+  reference: product.sku,
+  unit: product.unit || "ea",
+  quantity: null,
+  note: "",
+})
 export default function PickList() {
   const { user } = useAuth(),
     params = useLocalSearchParams<{ wh?: string }>(),
@@ -32,7 +44,7 @@ export default function PickList() {
   const saved = useApi<PickTemplate>(`/pick-list-template?warehouse_id=${warehouse}`)
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header title="Common pick list" />
+      <Header title="Printable stock request" subtitle="Warehouse tools" />
       {!isRegionalManager(user) && (
         <ChipRow
           testIDPrefix="pick-list-warehouse"
@@ -59,38 +71,41 @@ export default function PickList() {
 }
 function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate }) {
   const toast = useToast(),
-    { colors } = useTheme()
+    { colors } = useTheme(),
+    desktop = useWindowDimensions().width >= 900
   const [lines, setLines] = useState<PickLine[]>(saved.lines),
     [revision, setRevision] = useState(saved.revision),
     [search, setSearch] = useState(""),
     [name, setName] = useState(""),
     [busy, setBusy] = useState(false)
+  const [blankRows, setBlankRows] = useState(String(saved.blank_rows ?? 6)),
+    [form, setForm] = useState<RequestForm>({ kind: "take" }),
+    [date, setDate] = useState(""),
+    [detailOpen, setDetailOpen] = useState(false)
+  const suggestions = useApi<Product[]>(`/pick-list-suggestions?warehouse_id=${warehouse}`)
   const products = useApi<Product[]>(
     search.trim() ? `/products?warehouse_id=${warehouse}&q=${encodeURIComponent(search)}` : null,
   )
-  const common = useApi<Product[]>(`/products/common?warehouse_id=${warehouse}&kind=request`)
+  const validTime = !form.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(form.time)
+  const validBlanks = /^\d+$/.test(blankRows) && Number(blankRows) <= 20
   const change = (index: number, patch: Partial<PickLine>) =>
     setLines((current) => current.map((line, i) => (i === index ? { ...line, ...patch } : line)))
   const add = (product: Product) =>
-    setLines((current) => [
-      ...current,
-      {
-        name: product.name,
-        reference: product.sku,
-        unit: product.unit || "ea",
-        quantity: null,
-        note: "",
-      },
-    ])
+    setLines((current) =>
+      current.some((line) => line.reference === product.sku)
+        ? current
+        : [...current, asLine(product)].slice(0, 100),
+    )
   const save = async () => {
+    if (!validBlanks || busy) return
     setBusy(true)
     try {
       const result = await api<PickTemplate>(`/pick-list-template?warehouse_id=${warehouse}`, {
         method: "PUT",
-        body: { revision, lines },
+        body: { revision, lines, blank_rows: Number(blankRows) },
       })
       setRevision(result.revision)
-      toast("Pick list saved")
+      toast("Request form saved")
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not save", "error")
     } finally {
@@ -101,57 +116,158 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
     <ScrollView
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
-        padding: 16,
-        gap: 12,
-        maxWidth: 1000,
+        padding: 12,
+        gap: 10,
+        maxWidth: 1050,
         width: "100%",
         alignSelf: "center",
-        paddingBottom: 60,
+        paddingBottom: 50,
       }}
     >
       <Body>
-        Customize your {warehouse} worksheet. Add common products or tools, quantities and bin
-        notes. Printing does not change stock.
+        Choose common warehouse items, customize your list and leave blank rows for anything else.
+        Print a blank form or add requester details.
       </Body>
-      <Row style={{ flexWrap: "wrap" }}>
+      <Row style={{ flexWrap: "wrap", gap: 8 }}>
         <Button
-          title="Use common products"
-          variant="secondary"
-          disabled={!common.data?.length || lines.length >= 100}
-          onPress={() =>
-            setLines((current) =>
-              [
-                ...current,
-                ...(common.data || [])
-                  .filter((product) => !current.some((line) => line.reference === product.sku))
-                  .map((product) => ({
-                    name: product.name,
-                    reference: product.sku,
-                    unit: product.unit || "ea",
-                    quantity: null,
-                    note: "",
-                  })),
-              ].slice(0, 100),
-            )
-          }
+          testID="pick-list-save"
+          title="Save form"
+          loading={busy}
+          disabled={!validBlanks}
+          onPress={save}
         />
-        <Button testID="pick-list-save" title="Save my list" loading={busy} onPress={save} />
         <Button
           testID="pick-list-print"
           title="Print / PDF"
           icon="printer"
-          disabled={!lines.length}
+          disabled={!validBlanks || !validTime || (!lines.length && !Number(blankRows))}
           onPress={() => {
-            void printPickList(
-              warehouse,
-              lines,
-              `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`,
-            ).catch((error) => toast(error.message, "error"))
+            void printPickList(warehouse, lines, date, {
+              ...form,
+              blankRows: Number(blankRows),
+            }).catch((error) => toast(error.message, "error"))
           }}
+        />
+        <Button
+          title={detailOpen ? "Hide form details" : "Requester details (optional)"}
+          variant="ghost"
+          onPress={() => setDetailOpen(!detailOpen)}
         />
       </Row>
       <Card style={{ gap: 8 }}>
-        <Field label="Find product" value={search} onChangeText={setSearch} />
+        <Row style={{ flexWrap: "wrap", gap: 10 }}>
+          <View style={{ width: 160 }}>
+            <Field
+              testID="pick-list-blank-rows"
+              label="Blank rows (0–20)"
+              value={blankRows}
+              onChangeText={setBlankRows}
+              keyboardType="number-pad"
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 180 }}>
+            <ChipRow
+              testIDPrefix="pick-list-kind"
+              value={form.kind || "take"}
+              onChange={(kind) =>
+                setForm((current) => ({ ...current, kind: kind as "take" | "return" }))
+              }
+              options={[
+                { value: "take", label: "Take" },
+                { value: "return", label: "Return" },
+              ]}
+            />
+          </View>
+        </Row>
+        {detailOpen && (
+          <View style={{ gap: 8 }}>
+            <Row style={{ flexWrap: "wrap" }}>
+              {(
+                [
+                  ["name", "Name"],
+                  ["rig", "Rig"],
+                  ["department", "Department"],
+                  ["time", "Time (HH:mm)"],
+                ] as const
+              ).map(([key, label]) => (
+                <View key={key} style={{ width: desktop ? "48%" : "100%" }}>
+                  <Field
+                    label={label}
+                    value={form[key] || ""}
+                    onChangeText={(value) => setForm((current) => ({ ...current, [key]: value }))}
+                    maxLength={key === "time" ? 5 : 120}
+                  />
+                </View>
+              ))}
+            </Row>
+            <DateField
+              testID="pick-list-date"
+              label="Request date"
+              value={date}
+              onChangeText={setDate}
+            />
+          </View>
+        )}
+      </Card>
+      <Card style={{ gap: 6 }}>
+        <H3>Suggested common items</H3>
+        <Body>
+          Ranked by approved take requests in {warehouseLabel(warehouse)}. Pending requests and
+          returns are excluded.
+        </Body>
+        {suggestions.isLoading ? (
+          <Loading />
+        ) : suggestions.isError ? (
+          <ErrorState message={suggestions.error.message} onRetry={suggestions.refetch} />
+        ) : !suggestions.data?.length ? (
+          <Body>No picking history yet. Search the catalogue below to build your form.</Body>
+        ) : (
+          <>
+            <Button
+              title="Use suggested items"
+              variant="secondary"
+              disabled={lines.length >= 100}
+              onPress={() =>
+                setLines((current) =>
+                  [
+                    ...current,
+                    ...(suggestions.data || [])
+                      .slice(0, 8)
+                      .filter((product) => !current.some((line) => line.reference === product.sku))
+                      .map(asLine),
+                  ].slice(0, 100),
+                )
+              }
+            />
+            {suggestions.data.slice(0, 8).map((product) => (
+              <Row key={product.id} style={{ gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Body style={{ fontSize: 14, fontWeight: "700" }}>{product.name}</Body>
+                  <Label>
+                    {product.sku} · {product.uses} take requests
+                  </Label>
+                </View>
+                <Button
+                  testID={`pick-suggest-${product.id}`}
+                  title={lines.some((line) => line.reference === product.sku) ? "Added" : "Add"}
+                  variant="ghost"
+                  disabled={
+                    lines.length >= 100 || lines.some((line) => line.reference === product.sku)
+                  }
+                  onPress={() => add(product)}
+                />
+              </Row>
+            ))}
+          </>
+        )}
+      </Card>
+      <Card style={{ gap: 8 }}>
+        <Field
+          label="Find product"
+          value={search}
+          onChangeText={setSearch}
+          placeholder="SKU or product name"
+        />
         {products.isLoading && <Loading />}
         {products.isError && (
           <ErrorState message={products.error.message} onRetry={products.refetch} />
@@ -165,7 +281,7 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
             <Button
               title="Add"
               variant="ghost"
-              disabled={lines.length >= 100}
+              disabled={lines.length >= 100 || lines.some((line) => line.reference === product.sku)}
               onPress={() => {
                 add(product)
                 setSearch("")
@@ -173,53 +289,60 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
             />
           </Row>
         ))}
-        <Field
-          label="Tool / equipment name"
-          value={name}
-          onChangeText={setName}
-          placeholder="Manual tool or kit"
-        />
-        <Button
-          title="Add tool"
-          disabled={!name.trim() || lines.length >= 100}
-          variant="secondary"
-          onPress={() => {
-            setLines((current) => [
-              ...current,
-              { name: name.trim(), reference: "", unit: "ea", quantity: null, note: "" },
-            ])
-            setName("")
-          }}
-        />
+        <Row style={{ alignItems: "flex-end", gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Field
+              label="Other item / tool"
+              value={name}
+              onChangeText={setName}
+              placeholder="Optional manual item"
+              maxLength={200}
+            />
+          </View>
+          <Button
+            title="Add item"
+            disabled={!name.trim() || lines.length >= 100}
+            variant="secondary"
+            onPress={() => {
+              setLines((current) => [
+                ...current,
+                { name: name.trim(), reference: "", unit: "ea", quantity: null, note: "" },
+              ])
+              setName("")
+            }}
+          />
+        </Row>
       </Card>
-      <H3>{lines.length} worksheet lines</H3>
+      <H3>
+        {lines.length} selected items · {validBlanks ? blankRows : "—"} blank rows
+      </H3>
       {lines.map((line, index) => (
         <View
           key={index}
-          style={{ padding: 10, borderWidth: 1, borderColor: colors.border, gap: 8 }}
+          style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border, gap: 6 }}
         >
-          <Row>
-            <View style={{ flex: 1 }}>
-              <Body style={{ fontWeight: "700" }}>
+          <Row style={{ gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Body style={{ fontWeight: "700", fontSize: 14 }}>
                 {index + 1}. {line.name}
               </Body>
-              <Label>{line.reference || "Tool / equipment"}</Label>
+              <Label>{line.reference || "Manual item"}</Label>
+            </View>
+            <View style={{ width: 85 }}>
+              <PickQuantity
+                key={`${line.name}:${index}`}
+                index={index}
+                value={line.quantity}
+                onChange={(quantity) => change(index, { quantity })}
+              />
             </View>
             <IconButton
               icon="close"
               onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
             />
           </Row>
-          <Row style={{ flexWrap: "wrap" }}>
-            <View style={{ width: 110 }}>
-              <PickQuantity
-                key={`${line.name}:${line.reference}:${index}`}
-                index={index}
-                value={line.quantity}
-                onChange={(quantity) => change(index, { quantity })}
-              />
-            </View>
-            <View style={{ width: 90 }}>
+          <Row style={{ gap: 8 }}>
+            <View style={{ width: 85 }}>
               <Field
                 label="Unit"
                 value={line.unit}
@@ -227,9 +350,9 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
                 onChangeText={(unit) => change(index, { unit })}
               />
             </View>
-            <View style={{ flex: 1, minWidth: 150 }}>
+            <View style={{ flex: 1 }}>
               <Field
-                label="Note / bin"
+                label="Note (optional)"
                 value={line.note}
                 maxLength={300}
                 onChangeText={(note) => change(index, { note })}
@@ -241,7 +364,6 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
     </ScrollView>
   )
 }
-
 function PickQuantity({
   index,
   value,
@@ -255,13 +377,13 @@ function PickQuantity({
   return (
     <Field
       testID={`pick-quantity-${index}`}
-      label="Quantity"
+      label="Qty"
       value={text}
       keyboardType="decimal-pad"
       onChangeText={(next) => {
         if (next !== "" && !/^\d+(\.\d*)?$/.test(next)) return
         const quantity = next === "" ? null : Number(next)
-        if (quantity !== null && quantity <= 0) return
+        if (quantity !== null && (quantity <= 0 || quantity > 1000000)) return
         setText(next)
         onChange(quantity)
       }}

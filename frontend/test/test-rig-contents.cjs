@@ -22,7 +22,8 @@ const pickup = {
 }
 const { RigContents } = source("src/feature/rig/component/rig-contents.tsx", {
   react,
-  "react-native": { View: "View" },
+  "react-native": { View: "View", Pressable:"Pressable",useWindowDimensions:()=>({width:390}) },
+  "design/theme":{useTheme:()=>({colors:{}})},
   "@tanstack/react-query": { useQueryClient: () => ({ invalidateQueries: async () => {} }) },
   "lib/api": { api: async (url, options) => writes.push({ url, ...options }) },
   "lib/hook": {

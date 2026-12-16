@@ -1,3 +1,4 @@
+from domain.product.empty_allocation import empty_source_allocation
 from warehouse import WarehouseId, WAREHOUSE_IDS
 """Warehouse transfer commands; each side is controlled by its warehouse staff."""
 from typing import Literal
@@ -50,7 +51,8 @@ def register_warehouse_transfer(api, db, roles, ensure, iso, nid, reserved_qty):
 
     @api.post("/stock-transfer/{identity}/dispatch")
     async def dispatch(identity: str, user=Depends(staff)):
-        return await service.dispatch(identity, user)
+        row = await service.dispatch(identity, user)
+        return {**row, "empty_source_allocation": await empty_source_allocation(db, row["product_id"], row["source_warehouse"], row["source_bin"])}
 
     @api.post("/stock-transfer/{identity}/receive")
     async def receive(identity: str, body: Receipt, user=Depends(staff)):

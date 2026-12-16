@@ -21,22 +21,22 @@ const useStyles = makeStyles((c) => ({
   body     : { fontFamily: fonts.text, fontSize: 15, flexShrink: 1, color: c.onSurfaceSecondary },
   label    : { fontFamily: fonts.text, fontSize: 12, flexShrink: 1, color: c.muted, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "700" },
   mono     : { fontFamily: fonts.displaySemi, fontSize: 18, color: c.onSurfaceSecondary, letterSpacing: 1 },
-  btn      : { minHeight: 56, borderRadius: radius.md, paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  btnLg    : { minHeight: 72 },
-  btnText  : { fontFamily: fonts.display, fontSize: 20, flexShrink: 1, textAlign: "center", letterSpacing: 1, textTransform: "uppercase" },
-  card     : { backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: spacing.lg },
+  btn      : { minHeight: 48, borderRadius: radius.md, paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  btnLg    : { minHeight: 60 },
+  btnText  : { fontFamily: fonts.display, fontSize: 18, flexShrink: 1, textAlign: "center", letterSpacing: 1, textTransform: "uppercase" },
+  card     : { backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: spacing.md },
   pill     : { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, height: 26, borderRadius: radius.sm, alignSelf: "flex-start" },
   pillText : { fontFamily: fonts.text, fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   chip     : { minHeight: 40, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1.5, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   chipText : { fontFamily: fonts.text, fontSize: 14, fontWeight: "700" },
-  input    : { minHeight: 56, backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.lg, color: c.onSurface, fontFamily: fonts.text, fontSize: 17 },
+  input    : { minHeight: 48, backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.lg, color: c.onSurface, fontFamily: fonts.text, fontSize: 16 },
   header   : { backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.divider, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.md },
-  iconBtn  : { width: 48, height: 48, borderRadius: radius.md, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.border },
+  iconBtn  : { width: 44, height: 44, borderRadius: radius.md, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.border },
   center   : { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   toast    : { position: "absolute", left: spacing.lg, right: spacing.lg, borderRadius: radius.md, padding: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md },
   toastText: { flex: 1, fontFamily: fonts.text, fontSize: 15, fontWeight: "700" },
   sheetBg  : { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
-  sheet    : { backgroundColor: c.surfaceSecondary, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.xl, gap: spacing.lg, borderTopWidth: 1, borderColor: c.borderStrong },
+  sheet    : { backgroundColor: c.surfaceSecondary, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.lg, gap: spacing.md, borderTopWidth: 1, borderColor: c.borderStrong },
   stepper  : { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   stepBtn  : { width: 52, height: 52, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.borderStrong },
   stepVal  : { minWidth: 64, height: 52, textAlign: "center", fontFamily: fonts.display, fontSize: 28, color: c.onSurface, backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border },
@@ -169,7 +169,7 @@ export function ChipRow<T extends string>({ options, value, onChange, testIDPref
   options: { label: string; value: T }[]; value: T; onChange: (v: T) => void; testIDPrefix: string
 }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, minHeight: 56 }}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, minHeight: 48 }}
       contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, alignItems: "center" }}>
       {options.map((o) => (
         <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} testID={`${testIDPrefix}-${o.value}`} />
@@ -199,7 +199,7 @@ export function Field({ label, style, passwordToggleTestID, ...props }: TextInpu
     spellCheck={isPassword ? false : props.spellCheck}
     onFocus={(e) => { setFocus(true); props.onFocus?.(e) }}
     onBlur={(e) => { setFocus(false); props.onBlur?.(e) }}
-    style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 96, paddingTop: 14, textAlignVertical: "top" }, style, isPassword && { paddingRight: 64 }]}
+    style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 80, paddingTop: 10, textAlignVertical: "top" }, style, isPassword && { paddingRight: 64 }]}
   />
   return <View style={{ gap: spacing.sm }}>
     {label ? <Label>{label}</Label> : null}
@@ -317,7 +317,7 @@ export function Sheet({ visible, onClose, children, testID, maxWidth, header, fo
           transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
         }]}>
           {header}
-          <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing.lg }}>
+          <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing.md }}>
             {children}
           </ScrollView>
           {footer}

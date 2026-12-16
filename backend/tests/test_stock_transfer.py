@@ -35,7 +35,8 @@ class StockTransferTest(unittest.IsolatedAsyncioTestCase):
         self.client.close()
     async def test_bin_transfer_retry_and_history(self):
         body=self.body()
-        await self.endpoint('p',body,self.user)
+        first=await self.endpoint('p',body,self.user)
+        self.assertIsNone(first['empty_source_allocation'])
         await self.endpoint('p',body,self.user)
         self.assertEqual((await self.db.stock.find_one({'bin_id':'a'}))['qty'],7)
         self.assertEqual((await self.db.stock.find_one({'bin_id':'b'}))['qty'],3)
@@ -45,6 +46,36 @@ class StockTransferTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(moves[0]['ref'],moves[1]['ref'])
         self.assertIn('Physical relocation',moves[0]['note'])
         self.assertEqual(await self.db.audit_logs.count_documents({}),1)
+    async def test_empty_source_offer_archives_only_allocation_and_keeps_history(self):
+        from domain.product.location import LocationRemoval, LocationRemovalIn
+        result = await self.endpoint('p',self.body(quantity=10),self.user)
+        allocation = result['empty_source_allocation']
+        self.assertEqual(allocation['bin_id'],'a')
+        self.assertEqual((await self.db.stock.find_one({'bin_id':'a'}))['qty'],0)
+        self.assertNotIn('removed',await self.db.stock.find_one({'bin_id':'a'}))
+        audit=AsyncMock()
+        body=LocationRemovalIn(warehouse_id='QLD',bin_id='a',expected_quantity=0,reason='Empty after transfer',client_ref='archive-zero-source')
+        removal=LocationRemoval(self.db,lambda *args:None,audit,lambda:'2026-12-16T01:00:00Z')
+        await removal.remove('p',body,self.user)
+        await removal.remove('p',body,self.user)
+        self.assertTrue((await self.db.stock.find_one({'bin_id':'a'}))['removed'])
+        self.assertTrue((await self.db.bins.find_one({'id':'a'}))['active'])
+        self.assertEqual((await self.db.stock.find_one({'bin_id':'b'}))['qty'],10)
+        self.assertEqual(await self.db.movements.count_documents({'type':'stock_location_removed'}),1)
+        retried=await self.endpoint('p',self.body(quantity=10),self.user)
+        self.assertIsNone(retried['empty_source_allocation'])
+
+    async def test_replenished_source_cannot_be_archived_using_zero_offer(self):
+        from domain.product.location import LocationRemoval, LocationRemovalIn
+        await self.endpoint('p',self.body(quantity=10),self.user)
+        await self.db.stock.update_one({'bin_id':'a'},{'$inc':{'qty':2}})
+        removal=LocationRemoval(self.db,lambda *args:None,AsyncMock(),lambda:'now')
+        with self.assertRaises(HTTPException) as error:
+            await removal.remove('p',LocationRemovalIn(warehouse_id='QLD',bin_id='a',expected_quantity=0,reason='Empty after transfer',client_ref='stale-zero-source'),self.user)
+        self.assertEqual(error.exception.status_code,409)
+        self.assertEqual((await self.db.stock.find_one({'bin_id':'a'}))['qty'],2)
+        self.assertTrue((await self.db.bins.find_one({'id':'a'}))['active'])
+
     async def test_concurrent_retry_does_not_double_post(self):
         await asyncio.gather(*[self.endpoint('p',self.body(),self.user) for _ in range(8)])
         self.assertEqual((await self.db.stock.find_one({'bin_id':'a'}))['qty'],7)

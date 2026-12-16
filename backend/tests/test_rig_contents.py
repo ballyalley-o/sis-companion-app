@@ -108,6 +108,25 @@ class RigContentsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stock['qty'],6 if saved['status']=='collected' else 10)
         self.assertEqual(await self.db.movements.count_documents({}),1 if saved['status']=='collected' else 0)
 
+    async def test_tool_categories_measurements_custom_details_and_legacy_update(self):
+        body={'name':'150mm augers','category':'Auger','quantity':16.5,'unit':'m','details':'150mm drilling auger','identifier':'AUG-17','detail_fields':[{'label':'Condition','value':'Serviceable'},{'label':'Storage','value':'Rig rack'}],'note':'Checked packing list'}
+        response=await self.client.post('/api/rig-accounts/r21/contents',json=body)
+        self.assertEqual(response.status_code,200,response.text)
+        row=response.json()
+        self.assertEqual(row['quantity'],16.5)
+        path='/api/rig-accounts/r21/contents/'+row['id']
+        legacy={key:body[key] for key in ('name','quantity','unit','note')}
+        response=await self.client.put(path,json={**legacy,'quantity':15,'expected_version':0})
+        self.assertEqual(response.status_code,200,response.text)
+        stored=await self.db.rig_contents.find_one({'id':row['id']})
+        self.assertEqual(stored['category'],'Auger')
+        self.assertEqual(stored['detail_fields'],body['detail_fields'])
+        self.assertEqual(stored['history'][0]['before']['quantity'],16.5)
+        self.assertEqual(stored['history'][0]['after']['details'],body['details'])
+        self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['qty'],10)
+        invalid={**body,'detail_fields':[{'label':'','value':'Unknown'}]}
+        self.assertEqual((await self.client.post('/api/rig-accounts/r21/contents',json=invalid)).status_code,422)
+
     async def test_tool_edits_keep_history_and_permissions(self):
         body={'name':'Spanner set','quantity':2,'unit':'set','note':'Rig contents checked'}
         response=await self.client.post('/api/rig-accounts/r21/contents',json=body)

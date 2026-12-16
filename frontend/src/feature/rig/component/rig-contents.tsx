@@ -1,6 +1,8 @@
+import { toolExamples, type RigTool, type ToolDetail } from "feature/rig/model/tool"
 import { useState } from "react"
-import { View } from "react-native"
+import { View, Pressable, useWindowDimensions } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
+import { useTheme } from "design/theme"
 import { api } from "lib/api"
 import { useApi } from "lib/hook"
 import { isStaff, useAuth } from "state/auth"
@@ -8,6 +10,7 @@ import {
   Body,
   Button,
   Card,
+  ChipRow,
   ErrorState,
   Field,
   H3,
@@ -19,7 +22,7 @@ import {
 } from "component/ui"
 import { AllocatedEquipment } from "feature/rig/component/allocated-equipment"
 
-type Item = { id: string; name: string; quantity: number; unit: string; version: number }
+type Item = RigTool
 type Pickup = {
   id: string
   name: string
@@ -67,6 +70,13 @@ export function RigContents({
     toast = useToast(),
     query = useQueryClient()
   const q = useApi<Content>(`/rig-accounts/${id}/contents`)
+  const { colors } = useTheme()
+  const desktop = useWindowDimensions().width >= 900
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const [category, setCategory] = useState("")
+  const [details, setDetails] = useState("")
+  const [identifier, setIdentifier] = useState("")
+  const [detailFields, setDetailFields] = useState<ToolDetail[]>([])
   const [mode, setMode] = useState<"allocate" | "tool" | null>(null)
   const [tool, setTool] = useState<Item | null>(null)
   const [name, setName] = useState(""),
@@ -101,6 +111,10 @@ export function RigContents({
     setQuantity(String(existing?.quantity ?? 1))
     setUnit(existing?.unit || "ea")
     setNote("")
+    setCategory(existing?.category || "")
+    setDetails(existing?.details || "")
+    setIdentifier(existing?.identifier || "")
+    setDetailFields(existing?.detail_fields || [])
     setSelection(null)
     setSearch("")
     setReview(false)
@@ -120,6 +134,10 @@ export function RigContents({
           method: tool ? "PUT" : "POST",
           body: {
             name,
+            category,
+            details,
+            identifier,
+            detail_fields: detailFields,
             quantity: Number(quantity),
             unit,
             note,
@@ -162,7 +180,10 @@ export function RigContents({
     !Number.isFinite(amount) ||
     amount < (mode === "tool" ? 0 : 0.000001) ||
     (mode === "tool"
-      ? !name.trim() || !unit.trim() || note.trim().length < 3
+      ? !name.trim() ||
+        !unit.trim() ||
+        note.trim().length < 3 ||
+        detailFields.some((field) => !field.label.trim() || !field.value.trim())
       : !selection || amount > selection.available)
   return (
     <View style={{ gap: 12 }}>
@@ -257,22 +278,81 @@ export function RigContents({
               </Label>
             </Card>
           ))}
-          <H3>Tools / declared contents</H3>
+          <H3>Rig tool list</H3>
+          <Body>
+            Record what this rig carries, including tools outside the product and equipment
+            registers.
+          </Body>
           {!q.data?.tools.length && <Body>No tools recorded.</Body>}
+          {desktop && !!q.data?.tools.length && (
+            <Row style={{ paddingVertical: 6 }}>
+              <Label style={{ flex: 2 }}>Tool / category</Label>
+              <Label style={{ width: 90 }}>Quantity</Label>
+              <Label style={{ flex: 2 }}>Details</Label>
+              <Label style={{ width: 64 }}>Action</Label>
+            </Row>
+          )}
           {q.data?.tools.map((item) => (
-            <Card key={item.id}>
-              <Body>
-                {item.name} · {item.quantity} {item.unit}
-              </Body>
-              {staff && (
-                <Button
-                  testID={`rig-tool-edit-${item.id}`}
-                  title="Edit contents / quantity"
-                  variant="ghost"
-                  onPress={() => start("tool", item)}
-                />
+            <View
+              key={item.id}
+              style={{
+                borderBottomWidth: 1,
+                borderColor: colors.border,
+                paddingVertical: 8,
+                gap: 6,
+              }}
+            >
+              <Row style={{ gap: 8 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Details for ${item.name}`}
+                  onPress={() => setExpanded(expanded === item.id ? null : item.id)}
+                  style={{ flex: 2, minWidth: 0 }}
+                >
+                  <Body style={{ fontWeight: "700" }}>{item.name}</Body>
+                  <Label>{item.category || "Uncategorized"}</Label>
+                </Pressable>
+                <Body style={{ width: desktop ? 90 : 65 }}>
+                  {item.quantity} {item.unit}
+                </Body>
+                {desktop && (
+                  <Body numberOfLines={2} style={{ flex: 2 }}>
+                    {[
+                      item.identifier,
+                      item.details,
+                      ...(item.detail_fields || []).map(
+                        (field) => `${field.label}: ${field.value}`,
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </Body>
+                )}
+                {staff && (
+                  <Button
+                    testID={`rig-tool-edit-${item.id}`}
+                    title="Edit"
+                    variant="ghost"
+                    style={{ paddingHorizontal: 8, minWidth: 56 }}
+                    onPress={() => start("tool", item)}
+                  />
+                )}
+              </Row>
+              {expanded === item.id && (
+                <View style={{ gap: 4 }}>
+                  {!!item.identifier && <Body>Identifier: {item.identifier}</Body>}
+                  {!!item.details && <Body>{item.details}</Body>}
+                  {item.detail_fields?.map((field, index) => (
+                    <Body key={index}>
+                      {field.label}: {field.value}
+                    </Body>
+                  ))}
+                  {!item.details && !item.identifier && !item.detail_fields?.length && (
+                    <Body>No additional details.</Body>
+                  )}
+                </View>
               )}
-            </Card>
+            </View>
           ))}
           <AllocatedEquipment assets={equipment} />
           <H3>Current equipment loans</H3>
@@ -398,7 +478,102 @@ export function RigContents({
               keyboardType="decimal-pad"
             />
             {mode === "tool" && (
+              <View style={{ gap: 8 }}>
+                <Field
+                  testID="rig-tool-category"
+                  label="Category (customizable)"
+                  value={category}
+                  onChangeText={setCategory}
+                  maxLength={80}
+                />
+                <ChipRow
+                  testIDPrefix="rig-tool-category-choice"
+                  value={category}
+                  onChange={setCategory}
+                  options={Object.keys(toolExamples).map((value) => ({ value, label: value }))}
+                />
+                {!!toolExamples[category] && (
+                  <View style={{ gap: 4 }}>
+                    <Label>Suggested names · choose or type your own</Label>
+                    {toolExamples[category]
+                      .filter((value) => !name || value.toLowerCase().includes(name.toLowerCase()))
+                      .slice(0, 5)
+                      .map((value) => (
+                        <Button
+                          key={value}
+                          title={value}
+                          variant="ghost"
+                          onPress={() => setName(value)}
+                        />
+                      ))}
+                  </View>
+                )}
+                <Field
+                  testID="rig-tool-identifier"
+                  label="Identifier / reference (optional)"
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  maxLength={120}
+                />
+                <Field
+                  testID="rig-tool-details"
+                  label="Size, specification or condition (optional)"
+                  value={details}
+                  onChangeText={setDetails}
+                  multiline
+                  maxLength={1500}
+                />
+                {detailFields.map((field, index) => (
+                  <Row key={index} style={{ gap: 6, flexWrap: "wrap" }}>
+                    <View style={{ flex: 1, minWidth: 110 }}>
+                      <Field
+                        testID={`rig-tool-detail-label-${index}`}
+                        label="Detail name"
+                        value={field.label}
+                        maxLength={60}
+                        onChangeText={(label) =>
+                          setDetailFields((current) =>
+                            current.map((row, i) => (i === index ? { ...row, label } : row)),
+                          )
+                        }
+                      />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 110 }}>
+                      <Field
+                        testID={`rig-tool-detail-value-${index}`}
+                        label="Value"
+                        value={field.value}
+                        maxLength={300}
+                        onChangeText={(value) =>
+                          setDetailFields((current) =>
+                            current.map((row, i) => (i === index ? { ...row, value } : row)),
+                          )
+                        }
+                      />
+                    </View>
+                    <Button
+                      title="Remove"
+                      variant="ghost"
+                      onPress={() =>
+                        setDetailFields((current) => current.filter((_, i) => i !== index))
+                      }
+                    />
+                  </Row>
+                ))}
+                <Button
+                  testID="rig-tool-add-detail"
+                  title="Add custom detail"
+                  variant="secondary"
+                  disabled={detailFields.length >= 20}
+                  onPress={() =>
+                    setDetailFields((current) => [...current, { label: "", value: "" }])
+                  }
+                />
+              </View>
+            )}
+            {mode === "tool" && (
               <Field
+                testID="rig-tool-unit"
                 label="Unit (ea, m, etc.)"
                 value={unit}
                 onChangeText={setUnit}

@@ -132,3 +132,9 @@ Saved-address suggestions and the Google Maps lookup link need no API key. The l
 ## Ready orders
 
 The staff Home dashboard shows ready orders in the selected warehouse, with the order number prominent. Select one to open its details. General managers and administrators can view both warehouses; regional managers remain scoped to their state. Customer order details are not shown to drillers.
+
+## Rig tool lists
+
+Open a rig account and **Contents & pickup → Add tool / contents** to maintain the rig's packing list independently of stock and loan records. Enter a name, quantity and unit (for example 16.5 m), then choose or type a category. General, Power tools, Concrete coring, Auger, SPT, U-push tube, PWT, HWT and PQ include suggested names from the supplied reference lists. Selecting a suggestion does not assign a quantity or change warehouse stock.
+
+Optional fields record an identifier, specification / condition and custom label-value details. Existing items can be edited with a reason; version checks protect against overwriting another edit and the changes are retained in history. On desktop the list is a compact table; on a phone tap a tool name to reveal its details. **Manage rig → Back** closes the editor without saving its draft.
