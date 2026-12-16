@@ -1,9 +1,11 @@
+import { warehouseIds, warehouseLabel } from "config/warehouse"
+import { DateField } from "component/date-field"
 import { PresetField } from "feature/preset/component/preset-field"
 import { PackageDimensionEditor } from "feature/order/component/package-dimension"
 import { packageDraft, readPackageDimensions } from "feature/order/model/package-dimension"
 import { ConsignmentScanner } from "feature/order/component/consignment-scanner"
 import { useRef, useState } from "react"
-import { ScrollView, View } from "react-native"
+import { ScrollView, View, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
@@ -20,6 +22,7 @@ import {
   ErrorState,
   Field,
   H3,
+  IconButton,
   Header,
   Label,
   Loading,
@@ -50,7 +53,9 @@ export default function NewOrder() {
   if (
     edit &&
     existing.data &&
-    (!["ready", "on_hold", "waiting_for_stock"].includes(existing.data.status) ||
+    (!["draft", "preparing", "ready", "on_hold", "waiting_for_stock"].includes(
+      existing.data.status,
+    ) ||
       existing.data.pending_operation ||
       existing.data.attention_required)
   )
@@ -66,6 +71,13 @@ export default function NewOrder() {
 function OrderForm({ original: initial, edit }: { original?: Order; edit?: string }) {
   const [original] = useState(initial)
   const { colors } = useTheme()
+  const compact = useWindowDimensions().width < 760
+  const [packingOpen, setPackingOpen] = useState(false)
+  const [dispatchOpen, setDispatchOpen] = useState(false)
+  const [reviewed, setReviewed] = useState<{
+    body: Record<string, unknown>
+    preview: OrderPreview
+  } | null>(null)
   const { user } = useAuth()
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -78,6 +90,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   )
   const [orderNumber, setOrderNumber] = useState<string>(original?.order_number || "")
   const [representative, setRepresentative] = useState<string>(original?.representative_name || "")
+  const [destination, setDestination] = useState(original?.destination_site || "")
   const [customer, setCustomer] = useState<string>(original?.customer_name || "")
   const [rig, setRig] = useState<string>(original?.rig_number || "")
   const [dispatch, setDispatch] = useState<string>(original?.dispatch_type || "collection")
@@ -100,7 +113,9 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   const [freight, setFreight] = useState<string>(original?.freight_handler || "")
   const [address, setAddress] = useState<string>(original?.delivery_address || "")
   const [status, setStatus] = useState<string>(
-    original?.status === "on_hold" ? "on_hold" : original?.requested_status || "ready",
+    ["draft", "preparing", "on_hold"].includes(original?.status || "")
+      ? original!.status
+      : original?.requested_status || "ready",
   )
   const [pallet, setPallet] = useState<string>(String(original?.pallet_count || 0))
   const [stillage, setStillage] = useState<string>(String(original?.stillage_count || 0))
@@ -155,13 +170,16 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
         },
       })
       await query.invalidateQueries()
+      setReviewed(null)
       setConfirmation(null)
       toast(
         edit
           ? "Order updated"
           : order.status === "waiting_for_stock"
             ? "Order created — waiting for stock"
-            : "Order created and stock allocated",
+            : ["draft", "preparing"].includes(order.status)
+              ? "Order saved; stock unchanged"
+              : "Order created and stock allocated",
       )
       router.replace({ pathname: PATH.ORDER_DETAIL, params: { id: order.id } })
     } catch (error) {
@@ -179,7 +197,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   }
   const review = async () => {
     if (
-      !lines.length ||
+      (status !== "draft" && !lines.length) ||
       lines.some((line) => !/^\d+$/.test(line.qty) || Number(line.qty) < 1) ||
       !/^\d+$/.test(pallet) ||
       !/^\d+$/.test(stillage)
@@ -197,6 +215,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
       ...manifest,
       box_count: Number(manifest.box_count || 0),
       other_package_count: Number(manifest.other_package_count || 0),
+      destination_site: recipient === "warehouse" ? destination : "",
       recipient_type: recipient,
       warehouse_id: warehouse,
       order_number: orderNumber,
@@ -217,8 +236,9 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
         edit ? `/orders/${edit}/edit-preview` : "/orders/preview",
         { method: "POST", body },
       )
-      if (preview.needs_po) setConfirmation({ preview, body })
-      else await create(body, false)
+      if (preview.needs_po && !["draft", "preparing"].includes(status))
+        setConfirmation({ preview, body })
+      else setReviewed({ body, preview })
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not review order", "error")
     } finally {
@@ -227,7 +247,10 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header title={edit ? "Edit order" : "New order"} subtitle="Rig / customer dispatch" />
+      <Header
+        title={edit ? "Edit order" : "New order"}
+        subtitle="Rig, customer or warehouse dispatch"
+      />
       {!isStaff(user) ? (
         <Body>Warehouse staff access is required.</Body>
       ) : (
@@ -236,14 +259,14 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.lg,
-            gap: spacing.lg,
+            gap: spacing.md,
             paddingBottom: insets.bottom + spacing.xl,
             width: "100%",
             maxWidth: 1160,
             alignSelf: "center",
           }}
         >
-          <Card style={{ gap: spacing.lg }}>
+          <Card style={{ gap: spacing.md }}>
             <H3>Order details</H3>
             <Label>Order for</Label>
             <ChipRow
@@ -257,6 +280,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               options={[
                 { value: "rig", label: "Internal rig" },
                 { value: "customer", label: "Customer" },
+                { value: "warehouse", label: "Warehouse / site" },
               ]}
             />
             {!isRegionalManager(user) && (
@@ -269,11 +293,12 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                     setWarehouse(value)
                     setLines([])
                   }}
-                  options={["QLD", "NSW"].map((value) => ({ value, label: value }))}
+                  options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
                 />
               </>
             )}
             <Field
+              testID="order-number-input"
               label="Order no. (optional)"
               value={orderNumber}
               onChangeText={setOrderNumber}
@@ -287,16 +312,23 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                 maxLength={80}
                 autoCapitalize="characters"
               />
-            ) : (
+            ) : recipient === "customer" ? (
               <Field
                 label="Customer name"
                 value={customer}
                 onChangeText={setCustomer}
                 maxLength={200}
               />
-            )}
+            ) : null}
             <Field
-              label={recipient === "rig" ? "Rig representative" : "Customer representative"}
+              testID="order-representative-input"
+              label={
+                recipient === "rig"
+                  ? "Rig representative"
+                  : recipient === "warehouse"
+                    ? "Receiving representative"
+                    : "Customer representative"
+              }
               value={representative}
               onChangeText={setRepresentative}
               maxLength={160}
@@ -312,59 +344,81 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                 { value: "freight", label: "Freight" },
               ]}
             />
-            {(
-              [
-                ["dispatch_date", "Collection / dispatch date (YYYY-MM-DD)"],
-                ["contact_number", "Contact number"],
-                ["vehicle_registration", "Vehicle registration"],
-                ["connote_number", "Consignment / connote number"],
-                ["pickup_address", "Pickup warehouse address"],
-              ] as const
-            ).map(([key, label]) => (
-              <View key={key} style={{ gap: spacing.sm }}>
-                {key === "pickup_address" ? (
-                  <PresetField
-                    kind="address"
-                    warehouse={warehouse}
-                    testID="order-pickup-address"
-                    label={label}
-                    value={manifest[key] || ""}
-                    onChangeText={(value) =>
-                      setManifest((current) => ({ ...current, [key]: value }))
-                    }
-                    maxLength={1000}
-                  />
-                ) : (
-                  <Field
-                    testID={key === "connote_number" ? "order-consignment-input" : undefined}
-                    label={label}
-                    value={manifest[key] || ""}
-                    maxLength={key === "connote_number" ? 160 : undefined}
-                    onChangeText={(value) =>
-                      setManifest((current) => ({ ...current, [key]: value }))
-                    }
-                  />
-                )}
-                {key === "connote_number" && (
-                  <Button
-                    testID="order-scan-consignment"
-                    title="Scan barcode / QR"
-                    icon="barcode-scan"
-                    variant="secondary"
-                    onPress={() => setScannerOpen(true)}
-                  />
-                )}
-              </View>
-            ))}
-
-            <PresetField
-              testID="order-freight-input"
-              kind="freight"
-              label="Freight handler (optional)"
-              value={freight}
-              onChangeText={setFreight}
-              maxLength={160}
+            <Button
+              title={
+                dispatchOpen
+                  ? "Hide dispatch detail"
+                  : "Dispatch detail (date, contact, consignment, address)"
+              }
+              variant="ghost"
+              icon={dispatchOpen ? "chevron-up" : "chevron-down"}
+              onPress={() => setDispatchOpen(!dispatchOpen)}
             />
+            {dispatchOpen &&
+              (
+                [
+                  ["dispatch_date", "Collection / dispatch date (YYYY-MM-DD)"],
+                  ["contact_number", "Contact number"],
+                  ["vehicle_registration", "Vehicle registration"],
+                  ["connote_number", "Consignment / connote number"],
+                  ["pickup_address", "Pickup warehouse address"],
+                ] as const
+              ).map(([key, label]) => (
+                <View key={key} style={{ gap: spacing.sm }}>
+                  {key === "pickup_address" ? (
+                    <PresetField
+                      kind="address"
+                      warehouse={warehouse}
+                      testID="order-pickup-address"
+                      label={label}
+                      value={manifest[key] || ""}
+                      onChangeText={(value) =>
+                        setManifest((current) => ({ ...current, [key]: value }))
+                      }
+                      maxLength={1000}
+                    />
+                  ) : key === "dispatch_date" ? (
+                    <DateField
+                      testID="order-dispatch-date"
+                      label="Collection / dispatch date"
+                      value={manifest[key] || ""}
+                      onChangeText={(value) =>
+                        setManifest((current) => ({ ...current, [key]: value }))
+                      }
+                    />
+                  ) : (
+                    <Field
+                      testID={key === "connote_number" ? "order-consignment-input" : undefined}
+                      label={label}
+                      value={manifest[key] || ""}
+                      maxLength={key === "connote_number" ? 160 : undefined}
+                      onChangeText={(value) =>
+                        setManifest((current) => ({ ...current, [key]: value }))
+                      }
+                    />
+                  )}
+                  {key === "connote_number" && (
+                    <Button
+                      testID="order-scan-consignment"
+                      title="Scan barcode / QR"
+                      icon="barcode-scan"
+                      variant="secondary"
+                      onPress={() => setScannerOpen(true)}
+                    />
+                  )}
+                </View>
+              ))}
+
+            {dispatch === "freight" && (
+              <PresetField
+                testID="order-freight-input"
+                kind="freight"
+                label="Freight handler (optional)"
+                value={freight}
+                onChangeText={setFreight}
+                maxLength={160}
+              />
+            )}
             {dispatch !== "collection" && (
               <PresetField
                 kind="address"
@@ -377,12 +431,26 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                 maxLength={1000}
               />
             )}
-            <Label>Status when fully stocked</Label>
+            {recipient === "warehouse" && (
+              <>
+                <Label>Destination warehouse / site</Label>
+                <ChipRow
+                  testIDPrefix="order-destination"
+                  value={destination}
+                  onChange={setDestination}
+                  options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
+                />
+                <Body>Each warehouse has its own stock. This order uses the selected dispatch warehouse; use a stock transfer to record dispatch and receipt between warehouses.</Body>
+              </>
+            )}
+            <Label>Order stage</Label>
             <ChipRow
               testIDPrefix="order-initial-status"
               value={status}
               onChange={setStatus}
               options={[
+                { value: "draft", label: "Draft" },
+                { value: "preparing", label: "Preparing" },
                 { value: "ready", label: "Ready" },
                 { value: "on_hold", label: "On hold" },
               ]}
@@ -397,6 +465,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
           <Card style={{ gap: spacing.md }}>
             <H3>Items & available stock</H3>
             <Field
+              testID="order-product-search"
               label="Find product"
               value={search}
               onChangeText={setSearch}
@@ -439,37 +508,49 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
             {lines.map((line, index) => {
               const shortage = Math.max(0, Number(line.qty || 0) - productQty(line))
               return (
-                <Card
+                <View
                   key={line.product.id}
-                  style={{ gap: spacing.md, borderColor: shortage ? colors.error : colors.border }}
+                  style={{
+                    borderBottomWidth: 1,
+                    borderColor: shortage ? colors.error : colors.border,
+                    paddingVertical: 8,
+                    gap: 4,
+                  }}
                 >
-                  <H3>
-                    {line.product.sku} · {line.product.name}
-                  </H3>
-                  <Body>
-                    Available: {productQty(line)} {line.product.unit}
-                  </Body>
-                  <Field
-                    label="Order quantity"
-                    value={line.qty}
-                    onChangeText={(value) =>
-                      setLines((current) =>
-                        current.map((entry, i) => (i === index ? { ...entry, qty: value } : entry)),
-                      )
-                    }
-                    keyboardType="number-pad"
-                  />
+                  <Row style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Body style={{ fontWeight: "700", fontSize: 14 }}>{line.product.name}</Body>
+                      <Label>
+                        {line.product.sku} · {productQty(line)} {line.product.unit} available
+                      </Label>
+                    </View>
+                    <View style={{ width: compact ? 88 : 110 }}>
+                      <Field
+                        testID={`order-qty-${line.product.id}`}
+                        label="Quantity"
+                        value={line.qty}
+                        keyboardType="number-pad"
+                        onChangeText={(value) =>
+                          setLines((current) =>
+                            current.map((entry, i) =>
+                              i === index ? { ...entry, qty: value } : entry,
+                            ),
+                          )
+                        }
+                      />
+                    </View>
+                    <IconButton
+                      testID={`order-remove-${line.product.id}`}
+                      icon="close"
+                      onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
+                    />
+                  </Row>
                   {shortage > 0 && (
-                    <Body style={{ color: colors.error, fontWeight: "800" }}>
-                      NEEDS PO — {shortage} {line.product.unit} short
+                    <Body style={{ fontSize: 12, color: colors.error }}>
+                      NEEDS PO · {shortage} {line.product.unit} short
                     </Body>
                   )}
-                  <Button
-                    title="Remove line"
-                    variant="ghost"
-                    onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
-                  />
-                </Card>
+                </View>
               )
             })}
           </Card>
@@ -479,66 +560,148 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               Total items: {lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0)} units
               across {lines.length} product lines
             </Body>
-            <Field
-              testID="order-package-count-pallet"
-              label="Pallets"
-              value={pallet}
-              onChangeText={setPallet}
-              keyboardType="number-pad"
+            <Button
+              title={packingOpen ? "Hide packing detail" : "Packing & dimensions (optional)"}
+              variant="ghost"
+              icon={packingOpen ? "chevron-up" : "chevron-down"}
+              onPress={() => setPackingOpen(!packingOpen)}
             />
-            <Field
-              testID="order-package-count-stillage"
-              label="Stillages"
-              value={stillage}
-              onChangeText={setStillage}
-              keyboardType="number-pad"
-            />
-            <Field
-              testID="order-package-count-carton"
-              label="Cartons / boxes"
-              value={manifest.box_count || "0"}
-              onChangeText={(box_count) => setManifest((current) => ({ ...current, box_count }))}
-              keyboardType="number-pad"
-            />
-            <Field
-              testID="order-package-count-other"
-              label="Other package count"
-              value={manifest.other_package_count || "0"}
-              onChangeText={(other_package_count) =>
-                setManifest((current) => ({ ...current, other_package_count }))
-              }
-              keyboardType="number-pad"
-            />
-            <Field
-              label="Other package description"
-              value={manifest.other_package_description || ""}
-              onChangeText={(other_package_description) =>
-                setManifest((current) => ({ ...current, other_package_description }))
-              }
-              maxLength={200}
-            />
-            <PackageDimensionEditor
-              value={dimensions}
-              counts={packageCounts}
-              onChange={setDimensions}
-            />
+            {packingOpen && (
+              <View style={{ gap: 8 }}>
+                <Field
+                  testID="order-package-count-pallet"
+                  label="Pallets"
+                  value={pallet}
+                  onChangeText={setPallet}
+                  keyboardType="number-pad"
+                />
+                <Field
+                  testID="order-package-count-stillage"
+                  label="Stillages"
+                  value={stillage}
+                  onChangeText={setStillage}
+                  keyboardType="number-pad"
+                />
+                <Field
+                  testID="order-package-count-carton"
+                  label="Cartons / boxes"
+                  value={manifest.box_count || "0"}
+                  onChangeText={(box_count) =>
+                    setManifest((current) => ({ ...current, box_count }))
+                  }
+                  keyboardType="number-pad"
+                />
+                <Field
+                  testID="order-package-count-other"
+                  label="Other package count"
+                  value={manifest.other_package_count || "0"}
+                  onChangeText={(other_package_count) =>
+                    setManifest((current) => ({ ...current, other_package_count }))
+                  }
+                  keyboardType="number-pad"
+                />
+                <Field
+                  label="Other package description"
+                  value={manifest.other_package_description || ""}
+                  onChangeText={(other_package_description) =>
+                    setManifest((current) => ({ ...current, other_package_description }))
+                  }
+                  maxLength={200}
+                />
+                <PackageDimensionEditor
+                  value={dimensions}
+                  counts={packageCounts}
+                  onChange={setDimensions}
+                />
+              </View>
+            )}
+            <Body>
+              {["draft", "preparing"].includes(status)
+                ? "Draft and Preparing orders do not deduct or reserve stock."
+                : "Stock is allocated only when the full order is available."}
+            </Body>
             <Body>Total pallet/stillage: {(Number(pallet) || 0) + (Number(stillage) || 0)}</Body>
             <Field label="Notes" value={notes} onChangeText={setNotes} multiline maxLength={4000} />
             <Button
-              title={edit ? "Review & save changes" : "Review & create order"}
+              title={
+                status === "draft"
+                  ? "Save draft"
+                  : status === "preparing"
+                    ? "Save preparing order"
+                    : edit
+                      ? "Review & save changes"
+                      : "Review & create order"
+              }
               icon="clipboard-check-outline"
               loading={busy}
               disabled={
-                !lines.length ||
-                !representative.trim() ||
-                (recipient === "customer" && !customer.trim()) ||
-                (dispatch !== "collection" && !address.trim())
+                status !== "draft" &&
+                (!lines.length ||
+                  !representative.trim() ||
+                  (recipient === "customer" && !customer.trim()) ||
+                  (recipient === "warehouse" && !destination) ||
+                  (dispatch !== "collection" && !address.trim()))
               }
               onPress={review}
             />
           </Card>
         </ScrollView>
       )}
+      <Sheet
+        visible={Boolean(reviewed)}
+        onClose={() => {
+          if (!busy) setReviewed(null)
+        }}
+        testID="order-review-sheet"
+      >
+        <H3>Review order</H3>
+        <Label>
+          {orderNumber || "No order reference"} · {status.replaceAll("_", " ")}
+        </Label>
+        <Body>
+          {warehouse} →{" "}
+          {recipient === "warehouse"
+            ? destination
+            : recipient === "rig"
+              ? `Rig ${rig || "unassigned"}`
+              : customer}{" "}
+          · {dispatch}
+        </Body>
+        {reviewed?.preview.items.map((line) => (
+          <Row key={line.product_id} style={{ justifyContent: "space-between", gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Body style={{ fontSize: 14 }}>{line.name}</Body>
+              <Label>{line.sku}</Label>
+            </View>
+            <Body>
+              {line.qty} {line.unit}
+            </Body>
+          </Row>
+        ))}
+        <Body>
+          {reviewed?.preview.total_item || 0} units · {lines.length} lines ·{" "}
+          {Number(pallet) + Number(stillage)} pallet/stillage
+        </Body>
+        <Body>
+          {["draft", "preparing"].includes(status)
+            ? "Stock remains unchanged. Edit and review as Ready to allocate stock."
+            : "The full order will be allocated from available stock."}
+        </Body>
+        <Button
+          testID="order-confirm-save"
+          title="Confirm & save"
+          loading={busy}
+          onPress={() => {
+            if (reviewed) void create(reviewed.body, false)
+          }}
+        />
+        <Button
+          title="Keep editing"
+          variant="ghost"
+          disabled={busy}
+          onPress={() => setReviewed(null)}
+        />
+      </Sheet>
       <Sheet
         visible={scannerOpen}
         onClose={() => setScannerOpen(false)}

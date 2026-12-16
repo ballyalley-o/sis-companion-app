@@ -1,3 +1,4 @@
+import { warehouseOptions } from "config/warehouse"
 import { BinSelector } from "feature/warehouse/component/bin-selector"
 import { FeatureGate } from "component/feature-gate"
 import { PATH } from "route/path"
@@ -150,8 +151,7 @@ function Counts() {
                 setSel([])
               }}
               options={[
-                { label: "QLD", value: "QLD" },
-                { label: "NSW", value: "NSW" },
+                ...warehouseOptions,
               ]}
             />
           </View>

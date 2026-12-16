@@ -1,3 +1,4 @@
+import { warehouseIds } from "config/warehouse"
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react"
 import { api, loadToken, setToken, setUnauthorizedHandler } from "lib/api"
 import { queryClient } from "state/query-client"
@@ -84,4 +85,4 @@ export const requestAssignmentLabel = (request: { assignment_type?: string; depa
 
 export const hasMaintenanceDepartment = (role?: string) => role === "fitter" || role === "maintenance_manager"
 export const canReviewRequest = (user: User | null, request?: { department?: string | null; warehouse_id?: string }) =>
-    isStaff(user) || Boolean(user?.role === "maintenance_manager" && ["QLD", "NSW"].includes(user.warehouse_id || "") && (!request || (request.department === "Maintenance" && request.warehouse_id === user.warehouse_id)))
+    isStaff(user) || Boolean(user?.role === "maintenance_manager" && warehouseIds.includes(user.warehouse_id || "") && (!request || (request.department === "Maintenance" && request.warehouse_id === user.warehouse_id)))

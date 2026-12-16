@@ -8,7 +8,7 @@ const helper={}
 const compile=file=>ts.transpileModule(fs.readFileSync(path.join(__dirname,'../',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
 vm.runInNewContext(compile('src/lib/tool/warehouse-map.ts'),{exports:helper})
 let state=[],cursor=0
-const reactState={useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
+const reactState={useRef:value=>({current:value}),useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
 const calls=[]
 const layout={warehouse_id:'QLD',title:'QLD',revision:1,configured:true,container_presets:['GPC07','C01'],sections:helper.mapSections.map(({bays,levels,...section})=>section)}
 const output={}
@@ -16,7 +16,8 @@ vm.runInNewContext(compile('app/warehouse-layout.tsx'),{exports:output,require:n
  if(name==='lib/hook/draft-history')return require('./support/source.cjs').source('src/lib/hook/draft-history.ts',{react:reactState})
  if(name==='component/term-editor')return {TermEditor:'TermEditor'}
  if(name==='route/path')return {PATH:{WAREHOUSE_MAP:'/warehouse-map'}}
- if(name==='react/jsx-runtime')return require(name)
+ if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
+ if (name === 'react/jsx-runtime')return require(name)
  if(name==='react')return reactState
  if(name==='react-native')return {View:'View',ScrollView:'ScrollView',Pressable:'Pressable'}
  if(name==='expo-router')return {useLocalSearchParams:()=>({}),useRouter:()=>({back(){},setParams(){}})}

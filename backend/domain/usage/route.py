@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 from datetime import date, datetime
 from typing import Literal
 from fastapi import Depends, Query, HTTPException
@@ -10,7 +11,7 @@ def register_usage(api, db, roles, scope_wh):
 
     @api.get('/reports/rig-usage')
     async def rig_usage(period: Literal['week', 'month', 'year'] = 'month', anchor: date | None = None,
-                        warehouse_id: Literal['QLD', 'NSW'] | None = None,
+                        warehouse_id: WarehouseId | None = None,
                         product_id: str | None = Query(None, max_length=100), rig_id: str | None = Query(None, max_length=200),
                         user=Depends(roles('manager', 'admin'))):
         if anchor and not 1900 <= anchor.year <= 2100:

@@ -1,3 +1,4 @@
+from warehouse import WarehouseId, WAREHOUSE_IDS
 """User self-service, rig account dashboards, and operational pallet records."""
 import re
 from rig_identity import rig_numbers
@@ -66,7 +67,7 @@ class AssignmentIn(BaseModel):
     rig_id: Optional[str] = None
     rig_ids: Optional[list[str]] = Field(default=None, max_length=200)
     department: Optional[Literal["Maintenance", "SIS", "Legion", "Other"]] = None
-    warehouse_id: Optional[Literal["QLD", "NSW"]] = None
+    warehouse_id: Optional[WarehouseId] = None
     role: Role
     active: Optional[bool] = None
 
@@ -76,7 +77,7 @@ class RigProfileIn(BaseModel):
     nicknames: SearchTerms | None = None
     current_location: str = Field(default="", max_length=300)
     senior_driller_id: Optional[str] = None
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     base_area: str = Field(default="", max_length=200)
     supervisor_id: Optional[str] = None
 
@@ -189,7 +190,7 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
 
     @api.get("/rig-accounts")
     async def rig_accounts(user=Depends(current_user)):
-        if user["role"] not in USER_ROLES or (user["role"] in STATE_ROLES and user.get("warehouse_id") not in ("QLD", "NSW")):
+        if user["role"] not in USER_ROLES or (user["role"] in STATE_ROLES and user.get("warehouse_id") not in WAREHOUSE_IDS):
             raise HTTPException(403, "Valid account and warehouse assignment required")
         query = {}
         if user["role"] in (*RIG_ROLES, "fitter", "maintenance_manager"):

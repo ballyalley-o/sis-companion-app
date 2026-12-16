@@ -253,3 +253,7 @@ Unassigned assets are labelled explicitly.
 Open **Rig accounts > RIG-10 > Equipment** to see the vehicles and equipment
 allocated to that rig. Permanent/temporary allocation and equipment loan history
 appear in separate sections; an allocated vehicle is visible without a loan.
+
+## Calendar date entry
+
+Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.

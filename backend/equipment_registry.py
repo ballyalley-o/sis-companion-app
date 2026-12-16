@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Editable equipment registry fields and administrator-managed choice options."""
 from datetime import date
 from typing import Literal
@@ -97,7 +98,7 @@ class RegistryIn(RegistryField):
     serial_number: str = Field(default="", max_length=100)
     equipment_type: str = Field(min_length=1, max_length=80)
     make_model: str = Field(default="", max_length=160)
-    warehouse_id: Literal["QLD", "NSW"]
+    warehouse_id: WarehouseId
     home_bin_id: str | None = None
     registry_status: str = Field(min_length=1, max_length=80)
     asset_status: str | None = Field(default=None, min_length=1, max_length=80)

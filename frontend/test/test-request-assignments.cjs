@@ -9,7 +9,7 @@ function compile(file, dependencies) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports, require: dependencies })
   return exports
 }
-const auth = compile('src/state/auth.tsx', name => name === 'react' ? React : {})
+const auth = compile('src/state/auth.tsx', name => name === 'react' ? React : name==='config/warehouse' ? require('./support/source.cjs').source('src/config/warehouse.ts') : {})
 for (const role of ['manager', 'senior_drilling_manager', 'admin', 'administrator_2', 'general_manager', 'fitter', 'maintenance_manager']) {
   const fields = auth.assignmentFields(role, ['r1', 'r2'])
   assert.equal(fields.rig_ids.length, 0)
@@ -34,6 +34,7 @@ async function scenario(role, options, expectedType, desiredRig) {
   const ui = new Proxy({}, { get: (_, key) => key === 'useToast' ? () => () => {} : key })
   const module = compile('app/request/new.tsx', name => {
     if (name === 'react') return { ...React, useState(initial) { const index = cursor++; if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial; return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value }] }, useMemo: fn => fn(), useRef: value => ({ current: value }), useEffect: fn => effects.push(fn) }
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react-native') return { View: 'View', Pressable: 'Pressable' }
     if (name === 'state/auth') return { ...auth, useAuth: () => ({ user }) }
@@ -44,6 +45,7 @@ async function scenario(role, options, expectedType, desiredRig) {
     if (name === 'react-native-keyboard-controller') return { KeyboardAwareScrollView: 'ScrollView', KeyboardStickyView: 'Sticky' }
     if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) }
     if (name === 'component/ui') return ui
+    if (name === 'component/date-field') return { DateField: 'Field' }
     if (name === 'component/suggest') return { CommonItems: 'CommonItems', DidYouMean: 'DidYouMean' }
     if (name === 'design/theme') return { makeStyles: () => () => ({}), useTheme: () => ({ colors: {} }), spacing: {}, radius: {} }
     if (name === 'lib/hook') return { useApi: endpoint => ({ data: endpoint?.startsWith('/request-options?warehouse_id=QLD') ? options : [], isLoading: false, isError: false }) }

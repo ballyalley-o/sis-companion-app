@@ -92,6 +92,20 @@ class WarehouseTransferTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(final['status'], 'received')
         self.assertEqual(await self.balance('b'), 6)
 
+    async def test_townsville_receipt_credits_only_its_ledger(self):
+        await self.db.bins.insert_one({'id':'town-bin','code':'YARD','warehouse_id':'TOWNSVILLE','active':True})
+        row = await self.service.create(self.draft(destination_warehouse='TOWNSVILLE',destination_bin='town-bin'),self.user)
+        await self.service.ready(row['id'],self.user)
+        self.assertEqual(await self.balance('a'),10)
+        self.assertEqual(await self.balance('town-bin'),0)
+        await self.service.dispatch(row['id'],self.user)
+        self.assertEqual(await self.balance('a'),4)
+        self.assertEqual(await self.balance('town-bin'),0)
+        await self.service.receive(row['id'],self.receipt(),self.user)
+        self.assertEqual(await self.balance('town-bin'),6)
+        self.assertEqual(await self.balance('b'),0)
+        self.assertEqual(await self.balance('a'),4)
+
     async def test_ready_cancel_releases_without_changing_on_hand(self):
         row = await self.service.create(self.draft(), self.user)
         await self.service.ready(row['id'], self.user)

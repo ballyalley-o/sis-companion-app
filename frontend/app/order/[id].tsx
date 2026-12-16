@@ -86,7 +86,7 @@ export default function OrderDetail() {
             icon="arrow-left"
             onPress={() => router.replace(PATH.TAB_ORDER)}
           />
-          {["ready", "on_hold", "waiting_for_stock"].includes(order.status) &&
+          {["draft", "preparing", "ready", "on_hold", "waiting_for_stock"].includes(order.status) &&
             !order.pending_operation &&
             !order.attention_required && (
               <Button
@@ -277,7 +277,7 @@ export default function OrderDetail() {
                 )}
               </Row>
             )}
-            {["processing", "waiting_for_stock", "ready", "on_hold"].includes(order.status) && (
+            {["draft", "preparing", "processing", "waiting_for_stock", "ready", "on_hold"].includes(order.status) && (
               <Button
                 title="Cancel order & return allocations"
                 variant="danger"

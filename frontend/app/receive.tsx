@@ -1,3 +1,5 @@
+import { warehouseOptions } from "config/warehouse"
+import { DateField } from "component/date-field"
 import { PresetField } from "feature/preset/component/preset-field"
 import { localDate } from "feature/request/model/draft"
 import { BinSelector } from "feature/warehouse/component/bin-selector"
@@ -181,14 +183,13 @@ export default function Receive() {
                   setLines([])
                 }}
                 options={[
-                  { label: "Queensland", value: "QLD" },
-                  { label: "New South Wales", value: "NSW" },
+                  ...warehouseOptions,
                 ]}
               />
             </View>
           </View>
         )}
-        <Field
+        <DateField
           testID="receive-date-input"
           label="Received date (YYYY-MM-DD)"
           value={receivedDate}

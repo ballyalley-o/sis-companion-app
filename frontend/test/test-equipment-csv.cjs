@@ -42,6 +42,7 @@ const component = {}
 vm.runInNewContext(compile('src/feature/equipment/component/equipment-csv-import.tsx'), {
   exports: component,
   require: name => {
+    if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
     if (name === 'react/jsx-runtime') return require(name)
     if (name === 'react') return { useState: initial => {
       const i = cursor++

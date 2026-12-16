@@ -1,3 +1,6 @@
+import { warehouseIds } from "config/warehouse"
+import type { Href } from "expo-router"
+import { DateField } from "component/date-field"
 import { requestRigLabel } from "feature/rig/model/label"
 import { RequestTotal } from "feature/request/component/request-total"
 import { newRequestDraft, RequestDraft } from "feature/request/model/draft"
@@ -105,7 +108,7 @@ export default function NewRequest() {
   const [binSearch, setBinSearch] = useState("")
   const targetBins = useApi<any[]>(unlocated ? `/bins?warehouse_id=${wh}` : null)
   const [busy, setBusy] = useState(false)
-  const clientRef = useRef<Record<string, string>>({ QLD: uid(), NSW: uid() })
+  const clientRef = useRef<Record<string, string>>(Object.fromEntries(warehouseIds.map(id=>[id,uid()])))
   const drillers = useApi<any[]>("/drillers")
   const options = useApi<{
     rigs: RequestRig[]
@@ -239,7 +242,7 @@ export default function NewRequest() {
 
   const submit = async () => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(Date.parse(draft.date)))
-      return toast("Enter a valid request date as YYYY-MM-DD", "error")
+      return toast("Choose a valid request date", "error")
     if (!driller.trim()) return toast("Select the person collecting / returning", "error")
     if (!options.data || options.isError)
       return toast("Request assignments could not be loaded", "error")
@@ -341,7 +344,7 @@ export default function NewRequest() {
           </View>
         )}
 
-        <Field
+        <DateField
           testID="request-date-input"
           label="Request date (YYYY-MM-DD)"
           value={draft.date}
@@ -468,6 +471,7 @@ export default function NewRequest() {
         )}
 
         <View style={s.section}>
+          <Button title="Customize / print pick list" icon="printer" variant="ghost" onPress={()=>router.push(`${PATH.PICK_LIST}?wh=${encodeURIComponent(wh)}` as Href)}/>
           <SelectedProductList lines={lines} warehouse={wh} type={type} onChange={setLines} />
           {!search && (
             <CommonItems

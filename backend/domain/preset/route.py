@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Admin-maintained operational presets; historical names remain suggestions only."""
 from typing import Literal
 from uuid import uuid4
@@ -14,7 +15,7 @@ class PresetIn(BaseModel):
     kind:Literal['supplier','freight','address']
     name:str=Field(min_length=1,max_length=160)
     address:str=Field(default='',max_length=1000)
-    warehouse_id:Literal['QLD','NSW']|None=None
+    warehouse_id:WarehouseId|None=None
     active:bool=True
     expected_version:int=Field(default=0,ge=0)
 

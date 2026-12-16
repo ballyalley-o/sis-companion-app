@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Stable department names with editable search aliases; built-ins stay compatible."""
 from account_policy import DEPARTMENTS
 from fastapi import Depends, HTTPException
@@ -25,7 +26,7 @@ async def department_names(db):
     return [row['name'] for row in await department_records(db)]
 
 class LocationPreferenceIn(BaseModel):
-    warehouse_id: str = Field(pattern='^(QLD|NSW)$')
+    warehouse_id: WarehouseId
     bin_id: str = Field(min_length=1, max_length=200)
 
 def register_directory(api, db, current_user, roles, audit, iso, ensure_wh_access):

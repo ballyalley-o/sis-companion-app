@@ -1,3 +1,4 @@
+from warehouse import WarehouseId
 """Warehouse HTTP routes: authentication, scope and service delegation."""
 
 from typing import Literal
@@ -12,13 +13,13 @@ def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, au
     service = WarehouseLayout(db, audit, iso, nid)
 
     @api.get("/warehouse-layout/{warehouse}")
-    async def get(warehouse: Literal["QLD", "NSW"], user=Depends(current_user)):
+    async def get(warehouse: WarehouseId, user=Depends(current_user)):
         ensure_wh_access(user, warehouse)
         return await read_layout(db, warehouse)
 
     @api.post("/warehouse-layout/{warehouse}/setup")
     async def setup(
-        warehouse: Literal["QLD", "NSW"], body: LayoutSetup, user=Depends(roles("admin"))
+        warehouse: WarehouseId, body: LayoutSetup, user=Depends(roles("admin"))
     ):
         ensure_wh_access(user, warehouse)
         current = await read_layout(db, warehouse)
@@ -26,7 +27,7 @@ def register_warehouse_layout(api, db, current_user, roles, ensure_wh_access, au
 
     @api.put("/warehouse-layout/{warehouse}")
     async def save(
-        warehouse: Literal["QLD", "NSW"], body: LayoutIn, user=Depends(roles("admin"))
+        warehouse: WarehouseId, body: LayoutIn, user=Depends(roles("admin"))
     ):
         ensure_wh_access(user, warehouse)
         return await service.apply(warehouse, body, user)

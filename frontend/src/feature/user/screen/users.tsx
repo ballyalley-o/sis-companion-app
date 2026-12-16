@@ -1,3 +1,4 @@
+import { warehouseIds } from "config/warehouse"
 import { RigAssignment, AssignmentRig } from "feature/user/component/rig-assignment"
 import {
   useAuth,
@@ -567,7 +568,7 @@ export default function Users() {
             <>
               <Label>Home warehouse</Label>
               <Row style={{ gap: spacing.sm }}>
-                {["QLD", "NSW"].map((w) => (
+                {warehouseIds.map((w) => (
                   <Chip
                     key={w}
                     testID={`user-wh-${w}`}

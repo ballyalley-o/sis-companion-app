@@ -21,6 +21,7 @@ export const PATH = {
   LOGIN: "/login",
   MANIFEST_JSON: "/manifest.json",
   NOTIFICATION: "/notifications",
+  PICK_LIST: "/pick-list",
   ORDER_NEW: "/order/new",
   ORDER_DETAIL: "/order/[id]",
   PURCHASE_ORDER: "/purchase-order",

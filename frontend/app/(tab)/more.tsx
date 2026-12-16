@@ -14,6 +14,7 @@ import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
 type Item = { icon: IconName; label: string; sub: string; href: Href; roles: string[]; id: string; feature?: Feature }
 const ITEMS: Item[] = [
+  { id:"pick-list", icon:"printer", label:"Common pick list", sub:"Customize and print a product / tool worksheet", href:PATH.PICK_LIST as Href, roles:["driller","senior_driller","fitter","maintenance_manager","manager","senior_drilling_manager","general_manager","administrator_2","admin"] },
   { id: "release", icon: "history", label: "What’s new", sub: "Release notes & current build", href: PATH.RELEASE as Href, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "settings", icon: "cog-outline", label: "Settings", sub: "Appearance & administrator feature controls", href: PATH.SETTING, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "order", icon: "clipboard-list-outline", label: "Order", sub: "Rig/customer dispatches & manifests", href: PATH.TAB_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
@@ -67,7 +68,7 @@ export default function More() {
         </View>
         {[
           { title: "Account & notifications", ids: ["notifications", "account", "rig-account", "users"] },
-          { title: "Order & request", ids: ["order", "new-request", "requests", "trips"] },
+          { title: "Order & request", ids: ["order", "pick-list", "new-request", "requests", "trips"] },
           { title: "Warehouse tools", ids: ["warehouse-map", "bins", "receive", "counts", "kits", "history", "reports", "reorders", "export"] },
           { title: "Settings & support", ids: ["settings", "release", "zoho"] },
         ].map(group => {

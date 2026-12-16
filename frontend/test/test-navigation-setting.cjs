@@ -14,7 +14,8 @@ function load(file){
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:output,require:name=>{
   if(name==='feature/preset/component/preset-setting')return {PresetSetting:'PresetSetting'}
   if(name==='component/help-link')return {HelpLink:'HelpLink'}
- if(name==='react/jsx-runtime')return require(name)
+ if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
+ if (name === 'react/jsx-runtime')return require(name)
   if(name==='react')return {useState:initial=>{const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
   if(name==='react-native')return {Platform:{OS:'web'},View:'View',Pressable:'Pressable',ScrollView:'ScrollView',RefreshControl:'RefreshControl',Switch:'Switch',useWindowDimensions:()=>({width:390})}
   if(name==='expo-router')return {useLocalSearchParams:()=>({}),useRouter:()=>({push(){},replace(){}}),usePathname:()=>'/counts',Redirect:'Redirect'}
