@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.11.0",
+    "date": "2026-12-17",
+    "title": "Multi-item rig pickup and tool entry",
+    "notes": [
+      "Build a list of stock items for rig pickup, edit or remove entries, then review and confirm them together. Each product and source bin retains its own reservation; stock is deducted only on physical collection.",
+      "Add multiple rig tools or contents entries in one list, keeping individual quantities, measurements, categories and custom details. Existing tool edits remain available separately.",
+      "Submitted lists use stable retry references. Partial saves identify successful and failed items; retrying preserves successful reservations and tool records without creating duplicates."
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-16",
     "title": "Rig tool lists and printable stock requests",

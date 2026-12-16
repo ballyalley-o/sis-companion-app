@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class PickupIn(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
@@ -32,3 +32,28 @@ class ToolIn(BaseModel):
     unit:str=Field(default='ea',min_length=1,max_length=20)
     note:str=Field(min_length=3,max_length=500)
     expected_version:int=Field(default=0,ge=0)
+
+class PickupLine(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    product_id:str=Field(min_length=1,max_length=100)
+    bin_id:str=Field(min_length=1,max_length=100)
+    quantity:float=Field(gt=0,le=1000000000,allow_inf_nan=False)
+    note:str=Field(default='',max_length=500)
+
+class PickupBatch(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    items:list[PickupLine]=Field(min_length=1,max_length=100)
+    client_ref:str=Field(min_length=8,max_length=100)
+    confirm:Literal[True]
+
+    @model_validator(mode='after')
+    def unique_source(self):
+        if len({(row.product_id,row.bin_id) for row in self.items}) != len(self.items):
+            raise ValueError('Use one line per product and source bin; edit its quantity instead')
+        return self
+
+class ToolBatch(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    items:list[ToolIn]=Field(min_length=1,max_length=100)
+    client_ref:str=Field(min_length=8,max_length=100)
+    confirm:Literal[True]

@@ -108,6 +108,84 @@ class RigContentsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stock['qty'],6 if saved['status']=='collected' else 10)
         self.assertEqual(await self.db.movements.count_documents({}),1 if saved['status']=='collected' else 0)
 
+    async def test_pickup_batch_partial_retry_and_collection_keep_stock_correct(self):
+        await self.db.products.insert_one({'id':'q','sku':'HOSE','name':'Hose','unit':'m'})
+        await self.db.stock.insert_one({'id':'hose','product_id':'q','bin_id':'b','warehouse_id':'QLD','qty':1})
+        body={'client_ref':'pickup-list-reference','confirm':True,'items':[{'product_id':'p','bin_id':'b','quantity':3},{'product_id':'q','bin_id':'b','quantity':2.5,'note':'Hose for crew'}]}
+        path='/api/rig-accounts/r21/pickup/batch'
+        response=await self.client.post(path,json=body)
+        self.assertEqual(response.status_code,200,response.text)
+        result=response.json()
+        self.assertFalse(result['all_saved'])
+        self.assertEqual([row['status'] for row in result['items']],['saved','failed'])
+        self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['qty'],10)
+        self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['transfer_reserved'],3)
+        self.assertEqual(await self.db.rig_pickups.count_documents({}),2)
+        changed={**body,'items':[{**body['items'][0],'quantity':4},body['items'][1]]}
+        self.assertEqual((await self.client.post(path,json=changed)).status_code,409)
+        await self.db.stock.update_one({'id':'hose'},{'$set':{'qty':8}})
+        retry=(await self.client.post(path,json=body)).json()
+        self.assertTrue(retry['all_saved'])
+        self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['transfer_reserved'],3)
+        self.assertEqual((await self.db.stock.find_one({'id':'hose'}))['transfer_reserved'],2.5)
+        self.assertEqual(await self.db.rig_pickups.count_documents({}),2)
+        first=retry['items'][0]['item']
+        collected=await self.action(first,'collect')
+        self.assertEqual(collected.status_code,200,collected.text)
+        self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['qty'],7)
+        self.assertEqual((await self.db.stock.find_one({'id':'hose'}))['qty'],8)
+        await self.client.post(path,json=body)
+        self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['qty'],7)
+        self.assertEqual(await self.db.movements.count_documents({'type':'request_take'}),1)
+
+    async def test_tool_batch_retry_after_interruption_keeps_details_and_later_edits(self):
+        from unittest.mock import patch
+        from domain.rig.batch import RigBatch
+        original=RigBatch.tool
+        failed=False
+        async def interrupted(service,identity,rig,body,user):
+            nonlocal failed
+            result=await original(service,identity,rig,body,user)
+            if body.name=='Spanners' and not failed:
+                failed=True
+                raise RuntimeError('Simulated lost line result')
+            return result
+        body={'client_ref':'tool-list-reference','confirm':True,'items':[
+            {'name':'Augers','quantity':16.5,'unit':'m','category':'Auger','details':'150mm','identifier':'A17','detail_fields':[{'label':'Condition','value':'Good'}],'note':'Checked rig contents'},
+            {'name':'Spanners','quantity':2,'unit':'set','note':'Checked rig contents'},
+        ]}
+        path='/api/rig-accounts/r21/contents/batch'
+        with patch.object(RigBatch,'tool',interrupted):
+            response=await self.client.post(path,json=body)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertFalse(response.json()['all_saved'])
+        self.assertEqual(await self.db.rig_contents.count_documents({}),2)
+        self.assertEqual(await self.db.audit_logs.count_documents({'action':'rig.contents_add'}),2)
+        result=(await self.client.post(path,json=body)).json()
+        self.assertTrue(result['all_saved'])
+        first=result['items'][0]['item']
+        edit={**body['items'][0],'quantity':15,'expected_version':0,'note':'Updated measurement'}
+        response=await self.client.put('/api/rig-accounts/r21/contents/'+first['id'],json=edit)
+        self.assertEqual(response.status_code,200,response.text)
+        result=(await self.client.post(path,json=body)).json()
+        self.assertEqual(result['items'][0]['item']['quantity'],15)
+        self.assertEqual(result['items'][0]['item']['detail_fields'][0]['value'],'Good')
+        self.assertEqual(await self.db.rig_contents.count_documents({}),2)
+        self.assertEqual(await self.db.audit_logs.count_documents({'action':'rig.contents_add'}),2)
+        self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['qty'],10)
+
+    async def test_batch_schema_scope_and_duplicate_sources(self):
+        body={'client_ref':'scope-list-reference','confirm':True,'items':[{'product_id':'p','bin_id':'b','quantity':2}]}
+        path='/api/rig-accounts/r21/pickup/batch'
+        self.assertEqual((await self.client.post(path,json={**body,'items':body['items']*2})).status_code,422)
+        self.assertEqual((await self.client.post(path,json={**body,'items':[]})).status_code,422)
+        self.assertEqual(await self.db.rig_pickups.count_documents({}),0)
+        self.actor.update(role='manager',warehouse_id='NSW')
+        self.assertEqual((await self.client.post(path,json=body)).status_code,403)
+        self.actor.update(role='driller',rig_id='r21',warehouse_id='QLD')
+        self.assertEqual((await self.client.post(path,json=body)).status_code,403)
+        self.assertEqual((await self.client.post('/api/rig-accounts/r21/contents/batch',json={'client_ref':'tools-scope-reference','confirm':True,'items':[{'name':'Tool','quantity':1,'unit':'ea','note':'Checked packing list'}]})).status_code,403)
+
     async def test_tool_categories_measurements_custom_details_and_legacy_update(self):
         body={'name':'150mm augers','category':'Auger','quantity':16.5,'unit':'m','details':'150mm drilling auger','identifier':'AUG-17','detail_fields':[{'label':'Condition','value':'Serviceable'},{'label':'Storage','value':'Rig rack'}],'note':'Checked packing list'}
         response=await self.client.post('/api/rig-accounts/r21/contents',json=body)
