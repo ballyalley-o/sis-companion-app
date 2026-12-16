@@ -1,3 +1,4 @@
+import { ArchiveEmptyAllocation, type EmptyAllocation } from "feature/product/component/archive-empty-allocation"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import {
@@ -71,6 +72,7 @@ export function WarehouseTransferList({ productId }: { productId: string }) {
     has_more: boolean
     total: number
   }>(`/stock-transfer?product_id=${encodeURIComponent(productId)}&page=${page}`)
+  const [emptyAllocation,setEmptyAllocation]=useState<EmptyAllocation|null>(null)
   const [selected, setSelected] = useState<WarehouseTransfer | null>(null)
   const [action, setAction] = useState("")
   const [quantity, setQuantity] = useState("")
@@ -105,7 +107,7 @@ export function WarehouseTransferList({ productId }: { productId: string }) {
     }
     if (action === "receive") setPending(receipt)
     try {
-      await api(`/stock-transfer/${selected.id}/${action}`, {
+      const result = await api<{empty_source_allocation?:EmptyAllocation|null}>(`/stock-transfer/${selected.id}/${action}`, {
         method: "POST",
         ...(action === "receive"
           ? { body: receipt }
@@ -113,6 +115,7 @@ export function WarehouseTransferList({ productId }: { productId: string }) {
             ? { body: { reason: note.trim() } }
             : {}),
       })
+      if(action === "dispatch")setEmptyAllocation(result.empty_source_allocation || null)
       setSelected(null)
       setPending(null)
       await query.invalidateQueries()
@@ -143,6 +146,7 @@ export function WarehouseTransferList({ productId }: { productId: string }) {
     (Number(quantity) === outstanding || note.trim().length >= 3)
   return (
     <Card style={{ gap: spacing.md }}>
+      {emptyAllocation && <ArchiveEmptyAllocation key={`${emptyAllocation.bin_id}:${emptyAllocation.warehouse_id}`} allocation={emptyAllocation} onClose={()=>setEmptyAllocation(null)}/>}
       <H3>Warehouse transfer</H3>
       <Body>
         Draft → Ready for dispatch → In transit → Received. Receipt adds stock

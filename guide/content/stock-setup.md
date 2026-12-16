@@ -242,3 +242,13 @@ You can still start the add-variant flow from any family member.
 ## Dedicated stock-management screen
 
 From **Stock**, warehouse staff can select **Manage stock**. This separate screen provides Add product, Receive stock and Bin location actions. Select an existing product to open its stock editor, or use the search and filter tools to find it. Back returns to the previous screen. The normal Stock tab remains available for browsing; field users do not get the management screen.
+
+## Delete a product
+
+Only an administrator can select **Delete product** on the product page. Review the named product and choose **Confirm delete**, or **Keep it** to cancel. The API also requires explicit confirmation. Remaining stock and open requests, orders, warehouse transfers or trip allocations must be resolved first. The product leaves the active catalogue while its historical records remain.
+
+## Empty allocation after a transfer
+
+When a bin-to-bin transfer empties its source, or a warehouse transfer is dispatched and leaves zero stock in its source bin, the app offers **Archive product allocation** or **Keep allocation**. Drafting or reserving a warehouse transfer does not trigger this prompt.
+
+Archiving hides only this product's zero-quantity allocation in that bin. The physical bin remains active, and other products in it are untouched. Review the reason before confirming; it is recorded in movement history. Keeping the allocation leaves it visible for future stock. If stock arrives before you confirm, the app rejects the stale zero-quantity archive and asks you to refresh.

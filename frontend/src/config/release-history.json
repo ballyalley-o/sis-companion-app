@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.9.1",
+    "date": "2026-12-16",
+    "title": "Confirmed product deletion and empty allocations",
+    "notes": [
+      "Only administrators can delete a product. Deletion requires explicit confirmation and keeps transaction history; stock and open order / transfer checks must be resolved first.",
+      "After a bin transfer or warehouse dispatch empties a product allocation, choose Archive product allocation or Keep allocation. Archiving records the reason in history and keeps the physical bin and other products available. Stock is checked again before archiving."
+    ]
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-16",
     "title": "Order planning and printable pick lists",

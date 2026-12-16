@@ -1,3 +1,4 @@
+from domain.product.empty_allocation import empty_source_allocation
 from warehouse import WarehouseId
 """Retry-safe internal stock transfers for standalone MongoDB and Atlas."""
 import hashlib
@@ -66,7 +67,7 @@ def register_transfer(api, db, roles, ensure_wh_access, iso, nid, reserved_qty):
         if operation["status"] == "rejected":
             raise HTTPException(409, "Source balance changed. Refresh and start a new transfer")
         if operation["status"] == "completed":
-            return {"ok": True, "id": key, "status": "completed"}
+            return {"ok": True, "id": key, "status": "completed", "empty_source_allocation": await empty_source_allocation(db, pid, body.source_warehouse, body.source_bin)}
         source_key = {"product_id": pid, "bin_id": body.source_bin, "warehouse_id": body.source_warehouse}
         debited = await db.stock.find_one({**source_key, "transfer_debit": key})
         if not debited:
@@ -86,7 +87,7 @@ def register_transfer(api, db, roles, ensure_wh_access, iso, nid, reserved_qty):
             await db.movements.update_one({"id": move_id}, {"$setOnInsert": movement}, upsert=True)
         await db.audit_logs.update_one({"id": key}, {"$setOnInsert": {"id": key, "at": operation["at"], "action": "stock.transfer", "entity": "product", "entity_id": pid, "user_id": user["id"], "user_name": operation["user_name"], "role": user["role"], "details": request}}, upsert=True)
         await db.stock_transfers.update_one({"_id": key}, {"$set": {"status": "completed", "completed_at": iso()}})
-        return {"ok": True, "id": key, "status": "completed"}
+        return {"ok": True, "id": key, "status": "completed", "empty_source_allocation": await empty_source_allocation(db, pid, body.source_warehouse, body.source_bin)}
 
     async def resume_pending():
         pending = await db.stock_transfers.find({"status": "pending"}).to_list(1000)

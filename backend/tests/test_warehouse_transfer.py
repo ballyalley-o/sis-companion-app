@@ -92,6 +92,24 @@ class WarehouseTransferTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(final['status'], 'received')
         self.assertEqual(await self.balance('b'), 6)
 
+    async def test_dispatch_offers_empty_source_allocation_without_deleting_bin(self):
+        from fastapi import APIRouter
+        from domain.transfer.route import register_warehouse_transfer
+        router=APIRouter()
+        register_warehouse_transfer(router,self.db,lambda *args:lambda:self.user,lambda *args:None,lambda:'2026-12-16T01:00:00Z',lambda:uuid.uuid4().hex,lambda *args:None)
+        endpoint=next(route.endpoint for route in router.routes if route.path.endswith('/dispatch'))
+        row=await self.service.create(self.draft(quantity=10),self.user)
+        await self.service.ready(row['id'],self.user)
+        self.assertEqual(await self.balance('a'),10)
+        result=await endpoint(row['id'],self.user)
+        self.assertEqual(result['empty_source_allocation']['bin_id'],'a')
+        self.assertEqual(result['status'],'in_transit')
+        self.assertTrue((await self.db.bins.find_one({'id':'a'}))['active'])
+        self.assertEqual(await self.balance('b'),0)
+        await self.db.stock.update_one({'bin_id':'a'},{'$inc':{'qty':1}})
+        retried=await endpoint(row['id'],self.user)
+        self.assertIsNone(retried['empty_source_allocation'])
+
     async def test_townsville_receipt_credits_only_its_ledger(self):
         await self.db.bins.insert_one({'id':'town-bin','code':'YARD','warehouse_id':'TOWNSVILLE','active':True})
         row = await self.service.create(self.draft(destination_warehouse='TOWNSVILLE',destination_bin='town-bin'),self.user)
