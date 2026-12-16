@@ -45,6 +45,25 @@ class PickListTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.get('/pick-list-template?warehouse_id=NSW')).status_code, 403)
         self.assertEqual(await self.db.stock.count_documents({}), 0)
         self.assertEqual(await self.db.loans.count_documents({}), 0)
+    async def test_suggestions_rank_warehouse_approved_takes_excluding_returns_and_drafts(self):
+        await self.db.products.insert_many([{'id':'p','sku':'P1','name':'Cement','unit':'bag'},{'id':'q','sku':'Q1','name':'Screen','unit':'ea'}])
+        await self.db.stock_requests.insert_many([
+            {'id':'one','warehouse_id':'QLD','type':'take','status':'approved','items':[{'product_id':'p','qty':1},{'product_id':'p','qty':2}]},
+            {'id':'two','warehouse_id':'QLD','type':'take','status':'approved','items':[{'product_id':'p','qty':3},{'product_id':'q','qty':1}]},
+            {'id':'three','warehouse_id':'QLD','type':'return','status':'approved','items':[{'product_id':'q','qty':20}]},
+            {'id':'four','warehouse_id':'QLD','type':'take','status':'pending','items':[{'product_id':'q','qty':20}]},
+            {'id':'five','warehouse_id':'NSW','type':'take','status':'approved','items':[{'product_id':'q','qty':20}]},
+        ])
+        rows=(await self.client.get('/pick-list-suggestions?warehouse_id=QLD')).json()
+        self.assertEqual([row['id'] for row in rows],['p','q'])
+        self.assertEqual(rows[0]['uses'],2,'Multiple bins for one product count once per request')
+        self.assertEqual(rows[1]['uses'],1)
+        path='/pick-list-template?warehouse_id=QLD'
+        response=await self.client.put(path,json={'revision':0,'lines':[],'blank_rows':9})
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual((await self.client.get(path)).json()['blank_rows'],9)
+        self.assertEqual((await self.client.put(path,json={'revision':1,'lines':[],'blank_rows':21})).status_code,422)
+
     async def test_invalid_lines_cannot_be_saved(self):
         path = '/pick-list-template?warehouse_id=QLD'
         for line in [{'name':' '}, {'name':'Tool','quantity':0}, {'name':'Tool','unit':''}]:

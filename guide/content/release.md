@@ -85,3 +85,7 @@ Draft / Preparing orders keep inventory unchanged, Townsville has its own invent
 ## 1.9.1 — Product deletion and empty allocations
 
 Administrators confirm product deletion before it leaves the active catalogue. Transfers which empty a source allocation offer to archive that product allocation, with a recorded reason, while retaining the physical bin. Keeping the allocation makes no change.
+
+## 1.10.0 — Rig tools and printable requests
+
+Rig packing lists now support categories, measurements, specifications and custom details, with a visible Back option in Manage rig. Printable stock requests are in More's Warehouse tools and include warehouse-wide approved-take suggestions, customizable blank rows, requester details and signature space. Shared controls use more compact spacing.

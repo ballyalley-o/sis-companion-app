@@ -17,3 +17,8 @@ assert(html.includes('2.5 m'))
 assert(html.includes('16-Dec-2026'))
 assert(html.includes('Worksheet only'))
 console.log('Calendar parsing validates real dates without timezone shifts; printable worksheets escape user text and retain measurements.')
+
+const formHtml=pickHtml('QLD',[], '',{name:'<Driller>',rig:'R17',department:'Maintenance',time:'07:30',kind:'return',blankRows:7})
+assert.equal((formHtml.match(/class="blank"/g)||[]).length,7)
+for(const text of ['Name: &lt;Driller&gt;','Rig: R17','Department: Maintenance','07:30','Signature:','SKU','Qty / unit'])assert(formHtml.includes(text),text)
+assert(!formHtml.includes('undefined'))

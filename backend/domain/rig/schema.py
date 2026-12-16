@@ -16,9 +16,18 @@ class PickupAction(BaseModel):
     note:str=Field(min_length=3,max_length=500)
     confirm:Literal[True]
 
+class ToolDetail(BaseModel):
+    model_config=ConfigDict(extra="forbid",str_strip_whitespace=True)
+    label:str=Field(min_length=1,max_length=60)
+    value:str=Field(min_length=1,max_length=300)
+
 class ToolIn(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
     name:str=Field(min_length=1,max_length=160)
+    category:str=Field(default='',max_length=80)
+    details:str=Field(default='',max_length=1500)
+    identifier:str=Field(default='',max_length=120)
+    detail_fields:list[ToolDetail]=Field(default_factory=list,max_length=20)
     quantity:float=Field(ge=0,le=1000000000,allow_inf_nan=False)
     unit:str=Field(default='ea',min_length=1,max_length=20)
     note:str=Field(min_length=3,max_length=500)

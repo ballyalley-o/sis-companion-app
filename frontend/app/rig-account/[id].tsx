@@ -374,12 +374,13 @@ export default function RigAccount() {
         )
       )}
       <Sheet
+        header={<Row style={{justifyContent:"space-between"}}><H3>Manage rig</H3><Button testID="rig-manage-back" title="Back" icon="arrow-left" variant="ghost" disabled={busy} onPress={()=>setEdit(false)}/></Row>}
+        testID="rig-manage-sheet"
         visible={edit}
         onClose={() => {
           if (!busy) setEdit(false)
         }}
       >
-        <H3>Manage rig</H3>
         <Label>Warehouse</Label>
         <ChipRow
           testIDPrefix="rig-warehouse"
