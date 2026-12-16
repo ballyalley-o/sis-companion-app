@@ -1,3 +1,10 @@
+import { RigEntryList } from "feature/rig/component/entry-list"
+import {
+  batchRequest,
+  type RigEntry,
+  type BatchRequest,
+  type BatchResult,
+} from "feature/rig/model/entry"
 import { toolExamples, type RigTool, type ToolDetail } from "feature/rig/model/tool"
 import { useState } from "react"
 import { View, Pressable, useWindowDimensions } from "react-native"
@@ -77,6 +84,10 @@ export function RigContents({
   const [details, setDetails] = useState("")
   const [identifier, setIdentifier] = useState("")
   const [detailFields, setDetailFields] = useState<ToolDetail[]>([])
+  const [entries, setEntries] = useState<RigEntry[]>([])
+  const [editingEntry, setEditingEntry] = useState<number | null>(null)
+  const [submission, setSubmission] = useState<BatchRequest | null>(null)
+  const [batchResult, setBatchResult] = useState<BatchResult | null>(null)
   const [mode, setMode] = useState<"allocate" | "tool" | null>(null)
   const [tool, setTool] = useState<Item | null>(null)
   const [name, setName] = useState(""),
@@ -106,6 +117,10 @@ export function RigContents({
   )
   const start = (next: "allocate" | "tool", existing: Item | null = null) => {
     setMode(next)
+    setEntries([])
+    setEditingEntry(null)
+    setSubmission(null)
+    setBatchResult(null)
     setTool(existing)
     setName(existing?.name || "")
     setQuantity(String(existing?.quantity ?? 1))
@@ -121,7 +136,7 @@ export function RigContents({
     setClientRef(`rig-${Date.now()}-${Math.random().toString(36).slice(2)}`)
   }
   const save = async () => {
-    if (busy) return
+    if (busy || (!action && !tool)) return
     setBusy(true)
     try {
       if (action)
@@ -129,9 +144,9 @@ export function RigContents({
           method: "POST",
           body: { collector, note, confirm: true },
         })
-      else if (mode === "tool")
-        await api(`/rig-accounts/${id}/contents${tool ? `/${tool.id}` : ""}`, {
-          method: tool ? "PUT" : "POST",
+      else if (tool)
+        await api(`/rig-accounts/${id}/contents/${tool.id}`, {
+          method: "PUT",
           body: {
             name,
             category,
@@ -141,19 +156,7 @@ export function RigContents({
             quantity: Number(quantity),
             unit,
             note,
-            expected_version: tool?.version || 0,
-          },
-        })
-      else
-        await api(`/rig-accounts/${id}/pickup`, {
-          method: "POST",
-          body: {
-            product_id: selection?.product_id,
-            bin_id: selection?.bin_id,
-            quantity: Number(quantity),
-            note,
-            client_ref: clientRef,
-            confirm: true,
+            expected_version: tool.version || 0,
           },
         })
       await query.invalidateQueries()
@@ -179,12 +182,158 @@ export function RigContents({
     !quantity.trim() ||
     !Number.isFinite(amount) ||
     amount < (mode === "tool" ? 0 : 0.000001) ||
+    amount > 1000000000 ||
     (mode === "tool"
       ? !name.trim() ||
         !unit.trim() ||
-        note.trim().length < 3 ||
+        ((Boolean(tool) || Boolean(note.trim())) && note.trim().length < 3) ||
         detailFields.some((field) => !field.label.trim() || !field.value.trim())
       : !selection || amount > selection.available)
+  const listMode = mode === "allocate" || (mode === "tool" && !tool)
+  const draftPresent = Boolean(
+    selection ||
+      name.trim() ||
+      details.trim() ||
+      identifier.trim() ||
+      detailFields.length ||
+      editingEntry !== null,
+  )
+  const clearEntry = () => {
+    setEditingEntry(null)
+    setName("")
+    setQuantity("1")
+    setUnit("ea")
+    setNote("")
+    setDetails("")
+    setIdentifier("")
+    setDetailFields([])
+    setSelection(null)
+    setSearch("")
+  }
+  const addEntry = () => {
+    if (invalid || submission || (entries.length >= 100 && editingEntry === null)) return
+    let entry: RigEntry
+    if (mode === "allocate") {
+      if (!selection) return
+      if (
+        entries.some(
+          (row, index) =>
+            row.kind === "pickup" &&
+            row.product_id === selection.product_id &&
+            row.bin_id === selection.bin_id &&
+            index !== editingEntry,
+        )
+      )
+        return toast(
+          "This product and bin are already selected. Edit its quantity instead.",
+          "error",
+        )
+      entry = {
+        kind: "pickup",
+        product_id: selection.product_id,
+        bin_id: selection.bin_id,
+        bin_code: selection.code,
+        name: selection.name,
+        quantity: amount,
+        unit,
+        note,
+        available: selection.available,
+      }
+    } else
+      entry = {
+        kind: "tool",
+        name,
+        quantity: amount,
+        unit,
+        note: note.trim() || "Added to rig tool list",
+        category,
+        details,
+        identifier,
+        detail_fields: detailFields.map((field) => ({ ...field })),
+      }
+    setEntries((current) =>
+      editingEntry === null
+        ? [...current, entry]
+        : current.map((row, index) => (index === editingEntry ? entry : row)),
+    )
+    clearEntry()
+  }
+  const editEntry = (index: number) => {
+    const entry = entries[index]
+    setEditingEntry(index)
+    setName(entry.kind === "tool" ? entry.name : "")
+    setQuantity(String(entry.quantity))
+    setUnit(entry.unit)
+    setNote(entry.note)
+    if (entry.kind === "pickup") {
+      setSelection({
+        product_id: entry.product_id,
+        bin_id: entry.bin_id,
+        name: entry.name,
+        code: entry.bin_code,
+        available: entry.available,
+      })
+      setCategory("")
+      setDetails("")
+      setIdentifier("")
+      setDetailFields([])
+    } else {
+      setSelection(null)
+      setCategory(entry.category)
+      setDetails(entry.details)
+      setIdentifier(entry.identifier)
+      setDetailFields(entry.detail_fields.map((field) => ({ ...field })))
+    }
+  }
+  const removeEntry = (index: number) => {
+    setEntries((current) => current.filter((_, i) => i !== index))
+    if (editingEntry === index) clearEntry()
+    else if (editingEntry !== null && editingEntry > index) setEditingEntry(editingEntry - 1)
+  }
+  const saveList = async () => {
+    if (busy || !entries.length) return
+    const body = submission || batchRequest(entries, clientRef)
+    setSubmission(body)
+    setBusy(true)
+    try {
+      const result = await api<BatchResult>(
+        `/rig-accounts/${id}/${mode === "allocate" ? "pickup" : "contents"}/batch`,
+        { method: "POST", body },
+      )
+      if (!result || !Array.isArray(result.items))
+        throw new Error("Save result was not confirmed. Retry this same list.")
+      setBatchResult(result)
+      await query.invalidateQueries()
+      if (result.all_saved) {
+        toast(
+          `${entries.length} ${mode === "allocate" ? "stock items reserved for pickup" : "tools / contents saved"}`,
+        )
+        setMode(null)
+      } else
+        toast(
+          "Some items could not be saved. Saved items are kept; review the list and retry.",
+          "error",
+        )
+    } catch (error) {
+      const known = error as Error & { status?: number }
+      if (known.status && known.status < 500)
+        setBatchResult(
+          (current) =>
+            current || {
+              all_saved: false,
+              items: entries.map((_, index) => ({ index, status: "failed", error: known.message })),
+            },
+        )
+      toast(
+        error instanceof Error
+          ? error.message
+          : "Could not confirm this list. Retry with the same items.",
+        "error",
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <View style={{ gap: 12 }}>
       <H3>Rig contents & pickup</H3>
@@ -385,7 +534,7 @@ export function RigContents({
       <Sheet
         visible={!!mode}
         onClose={() => {
-          if (!busy) setMode(null)
+          if (!busy && (!submission || batchResult)) setMode(null)
         }}
         testID="rig-content-editor"
       >
@@ -396,22 +545,46 @@ export function RigContents({
               ? "Edit rig contents"
               : "Add rig contents"}
         </H3>
+        {listMode && (
+          <RigEntryList
+            entries={entries}
+            result={batchResult}
+            locked={review || !!submission || busy}
+            onEdit={editEntry}
+            onRemove={removeEntry}
+          />
+        )}
         {review ? (
           <>
             <Body>
-              {selection?.name} · {quantity} {unit}
+              {mode === "allocate"
+                ? "Each product will be reserved for this rig. On-hand stock is deducted only when collection is confirmed."
+                : "Save these tools and contents to the rig list, with each item's details and history."}
             </Body>
             <Body>
-              Source: {selection?.code}. Warehouse stock stays on hand until collection; the
-              reserved amount cannot be taken by another request.
+              Any items that fail will be identified individually. Saved items are kept, and
+              retrying this list will not duplicate them.
             </Body>
             <Button
-              testID="rig-allocation-confirm"
-              title="Confirm reservation"
+              testID={mode === "allocate" ? "rig-allocation-confirm" : "rig-tool-list-confirm"}
+              title={
+                submission
+                  ? "Retry unsaved items"
+                  : mode === "allocate"
+                    ? "Confirm allocation list"
+                    : "Save tool list"
+              }
               loading={busy}
-              onPress={save}
+              onPress={saveList}
             />
-            <Button title="Back" variant="ghost" disabled={busy} onPress={() => setReview(false)} />
+            {!submission && (
+              <Button
+                title="Back to list"
+                variant="ghost"
+                disabled={busy}
+                onPress={() => setReview(false)}
+              />
+            )}
           </>
         ) : (
           <>
@@ -582,21 +755,72 @@ export function RigContents({
             )}
             <Field
               testID="rig-content-note"
-              label={mode === "tool" ? "Reason / contents note" : "Allocation note (optional)"}
+              label={
+                mode === "tool"
+                  ? tool
+                    ? "Reason for edit"
+                    : "Contents note (optional)"
+                  : "Allocation note (optional)"
+              }
               value={note}
               onChangeText={setNote}
               maxLength={500}
             />
             <Button
               testID="rig-content-save"
-              title={mode === "allocate" ? "Review reservation" : "Save contents"}
-              disabled={invalid}
+              title={
+                listMode
+                  ? editingEntry === null
+                    ? "Add to list"
+                    : "Update item in list"
+                  : "Save contents"
+              }
+              disabled={
+                Boolean(invalid) ||
+                !!submission ||
+                (listMode && entries.length >= 100 && editingEntry === null)
+              }
               loading={busy}
-              onPress={() => (mode === "allocate" ? setReview(true) : void save())}
+              onPress={() => (listMode ? addEntry() : save())}
             />
           </>
         )}
-        <Button title="Cancel" variant="ghost" disabled={busy} onPress={() => setMode(null)} />
+        {listMode && !review && (
+          <>
+            {draftPresent && (
+              <Button
+                testID="rig-entry-clear"
+                title={editingEntry === null ? "Clear current item" : "Cancel item edit"}
+                variant="ghost"
+                disabled={busy}
+                onPress={clearEntry}
+              />
+            )}
+            {!!entries.length && draftPresent && (
+              <Body>Add or clear the current item before reviewing the list.</Body>
+            )}
+            <Button
+              testID="rig-list-review"
+              title={`Review list (${entries.length})`}
+              disabled={!entries.length || draftPresent || busy}
+              onPress={() => setReview(true)}
+            />
+          </>
+        )}
+        {submission && (
+          <Body>
+            The submitted list is locked for a safe retry. Saved items appear in the rig account.{" "}
+            {batchResult
+              ? "You can close this list and manage them there."
+              : "Retry to confirm the result before closing."}
+          </Body>
+        )}
+        <Button
+          title={submission ? "Close list" : "Cancel"}
+          variant="ghost"
+          disabled={busy || Boolean(submission && !batchResult)}
+          onPress={() => setMode(null)}
+        />
       </Sheet>
       <Sheet
         visible={!!action}

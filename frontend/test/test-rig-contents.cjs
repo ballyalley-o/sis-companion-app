@@ -7,8 +7,8 @@ let state = [],
 const react = {
   useState(initial) {
     const i = cursor++
-    if (!(i in state)) state[i] = initial
-    return [state[i], (value) => (state[i] = value)]
+    if (!(i in state)) state[i] = typeof initial === "function" ? initial() : initial
+    return [state[i], (value) => (state[i] = typeof value === "function" ? value(state[i]) : value)]
   },
 }
 const pickup = {
@@ -22,10 +22,10 @@ const pickup = {
 }
 const { RigContents } = source("src/feature/rig/component/rig-contents.tsx", {
   react,
-  "react-native": { View: "View", Pressable:"Pressable",useWindowDimensions:()=>({width:390}) },
+  "react-native": { View: "View", ScrollView:"ScrollView", Pressable:"Pressable",useWindowDimensions:()=>({width:390}) },
   "design/theme":{useTheme:()=>({colors:{}})},
   "@tanstack/react-query": { useQueryClient: () => ({ invalidateQueries: async () => {} }) },
-  "lib/api": { api: async (url, options) => writes.push({ url, ...options }) },
+  "lib/api": { api: async (url, options) => {writes.push({ url, ...options });return url.endsWith("/batch")?{all_saved:true,items:options.body.items.map((_,index)=>({index,status:"saved"}))}:{ok:true}} },
   "lib/hook": {
     useApi: (url) => ({
       data: !url
@@ -66,7 +66,7 @@ function nodes(node) {
   return Array.isArray(node)
     ? node.flatMap(nodes)
     : React.isValidElement(node)
-      ? [node, ...nodes(node.props.children)]
+      ? [node, ...nodes(typeof node.type === "function" ? node.type(node.props) : node.props.children)]
       : []
 }
 const render = () => {
@@ -86,10 +86,12 @@ const get = (tree, id) => tree.find((node) => node.props.testID === id)
   get(tree, "rig-content-save").props.onPress()
   tree = render()
   assert.equal(writes.length, 0)
+  get(tree,"rig-list-review").props.onPress()
+  tree=render()
   await get(tree, "rig-allocation-confirm").props.onPress()
-  assert.equal(writes[0].url, "/rig-accounts/r21/pickup")
-  assert.equal(writes[0].body.quantity, 4)
-  assert.equal(writes[0].body.bin_id, "b")
+  assert.equal(writes[0].url, "/rig-accounts/r21/pickup/batch")
+  assert.equal(writes[0].body.items[0].quantity, 4)
+  assert.equal(writes[0].body.items[0].bin_id, "b")
   assert.equal(writes[0].body.confirm, true)
   tree = render()
   get(tree, "rig-pickup-reserved").props.onPress()
@@ -108,6 +110,32 @@ const get = (tree, id) => tree.find((node) => node.props.testID === id)
     "0",
     "Opening zero quantity must retain it",
   )
+  get(tree,"rig-add-tool").props.onPress()
+  tree=render()
+  get(tree,"rig-tool-name").props.onChangeText("Augers")
+  get(tree,"rig-content-quantity").props.onChangeText("16.5")
+  get(tree,"rig-tool-unit").props.onChangeText("m")
+  get(tree,"rig-tool-details").props.onChangeText("150mm")
+  tree=render();get(tree,"rig-content-save").props.onPress()
+  tree=render();get(tree,"rig-tool-name").props.onChangeText("Spanners")
+  get(tree,"rig-content-quantity").props.onChangeText("2")
+  tree=render();get(tree,"rig-content-save").props.onPress()
+  tree=render()
+  assert.equal(writes.length,2,"Adding tool entries must not write before list confirmation")
+  assert(get(tree,"rig-entry-1"))
+  get(tree,"rig-entry-edit-0").props.onPress()
+  tree=render();get(tree,"rig-content-quantity").props.onChangeText("15")
+  tree=render();get(tree,"rig-content-save").props.onPress()
+  tree=render();get(tree,"rig-list-review").props.onPress()
+  tree=render();await get(tree,"rig-tool-list-confirm").props.onPress()
+  assert.equal(writes[2].url,"/rig-accounts/r21/contents/batch")
+  assert.equal(writes[2].body.items.length,2)
+  assert.equal(writes[2].body.items[0].quantity,15)
+  assert.equal(writes[2].body.items[0].details,"150mm")
+  assert.equal(writes[2].body.items[1].details,"")
+  assert.equal(writes[2].body.items[1].quantity,2)
+  assert.equal(writes[2].body.items[1].unit,"ea")
+  assert(!Object.hasOwn(writes[2].body.items[0],"kind"))
   const { rigClassificationOptions } = source("src/feature/rig/model/classification.ts")
   assert.equal(
     rigClassificationOptions.map((option) => option.value).join(","),

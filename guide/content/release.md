@@ -89,3 +89,7 @@ Administrators confirm product deletion before it leaves the active catalogue. T
 ## 1.10.0 — Rig tools and printable requests
 
 Rig packing lists now support categories, measurements, specifications and custom details, with a visible Back option in Manage rig. Printable stock requests are in More's Warehouse tools and include warehouse-wide approved-take suggestions, customizable blank rows, requester details and signature space. Shared controls use more compact spacing.
+
+## 1.11.0 — Multi-item rig entry
+
+Pickup allocation and new tool / contents entry now build reviewable lists. Add several items, edit or remove rows, then confirm once. Each row retains its quantities and details. Partial saves show per-item outcomes, and retrying the original list does not duplicate successful entries. Pickup reservations keep stock on hand until collection.

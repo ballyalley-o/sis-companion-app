@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict')
+const {source}=require('./support/source.cjs')
+const {batchRequest,entryTotals}=source('src/feature/rig/model/entry.ts')
+const pickup=[{kind:'pickup',product_id:'p',bin_id:'a',bin_code:'SEC1-L1-B01',available:8,name:'Cement',unit:'bag',quantity:2,note:'For rig'}, {kind:'pickup',product_id:'q',bin_id:'b',bin_code:'YARD',available:10,name:'Hose',unit:'m',quantity:1.5,note:''}]
+const body=batchRequest(pickup,'stable-list-reference')
+assert.equal(body.items.length,2)
+assert.equal(body.client_ref,'stable-list-reference')
+assert.equal(body.items[0].product_id,'p')
+assert.equal(body.items[1].quantity,1.5)
+assert(!Object.hasOwn(body.items[0],'available'))
+assert.equal(entryTotals(pickup),'2 bag · 1.5 m')
+const tool=batchRequest([{kind:'tool',name:'Auger',quantity:16.5,unit:'m',note:'Packing list',category:'Auger',identifier:'A1',details:'150mm',detail_fields:[{label:'Condition',value:'Good'}]}],'tool-list-reference').items[0]
+assert.equal(tool.detail_fields[0].value,'Good')
+assert.equal(tool.identifier,'A1')
+assert.equal(tool.quantity,16.5)
+console.log('Multi-item rig payloads retain distinct bins, measurements and tool details without sending UI-only stock values; totals remain separated by unit.')

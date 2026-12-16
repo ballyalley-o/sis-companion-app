@@ -110,7 +110,7 @@ When adding a rig or opening **Manage rig details**, choose **Sonic**, **Geotech
 
 Open **Rig accounts → a rig → Contents & pickup**.
 
-- **Awaiting pickup** shows reserved products, their quantities and source bins. Warehouse staff use **Allocate stock for pickup**, search a product, select its source bin and quantity, then review and confirm. On-hand stock stays in the warehouse; the reserved amount is unavailable to other take requests, orders or stock transfers.
+- **Awaiting pickup** shows reserved products, their quantities and source bins. Warehouse staff use **Allocate stock for pickup**, search a product, select its source bin and quantity, then choose **Add to list**. Repeat for every item, edit or remove selected rows, then **Review list → Confirm allocation list**. On-hand stock stays in the warehouse; the reserved amount is unavailable to other take requests, orders or stock transfers.
 - Use **Confirm collection** only once the goods physically leave. Record the collector and a confirmation note. Stock is deducted once, a rig issue movement is recorded, and the allocation moves to pickup history. Repeating a completed collection does not deduct it again.
 - **Cancel allocation** records a reason and releases the reserved quantity without deducting stock. A failed allocation can be retried or cancelled. If an interrupted operation is shown as preparing/collecting, retry that operation before starting another one.
 - **Recorded product balance** totals recorded issues less returns, including collected allocations and dispatched rig orders. It is not a physical count and does not automatically subtract materials consumed on site.
@@ -135,6 +135,14 @@ The staff Home dashboard shows ready orders in the selected warehouse, with the 
 
 ## Rig tool lists
 
-Open a rig account and **Contents & pickup → Add tool / contents** to maintain the rig's packing list independently of stock and loan records. Enter a name, quantity and unit (for example 16.5 m), then choose or type a category. General, Power tools, Concrete coring, Auger, SPT, U-push tube, PWT, HWT and PQ include suggested names from the supplied reference lists. Selecting a suggestion does not assign a quantity or change warehouse stock.
+Open a rig account and **Contents & pickup → Add tool / contents** to maintain the rig's packing list independently of stock and loan records. Enter a name, quantity and unit (for example 16.5 m), choose or type a category, then select **Add to list**. Repeat to build the packing list. Use the selected rows to edit or remove an entry; **Review list → Save tool list** saves every entry with its own details. General, Power tools, Concrete coring, Auger, SPT, U-push tube, PWT, HWT and PQ include suggested names from the supplied reference lists. Selecting a suggestion does not assign a quantity or change warehouse stock.
 
 Optional fields record an identifier, specification / condition and custom label-value details. Existing items can be edited with a reason; version checks protect against overwriting another edit and the changes are retained in history. On desktop the list is a compact table; on a phone tap a tool name to reveal its details. **Manage rig → Back** closes the editor without saving its draft.
+
+## Multi-item save and retry
+
+Stock pickup and new tool entry both support up to 100 selected rows. Add the current item to the list, or clear it, before reviewing. One pickup row is allowed per product and source bin; use Edit to change its quantity. Quantities with different units are totalled separately. Existing single-tool edits and individual collection / cancellation actions continue to work.
+
+The review screen is the final confirmation before a list writes records. A shortage or interrupted save can leave a partial list: successful entries stay saved or reserved, and each failed entry shows its reason. Use **Retry unsaved items** to replay the same list safely. The submitted list is locked so its retry cannot accidentally change quantities or duplicate records. If a response is unconfirmed, retry before closing.
+
+Once a partial result is known, you may close the list and manage its records in the rig account. To change a failed pickup's quantity, cancel that allocation and start a new list for the replacement; keep existing successful allocations. Collection still confirms physical handover separately for each allocation and deducts that item's stock once.
