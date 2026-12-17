@@ -39,7 +39,16 @@ export function KitEditor({
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <View style={{ flex: 1, minWidth: 150 }}>
                 <Body style={{ fontWeight: "700" }}>{item.name}</Body>
-                {!!item.stock_sku && <Body>{item.stock_sku} · Stock reference</Body>}
+                {!!item.stock_sku && (
+                  <Body>
+                    {item.stock_sku} ·{" "}
+                    {item.issue_from_stock
+                      ? `Will deduct from ${item.stock_bin_code}`
+                      : item.stock_issued_quantity
+                        ? `Issued from ${item.stock_bin_code}`
+                        : "Stock reference"}
+                  </Body>
+                )}
                 <Body>
                   {kitAmount(
                     { quantity_mode: item.quantity_mode, measurement_unit: item.measurement_unit },
@@ -74,6 +83,22 @@ export function KitEditor({
           </View>
         ) : (
           <View key={index} style={{ gap: spacing.sm }}>
+            {item.issue_from_stock && (
+              <Body>
+                {item.stock_sku} · Source: {item.stock_bin_code} · {item.stock_available}{" "}
+                {item.stock_unit} available. Will deduct{" "}
+                {Number(item.quantity) - Number(item.missing_quantity || 0)} {item.stock_unit} on
+                confirmed save.
+              </Body>
+            )}
+            {item.issue_from_stock &&
+              item.stock_available != null &&
+              Number(item.quantity) - Number(item.missing_quantity || 0) > item.stock_available && (
+                <Body>
+                  Not enough available in this bin. Reduce the present quantity or choose another
+                  source.
+                </Body>
+              )}
             <ChipRow
               testIDPrefix={`kit-content-mode-${index}`}
               value={item.quantity_mode || "quantity"}
@@ -235,6 +260,19 @@ export function KitEditor({
               quantity: "1",
               stock_product_id: product.id,
               stock_sku: product.sku,
+              stock_bin_id: product.source?.bin_id,
+              stock_bin_code: product.source?.bin_code,
+              stock_unit: product.unit.toLowerCase().trim(),
+              stock_available: product.source?.available_qty,
+              issue_from_stock: true,
+              ...(LENGTH_UNIT.includes(product.unit.toLowerCase().trim() as any)
+                ? {
+                    quantity_mode: "measurement" as const,
+                    measurement_unit: product.unit
+                      .toLowerCase()
+                      .trim() as KitDraft["measurement_unit"],
+                  }
+                : {}),
             },
           ])
           return true

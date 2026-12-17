@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pymongo.errors import DuplicateKeyError
 from inventory_workbook import equipment_status
+from equipment_stock import StockAssembly, EquipmentStock
 from equipment_setup import KitContent, preview_serial, resolve_serial
 from equipment_compliance import COMPLIANCE_FIELD, MAINTENANCE_STATUS
 
@@ -20,7 +21,7 @@ class OptionIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=80)
 
-class RegistryField(BaseModel):
+class RegistryField(StockAssembly):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     kit_items: list[KitContent] | None = Field(default=None, max_length=100)
     track_registration: bool | None = None
@@ -145,17 +146,23 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
 
     @api.patch("/equipment/{eid}/registry")
     async def edit_registry(eid: str, body: RegistryIn, user=Depends(roles("admin"))):
+        service = EquipmentStock(db, iso)
+        resumed = await service.resume(body, user, eid)
+        if resumed is not None:
+            return {"ok": True}
         equipment = await db.equipment.find_one({"id": eid, "archived": {"$ne": True}})
         if not equipment:
             raise HTTPException(404, "Equipment not found")
+        if equipment.get("stock_operation_id"):
+            raise HTTPException(409, {"message": "Finish the pending stock issue before editing this kit", "stock_issue_cancelled": True} if body.stock_issues else "Finish the pending stock issue before editing this kit")
         serial = resolve_serial(body.generate_serial, body.serial_number, body.serial_reference_token, user["id"], serial_secret)
         code = body.code.upper() if body.code is not None else equipment["code"]
         if code != equipment["code"]:
             if body.expected_code != equipment["code"]:
-                raise HTTPException(409, "Kit ID changed; refresh before saving")
+                raise HTTPException(409, {"message": "Kit ID changed; refresh before saving", "stock_issue_cancelled": True} if body.stock_issues else "Kit ID changed; refresh before saving")
             conflict = await db.equipment.find_one({"code": code})
             if conflict and conflict["id"] != eid:
-                raise HTTPException(409, "This Kit ID is already used by another equipment record")
+                raise HTTPException(409, {"message": "This Kit ID is already used by another equipment record", "stock_issue_cancelled": True} if body.stock_issues else "This Kit ID is already used by another equipment record")
         types = await option_list("type")
         statuses = await option_list("status")
         if body.equipment_type not in types or body.registry_status not in statuses:
@@ -171,7 +178,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         if active_loan:
             expected_status = equipment_status(equipment, loan, iso())
             if body.registry_status != expected_status or body.warehouse_id != equipment.get("warehouse_id") or body.home_bin_id != equipment.get("home_bin_id") or ("storage_location_text" in body.model_fields_set and body.storage_location_text != equipment.get("storage_location_text", "")) or (body.asset_status is not None and body.asset_status != equipment.get("asset_status", "Active")):
-                raise HTTPException(409, "Return the kit before changing its loan status, home base or storage location")
+                raise HTTPException(409, {"message": "Return the kit before changing its loan status, home base or storage location", "stock_issue_cancelled": True} if body.stock_issues else "Return the kit before changing its loan status, home base or storage location")
         elif body.registry_status in ("Signed out", "Overdue"):
             raise HTTPException(422, "Sign out the kit with a collector signature; these statuses are automatic")
         changes = {"code": code, "name": body.name, "serial_number": body.serial_number or None, "equipment_type": body.equipment_type, "category": body.equipment_type, "make_model": body.make_model, "warehouse_id": body.warehouse_id, "home_bin_id": body.home_bin_id, "updated_at": iso()}
@@ -213,8 +220,12 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         asset_status = changes.get("asset_status", equipment.get("asset_status", "Active"))
         if not active_loan:
             changes.update({"registry_status": body.registry_status, "status": "available" if body.registry_status == "Available" and asset_status == "Active" else "maintenance"})
+        if body.stock_issues:
+            if active_loan: raise HTTPException(422, "Return the kit before issuing stock into its contents")
+            await service.save(body, user, eid, {**{key: value for key, value in equipment.items() if key != "_id"}, **changes}, previous=equipment)
+            return {"ok": True}
         try:
-            result = await db.equipment.update_one({"id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id")}, {"$set": changes})
+            result = await db.equipment.update_one({"stock_operation_id": None, "kit_items": equipment.get("kit_items"), "kit_contents": equipment.get("kit_contents"), "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id")}, {"$set": changes})
         except DuplicateKeyError:
             raise HTTPException(409, "This Kit ID is already used by another equipment record")
         if not result.matched_count:

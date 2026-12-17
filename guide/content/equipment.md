@@ -260,4 +260,13 @@ Select a date field to open the calendar, move between months and choose a day. 
 
 ## Add kit contents from stock
 
-In Add equipment or Edit registry, choose **Add from stock**, type at least two characters of the product name or SKU, then select a result. The product name and SKU reference are copied into the kit checklist. Set the expected quantity or measurement and choose Add to list. Duplicate products should be changed using their existing row. This is a checklist reference only: selecting it does not reserve or deduct stock. Use the stock workflow separately for physical stock movements.
+1. In Add equipment or Edit registry, choose **Add from stock** and search by product name or SKU.
+2. Select an available source bin in the kit's home warehouse. Each result shows its bin code, SKU and available amount after existing reservations.
+3. Enter the kit quantity or measurement and choose **Add to list**. Measured stock uses its source unit; there is no automatic metre/centimetre conversion. If you change the home warehouse, remove and reselect stock rows from that warehouse.
+4. Choose Create equipment or Save details. Review each item, its source bin and the amount going into the kit, then choose **Confirm stock deduction & save**.
+
+The confirmed save deducts present contents from source stock and adds equipment-linked entries in Stock history. Select a movement to open the kit. Missing contents are recorded in the checklist but are not deducted. Adding manual, non-stock checklist contents does not change inventory.
+
+Saved source references remain with kit contents. Editing an existing checklist entry, signing the kit out or returning it does not deduct stock again or put contents back into warehouse stock. New stock issues in Edit registry must be new content rows, and the kit must not be signed out. To replenish an existing contents row, use the stock workflow separately for now.
+
+If stock becomes insufficient or a Kit ID conflict cancels the save, deductions from that attempt are restored and the kit change is not saved. Refresh the stock selection before trying again. If a save has an uncertain result, keep the confirmation open and choose **Retry kit save**. This reuses the original submission to avoid duplicate deductions. Do not change or resubmit the kit from another session while its stock issue is pending.

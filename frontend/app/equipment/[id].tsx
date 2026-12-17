@@ -1,3 +1,9 @@
+import { StockIssueReview } from "feature/equipment/component/stock-issue-review"
+import {
+  issueItems,
+  stockIssueFields,
+  cancelledStockIssue,
+} from "feature/equipment/model/stock-issue"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { DateField } from "component/date-field"
 import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
@@ -33,7 +39,7 @@ import { Image } from "expo-image"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { api, fileUrl, uploadPhoto } from "lib/api"
+import { api, uid, fileUrl, uploadPhoto } from "lib/api"
 import { EquipmentSignature } from "feature/equipment/component/equipment-signature"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
 import { recordDate } from "lib/type/equipment-handover"
@@ -127,6 +133,8 @@ export default function EquipmentDetail() {
     asset_status: string[]
     maintenance: string[]
   }>("/equipment-option")
+  const [stockReview, setStockReview] = useState(false)
+  const [stockBody, setStockBody] = useState<Record<string, any> | null>(null)
   const [savingDetails, setSavingDetails] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
@@ -192,7 +200,7 @@ export default function EquipmentDetail() {
     }
   }, [edit, canEdit, id, beginEdit, router])
 
-  async function saveDetails() {
+  async function saveDetails(confirmed = false) {
     if (
       !name.trim() ||
       !kitId.trim() ||
@@ -202,33 +210,46 @@ export default function EquipmentDetail() {
       locationPending
     )
       return
+    if (!confirmed && issueItems(kitContents).length) {
+      setStockReview(true)
+      return
+    }
     setSavingDetails(true)
+    const body = stockBody || {
+      ...registry,
+      nicknames,
+      kit_items: kitPayload(kitContents),
+      track_registration: trackRegistration,
+      track_service: trackService,
+      generate_serial: generateSerial,
+      serial_reference_token: serialToken || null,
+      code: kitId.trim().toUpperCase(),
+      expected_code: e.code,
+      name: name.trim(),
+      serial_number: serialNumber.trim(),
+      equipment_type: equipmentType,
+      make_model: makeModel.trim(),
+      warehouse_id: homeBase,
+      home_bin_id: storageBin || null,
+      registry_status: registryStatus,
+      ...(issueItems(kitContents).length ? stockIssueFields(kitContents, uid()) : {}),
+    }
+    if (body.stock_issues?.length) setStockBody(body)
     try {
-      await api(`/equipment/${id}/registry`, {
-        method: "PATCH",
-        body: {
-          ...registry,
-          nicknames,
-          kit_items: kitPayload(kitContents),
-          track_registration: trackRegistration,
-          track_service: trackService,
-          generate_serial: generateSerial,
-          serial_reference_token: serialToken || null,
-          code: kitId.trim().toUpperCase(),
-          expected_code: e.code,
-          name: name.trim(),
-          serial_number: serialNumber.trim(),
-          equipment_type: equipmentType,
-          make_model: makeModel.trim(),
-          warehouse_id: homeBase,
-          home_bin_id: storageBin || null,
-          registry_status: registryStatus,
-        },
-      })
+      await api(`/equipment/${id}/registry`, { method: "PATCH", body })
       await qc.invalidateQueries()
+      setStockBody(null)
+      setStockReview(false)
       setEditing(false)
       toast("Equipment details saved")
     } catch (error) {
+      if (
+        cancelledStockIssue(error) ||
+        [400, 422].includes((error as { status?: number }).status || 0)
+      ) {
+        setStockBody(null)
+        setStockReview(false)
+      }
       toast(error instanceof Error ? error.message : "Could not save details", "error")
     } finally {
       setSavingDetails(false)
@@ -527,17 +548,23 @@ export default function EquipmentDetail() {
                             : []),
                         ] as const
                       ).map(([key, label]) => {
-                        const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(key) ? DateField : Field
+                        const Input = [
+                          "registration_expiry",
+                          "next_service_date",
+                          "last_serviced",
+                        ].includes(key)
+                          ? DateField
+                          : Field
                         return (
-                        <Input
-                          key={key}
-                          label={label}
-                          value={registry[key] || ""}
-                          onChangeText={(value) =>
-                            setRegistry((current) => ({ ...current, [key]: value }))
-                          }
-                          maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
-                        />
+                          <Input
+                            key={key}
+                            label={label}
+                            value={registry[key] || ""}
+                            onChangeText={(value) =>
+                              setRegistry((current) => ({ ...current, [key]: value }))
+                            }
+                            maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
+                          />
                         )
                       })}
                       <TermEditor
@@ -598,7 +625,11 @@ export default function EquipmentDetail() {
                           )}
                         />
                       )}
-                      <KitEditor warehouse={registry.warehouse_id || e.warehouse_id} items={kitContents} onChange={setKitContents} />
+                      <KitEditor
+                        warehouse={homeBase}
+                        items={kitContents}
+                        onChange={setKitContents}
+                      />
                       <Field
                         testID="equipment-edit-kit-id"
                         label="Kit ID"
@@ -681,7 +712,10 @@ export default function EquipmentDetail() {
                             setStorageBin("")
                             setRegistry((current) => ({ ...current, storage_location_text: "" }))
                           }}
-                          options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
+                          options={warehouseIds.map((value) => ({
+                            value,
+                            label: warehouseLabel(value),
+                          }))}
                         />
                       )}
                       {!loan && (
@@ -713,7 +747,7 @@ export default function EquipmentDetail() {
                             locationPending ||
                             !equipmentType
                           }
-                          onPress={saveDetails}
+                          onPress={() => saveDetails()}
                         />
                         <Button
                           title="Cancel"
@@ -941,6 +975,14 @@ export default function EquipmentDetail() {
           </ScrollView>
         )
       )}
+      <StockIssueReview
+        visible={stockReview}
+        items={kitContents}
+        busy={savingDetails}
+        locked={!!stockBody}
+        onConfirm={() => saveDetails(true)}
+        onClose={() => setStockReview(false)}
+      />
     </View>
   )
 }

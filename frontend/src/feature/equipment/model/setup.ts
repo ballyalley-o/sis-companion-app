@@ -17,6 +17,12 @@ export const kitAmount = (item: Measurement, amount: number) =>
 export type KitDraft = {
   stock_product_id?: string
   stock_sku?: string
+  stock_bin_id?: string
+  stock_bin_code?: string
+  stock_unit?: string
+  stock_issued_quantity?: number
+  issue_from_stock?: boolean
+  stock_available?: number
   name: string
   quantity: string
   quantity_mode?: QuantityMode
@@ -28,6 +34,12 @@ export type KitDraft = {
 export type KitContent = Measurement & {
   stock_product_id?: string
   stock_sku?: string
+  stock_bin_id?: string
+  stock_bin_code?: string
+  stock_unit?: string
+  stock_issued_quantity?: number
+  issue_from_stock?: boolean
+  stock_available?: number
   name: string
   quantity: number
   missing_quantity?: number
@@ -39,6 +51,10 @@ export function kitDraft(e: { kit_items?: KitContent[]; kit_contents?: string[] 
       name: item.name,
       stock_product_id: item.stock_product_id,
       stock_sku: item.stock_sku,
+      stock_bin_id: item.stock_bin_id,
+      stock_bin_code: item.stock_bin_code,
+      stock_unit: item.stock_unit,
+      stock_issued_quantity: item.stock_issued_quantity,
       quantity: String(item.quantity),
       quantity_mode: item.quantity_mode || "quantity",
       measurement_unit: item.quantity_mode === "measurement" ? item.measurement_unit : undefined,
@@ -59,6 +75,15 @@ export const validKit = (items: KitDraft[]) =>
   items.every((item) => {
     const measured = item.quantity_mode === "measurement"
     return (
+      (!item.issue_from_stock ||
+        Boolean(
+          item.stock_bin_id &&
+            item.stock_product_id &&
+            (item.stock_available == null ||
+              Number(item.quantity) - Number(item.missing_quantity || 0) <= item.stock_available) &&
+            Number(item.quantity) > Number(item.missing_quantity || 0) &&
+            (item.quantity_mode !== "measurement" || item.measurement_unit === item.stock_unit),
+        )) &&
       item.name.trim() &&
       item.name.trim().length <= 160 &&
       amountValid(item.quantity, measured) &&
@@ -75,6 +100,14 @@ export const kitPayload = (items: KitDraft[]) =>
     name: item.name.trim(),
     ...(item.stock_product_id
       ? { stock_product_id: item.stock_product_id, stock_sku: item.stock_sku || "" }
+      : {}),
+    ...(item.stock_issued_quantity
+      ? {
+          stock_bin_id: item.stock_bin_id,
+          stock_bin_code: item.stock_bin_code,
+          stock_unit: item.stock_unit,
+          stock_issued_quantity: item.stock_issued_quantity,
+        }
       : {}),
     quantity: Number(item.quantity),
     quantity_mode: item.quantity_mode || "quantity",

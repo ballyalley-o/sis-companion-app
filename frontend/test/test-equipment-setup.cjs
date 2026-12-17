@@ -36,3 +36,15 @@ assert.equal(exportsValue.kitAmount({quantity_mode:'measurement',measurement_uni
 const stockKit = { name: 'Hose', quantity: '3', stock_product_id: 'p1', stock_sku: 'HOSE-1' }
 assert.equal(kitPayload([stockKit])[0].stock_product_id, 'p1')
 assert.equal(kitDraft({ kit_items: kitPayload([stockKit]) })[0].stock_sku, 'HOSE-1')
+
+const stockSetup = { ...stockKit, issue_from_stock: true, stock_bin_id: 'b', stock_bin_code: 'SEC1-L1-B01', stock_unit: 'ea' }
+assert(validKit([stockSetup]))
+assert(!validKit([{ ...stockSetup, stock_bin_id: undefined }]))
+const savedStock = { ...kitPayload([stockSetup])[0], stock_issued_quantity: 3, stock_bin_id: 'b', stock_unit: 'ea' }
+const reopenedStock = kitDraft({ kit_items: [savedStock] })[0]
+assert.equal(reopenedStock.issue_from_stock, undefined)
+assert.equal(reopenedStock.stock_issued_quantity, 3)
+assert.equal(kitPayload([reopenedStock])[0].stock_issued_quantity, 3)
+
+assert(!validKit([{ ...stockSetup, stock_available: 2 }]))
+assert(validKit([{ ...stockSetup, stock_available: 2, missing_quantity: '1', missing_note: 'One missing' }]))

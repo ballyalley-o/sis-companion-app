@@ -1908,6 +1908,11 @@ class EquipmentIn(RegistryField):
 @api.post("/equipment")
 async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
+    from equipment_stock import EquipmentStock
+    stock_service = EquipmentStock(db, iso)
+    resumed = await stock_service.resume(body, user, "create")
+    if resumed is not None:
+        return resumed
     serial = resolve_serial(body.generate_serial, body.serial_number, body.serial_reference_token, user["id"], JWT_SECRET)
     if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
@@ -1918,7 +1923,7 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     if not code or not body.name.strip():
         raise HTTPException(422, "Enter the Kit ID and equipment name")
     if await db.equipment.find_one({"code": code}):
-        raise HTTPException(409, "Equipment ID already exists")
+        raise HTTPException(409, {"message": "Equipment ID already exists", "stock_issue_cancelled": True} if body.stock_issues else "Equipment ID already exists")
     await validate_reference_photos(db, body.reference_photos, user)
     can_issue = body.asset_status == "Active" and (body.track_service is False or body.maintenance_status in ("", "Fit for use", "Due for service - Fit for use"))
     doc = {"reference_photos": body.reference_photos, "photo_path": body.reference_photos[0] if body.reference_photos else None, **body.model_dump(include={"kit_contents", "nickname", "legion_id", "registration_number", "storage_location_text", "last_serviced", "asset_status", *COMPLIANCE_FIELD}), "id": nid(), "code": code, "name": body.name.strip(), "category": body.category, "equipment_type": body.category, "make_model": body.make_model, "warehouse_id": body.warehouse_id,
@@ -1933,10 +1938,12 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         doc.update(serial_number=serial, serial_source="internal")
     if not doc.get("legion_id") and re.fullmatch(r"LGN[0-5]\d{2}", code):
         doc["legion_id"] = code
+    if body.stock_issues:
+        return await stock_service.save(body, user, "create", doc)
     try:
         await db.equipment.insert_one(dict(doc))
     except DuplicateKeyError:
-        raise HTTPException(409, "Equipment ID already exists")
+        raise HTTPException(409, {"message": "Equipment ID already exists", "stock_issue_cancelled": True} if body.stock_issues else "Equipment ID already exists")
     await audit(user, "equipment.create", "equipment", doc["id"], {"code": code})
     return doc
 
@@ -2051,7 +2058,7 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
         raise HTTPException(422, "Confirm the equipment contents checklist before signing out")
     accessory_summary, missing_note = check_contents(configured_contents(candidate), body.kit_checklist, body.missing_items_damage)
     rn = await next_record_number(db, f"{loan_id}:Sign out", eid)
-    e = await db.equipment.find_one_and_update({"id": eid, "kit_contents": candidate.get("kit_contents"), "kit_items": candidate.get("kit_items"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
+    e = await db.equipment.find_one_and_update({"stock_operation_id": None, "id": eid, "kit_contents": candidate.get("kit_contents"), "kit_items": candidate.get("kit_items"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
                                                {"$set": {"status": "checked_out", "current_loan_id": loan_id}})
     if not e:
         raise HTTPException(409, "Equipment is not available")

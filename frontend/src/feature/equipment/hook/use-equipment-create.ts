@@ -1,3 +1,9 @@
+import { uid } from "lib/api"
+import {
+  issueItems,
+  stockIssueFields,
+  cancelledStockIssue,
+} from "feature/equipment/model/stock-issue"
 import { useState } from "react"
 import { equipmentProfile, validKit, type KitDraft } from "feature/equipment/model/setup"
 import { equipmentCreatePayload } from "feature/equipment/model/create"
@@ -31,17 +37,21 @@ export function useEquipmentCreate(
   const [serialBusy, setSerialBusy] = useState(false)
   const [locationPending, setLocationPending] = useState(false)
   const [busy, setBusy] = useState(false)
-  const canClose = !busy && !photoBusy && !serialBusy
+  const [stockReview, setStockReview] = useState(false)
+  const [stockBody, setStockBody] = useState<
+    (ReturnType<typeof equipmentCreatePayload> & Record<string, any>) | null
+  >(null)
+  const canClose = !busy && !photoBusy && !serialBusy && !stockBody
   const canSave =
     canClose && !locationPending && validKit(contents) && !!draft.name?.trim() && !!draft.category
-  const save = async () => {
-    if (!canSave) return
+  const execute = async (body: ReturnType<typeof equipmentCreatePayload> & Record<string, any>) => {
     setBusy(true)
+    if (body.stock_issues?.length) setStockBody(body)
     try {
-      const result = await service.create(
-        equipmentCreatePayload(draft, referencePhotos, contents, nicknames, profile),
-      )
+      const result = await service.create(body)
       await callbacks.refresh()
+      setStockBody(null)
+      setStockReview(false)
       setCreating(false)
       setReferencePhotos([])
       setContents([])
@@ -50,12 +60,38 @@ export function useEquipmentCreate(
       callbacks.notify("Kit added to Equipment Register")
       callbacks.open(result.id)
     } catch (error) {
+      if (
+        cancelledStockIssue(error) ||
+        [400, 422].includes((error as { status?: number }).status || 0)
+      ) {
+        setStockBody(null)
+        setStockReview(false)
+      }
       callbacks.notify(error instanceof Error ? error.message : "Could not add kit", "error")
     } finally {
       setBusy(false)
     }
   }
+  const save = async () => {
+    if (!canSave) return
+    if (issueItems(contents).length) {
+      setStockReview(true)
+      return
+    }
+    await execute(equipmentCreatePayload(draft, referencePhotos, contents, nicknames, profile))
+  }
+  const confirmStock = () =>
+    execute(
+      stockBody || {
+        ...equipmentCreatePayload(draft, referencePhotos, contents, nicknames, profile),
+        ...stockIssueFields(contents, uid()),
+      },
+    )
   return {
+    stockReview,
+    setStockReview,
+    stockBody,
+    confirmStock,
     canClose,
     canSave,
     creating,
