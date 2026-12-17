@@ -1,3 +1,5 @@
+import { StockTake } from "feature/equipment/component/stock-take"
+import { stockTakePayload, type StockTakeDraft } from "feature/equipment/model/stock-take"
 import { kitAmount, type KitContent } from "feature/equipment/model/setup"
 import {
   ReferencePhoto,
@@ -12,8 +14,12 @@ import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { api, uploadPhoto } from "lib/api"
-import { EquipmentSignature, hasInk, type Signature } from "feature/equipment/component/equipment-signature"
+import { api, uid, uploadPhoto } from "lib/api"
+import {
+  EquipmentSignature,
+  hasInk,
+  type Signature,
+} from "feature/equipment/component/equipment-signature"
 import { useAuth } from "state/auth"
 import { useApi } from "lib/hook"
 import {
@@ -147,6 +153,9 @@ export default function EquipmentAction() {
   const [photos, setPhotos] = useState<{ uri: string; path?: string }[]>([])
   const [busy, setBusy] = useState(false)
   const [permSheet, setPermSheet] = useState<null | "ask" | "settings">(null)
+  const [stockTakes, setStockTakes] = useState<StockTakeDraft[]>([])
+  const [stockReview, setStockReview] = useState<Record<string, any> | null>(null)
+  const [stockPending, setStockPending] = useState(false)
   const checkout = mode === "checkout"
 
   const drillerOpts = useMemo(() => {
@@ -212,12 +221,44 @@ export default function EquipmentAction() {
             due_days: Math.max(1, Math.min(90, parseInt(days, 10) || 7)),
           }
         : { ...handover, condition: cond, notes, photos: paths }
+      if (checkout && stockTakes.length) {
+        const takes = stockTakePayload(stockTakes, kitItems)
+        setStockReview({
+          ...body,
+          stock_takes: takes,
+          client_ref: uid(),
+          stock_takes_confirmed: true,
+        })
+        return
+      }
       await api(`/equipment/${id}/${checkout ? "checkout" : "return"}`, { method: "POST", body })
       qc.invalidateQueries()
       toast(checkout ? "Equipment signed out" : "Equipment signed back in")
       router.back()
     } catch (e: any) {
       toast(e.message, "error")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const confirmStockSignout = async () => {
+    if (!stockReview || busy) return
+    setBusy(true)
+    setStockPending(true)
+    try {
+      await api(`/equipment/${id}/checkout`, { method: "POST", body: stockReview })
+      await qc.invalidateQueries()
+      setStockPending(false)
+      setStockReview(null)
+      toast("Equipment signed out and selected stock taken")
+      router.back()
+    } catch (error: any) {
+      if (error.detail?.stock_take_cancelled || [400, 422].includes(error.status)) {
+        setStockPending(false)
+        setStockReview(null)
+      }
+      toast(error.message || "Could not confirm sign-out; retry the original submission", "error")
     } finally {
       setBusy(false)
     }
@@ -476,6 +517,17 @@ export default function EquipmentAction() {
             above.
           </Body>
         )}
+        {checkout && (
+          <StockTake
+            contents={e.kit_items || []}
+            warehouse={e.warehouse_id}
+            items={stockTakes}
+            onChange={(items) => {
+              setStockTakes(items)
+              setSignature([])
+            }}
+          />
+        )}
         {checkout && <EquipmentSignature value={signature} onChange={setSignature} />}
       </KeyboardAwareScrollView>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
@@ -541,6 +593,46 @@ export default function EquipmentAction() {
             />
           </>
         )}
+      </Sheet>
+      <Sheet
+        visible={!!stockReview}
+        onClose={() => {
+          if (!busy && !stockPending) setStockReview(null)
+        }}
+        testID="checkout-stock-review"
+        maxWidth={560}
+      >
+        <H3>Confirm stock taken at sign-out</H3>
+        <Body>
+          Only these selected quantities will be deducted. Kit setup and items already in the kit do
+          not deduct stock.
+        </Body>
+        {stockTakes.map((item) => (
+          <View key={item.name} style={{ gap: 4 }}>
+            <Body style={{ fontWeight: "700" }}>{item.name}</Body>
+            <Body>
+              {item.bin_code} · Take {item.quantity} {item.unit}
+            </Body>
+          </View>
+        ))}
+        {stockPending && (
+          <Body>
+            The previous result is uncertain. Retry this original sign-out; it will not deduct the
+            selected stock twice.
+          </Body>
+        )}
+        <Button
+          testID="checkout-stock-confirm"
+          title={stockPending ? "Retry sign-out" : "Confirm sign-out & stock taken"}
+          loading={busy}
+          onPress={confirmStockSignout}
+        />
+        <Button
+          title="Keep editing"
+          variant="ghost"
+          disabled={busy || stockPending}
+          onPress={() => setStockReview(null)}
+        />
       </Sheet>
     </View>
   )

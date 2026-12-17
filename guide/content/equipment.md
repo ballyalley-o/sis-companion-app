@@ -258,15 +258,21 @@ appear in separate sections; an allocated vehicle is visible without a loan.
 
 Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.
 
-## Add kit contents from stock
+## Link kit contents to stock
 
-1. In Add equipment or Edit registry, choose **Add from stock** and search by product name or SKU.
-2. Select an available source bin in the kit's home warehouse. Each result shows its bin code, SKU and available amount after existing reservations.
-3. Enter the kit quantity or measurement and choose **Add to list**. Measured stock uses its source unit; there is no automatic metre/centimetre conversion. If you change the home warehouse, remove and reselect stock rows from that warehouse.
-4. Choose Create equipment or Save details. Review each item, its source bin and the amount going into the kit, then choose **Confirm stock deduction & save**.
+In Add equipment or Edit registry, use **Add from stock** and search by name or SKU. Select the product, then set the expected checklist quantity or measurement. This only links the stock product to the kit definition. Saving a new kit, changing its contents or editing its details does not reserve or deduct inventory.
 
-The confirmed save deducts present contents from source stock and adds equipment-linked entries in Stock history. Select a movement to open the kit. Missing contents are recorded in the checklist but are not deducted. Adding manual, non-stock checklist contents does not change inventory.
+## Take stock with a kit sign-out
 
-Saved source references remain with kit contents. Editing an existing checklist entry, signing the kit out or returning it does not deduct stock again or put contents back into warehouse stock. New stock issues in Edit registry must be new content rows, and the kit must not be signed out. To replenish an existing contents row, use the stock workflow separately for now.
+1. Check the physical kit contents and quantities as usual.
+2. Under **Taking anything from stock now?**, leave items already in the kit unchecked. Every stock-linked item starts unchecked.
+3. Select only items you are physically collecting from warehouse stock for this handover. Choose an available source bin in the equipment warehouse and enter the actual quantity taken. It cannot exceed the present quantity checked in the kit. Use the stock's measurement unit without automatic unit conversions.
+4. Have the collector sign. Confirm sign-out, review the selected bins and amounts, then choose **Confirm sign-out & stock taken**.
 
-If stock becomes insufficient or a Kit ID conflict cancels the save, deductions from that attempt are restored and the kit change is not saved. Refresh the stock selection before trying again. If a save has an uncertain result, keep the confirmation open and choose **Retry kit save**. This reuses the original submission to avoid duplicate deductions. Do not change or resubmit the kit from another session while its stock issue is pending.
+Only the selected amounts are deducted, with the collector, rig, source bin and loan recorded in Stock history. The equipment loan and handover show the same stock-take record. Signing out a kit without selected stock takes leaves stock unchanged.
+
+Items collected separately use the usual Take request. Do not select them again during kit sign-out if they have already been issued. Returning a kit records the equipment return and condition; it does not automatically credit its checklist contents into warehouse stock. Use the normal stock Return process for items physically returned into inventory.
+
+If a shortage cancels stock collection, deductions from that attempt are restored and the kit remains available. Adjust the source or quantity and try again. If the result is uncertain, keep the confirmation open and choose **Retry sign-out** to reuse the original selection without another deduction.
+
+Earlier recorded stock movements and any saved source snapshots are retained. They do not cause new deductions when the kit definition is edited or signed out again.

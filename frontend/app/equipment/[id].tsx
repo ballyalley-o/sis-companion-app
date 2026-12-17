@@ -1,9 +1,3 @@
-import { StockIssueReview } from "feature/equipment/component/stock-issue-review"
-import {
-  issueItems,
-  stockIssueFields,
-  cancelledStockIssue,
-} from "feature/equipment/model/stock-issue"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { DateField } from "component/date-field"
 import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
@@ -39,7 +33,7 @@ import { Image } from "expo-image"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { api, uid, fileUrl, uploadPhoto } from "lib/api"
+import { api, fileUrl, uploadPhoto } from "lib/api"
 import { EquipmentSignature } from "feature/equipment/component/equipment-signature"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
 import { recordDate } from "lib/type/equipment-handover"
@@ -133,8 +127,6 @@ export default function EquipmentDetail() {
     asset_status: string[]
     maintenance: string[]
   }>("/equipment-option")
-  const [stockReview, setStockReview] = useState(false)
-  const [stockBody, setStockBody] = useState<Record<string, any> | null>(null)
   const [savingDetails, setSavingDetails] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
@@ -200,7 +192,7 @@ export default function EquipmentDetail() {
     }
   }, [edit, canEdit, id, beginEdit, router])
 
-  async function saveDetails(confirmed = false) {
+  async function saveDetails() {
     if (
       !name.trim() ||
       !kitId.trim() ||
@@ -210,46 +202,33 @@ export default function EquipmentDetail() {
       locationPending
     )
       return
-    if (!confirmed && issueItems(kitContents).length) {
-      setStockReview(true)
-      return
-    }
     setSavingDetails(true)
-    const body = stockBody || {
-      ...registry,
-      nicknames,
-      kit_items: kitPayload(kitContents),
-      track_registration: trackRegistration,
-      track_service: trackService,
-      generate_serial: generateSerial,
-      serial_reference_token: serialToken || null,
-      code: kitId.trim().toUpperCase(),
-      expected_code: e.code,
-      name: name.trim(),
-      serial_number: serialNumber.trim(),
-      equipment_type: equipmentType,
-      make_model: makeModel.trim(),
-      warehouse_id: homeBase,
-      home_bin_id: storageBin || null,
-      registry_status: registryStatus,
-      ...(issueItems(kitContents).length ? stockIssueFields(kitContents, uid()) : {}),
-    }
-    if (body.stock_issues?.length) setStockBody(body)
     try {
-      await api(`/equipment/${id}/registry`, { method: "PATCH", body })
+      await api(`/equipment/${id}/registry`, {
+        method: "PATCH",
+        body: {
+          ...registry,
+          nicknames,
+          kit_items: kitPayload(kitContents),
+          track_registration: trackRegistration,
+          track_service: trackService,
+          generate_serial: generateSerial,
+          serial_reference_token: serialToken || null,
+          code: kitId.trim().toUpperCase(),
+          expected_code: e.code,
+          name: name.trim(),
+          serial_number: serialNumber.trim(),
+          equipment_type: equipmentType,
+          make_model: makeModel.trim(),
+          warehouse_id: homeBase,
+          home_bin_id: storageBin || null,
+          registry_status: registryStatus,
+        },
+      })
       await qc.invalidateQueries()
-      setStockBody(null)
-      setStockReview(false)
       setEditing(false)
       toast("Equipment details saved")
     } catch (error) {
-      if (
-        cancelledStockIssue(error) ||
-        [400, 422].includes((error as { status?: number }).status || 0)
-      ) {
-        setStockBody(null)
-        setStockReview(false)
-      }
       toast(error instanceof Error ? error.message : "Could not save details", "error")
     } finally {
       setSavingDetails(false)
@@ -626,7 +605,7 @@ export default function EquipmentDetail() {
                         />
                       )}
                       <KitEditor
-                        warehouse={homeBase}
+                        warehouse={registry.warehouse_id || e.warehouse_id}
                         items={kitContents}
                         onChange={setKitContents}
                       />
@@ -747,7 +726,7 @@ export default function EquipmentDetail() {
                             locationPending ||
                             !equipmentType
                           }
-                          onPress={() => saveDetails()}
+                          onPress={saveDetails}
                         />
                         <Button
                           title="Cancel"
@@ -953,6 +932,23 @@ export default function EquipmentDetail() {
                 {!!h.return_missing_items_damage && (
                   <Body>Missing items on return: {h.return_missing_items_damage}</Body>
                 )}
+                {!!h.checkout_stock_takes?.length && (
+                  <View style={{ gap: spacing.sm }}>
+                    <Label>Stock taken at sign-out</Label>
+                    {h.checkout_stock_takes.map(
+                      (item: {
+                        name: string
+                        bin_code: string
+                        quantity: number
+                        unit: string
+                      }) => (
+                        <Body key={item.name}>
+                          {item.name} · {item.quantity} {item.unit} from {item.bin_code}
+                        </Body>
+                      ),
+                    )}
+                  </View>
+                )}
                 {!!h.checkout_missing_items_damage && (
                   <Body>Missing items at sign-out: {h.checkout_missing_items_damage}</Body>
                 )}
@@ -975,14 +971,6 @@ export default function EquipmentDetail() {
           </ScrollView>
         )
       )}
-      <StockIssueReview
-        visible={stockReview}
-        items={kitContents}
-        busy={savingDetails}
-        locked={!!stockBody}
-        onConfirm={() => saveDetails(true)}
-        onClose={() => setStockReview(false)}
-      />
     </View>
   )
 }

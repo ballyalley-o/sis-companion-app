@@ -1,4 +1,3 @@
-import { StockIssueReview } from "feature/equipment/component/stock-issue-review"
 import { DateField } from "component/date-field"
 import { View } from "react-native"
 import { TermEditor } from "component/term-editor"
@@ -54,10 +53,6 @@ export function EquipmentCreate({
     profile,
     busy,
     save,
-    stockReview,
-    setStockReview,
-    stockBody,
-    confirmStock,
   } = model
   return (
     <Sheet
@@ -110,23 +105,19 @@ export function EquipmentCreate({
                 : []),
             ] as const
           ).map(([key, label]) => {
-            const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(
-              key,
-            )
-              ? DateField
-              : Field
+            const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(key) ? DateField : Field
             return (
-              <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
-                <Input
-                  key={key}
-                  testID={`equipment-create-${key}`}
-                  label={label}
-                  value={draft[key] || ""}
-                  style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
-                  maxLength={key === "code" ? 100 : 160}
-                  onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
-                />
-              </View>
+            <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
+              <Input
+                key={key}
+                testID={`equipment-create-${key}`}
+                label={label}
+                value={draft[key] || ""}
+                style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
+                maxLength={key === "code" ? 100 : 160}
+                onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+              />
+            </View>
             )
           })}
         </View>
@@ -252,14 +243,6 @@ export function EquipmentCreate({
           by loan activity.
         </Body>
       </View>
-      <StockIssueReview
-        visible={stockReview}
-        items={contents}
-        busy={busy}
-        locked={!!stockBody}
-        onConfirm={confirmStock}
-        onClose={() => setStockReview(false)}
-      />
     </Sheet>
   )
 }

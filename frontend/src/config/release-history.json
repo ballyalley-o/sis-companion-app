@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.12.2",
+    "date": "2026-12-18",
+    "title": "Deduct only stock collected at sign-out",
+    "notes": [
+      "Creating or editing equipment kit contents no longer reserves or deducts stock. Add from stock keeps a product/SKU reference only. Historical issue records remain unchanged.",
+      "At sign-out, optionally select stock-linked contents actually being taken from a warehouse bin now. All are unchecked by default. Review the source bins and quantities before confirming; already-packed items and separately requested stock are not deducted again.",
+      "Selected stock takes are recorded against the loan, handover and stock history. Shortages restore deductions from cancelled attempts, and retrying an uncertain sign-out reuses the original submission. Returning a kit does not automatically credit warehouse stock."
+    ]
+  },
+  {
     "version": "1.12.1",
     "date": "2026-12-17",
     "title": "Issue stock into equipment kits",
