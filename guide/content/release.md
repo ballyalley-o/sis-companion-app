@@ -93,3 +93,11 @@ Rig packing lists now support categories, measurements, specifications and custo
 ## 1.11.0 — Multi-item rig entry
 
 Pickup allocation and new tool / contents entry now build reviewable lists. Add several items, edit or remove rows, then confirm once. Each row retains its quantities and details. Partial saves show per-item outcomes, and retrying the original list does not duplicate successful entries. Pickup reservations keep stock on hand until collection.
+
+## v1.12.0 — Calendar and supplier order items
+
+Desktop web date fields use a compact anchored popover. Equipment kit checklists can copy stock products with their SKU references, without changing stock. Orders have a separate supplier item list with optional quantity and notes; these goods stay off warehouse manifests and stock allocation.
+
+## v1.12.2 — Stock collected at sign-out
+
+Kit creation and registry editing no longer deduct stock. Sign-out offers an optional, initially unchecked stock selection with source bins and actual quantities. Confirmed stock takes appear against the loan, handover and stock history. Separately collected items use the usual Take request. Kit return does not automatically restock contents.

@@ -42,7 +42,9 @@ export type OrderLine = {
   remaining_qty?: number
   needs_po: boolean
 }
+export type SupplierLine = { name: string; supplier: string; qty?: number | null; note: string }
 export type Order = {
+  supplier_items?: SupplierLine[]
   package_dimensions?: PackageDimension[]
   requested_status?: "draft" | "preparing" | "ready" | "on_hold"
   id: string

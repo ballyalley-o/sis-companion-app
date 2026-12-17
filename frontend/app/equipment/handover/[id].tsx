@@ -95,6 +95,21 @@ export default function HandoverDetail() {
               items={row.kit_checklist}
               returning={row.action === "Returned" || row.action === "Return"}
             />
+            {!!row.stock_takes?.length && (
+              <Card style={{ gap: spacing.sm }}>
+                <H3>Stock taken at this sign-out</H3>
+                {row.stock_takes.map((item) => (
+                  <View key={`${item.name}-${item.bin_code}`}>
+                    <Body>
+                      {item.name} · {item.sku}
+                    </Body>
+                    <Body>
+                      {item.quantity} {item.unit} from {item.bin_code}
+                    </Body>
+                  </View>
+                ))}
+              </Card>
+            )}
             {!!row.photos?.length && (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
                 {row.photos.map((photo) => (

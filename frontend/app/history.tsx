@@ -19,6 +19,7 @@ const useStyles = makeStyles((c) => ({
 }))
 
 const LABEL: Record<string, string> = {
+  equipment_stock_take: "Taken from stock at kit sign-out", equipment_stock_take_rollback: "Cancelled kit stock take restored", kit_issue: "Earlier kit assembly issue", kit_issue_rollback: "Earlier kit assembly restored",
   stock_location_removed: "Product removed from bin", internal_correction: "Stock correction", transfer_out: "Stock transferred out", transfer_in: "Stock transferred in", opening_balance: "Starting stock", request_take: "Taken by driller", request_return: "Returned", receive: "Received", count_adjust: "Count adjustment", zoho_sync: "Zoho import sync",
 }
 
@@ -41,6 +42,7 @@ export default function StockHistory() {
   const openRef = (ref: any) => {
     if (!ref) return
     if (ref.type === "request") router.push({ pathname: PATH.REQUEST_DETAIL, params: { id: ref.id } })
+    else if (ref.type === "equipment") router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: ref.id } })
     else if (ref.type === "count") router.push({ pathname: PATH.COUNT_DETAIL, params: { id: ref.id } })
   }
 

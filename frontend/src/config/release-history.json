@@ -1,5 +1,35 @@
 [
   {
+    "version": "1.12.2",
+    "date": "2026-12-18",
+    "title": "Deduct only stock collected at sign-out",
+    "notes": [
+      "Creating or editing equipment kit contents no longer reserves or deducts stock. Add from stock keeps a product/SKU reference only. Historical issue records remain unchanged.",
+      "At sign-out, optionally select stock-linked contents actually being taken from a warehouse bin now. All are unchecked by default. Review the source bins and quantities before confirming; already-packed items and separately requested stock are not deducted again.",
+      "Selected stock takes are recorded against the loan, handover and stock history. Shortages restore deductions from cancelled attempts, and retrying an uncertain sign-out reuses the original submission. Returning a kit does not automatically credit warehouse stock."
+    ]
+  },
+  {
+    "version": "1.12.1",
+    "date": "2026-12-17",
+    "title": "Issue stock into equipment kits",
+    "notes": [
+      "Add from stock now requires an available source bin. Review the SKU, source bin and present quantity before confirming equipment creation or adding new stock-backed kit contents.",
+      "Confirmed assembly deducts only present contents, preserves other reservations and records equipment-linked stock movements. Existing kit edits, sign-out and return do not repeat the original deduction.",
+      "Interrupted saves reuse their original submission. Shortage or Kit ID conflicts restore any deductions from the cancelled attempt; successful saves and history records are not duplicated by retries."
+    ]
+  },
+  {
+    "version": "1.12.0",
+    "date": "2026-12-17",
+    "title": "Compact calendar, stock kit references and supplier order items",
+    "notes": [
+      "Desktop date fields open an anchored, compact calendar popover. Phone and native date selection retains its drawer.",
+      "Add kit contents from a searchable stock product list, keeping its product/SKU reference and editable quantity or measurement. Checklist selection does not reserve or deduct warehouse stock.",
+      "Orders support a separate From supplier list with optional quantity and notes, including goods absent from the stock catalogue. Supplier lines remain visible on saved and edited orders but are excluded from warehouse allocation, shortages, stock totals and all manifest goods."
+    ]
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-17",
     "title": "Multi-item rig pickup and tool entry",

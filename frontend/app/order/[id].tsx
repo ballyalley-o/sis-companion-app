@@ -1,3 +1,4 @@
+import { SupplierItemRecord } from "feature/order/component/supplier-item"
 import { PackageDimensionRecord } from "feature/order/component/package-dimension"
 import { useRef, useState } from "react"
 import { ScrollView, View } from "react-native"
@@ -231,6 +232,7 @@ export default function OrderDetail() {
               </Card>
             ))}
             <Card style={{ gap: spacing.md }}>
+              <SupplierItemRecord items={order.supplier_items} />
               <H3>Totals & notes</H3>
               <Body>
                 Total items: {order.total_item} across {order.item_line_count} product lines
@@ -277,7 +279,9 @@ export default function OrderDetail() {
                 )}
               </Row>
             )}
-            {["draft", "preparing", "processing", "waiting_for_stock", "ready", "on_hold"].includes(order.status) && (
+            {["draft", "preparing", "processing", "waiting_for_stock", "ready", "on_hold"].includes(
+              order.status,
+            ) && (
               <Button
                 title="Cancel order & return allocations"
                 variant="danger"

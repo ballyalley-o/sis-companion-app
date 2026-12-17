@@ -257,3 +257,22 @@ appear in separate sections; an allocated vehicle is visible without a loan.
 ## Calendar date entry
 
 Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.
+
+## Link kit contents to stock
+
+In Add equipment or Edit registry, use **Add from stock** and search by name or SKU. Select the product, then set the expected checklist quantity or measurement. This only links the stock product to the kit definition. Saving a new kit, changing its contents or editing its details does not reserve or deduct inventory.
+
+## Take stock with a kit sign-out
+
+1. Check the physical kit contents and quantities as usual.
+2. Under **Taking anything from stock now?**, leave items already in the kit unchecked. Every stock-linked item starts unchecked.
+3. Select only items you are physically collecting from warehouse stock for this handover. Choose an available source bin in the equipment warehouse and enter the actual quantity taken. It cannot exceed the present quantity checked in the kit. Use the stock's measurement unit without automatic unit conversions.
+4. Have the collector sign. Confirm sign-out, review the selected bins and amounts, then choose **Confirm sign-out & stock taken**.
+
+Only the selected amounts are deducted, with the collector, rig, source bin and loan recorded in Stock history. The equipment loan and handover show the same stock-take record. Signing out a kit without selected stock takes leaves stock unchanged.
+
+Items collected separately use the usual Take request. Do not select them again during kit sign-out if they have already been issued. Returning a kit records the equipment return and condition; it does not automatically credit its checklist contents into warehouse stock. Use the normal stock Return process for items physically returned into inventory.
+
+If a shortage cancels stock collection, deductions from that attempt are restored and the kit remains available. Adjust the source or quantity and try again. If the result is uncertain, keep the confirmation open and choose **Retry sign-out** to reuse the original selection without another deduction.
+
+Earlier recorded stock movements and any saved source snapshots are retained. They do not cause new deductions when the kit definition is edited or signed out again.

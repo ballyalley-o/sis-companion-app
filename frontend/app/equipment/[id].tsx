@@ -527,17 +527,23 @@ export default function EquipmentDetail() {
                             : []),
                         ] as const
                       ).map(([key, label]) => {
-                        const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(key) ? DateField : Field
+                        const Input = [
+                          "registration_expiry",
+                          "next_service_date",
+                          "last_serviced",
+                        ].includes(key)
+                          ? DateField
+                          : Field
                         return (
-                        <Input
-                          key={key}
-                          label={label}
-                          value={registry[key] || ""}
-                          onChangeText={(value) =>
-                            setRegistry((current) => ({ ...current, [key]: value }))
-                          }
-                          maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
-                        />
+                          <Input
+                            key={key}
+                            label={label}
+                            value={registry[key] || ""}
+                            onChangeText={(value) =>
+                              setRegistry((current) => ({ ...current, [key]: value }))
+                            }
+                            maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
+                          />
                         )
                       })}
                       <TermEditor
@@ -598,7 +604,11 @@ export default function EquipmentDetail() {
                           )}
                         />
                       )}
-                      <KitEditor items={kitContents} onChange={setKitContents} />
+                      <KitEditor
+                        warehouse={registry.warehouse_id || e.warehouse_id}
+                        items={kitContents}
+                        onChange={setKitContents}
+                      />
                       <Field
                         testID="equipment-edit-kit-id"
                         label="Kit ID"
@@ -681,7 +691,10 @@ export default function EquipmentDetail() {
                             setStorageBin("")
                             setRegistry((current) => ({ ...current, storage_location_text: "" }))
                           }}
-                          options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
+                          options={warehouseIds.map((value) => ({
+                            value,
+                            label: warehouseLabel(value),
+                          }))}
                         />
                       )}
                       {!loan && (
@@ -918,6 +931,23 @@ export default function EquipmentDetail() {
                 <KitCheckRecord items={h.return_kit_checklist} returning />
                 {!!h.return_missing_items_damage && (
                   <Body>Missing items on return: {h.return_missing_items_damage}</Body>
+                )}
+                {!!h.checkout_stock_takes?.length && (
+                  <View style={{ gap: spacing.sm }}>
+                    <Label>Stock taken at sign-out</Label>
+                    {h.checkout_stock_takes.map(
+                      (item: {
+                        name: string
+                        bin_code: string
+                        quantity: number
+                        unit: string
+                      }) => (
+                        <Body key={item.name}>
+                          {item.name} · {item.quantity} {item.unit} from {item.bin_code}
+                        </Body>
+                      ),
+                    )}
+                  </View>
                 )}
                 {!!h.checkout_missing_items_damage && (
                   <Body>Missing items at sign-out: {h.checkout_missing_items_damage}</Body>

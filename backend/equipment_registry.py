@@ -148,6 +148,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         equipment = await db.equipment.find_one({"id": eid, "archived": {"$ne": True}})
         if not equipment:
             raise HTTPException(404, "Equipment not found")
+        if equipment.get("stock_operation_id"):
+            raise HTTPException(409, "Finish the pending stock sign-out before editing equipment")
         serial = resolve_serial(body.generate_serial, body.serial_number, body.serial_reference_token, user["id"], serial_secret)
         code = body.code.upper() if body.code is not None else equipment["code"]
         if code != equipment["code"]:
@@ -214,7 +216,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         if not active_loan:
             changes.update({"registry_status": body.registry_status, "status": "available" if body.registry_status == "Available" and asset_status == "Active" else "maintenance"})
         try:
-            result = await db.equipment.update_one({"id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id")}, {"$set": changes})
+            result = await db.equipment.update_one({"stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id")}, {"$set": changes})
         except DuplicateKeyError:
             raise HTTPException(409, "This Kit ID is already used by another equipment record")
         if not result.matched_count:

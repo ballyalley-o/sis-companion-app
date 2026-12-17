@@ -15,6 +15,12 @@ export const kitAmount = (item: Measurement, amount: number) =>
     ? `${amount} ${item.measurement_unit}`
     : `${amount}${measurementLabel(item)}`
 export type KitDraft = {
+  stock_product_id?: string
+  stock_sku?: string
+  stock_bin_id?: string
+  stock_bin_code?: string
+  stock_unit?: string
+  stock_issued_quantity?: number
   name: string
   quantity: string
   quantity_mode?: QuantityMode
@@ -24,6 +30,12 @@ export type KitDraft = {
   missing_note?: string
 }
 export type KitContent = Measurement & {
+  stock_product_id?: string
+  stock_sku?: string
+  stock_bin_id?: string
+  stock_bin_code?: string
+  stock_unit?: string
+  stock_issued_quantity?: number
   name: string
   quantity: number
   missing_quantity?: number
@@ -33,6 +45,12 @@ export function kitDraft(e: { kit_items?: KitContent[]; kit_contents?: string[] 
   return (e.kit_items || (e.kit_contents || []).map((name) => ({ name, quantity: 1 }))).map(
     (item: KitContent) => ({
       name: item.name,
+      stock_product_id: item.stock_product_id,
+      stock_sku: item.stock_sku,
+      stock_bin_id: item.stock_bin_id,
+      stock_bin_code: item.stock_bin_code,
+      stock_unit: item.stock_unit,
+      stock_issued_quantity: item.stock_issued_quantity,
       quantity: String(item.quantity),
       quantity_mode: item.quantity_mode || "quantity",
       measurement_unit: item.quantity_mode === "measurement" ? item.measurement_unit : undefined,
@@ -67,6 +85,17 @@ export const validKit = (items: KitDraft[]) =>
 export const kitPayload = (items: KitDraft[]) =>
   items.map((item) => ({
     name: item.name.trim(),
+    ...(item.stock_product_id
+      ? { stock_product_id: item.stock_product_id, stock_sku: item.stock_sku || "" }
+      : {}),
+    ...(item.stock_issued_quantity
+      ? {
+          stock_bin_id: item.stock_bin_id,
+          stock_bin_code: item.stock_bin_code,
+          stock_unit: item.stock_unit,
+          stock_issued_quantity: item.stock_issued_quantity,
+        }
+      : {}),
     quantity: Number(item.quantity),
     quantity_mode: item.quantity_mode || "quantity",
     measurement_value: null,

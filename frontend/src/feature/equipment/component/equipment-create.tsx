@@ -159,7 +159,7 @@ export function EquipmentCreate({
           onChange={setNicknames}
           disabled={busy}
         />
-        <KitEditor items={contents} onChange={setContents} />
+        <KitEditor warehouse={draft.warehouse_id} items={contents} onChange={setContents} />
         <ReferencePhoto
           paths={referencePhotos}
           onChange={setReferencePhotos}

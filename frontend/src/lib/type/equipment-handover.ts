@@ -14,6 +14,7 @@ export type EquipmentHandover = {
   due_back?: string
   condition?: string
   kit_checklist?: { name: string; status: "present" | "missing"; reviewed?: boolean }[]
+  stock_takes?: { name: string; sku: string; bin_code: string; quantity: number; unit: string }[]
   accessory_check?: string
   missing_items_damage?: string
   photo_reference?: string

@@ -1,6 +1,7 @@
-import { useState, type ComponentProps } from "react"
+import { useRef, useState, type ComponentRef, type ComponentProps } from "react"
 import { Pressable, View } from "react-native"
-import { Body, Button, Field, H3, Icon, Label, Row, Sheet } from "component/ui"
+import { Body, Button, Field, H3, Icon, Label, Row } from "component/ui"
+import { CalendarDialog } from "component/calendar-dialog"
 import { useTheme } from "design/theme"
 import { calendarCells, displayDate, monthName, parseDate } from "feature/date/model/date"
 export function DateField({
@@ -15,7 +16,10 @@ export function DateField({
     [manual, setManual] = useState("")
   const [month, setMonth] = useState(() => new Date().getMonth()),
     [year, setYear] = useState(() => new Date().getFullYear())
+  const anchor = useRef<ComponentRef<typeof View>>(null)
+  const [position, setPosition] = useState({ x: 0, y: 0, width: 0, height: 0 })
   const start = () => {
+    anchor.current?.measureInWindow((x, y, width, height) => setPosition({ x, y, width, height }))
     const selected = parseDate(value)
     if (selected) {
       setYear(Number(selected.slice(0, 4)))
@@ -34,7 +38,7 @@ export function DateField({
     setOpen(false)
   }
   return (
-    <View style={{ gap: 6 }}>
+    <View ref={anchor} style={{ gap: 6 }}>
       {!!label && <Label>{label.replace(/,? ?YYYY-MM-DD/g, "").replace(/\(\)/g, "")}</Label>}
       <Pressable
         testID={testID}
@@ -57,7 +61,7 @@ export function DateField({
         <Body>{displayDate(value) || "DD-Mon-YYYY"}</Body>
         <Icon name="calendar-month-outline" size={22} color={colors.onSurface} />
       </Pressable>
-      <Sheet visible={open} onClose={() => setOpen(false)} testID="calendar-picker">
+      <CalendarDialog visible={open} position={position} onClose={() => setOpen(false)}>
         <H3>{label?.replace(/,? ?YYYY-MM-DD/g, "").replace(/\(\)/g, "") || "Select date"}</H3>
         <Row style={{ justifyContent: "space-between" }}>
           <Button
@@ -125,7 +129,7 @@ export function DateField({
           }}
         />
         <Button title="Cancel" variant="ghost" onPress={() => setOpen(false)} />
-      </Sheet>
+      </CalendarDialog>
     </View>
   )
 }

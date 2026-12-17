@@ -1,0 +1,136 @@
+"""Equipment setup never issues stock. Explicit sign-out takes use disposable local DBs."""
+import os
+import asyncio
+import uuid
+import unittest
+from urllib.parse import urlparse
+from unittest.mock import patch, AsyncMock
+from fastapi import APIRouter, HTTPException
+from pydantic import ValidationError
+from equipment_checkout_stock import EquipmentCheckoutStock
+from equipment_registry import register_equipment_registry, RegistryIn
+import server
+
+@unittest.skipUnless(os.environ.get('ORDER_TEST_MONGO_URL'),'Requires explicit local test Mongo')
+class CheckoutStockTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        from motor.motor_asyncio import AsyncIOMotorClient
+        uri=os.environ['ORDER_TEST_MONGO_URL']
+        assert urlparse(uri).hostname in ('mongo','localhost','127.0.0.1')
+        self.client=AsyncIOMotorClient(uri)
+        self.db=self.client['test_sis_checkout_'+uuid.uuid4().hex]
+        self.user={'id':'a','name':'Admin','role':'admin','warehouse_id':None}
+        self.patches=[patch.object(server,'db',self.db),patch.object(server,'audit',AsyncMock()),patch.object(server,'next_record_number',AsyncMock(return_value='0100'))]
+        for item in self.patches:item.start()
+        await self.db.equipment.create_index('id',unique=True)
+        await self.db.equipment.create_index('code',unique=True)
+        await self.db.equipment_loans.create_index('id',unique=True)
+        await self.db.movements.create_index('id',unique=True)
+        await self.db.stock.create_index([('product_id',1),('bin_id',1)],unique=True)
+        await self.db.products.insert_many([{'id':'p','name':'Hose','sku':'H1','unit':'ea'},{'id':'q','name':'Clamp','sku':'C1','unit':'ea'}])
+        await self.db.bins.insert_many([{'id':'b','code':'SEC4-L2-B06','warehouse_id':'QLD','active':True},{'id':'c','code':'SEC4-L2-B07','warehouse_id':'QLD','active':True}])
+        await self.db.stock.insert_many([{'product_id':'p','bin_id':'b','warehouse_id':'QLD','qty':10,'transfer_reserved':2},{'product_id':'q','bin_id':'c','warehouse_id':'QLD','qty':1}])
+        self.e=await self.create()
+    async def asyncTearDown(self):
+        assert self.db.name.startswith('test_sis_checkout_') and self.db.name!=os.environ.get('DB_NAME')
+        await self.client.drop_database(self.db.name)
+        self.client.close()
+        for item in reversed(self.patches):item.stop()
+    async def create(self, second=False):
+        rows=[{'name':'Hose','quantity':3,'stock_product_id':'p','stock_sku':'H1'}]
+        if second: rows.append({'name':'Clamp','quantity':2,'stock_product_id':'q','stock_sku':'C1'})
+        return await server.create_equipment(server.EquipmentIn(code='KIT-'+uuid.uuid4().hex[:8],name='Kit',category='Plant and equipment',warehouse_id='QLD',kit_items=rows),self.user)
+    def body(self,takes=None,equipment=None):
+        e=equipment or self.e
+        return server.CheckoutIn(contents_confirmed=True,kit_checklist=[{'name':row['name'],'expected_quantity':row['quantity'],'counted_quantity':row['quantity'],'status':'present','reviewed':True,**({key:row[key] for key in ('quantity_mode','measurement_unit') if key in row})} for row in e['kit_items']],collector_signature=[[(1,1),(20,20)]],driller_name='Collector',rig_number='R21',condition='good',**({'client_ref':uuid.uuid4().hex,'stock_takes_confirmed':True,'stock_takes':takes} if takes is not None else {}))
+    async def qty(self,pid='p'):
+        return (await self.db.stock.find_one({'product_id':pid}))['qty']
+    async def test_create_edit_and_ordinary_signout_never_deduct(self):
+        self.assertEqual(await self.qty(),10)
+        router=APIRouter()
+        register_equipment_registry(router,self.db,server.current_user,server.roles,AsyncMock(),server.iso,server.nid,server.JWT_SECRET)
+        edit=next(route.endpoint for route in router.routes if route.path=='/equipment/{eid}/registry')
+        await edit(self.e['id'],RegistryIn(name='Updated kit',equipment_type='Plant and equipment',warehouse_id='QLD',registry_status='Available',kit_items=self.e['kit_items']),self.user)
+        self.assertEqual(await self.qty(),10)
+        await server.checkout(self.e['id'],self.body(),self.user)
+        self.assertEqual(await self.qty(),10)
+        self.assertEqual(await self.db.movements.count_documents({}),0)
+    async def test_only_selected_quantity_deducted_and_retry_is_safe(self):
+        request=self.body([{'name':'Hose','product_id':'p','bin_id':'b','quantity':2}])
+        first=await server.checkout(self.e['id'],request,self.user)
+        self.assertEqual(await self.qty(),8)
+        self.assertEqual(first['checkout_stock_takes'][0]['quantity'],2)
+        from equipment_handover import native_event
+        self.assertEqual(native_event(first)['stock_takes'][0]['quantity'],2)
+        self.assertEqual(first['checkout_kit_checklist'][0]['counted_quantity'],3)
+        second=await server.checkout(self.e['id'],request,self.user)
+        self.assertEqual(first['id'],second['id'])
+        self.assertEqual(await self.qty(),8)
+        self.assertEqual(await self.db.movements.count_documents({}),1)
+        move=await self.db.movements.find_one({})
+        self.assertEqual(move['loan_id'],first['id'])
+        self.assertEqual(move['driller_name'],'Collector')
+        self.assertEqual(move['delta'],-2)
+        await server.return_equipment(self.e['id'],server.ReturnIn(contents_confirmed=True,kit_checklist=[{'name':'Hose','expected_quantity':3,'counted_quantity':3,'status':'present','reviewed':True}],condition='good'),self.user)
+        self.assertEqual(await self.qty(),8,'A kit return is not an inventory receipt')
+        await server.checkout(self.e['id'],self.body(),self.user)
+        self.assertEqual(await self.qty(),8,'Already packed contents are not issued again')
+    async def test_shortage_rolls_back_and_no_loan_is_saved(self):
+        e=await self.create(second=True)
+        request=self.body([{'name':'Hose','product_id':'p','bin_id':'b','quantity':2},{'name':'Clamp','product_id':'q','bin_id':'c','quantity':2}],e)
+        with self.assertRaises(HTTPException) as error: await server.checkout(e['id'],request,self.user)
+        self.assertTrue(error.exception.detail['stock_take_cancelled'])
+        self.assertEqual(await self.qty(),10)
+        self.assertEqual(await self.qty('q'),1)
+        self.assertEqual((await self.db.equipment.find_one({'id':e['id']}))['status'],'available')
+        self.assertEqual(await self.db.equipment_loans.count_documents({}),0)
+        self.assertEqual(sum(row['delta'] for row in await self.db.movements.find({}).to_list(10)),0)
+    async def test_unknown_result_after_debit_replays_without_double_take(self):
+        request=self.body([{'name':'Hose','product_id':'p','bin_id':'b','quantity':2}])
+        with patch.object(EquipmentCheckoutStock,'movement',AsyncMock(side_effect=RuntimeError('lost response'))):
+            with self.assertRaises(RuntimeError): await server.checkout(self.e['id'],request,self.user)
+        self.assertEqual(await self.qty(),8)
+        loan=await server.checkout(self.e['id'],request,self.user)
+        self.assertEqual(await self.qty(),8)
+        self.assertEqual(await self.db.equipment_loans.count_documents({}),1)
+        self.assertEqual(loan['status'],'out')
+    async def test_cannot_take_unlinked_wrong_warehouse_or_excess_items(self):
+        await self.db.bins.insert_one({'id':'nsw','code':'Yard','warehouse_id':'NSW','active':True})
+        for line in [{'name':'Hose','product_id':'q','bin_id':'b','quantity':1},{'name':'Hose','product_id':'p','bin_id':'nsw','quantity':1},{'name':'Hose','product_id':'p','bin_id':'b','quantity':4}]:
+            with self.assertRaises(HTTPException): await server.checkout(self.e['id'],self.body([line]),self.user)
+        self.assertEqual(await self.qty(),10)
+        self.assertEqual(await self.db.equipment_loans.count_documents({}),0)
+    async def test_concurrent_signouts_cannot_oversell_reserved_stock(self):
+        a,b=await self.create(),await self.create()
+        for e in (a,b):
+            e['kit_items'][0]['quantity']=6
+            await self.db.equipment.update_one({'id':e['id']},{'$set':{'kit_items':e['kit_items']}})
+        results=await asyncio.gather(*[server.checkout(e['id'],self.body([{'name':'Hose','product_id':'p','bin_id':'b','quantity':6}],e),self.user) for e in (a,b)],return_exceptions=True)
+        self.assertEqual(sum(isinstance(row,dict) for row in results),1)
+        self.assertEqual(await self.qty(),4)
+        self.assertEqual((await self.db.stock.find_one({'product_id':'p'}))['transfer_reserved'],2)
+    async def test_confirmation_and_signature_are_required(self):
+        with self.assertRaises(ValidationError): server.CheckoutIn(**{**self.body().model_dump(),'stock_takes':[{'name':'Hose','product_id':'p','bin_id':'b','quantity':1}]})
+        with self.assertRaises(ValidationError): server.CheckoutIn(**{**self.body().model_dump(),'collector_signature':[]})
+
+    async def test_changed_retry_cannot_deduct_new_quantity(self):
+        request=self.body([{'name':'Hose','product_id':'p','bin_id':'b','quantity':2}])
+        await server.checkout(self.e['id'],request,self.user)
+        request.stock_takes[0].quantity=1
+        with self.assertRaises(HTTPException): await server.checkout(self.e['id'],request,self.user)
+        self.assertEqual(await self.qty(),8)
+
+    async def test_interruption_after_equipment_change_finishes_original_loan(self):
+        request=self.body([{'name':'Hose','product_id':'p','bin_id':'b','quantity':2}])
+        collection_type=type(self.db.equipment_loans)
+        original=collection_type.update_one
+        async def interrupt(collection,*args,**kwargs):
+            if collection.name=='equipment_loans': raise RuntimeError('interrupted loan save')
+            return await original(collection,*args,**kwargs)
+        with patch.object(collection_type,'update_one',interrupt):
+            with self.assertRaises(RuntimeError): await server.checkout(self.e['id'],request,self.user)
+        self.assertEqual((await self.db.equipment.find_one({'id':self.e['id']}))['status'],'checked_out')
+        loan=await server.checkout(self.e['id'],request,self.user)
+        self.assertEqual(await self.qty(),8)
+        self.assertEqual(loan['status'],'out')
+        self.assertEqual(await self.db.equipment_loans.count_documents({}),1)

@@ -32,13 +32,19 @@ class KitMeasurement(BaseModel):
 
 class KitContent(KitMeasurement):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    stock_product_id: str | None = Field(default=None, min_length=1, max_length=100)
+    stock_sku: str = Field(default="", max_length=160)
+    stock_bin_id: str | None = Field(default=None, max_length=100)
+    stock_bin_code: str | None = Field(default=None, max_length=100)
+    stock_unit: str | None = Field(default=None, max_length=80)
+    stock_issued_quantity: float | None = Field(default=None, gt=0, le=1000000, allow_inf_nan=False)
     name: str = Field(min_length=1, max_length=160)
     quantity: float = Field(default=1, gt=0, le=1000000, strict=True, allow_inf_nan=False)
     missing_quantity: float = Field(default=0, ge=0, le=1000000, strict=True, allow_inf_nan=False)
     missing_note: str = Field(default="", max_length=1000)
 
     def record(self):
-        return {"name": self.name, "quantity": self.quantity, **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
+        return {"name": self.name, "quantity": self.quantity, **({"stock_product_id": self.stock_product_id, "stock_sku": self.stock_sku, **{key: getattr(self,key) for key in ("stock_bin_id","stock_bin_code","stock_unit","stock_issued_quantity") if getattr(self,key) is not None}} if self.stock_product_id else {}), **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
 
     @model_validator(mode="after")
     def shortage(self):

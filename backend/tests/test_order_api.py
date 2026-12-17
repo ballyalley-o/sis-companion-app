@@ -33,6 +33,19 @@ class ValidationTest(unittest.TestCase):
         OrderIn(**draft(status="draft", items=[], representative_name=""))
         with self.assertRaises(ValidationError): OrderIn(**draft(status="ready", items=[]))
 
+    def test_supplier_item_is_separate_and_quantity_optional(self):
+        body = OrderIn(**draft(items=[], supplier_items=[{"name": "Gatics", "supplier": "Supplier", "note": "1 pallet, shipped from supplier"}]))
+        self.assertEqual(body.items, [])
+        self.assertIsNone(body.supplier_items[0].qty)
+        self.assertEqual(body.model_dump()["supplier_items"][0]["note"], "1 pallet, shipped from supplier")
+        for qty in (0, -1, float("inf")):
+            with self.assertRaises(ValidationError):
+                OrderIn(**draft(supplier_items=[{"name": "Gatics", "qty": qty}]))
+        with self.assertRaises(ValidationError):
+            OrderIn(**draft(supplier_items=[{"name": " "}]))
+        with self.assertRaises(ValidationError):
+            OrderIn(**draft(supplier_items=[{"name": "Gatics", "product_id": "p1"}]))
+
     def test_conditional_fields(self):
         rig = OrderIn(**draft(rig_number='rig-01',customer_name='ignored'))
         self.assertEqual(rig.customer_name,'Legion Drilling')
@@ -108,6 +121,27 @@ class MongoOrderTest(unittest.IsolatedAsyncioTestCase):
     async def edit(self, order, **changes):
         body = EditIn(**draft(client_ref=uuid.uuid4().hex, expected_updated_at=order["updated_at"], **changes))
         return await self.service.operate(order["id"], "edit_" + body.client_ref, "edit", USER, edit=body)
+    async def test_supplier_lines_create_edit_and_retry_without_stock(self):
+        supplier = [{"name": "Supplier gatics", "supplier": "Supplier", "note": "1 pallet shipped separately"}]
+        body = CreateIn(**draft(client_ref=uuid.uuid4().hex, items=[], supplier_items=supplier))
+        order = await self.service.create(body, USER)
+        self.assertEqual(order["supplier_items"][0]["name"], "Supplier gatics")
+        self.assertIsNone(order["supplier_items"][0]["qty"])
+        self.assertEqual(order["items"], [])
+        self.assertEqual(order["total_item"], 0)
+        self.assertEqual(order["allocations"], [])
+        replay = await self.service.create(body, USER)
+        self.assertEqual(replay["id"], order["id"])
+        self.assertEqual(await self.quantity(), 6)
+        mixed = await self.edit(order, supplier_items=supplier)
+        self.assertEqual(mixed["supplier_items"][0]["note"], supplier[0]["note"])
+        self.assertEqual(mixed["total_item"], 4)
+        self.assertEqual(await self.quantity(), 2)
+        changed = await self.edit(mixed, supplier_items=[{**supplier[0], "qty": 3, "note": "Updated supplier note"}])
+        self.assertEqual(changed["supplier_items"][0]["qty"], 3)
+        self.assertEqual(await self.quantity(), 2)
+        self.assertTrue(any(event.get("action") == "edit" for event in changed["history"]))
+
     async def test_draft_preparing_ready_stock_lifecycle(self):
         order = await self.create(status="draft", items=[], representative_name="")
         second = await self.create(status="draft", items=[], representative_name="")
