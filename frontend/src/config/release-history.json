@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.13.0",
+    "date": "2026-12-18",
+    "title": "Manual product lines in orders",
+    "notes": [
+      "Add manual product lines beside catalogue items in New order, with name, optional SKU, quantity, unit and note. They are saved and editable on the order without creating a stock product or deducting inventory.",
+      "Choose Include on manifest per manual line. Included manual lines print on freight, collection and delivery manifests; order-only manual lines and supplier-direct items remain excluded. Warehouse stock totals and allocation remain separate."
+    ]
+  },
+  {
     "version": "1.12.2",
     "date": "2026-12-18",
     "title": "Deduct only stock collected at sign-out",

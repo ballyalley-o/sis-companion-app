@@ -98,3 +98,11 @@ Removing measurements does not change packing counts. If counts are reduced, rem
 In a new or editable order, use **From supplier > Add supplier item** for goods supplied separately, including products not in the stock catalogue. Enter the item name, optionally choose a supplier, and leave quantity blank if unknown. Add a note such as “1 pallet, to be shipped from the supplier”. Review the supplier list before saving; it remains visible in order details and can be edited with the order.
 
 Supplier lines do not reserve or deduct warehouse stock, cause a NEEDS PO shortage, or count toward warehouse item totals. They are excluded from freight, collection and own-delivery manifest goods. Keep supplier packaging information in the supplier note; the order packing summary is for the warehouse dispatch. Supplier-only orders are supported; their warehouse item count is zero. This does not create a purchase order or track supplier delivery confirmation.
+
+## Add a product outside the stock catalogue
+
+In the order item list, choose **Add manual product line**. Enter the name, quantity and unit; SKU and note are optional. Add more rows or remove unwanted ones, then review and save. Existing orders retain these rows when edited.
+
+Manual lines do not create catalogue products, change stock, reserve quantities, or trigger an automatic NEEDS PO shortage. Use product search for stock that is already in the catalogue. Manual-only orders are supported; warehouse stock totals remain zero for those orders.
+
+**Include on manifest** starts selected for each manual line. Clear it to keep a line on the order only. Included rows print on freight, customer collection and SIS delivery manifests, with no warehouse-allocated quantity claimed. From supplier remains a separate list and stays off every manifest.

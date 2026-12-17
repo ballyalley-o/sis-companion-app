@@ -46,6 +46,14 @@ class ValidationTest(unittest.TestCase):
         with self.assertRaises(ValidationError):
             OrderIn(**draft(supplier_items=[{"name": "Gatics", "product_id": "p1"}]))
 
+    def test_manual_lines_are_valid_without_catalogue_product(self):
+        row={"name":"External tool", "qty":2.5,"unit":"m"}
+        model=OrderIn(**draft(items=[], manual_items=[row]))
+        self.assertEqual(model.manual_items[0].qty,2.5)
+        self.assertTrue(model.manual_items[0].include_manifest)
+        for invalid in ({**row,"name":" "},{**row,"qty":0},{**row,"qty":float("inf")},{**row,"unit":" "}):
+            with self.assertRaises(ValidationError): OrderIn(**draft(manual_items=[invalid]))
+
     def test_conditional_fields(self):
         rig = OrderIn(**draft(rig_number='rig-01',customer_name='ignored'))
         self.assertEqual(rig.customer_name,'Legion Drilling')
@@ -141,6 +149,30 @@ class MongoOrderTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(changed["supplier_items"][0]["qty"], 3)
         self.assertEqual(await self.quantity(), 2)
         self.assertTrue(any(event.get("action") == "edit" for event in changed["history"]))
+
+    async def test_manual_lines_create_edit_and_retry_without_stock_changes(self):
+        row={"name":"External tool", "sku":"EXT", "qty":2, "unit":"ea", "note":"Customer supplied", "include_manifest":True}
+        body=CreateIn(**draft(client_ref=uuid.uuid4().hex,items=[],manual_items=[row]))
+        order=await self.service.create(body,USER)
+        self.assertEqual(order["manual_items"][0]["name"],"External tool")
+        self.assertEqual(order["items"],[])
+        self.assertEqual(order["allocations"],[])
+        self.assertEqual(await self.quantity(),6)
+        replay=await self.service.create(body,USER)
+        self.assertEqual(replay["id"],order["id"])
+        changed=await self.edit(order,items=[],manual_items=[{**row,"qty":3,"include_manifest":False}])
+        self.assertEqual(changed["manual_items"][0]["qty"],3)
+        self.assertFalse(changed["manual_items"][0]["include_manifest"])
+        self.assertEqual(await self.quantity(),6)
+        mixed=await self.edit(changed,manual_items=[row])
+        self.assertEqual(await self.quantity(),2)
+        self.assertEqual(mixed["total_item"],4)
+        self.assertEqual(await self.db.products.count_documents({}),2)
+        legacy=await self.edit(mixed,order_number="Legacy metadata edit")
+        self.assertEqual(legacy["manual_items"][0]["name"],row["name"])
+        cleared=await self.edit(legacy,manual_items=[])
+        self.assertEqual(cleared["manual_items"],[])
+        self.assertEqual(await self.quantity(),2)
 
     async def test_draft_preparing_ready_stock_lifecycle(self):
         order = await self.create(status="draft", items=[], representative_name="")

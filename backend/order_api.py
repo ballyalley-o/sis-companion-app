@@ -33,6 +33,15 @@ class SupplierLineIn(BaseModel):
     qty: float | None = Field(default=None, gt=0, le=1000000, allow_inf_nan=False)
     note: str = Field(default="", max_length=1000)
 
+class ManualLineIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=200)
+    sku: str = Field(default="", max_length=100)
+    qty: float = Field(gt=0, le=1000000, allow_inf_nan=False)
+    unit: str = Field(default="ea", min_length=1, max_length=40)
+    note: str = Field(default="", max_length=1000)
+    include_manifest: bool = True
+
 class PackageDimensionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["pallet", "carton", "stillage", "other"]
@@ -66,13 +75,14 @@ class OrderIn(BaseModel):
     stillage_count: int = Field(default=0, ge=0, le=10000)
     notes: str = Field(default="", max_length=4000)
     package_dimensions: list[PackageDimensionIn] = Field(default_factory=list, max_length=1000)
+    manual_items: list[ManualLineIn] = Field(default_factory=list, max_length=100)
     supplier_items: list[SupplierLineIn] = Field(default_factory=list, max_length=100)
     items: list[OrderLineIn] = Field(default_factory=list, max_length=100)
     @model_validator(mode="after")
     def recipient(self):
         if self.dispatch_date:
             date.fromisoformat(self.dispatch_date)
-        if self.status != "draft" and (not (self.items or self.supplier_items) or not self.representative_name):
+        if self.status != "draft" and (not (self.items or self.supplier_items or self.manual_items) or not self.representative_name):
             raise ValueError("Enter a representative and at least one product")
         if self.recipient_type == "warehouse":
             if self.status != "draft" and self.destination_site not in WAREHOUSE_IDS:raise ValueError("Choose the destination warehouse")
@@ -232,6 +242,8 @@ class OrderService:
                     raise HTTPException(409, "Order changed. Reload it before saving your edits")
                 if order["status"] not in {"ready", "on_hold", "waiting_for_stock", "draft", "preparing"}:
                     raise HTTPException(409, "Only open orders can be edited")
+                if "manual_items" not in edit.model_fields_set and order.get("manual_items"):
+                    edit.manual_items = [ManualLineIn(**line) for line in order["manual_items"]]
                 availability = await self.preview(edit, order)
                 if edit.status not in ("draft","preparing") and availability["needs_po"] and not edit.allow_waiting_stock:
                     raise HTTPException(409, "NEEDS PO: confirm saving this order as Waiting for stock")

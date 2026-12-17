@@ -1,3 +1,5 @@
+import { ManualItemEditor, ManualItemRecord } from "feature/order/component/manual-item"
+import { manualPayload, type ManualDraft } from "feature/order/model/manual-item"
 import { supplierPayload, type SupplierDraft } from "feature/order/model/supplier-item"
 import { SupplierItemEditor, SupplierItemRecord } from "feature/order/component/supplier-item"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
@@ -121,6 +123,9 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   )
   const [pallet, setPallet] = useState<string>(String(original?.pallet_count || 0))
   const [stillage, setStillage] = useState<string>(String(original?.stillage_count || 0))
+  const [manualItems, setManualItems] = useState<ManualDraft[]>(
+    (original?.manual_items || []).map((item) => ({ ...item, qty: String(item.qty) })),
+  )
   const [supplierItems, setSupplierItems] = useState<SupplierDraft[]>(
     (original?.supplier_items || []).map((item) => ({
       ...item,
@@ -205,12 +210,18 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   }
   const review = async () => {
     if (
-      (status !== "draft" && !lines.length && !supplierItems.length) ||
+      (status !== "draft" && !lines.length && !supplierItems.length && !manualItems.length) ||
       lines.some((line) => !/^\d+$/.test(line.qty) || Number(line.qty) < 1) ||
       !/^\d+$/.test(pallet) ||
       !/^\d+$/.test(stillage)
     )
       return toast("Add items with whole quantities and valid pallet/stillage totals", "error")
+    let manualItemPayload
+    try {
+      manualItemPayload = manualPayload(manualItems)
+    } catch (error) {
+      return toast(error instanceof Error ? error.message : "Check manual lines", "error")
+    }
     let supplierItemPayload
     try {
       supplierItemPayload = supplierPayload(supplierItems)
@@ -244,6 +255,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
       stillage_count: Number(stillage),
       notes,
       supplier_items: supplierItemPayload,
+      manual_items: manualItemPayload,
       items: lines.map((line) => ({ product_id: line.product.id, qty: Number(line.qty) })),
     }
     try {
@@ -518,7 +530,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                 ))}
                 {!products.isLoading && !products.data?.length && (
                   <Body>
-                    No products found. Add products and receiving stock before building an order.
+                    No catalogue products found. Use Add manual product line below for a product outside stock.
                   </Body>
                 )}
               </View>
@@ -571,12 +583,16 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                 </View>
               )
             })}
+            <ManualItemEditor items={manualItems} onChange={setManualItems} />
           </Card>
           <Card style={{ gap: spacing.md }}>
             <H3>Manifest totals</H3>
             <Body>
-              Total items: {lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0)} units
-              across {lines.length} product lines
+              Warehouse stock: {lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0)} units
+              across {lines.length} stock product lines
+              {manualItems.length
+                ? ` · ${manualItems.length} manual lines (${manualItems.filter((item) => item.include_manifest).length} on manifest)`
+                : ""}
             </Body>
             <Button
               title={packingOpen ? "Hide packing detail" : "Packing & dimensions (optional)"}
@@ -655,7 +671,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               loading={busy}
               disabled={
                 status !== "draft" &&
-                ((!lines.length && !supplierItems.length) ||
+                ((!lines.length && !supplierItems.length && !manualItems.length) ||
                   !representative.trim() ||
                   (recipient === "customer" && !customer.trim()) ||
                   (recipient === "warehouse" && !destination) ||
@@ -686,6 +702,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               : customer}{" "}
           · {dispatch}
         </Body>
+        <ManualItemRecord items={reviewed?.body.manual_items as Order["manual_items"]} />
         <SupplierItemRecord items={reviewed?.body.supplier_items as Order["supplier_items"]} />
         {reviewed?.preview.items.map((line) => (
           <Row key={line.product_id} style={{ justifyContent: "space-between", gap: 8 }}>
@@ -699,7 +716,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
           </Row>
         ))}
         <Body>
-          {reviewed?.preview.total_item || 0} units · {lines.length} lines ·{" "}
+          {reviewed?.preview.total_item || 0} stock units · {lines.length} stock lines ·{" "}
           {Number(pallet) + Number(stillage)} pallet/stillage
         </Body>
         <Body>

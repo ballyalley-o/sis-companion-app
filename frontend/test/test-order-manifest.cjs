@@ -33,11 +33,17 @@ const order = {
 async function main() {
   order.package_dimensions = [{kind:"pallet", package_number:1, length_mm:1200, width_mm:1000, height_mm:900}]
   order.supplier_items = [{ name: 'SUPPLIER-ONLY-GATICS', supplier: 'PRIVATE-SUPPLIER', qty: null, note: 'SUPPLIER-NOTE-NOT-FOR-MANIFEST' }]
+  order.manual_items = [{name:'EXTERNAL-TOOL',sku:'EXT-1',qty:2.5,unit:'m',note:'<Manual note>',include_manifest:true},{name:'ORDER-ONLY-MANUAL',sku:'',qty:1,unit:'ea',note:'',include_manifest:false}]
   const before = JSON.stringify(order)
   const html = exportsObject.manifestHtml(order)
   assert.ok(html.includes('0014'))
   for (const dispatch of ['freight', 'collection', 'delivery']) {
     const printed = exportsObject.manifestHtml({ ...order, dispatch_type: dispatch })
+    assert(printed.includes('EXTERNAL-TOOL'))
+    assert(printed.includes('EXT-1'))
+    assert(printed.includes('2.5 m'))
+    assert(printed.includes('&lt;Manual note&gt;'))
+    assert(!printed.includes('ORDER-ONLY-MANUAL'))
     for (const hidden of ['SUPPLIER-ONLY-GATICS', 'PRIVATE-SUPPLIER', 'SUPPLIER-NOTE-NOT-FOR-MANIFEST']) assert(!printed.includes(hidden))
   }
   assert.ok(html.includes('Pallet 1: 1200 x 1000 x 900 mm (1.08 m3)'))
