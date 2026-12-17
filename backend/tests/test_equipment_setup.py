@@ -16,6 +16,14 @@ class EquipmentSetupTest(unittest.TestCase):
         body=RegistryIn(name='Packer',equipment_type='Plant and equipment',warehouse_id='QLD',registry_status='Available',kit_items=[{'name':'Hose','quantity':3}])
         self.assertEqual(body.kit_contents,['Hose'])
         with self.assertRaises(ValueError):RegistryIn(name='Packer',equipment_type='Plant and equipment',warehouse_id='QLD',registry_status='Available',kit_items=[{'name':'Hose','quantity':0}])
+    def test_stock_reference_is_kept_in_kit_record(self):
+        body = RegistryIn(name='Packer', equipment_type='Plant and equipment', warehouse_id='QLD', registry_status='Available', kit_items=[{'name':'Hose', 'quantity':3, 'stock_product_id':'p1', 'stock_sku':'HOSE-1'}])
+        record = body.kit_items[0].record()
+        self.assertEqual(record['stock_product_id'], 'p1')
+        self.assertEqual(record['stock_sku'], 'HOSE-1')
+        self.assertEqual(record['quantity'], 3)
+        self.assertEqual(body.kit_contents, ['Hose'])
+
     def test_quantities_checked_and_shortfall_explained(self):
         expected=[{'name':'Hose','quantity':3}]
         with self.assertRaises(HTTPException):check_contents(expected,[KitCheck(name='Hose',status='present',reviewed=True)],'')

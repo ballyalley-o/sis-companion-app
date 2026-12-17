@@ -598,7 +598,7 @@ export default function EquipmentDetail() {
                           )}
                         />
                       )}
-                      <KitEditor items={kitContents} onChange={setKitContents} />
+                      <KitEditor warehouse={registry.warehouse_id || e.warehouse_id} items={kitContents} onChange={setKitContents} />
                       <Field
                         testID="equipment-edit-kit-id"
                         label="Kit ID"

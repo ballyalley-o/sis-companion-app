@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.12.0",
+    "date": "2026-12-17",
+    "title": "Compact calendar, stock kit references and supplier order items",
+    "notes": [
+      "Desktop date fields open an anchored, compact calendar popover. Phone and native date selection retains its drawer.",
+      "Add kit contents from a searchable stock product list, keeping its product/SKU reference and editable quantity or measurement. Checklist selection does not reserve or deduct warehouse stock.",
+      "Orders support a separate From supplier list with optional quantity and notes, including goods absent from the stock catalogue. Supplier lines remain visible on saved and edited orders but are excluded from warehouse allocation, shortages, stock totals and all manifest goods."
+    ]
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-17",
     "title": "Multi-item rig pickup and tool entry",

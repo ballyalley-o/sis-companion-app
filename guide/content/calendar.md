@@ -24,3 +24,7 @@ The Reorders screen also tracks reorder records associated with trips and low st
 ## Calendar date entry
 
 Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.
+
+## Date fields
+
+On desktop web, select a date field to open a compact calendar beside that field. Click outside or Cancel to close it. Change months, select a day or enter DD-Mon-YYYY manually. Phone and native screens continue to use a date drawer.

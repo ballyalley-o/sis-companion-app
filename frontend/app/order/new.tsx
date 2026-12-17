@@ -1,3 +1,5 @@
+import { supplierPayload, type SupplierDraft } from "feature/order/model/supplier-item"
+import { SupplierItemEditor, SupplierItemRecord } from "feature/order/component/supplier-item"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { DateField } from "component/date-field"
 import { PresetField } from "feature/preset/component/preset-field"
@@ -119,6 +121,12 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   )
   const [pallet, setPallet] = useState<string>(String(original?.pallet_count || 0))
   const [stillage, setStillage] = useState<string>(String(original?.stillage_count || 0))
+  const [supplierItems, setSupplierItems] = useState<SupplierDraft[]>(
+    (original?.supplier_items || []).map((item) => ({
+      ...item,
+      qty: item.qty == null ? "" : String(item.qty),
+    })),
+  )
   const [notes, setNotes] = useState<string>(original?.notes || "")
   const [search, setSearch] = useState("")
   const [lines, setLines] = useState<Line[]>(
@@ -197,12 +205,18 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
   }
   const review = async () => {
     if (
-      (status !== "draft" && !lines.length) ||
+      (status !== "draft" && !lines.length && !supplierItems.length) ||
       lines.some((line) => !/^\d+$/.test(line.qty) || Number(line.qty) < 1) ||
       !/^\d+$/.test(pallet) ||
       !/^\d+$/.test(stillage)
     )
       return toast("Add items with whole quantities and valid pallet/stillage totals", "error")
+    let supplierItemPayload
+    try {
+      supplierItemPayload = supplierPayload(supplierItems)
+    } catch (error) {
+      return toast(error instanceof Error ? error.message : "Check supplier items", "error")
+    }
     let packageDimensions
     try {
       packageDimensions = readPackageDimensions(dimensions, packageCounts)
@@ -229,6 +243,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
       pallet_count: Number(pallet),
       stillage_count: Number(stillage),
       notes,
+      supplier_items: supplierItemPayload,
       items: lines.map((line) => ({ product_id: line.product.id, qty: Number(line.qty) })),
     }
     try {
@@ -440,7 +455,10 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                   onChange={setDestination}
                   options={warehouseIds.map((value) => ({ value, label: warehouseLabel(value) }))}
                 />
-                <Body>Each warehouse has its own stock. This order uses the selected dispatch warehouse; use a stock transfer to record dispatch and receipt between warehouses.</Body>
+                <Body>
+                  Each warehouse has its own stock. This order uses the selected dispatch warehouse;
+                  use a stock transfer to record dispatch and receipt between warehouses.
+                </Body>
               </>
             )}
             <Label>Order stage</Label>
@@ -621,6 +639,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
                 : "Stock is allocated only when the full order is available."}
             </Body>
             <Body>Total pallet/stillage: {(Number(pallet) || 0) + (Number(stillage) || 0)}</Body>
+            <SupplierItemEditor items={supplierItems} onChange={setSupplierItems} />
             <Field label="Notes" value={notes} onChangeText={setNotes} multiline maxLength={4000} />
             <Button
               title={
@@ -636,7 +655,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               loading={busy}
               disabled={
                 status !== "draft" &&
-                (!lines.length ||
+                ((!lines.length && !supplierItems.length) ||
                   !representative.trim() ||
                   (recipient === "customer" && !customer.trim()) ||
                   (recipient === "warehouse" && !destination) ||
@@ -667,6 +686,7 @@ function OrderForm({ original: initial, edit }: { original?: Order; edit?: strin
               : customer}{" "}
           · {dispatch}
         </Body>
+        <SupplierItemRecord items={reviewed?.body.supplier_items as Order["supplier_items"]} />
         {reviewed?.preview.items.map((line) => (
           <Row key={line.product_id} style={{ justifyContent: "space-between", gap: 8 }}>
             <View style={{ flex: 1 }}>

@@ -32,3 +32,7 @@ assert(!validKit([{...measured,measurement_unit:undefined}]))
 assert(!validKit([{name:'Clamp',quantity:'1.5',quantity_mode:'quantity'}]))
 assert(validKit([{...measured,missing_quantity:'0.5',missing_note:'Short length'}]))
 assert.equal(exportsValue.kitAmount({quantity_mode:'measurement',measurement_unit:'m'},7.5),'7.5 m')
+
+const stockKit = { name: 'Hose', quantity: '3', stock_product_id: 'p1', stock_sku: 'HOSE-1' }
+assert.equal(kitPayload([stockKit])[0].stock_product_id, 'p1')
+assert.equal(kitDraft({ kit_items: kitPayload([stockKit]) })[0].stock_sku, 'HOSE-1')

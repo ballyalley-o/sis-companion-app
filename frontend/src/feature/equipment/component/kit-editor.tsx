@@ -1,13 +1,16 @@
 import { useState } from "react"
 import { View } from "react-native"
 import { Body, Button, Field, H3, Row, ChipRow } from "component/ui"
+import { KitStockPicker } from "feature/equipment/component/kit-stock-picker"
 import { spacing, useTheme } from "design/theme"
 import { LENGTH_UNIT, kitAmount, validKit, type KitDraft } from "feature/equipment/model/setup"
 
 export function KitEditor({
   items,
   onChange,
+  warehouse,
 }: {
+  warehouse?: string
   items: KitDraft[]
   onChange: (items: KitDraft[]) => void
 }) {
@@ -36,6 +39,7 @@ export function KitEditor({
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <View style={{ flex: 1, minWidth: 150 }}>
                 <Body style={{ fontWeight: "700" }}>{item.name}</Body>
+                {!!item.stock_sku && <Body>{item.stock_sku} · Stock reference</Body>}
                 <Body>
                   {kitAmount(
                     { quantity_mode: item.quantity_mode, measurement_unit: item.measurement_unit },
@@ -210,6 +214,32 @@ export function KitEditor({
           </View>
         ),
       )}
+      <KitStockPicker
+        warehouse={warehouse}
+        disabled={items.length >= 100 || active !== null}
+        onSelect={(product) => {
+          if (
+            items.some(
+              (item) =>
+                item.stock_product_id === product.id ||
+                item.name.trim().toLowerCase() === product.name.trim().toLowerCase(),
+            )
+          )
+            return false
+          setAdding(true)
+          setActive(items.length)
+          onChange([
+            ...items,
+            {
+              name: product.name,
+              quantity: "1",
+              stock_product_id: product.id,
+              stock_sku: product.sku,
+            },
+          ])
+          return true
+        }}
+      />
       <Button
         testID="kit-content-add"
         title="Add content item"
@@ -217,6 +247,7 @@ export function KitEditor({
         variant="secondary"
         disabled={items.length >= 100 || active !== null}
         onPress={() => {
+          setAdding(true)
           setActive(items.length)
           onChange([...items, { name: "", quantity: "1" }])
         }}

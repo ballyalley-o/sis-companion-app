@@ -92,3 +92,9 @@ Camera scanning uses the phone app or a browser with camera access (HTTPS, or lo
 In **Manifest totals**, enter the pallet, carton/box, stillage and other-package counts. Under **Package dimensions (mm)**, choose the relevant **Measure** action for each individual package. Enter length, width and height in millimetres; different packages may have different sizes. Recorded dimensions include calculated volume in cubic metres. Measurements are optional, but any measurement row needs all three positive values.
 
 Removing measurements does not change packing counts. If counts are reduced, remove measurements for package numbers that no longer exist. Measurements remain visible in order details, can be edited on open orders and appear in the printed/PDF manifest. Older orders remain usable without dimensions. The complete manifest continues to fit a single A4 landscape sheet.
+
+## Goods coming from a supplier
+
+In a new or editable order, use **From supplier > Add supplier item** for goods supplied separately, including products not in the stock catalogue. Enter the item name, optionally choose a supplier, and leave quantity blank if unknown. Add a note such as “1 pallet, to be shipped from the supplier”. Review the supplier list before saving; it remains visible in order details and can be edited with the order.
+
+Supplier lines do not reserve or deduct warehouse stock, cause a NEEDS PO shortage, or count toward warehouse item totals. They are excluded from freight, collection and own-delivery manifest goods. Keep supplier packaging information in the supplier note; the order packing summary is for the warehouse dispatch. Supplier-only orders are supported; their warehouse item count is zero. This does not create a purchase order or track supplier delivery confirmation.

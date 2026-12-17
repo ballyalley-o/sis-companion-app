@@ -32,9 +32,14 @@ const order = {
 }
 async function main() {
   order.package_dimensions = [{kind:"pallet", package_number:1, length_mm:1200, width_mm:1000, height_mm:900}]
+  order.supplier_items = [{ name: 'SUPPLIER-ONLY-GATICS', supplier: 'PRIVATE-SUPPLIER', qty: null, note: 'SUPPLIER-NOTE-NOT-FOR-MANIFEST' }]
   const before = JSON.stringify(order)
   const html = exportsObject.manifestHtml(order)
   assert.ok(html.includes('0014'))
+  for (const dispatch of ['freight', 'collection', 'delivery']) {
+    const printed = exportsObject.manifestHtml({ ...order, dispatch_type: dispatch })
+    for (const hidden of ['SUPPLIER-ONLY-GATICS', 'PRIVATE-SUPPLIER', 'SUPPLIER-NOTE-NOT-FOR-MANIFEST']) assert(!printed.includes(hidden))
+  }
   assert.ok(html.includes('Pallet 1: 1200 x 1000 x 900 mm (1.08 m3)'))
   assert.ok(html.includes('NOT READY'))
   assert.ok(html.includes('NEEDS PO: 4'))

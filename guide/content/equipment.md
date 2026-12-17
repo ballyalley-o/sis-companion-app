@@ -257,3 +257,7 @@ appear in separate sections; an allocated vehicle is visible without a loan.
 ## Calendar date entry
 
 Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.
+
+## Add kit contents from stock
+
+In Add equipment or Edit registry, choose **Add from stock**, type at least two characters of the product name or SKU, then select a result. The product name and SKU reference are copied into the kit checklist. Set the expected quantity or measurement and choose Add to list. Duplicate products should be changed using their existing row. This is a checklist reference only: selecting it does not reserve or deduct stock. Use the stock workflow separately for physical stock movements.
