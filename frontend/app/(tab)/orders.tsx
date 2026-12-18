@@ -166,7 +166,7 @@ export default function OrderScreen() {
               {order.warehouse_id} · {dispatchLabel(order)} · {fmtDate(order.created_at)}
             </Label>
             <Body>
-              {order.total_item} items · {order.total_pallet_stillage} pallet/stillage
+              {order.total_item} stock items{order.manual_items?.length ? ` · ${order.manual_items.length} manual lines` : ""} · {order.total_pallet_stillage} pallet/stillage
             </Body>
             {!!orderAttention(order) && (
               <Body style={{ color: colors.error, fontWeight: "800" }}>

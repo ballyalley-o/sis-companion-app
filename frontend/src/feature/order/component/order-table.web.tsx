@@ -107,7 +107,8 @@ export function OrderTable({
                 )}
               </td>
               <td style={cell}>
-                {order.total_item} items
+                {order.total_item} stock items
+                {!!order.manual_items?.length && <div style={secondary}>{order.manual_items.length} manual lines</div>}
                 <div style={secondary}>{order.total_pallet_stillage} pallet/stillage</div>
               </td>
               <td style={cell}>{fmtDate(order.created_at)}</td>

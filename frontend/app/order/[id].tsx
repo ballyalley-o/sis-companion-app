@@ -1,3 +1,4 @@
+import { ManualItemRecord } from "feature/order/component/manual-item"
 import { SupplierItemRecord } from "feature/order/component/supplier-item"
 import { PackageDimensionRecord } from "feature/order/component/package-dimension"
 import { useRef, useState } from "react"
@@ -232,10 +233,11 @@ export default function OrderDetail() {
               </Card>
             ))}
             <Card style={{ gap: spacing.md }}>
+              <ManualItemRecord items={order.manual_items} />
               <SupplierItemRecord items={order.supplier_items} />
               <H3>Totals & notes</H3>
               <Body>
-                Total items: {order.total_item} across {order.item_line_count} product lines
+                Warehouse stock: {order.total_item} across {order.item_line_count} product lines
               </Body>
               <Body>
                 Pallets: {order.pallet_count} · Stillages: {order.stillage_count} · Total:{" "}

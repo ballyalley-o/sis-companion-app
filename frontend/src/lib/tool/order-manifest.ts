@@ -24,7 +24,8 @@ export function manifestHtml(order: Order) {
   const field = (label: string, value?: unknown) =>
     `<div class="field"><b>${e(label)}</b><span>${value ? e(value) : "________________________"}</span></div>`
   const heading = (value: string) => `<h2>${value}</h2>`
-  const requested = order.items.reduce((total, line) => total + line.qty, 0)
+  const manual = (order.manual_items || []).filter((item) => item.include_manifest)
+  const requested = order.items.reduce((total, line) => total + line.qty, 0) + manual.reduce((sum, line) => sum + line.qty, 0)
   const allocated = order.items.reduce((total, line) => total + (line.allocated_qty || 0), 0)
   const packages =
     order.pallet_count +
@@ -38,7 +39,7 @@ export function manifestHtml(order: Order) {
       (line) =>
         `<tr>${freight ? "<td></td><td></td>" : ""}<td><strong>${e(line.name)}</strong>${line.needs_po && !cancelled ? `<br><strong class="warning">NEEDS PO: ${e(line.short_qty ?? line.remaining_qty)}</strong>` : ""}</td><td>${e(line.sku)}</td><td class="numeric">${e(line.qty)}</td><td class="numeric">${e(line.allocated_qty || 0)}</td><td></td>${freight ? "<td></td>" : ""}<td></td></tr>`,
     )
-    .join("")
+    .join("") + manual.map((line) => `<tr>${freight ? "<td></td><td></td>" : ""}<td><strong>${e(line.name)}</strong><br>Manual line${line.note ? `<br>${e(line.note)}` : ""}</td><td>${e(line.sku)}</td><td class="numeric">${e(line.qty)} ${e(line.unit)}</td><td>—</td><td></td>${freight ? "<td></td>" : ""}<td></td></tr>`).join("")
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(title)} ${e(order.manifest_id)}</title><style>
     @page { size:A4 landscape; margin:8mm } * { box-sizing:border-box } body { margin:0;font:10px Arial,sans-serif;line-height:1.15;color:#202830;background:#fff }
     .manifest-page { width:281mm; margin:0; padding:0 }

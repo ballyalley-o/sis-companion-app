@@ -43,7 +43,16 @@ export type OrderLine = {
   needs_po: boolean
 }
 export type SupplierLine = { name: string; supplier: string; qty?: number | null; note: string }
+export type ManualLine = {
+  name: string
+  sku: string
+  qty: number
+  unit: string
+  note: string
+  include_manifest: boolean
+}
 export type Order = {
+  manual_items?: ManualLine[]
   supplier_items?: SupplierLine[]
   package_dimensions?: PackageDimension[]
   requested_status?: "draft" | "preparing" | "ready" | "on_hold"

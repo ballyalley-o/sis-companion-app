@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict')
+const { source } = require('./support/source.cjs')
+const { manualPayload } = source('src/feature/order/model/manual-item.ts')
+const row = { name: ' External tool ', sku: ' EXT ', qty: '2.5', unit: 'm', note: ' Note ', include_manifest: true }
+const parsed = manualPayload([row])[0]
+assert.equal(parsed.qty, 2.5)
+assert.equal(parsed.name, 'External tool')
+assert.equal(parsed.sku, 'EXT')
+assert.equal(parsed.note, 'Note')
+assert.equal(parsed.product_id, undefined)
+assert.equal(manualPayload([{ ...row, include_manifest: false }])[0].include_manifest, false)
+for (const qty of ['', '0', '-1', 'NaN', 'Infinity', '1000001']) assert.throws(() => manualPayload([{ ...row, qty }]))
+assert.throws(() => manualPayload([{ ...row, name: ' ' }]))
+assert.throws(() => manualPayload([{ ...row, unit: ' ' }]))
+console.log('Manual order lines preserve free-text details and manifest choice without a stock product identity.')

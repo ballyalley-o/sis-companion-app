@@ -101,3 +101,7 @@ Desktop web date fields use a compact anchored popover. Equipment kit checklists
 ## v1.12.2 — Stock collected at sign-out
 
 Kit creation and registry editing no longer deduct stock. Sign-out offers an optional, initially unchecked stock selection with source bins and actual quantities. Confirmed stock takes appear against the loan, handover and stock history. Separately collected items use the usual Take request. Kit return does not automatically restock contents.
+
+## v1.13.0 — Manual order product lines
+
+Add products outside the stock catalogue directly to an order. Enter a name, optional SKU, quantity, unit and note, and choose whether each line prints on the manifest. Manual lines do not change stock or create catalogue products.
