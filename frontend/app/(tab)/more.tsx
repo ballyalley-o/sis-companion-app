@@ -14,7 +14,7 @@ import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
 type Item = { icon: IconName; label: string; sub: string; href: Href; roles: string[]; id: string; feature?: Feature }
 const ITEMS: Item[] = [
-  { id:"pick-list", icon:"printer", label:"Printable stock request", sub:"Common warehouse items & blank request rows", href:PATH.PICK_LIST as Href, roles:["driller","senior_driller","fitter","maintenance_manager","manager","senior_drilling_manager","general_manager","administrator_2","admin"] },
+  { id:"pick-list", icon:"printer", label:"Take / Return form", sub:"PRINT · Customize common items and blank rows", href:PATH.PICK_LIST as Href, roles:["driller","senior_driller","fitter","maintenance_manager","manager","senior_drilling_manager","general_manager","administrator_2","admin"] },
   { id: "release", icon: "history", label: "What’s new", sub: "Release notes & current build", href: PATH.RELEASE as Href, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "settings", icon: "cog-outline", label: "Settings", sub: "Appearance & administrator feature controls", href: PATH.SETTING, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "order", icon: "clipboard-list-outline", label: "Order", sub: "Rig/customer dispatches & manifests", href: PATH.TAB_ORDER, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
@@ -41,6 +41,7 @@ const ITEMS: Item[] = [
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
   item: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72, paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border },
+  featured: { borderLeftWidth: 3, borderLeftColor: c.onSurface, backgroundColor: c.surfaceTertiary },
   iconBox: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   profile: { padding: spacing.lg, backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderLeftWidth: 4, borderLeftColor: c.brandPrimary, gap: 4 },
 }))
@@ -76,7 +77,7 @@ export default function More() {
           if (!items.length) return null
           return <View key={group.title} style={{ gap: spacing.md }}>
             <H3>{group.title}</H3>
-            {items.map(i => <Pressable key={i.id} testID={`more-${i.id}`} accessibilityRole="button" onPress={() => router.push(i.href)} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}>
+            {items.map(i => <Pressable key={i.id} testID={`more-${i.id}`} accessibilityRole="button" onPress={() => router.push(i.href)} style={({ pressed }) => [s.item, i.id === "pick-list" && s.featured, pressed && { opacity: 0.7 }]}>
               <View style={s.iconBox}><Icon name={i.icon} size={26} color={colors.onSurfaceSecondary} /></View>
               <View style={{ flex: 1, minWidth: 0 }}><Body style={{ color: colors.onSurface, fontWeight: "800", fontSize: 16 }}>{i.label}</Body><Body style={{ color: colors.muted, fontSize: 13 }}>{i.sub}</Body></View>
               <Icon name="chevron-right" size={28} color={colors.muted} />

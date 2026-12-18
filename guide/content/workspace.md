@@ -146,3 +146,9 @@ Stock pickup and new tool entry both support up to 100 selected rows. Add the cu
 The review screen is the final confirmation before a list writes records. A shortage or interrupted save can leave a partial list: successful entries stay saved or reserved, and each failed entry shows its reason. Use **Retry unsaved items** to replay the same list safely. The submitted list is locked so its retry cannot accidentally change quantities or duplicate records. If a response is unconfirmed, retry before closing.
 
 Once a partial result is known, you may close the list and manage its records in the rig account. To change a failed pickup's quantity, cancel that allocation and start a new list for the replacement; keep existing successful allocations. Collection still confirms physical handover separately for each allocation and deducts that item's stock once.
+
+## Printable Take / Return form
+
+Open **More > Warehouse tools > Take / Return form**. Choose Take or Return, then customize the selected common items and blank rows. Drag an item's Move handle onto another row to change the sequence, or use Up/Down buttons. Touch dragging starts from the handle so the rest of the form can still scroll. For long moves, use the buttons or scroll and drag again. Save form to keep the sequence; printing uses the list currently shown. Reordering does not change quantities, notes or inventory.
+
+Print / save PDF uses A4 portrait with a prominent Take or Return heading. The requester details include one Rig / Department box, Name, Date and Time. Quantity cells, Signature and Warehouse checked by use boxed writing areas. Printing is a worksheet only and does not submit or approve an app stock request.

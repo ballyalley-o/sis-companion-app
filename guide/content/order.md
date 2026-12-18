@@ -106,3 +106,7 @@ In the order item list, choose **Add manual product line**. Enter the name, quan
 Manual lines do not create catalogue products, change stock, reserve quantities, or trigger an automatic NEEDS PO shortage. Use product search for stock that is already in the catalogue. Manual-only orders are supported; warehouse stock totals remain zero for those orders.
 
 **Include on manifest** starts selected for each manual line. Clear it to keep a line on the order only. Included rows print on freight, customer collection and SIS delivery manifests, with no warehouse-allocated quantity claimed. From supplier remains a separate list and stays off every manifest.
+
+## Quickly change status
+
+Choose **Change status** at the top of an order, or click its status in the order list. Ready orders can be marked collected/dispatched or put on hold; held orders can be made Ready; dispatched orders can be completed. Draft and Preparing orders link to Edit & review status so stock cannot be allocated without reviewing the order. Waiting for stock offers Check stock & allocate and only becomes Ready when the whole stock order is available. Interrupted operations must finish first. Cancellation still asks for confirmation and restores allocations through the existing workflow.
