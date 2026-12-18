@@ -105,3 +105,7 @@ Kit creation and registry editing no longer deduct stock. Sign-out offers an opt
 ## v1.13.0 — Manual order product lines
 
 Add products outside the stock catalogue directly to an order. Enter a name, optional SKU, quantity, unit and note, and choose whether each line prints on the manifest. Manual lines do not change stock or create catalogue products.
+
+## v1.14.0 — Quick status and portrait request forms
+
+Open order status controls from the list or the top of an order. Printable Take / Return forms use A4 portrait, combined Rig / Department details, boxed fields and clearer request-type headings. Drag or use Up/Down to arrange the saved print sequence.

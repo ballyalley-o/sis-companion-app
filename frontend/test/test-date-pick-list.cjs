@@ -20,5 +20,12 @@ console.log('Calendar parsing validates real dates without timezone shifts; prin
 
 const formHtml=pickHtml('QLD',[], '',{name:'<Driller>',rig:'R17',department:'Maintenance',time:'07:30',kind:'return',blankRows:7})
 assert.equal((formHtml.match(/class="blank"/g)||[]).length,7)
-for(const text of ['Name: &lt;Driller&gt;','Rig: R17','Department: Maintenance','07:30','Signature:','SKU','Qty / unit'])assert(formHtml.includes(text),text)
+for(const text of ['Name','&lt;Driller&gt;','Rig / Department','R17 / Maintenance','07:30','Signature','SKU','Qty / unit','A4 portrait','RETURN STOCK REQUEST'])assert(formHtml.includes(text),text)
 assert(!formHtml.includes('undefined'))
+
+assert(!formHtml.includes('________________'))
+assert(!formHtml.includes('border-bottom:'))
+assert(formHtml.includes('class="field signature"'))
+const combined=pickHtml('QLD',[],'',{rigDepartment:'R21',blankRows:0})
+assert(combined.includes('R21'))
+assert(!combined.includes('Department:</'))
