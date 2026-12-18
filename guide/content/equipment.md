@@ -276,3 +276,11 @@ Items collected separately use the usual Take request. Do not select them again 
 If a shortage cancels stock collection, deductions from that attempt are restored and the kit remains available. Adjust the source or quantity and try again. If the result is uncertain, keep the confirmation open and choose **Retry sign-out** to reuse the original selection without another deduction.
 
 Earlier recorded stock movements and any saved source snapshots are retained. They do not cause new deductions when the kit definition is edited or signed out again.
+
+## Duplicate an equipment record
+
+Open the equipment and choose **Duplicate equipment**. The new draft increments the visible Kit ID and name, preserving numeric padding where present. For example, PKRTUK01 / Packer kit 01 becomes PKRTUK02 / Packer kit 02. Names or IDs without a trailing number receive a 2 suffix. Occupied IDs and names, including archived ones, are skipped. Legion category prefixes stay unchanged; the app stops if that category has no remaining two-digit asset numbers.
+
+Review the generated serial in Serial no., then choose **Create duplicate equipment**. Generate creates an internal SIS reference, not a manufacturer VIN. Type, make/model, home warehouse, nicknames and checklist definitions carry over. Upload the new unit's photos and enter its own location, registration, identifier and service details as needed. Loans, signatures, allocations, rig-account relationships, previous missing-content records and historical stock issues are not copied.
+
+A preview does not save anything. Saving creates a separate internal record and QR destination and leaves the source untouched. It does not deduct stock. If another user takes the suggested Kit ID before saving, change the Kit ID or reopen Duplicate equipment to get the next available suggestion.

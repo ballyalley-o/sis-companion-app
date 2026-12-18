@@ -1886,9 +1886,12 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
 from equipment_reference import ReferencePhotoIn, reference_paths, validate_reference_photos, register_reference_photos
 
 register_reference_photos(api, db, roles, ensure_wh_access, audit, iso)
+from equipment_duplicate import register_equipment_duplicate
+register_equipment_duplicate(api, db, roles, ensure_wh_access, JWT_SECRET)
 
 
 class EquipmentIn(RegistryField):
+    duplicate_source_id: str | None = Field(default=None, min_length=1, max_length=100)
     reference_photos: List[str] = Field(default_factory=list, max_length=12)
 
     @field_validator("reference_photos")
@@ -1908,6 +1911,10 @@ class EquipmentIn(RegistryField):
 @api.post("/equipment")
 async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
+    if body.duplicate_source_id:
+        source = await db.equipment.find_one({"id": body.duplicate_source_id, "archived": {"$ne": True}})
+        if not source: raise HTTPException(422, "The source equipment no longer exists")
+        ensure_wh_access(user, source["warehouse_id"])
     serial = resolve_serial(body.generate_serial, body.serial_number, body.serial_reference_token, user["id"], JWT_SECRET)
     if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
@@ -1933,11 +1940,13 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         doc.update(serial_number=serial, serial_source="internal")
     if not doc.get("legion_id") and re.fullmatch(r"LGN[0-5]\d{2}", code):
         doc["legion_id"] = code
+    if body.duplicate_source_id:
+        doc["duplicated_from_equipment_id"] = body.duplicate_source_id
     try:
         await db.equipment.insert_one(dict(doc))
     except DuplicateKeyError:
         raise HTTPException(409, "Equipment ID already exists")
-    await audit(user, "equipment.create", "equipment", doc["id"], {"code": code})
+    await audit(user, "equipment.create", "equipment", doc["id"], {"code": code, **({"duplicated_from": body.duplicate_source_id} if body.duplicate_source_id else {})})
     return doc
 
 

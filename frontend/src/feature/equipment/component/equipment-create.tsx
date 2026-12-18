@@ -60,7 +60,7 @@ export function EquipmentCreate({
       maxWidth={1000}
       header={
         <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-          <H3>Add equipment to register</H3>
+          <H3>{draft.duplicate_source_id ? "Duplicate equipment" : "Add equipment to register"}</H3>
           <Button
             title="Close"
             icon="close"
@@ -72,7 +72,12 @@ export function EquipmentCreate({
       }
       footer={
         <Row style={{ justifyContent: "flex-end" }}>
-          <Button title="Create equipment" loading={busy} disabled={!canSave} onPress={save} />
+          <Button
+            title={draft.duplicate_source_id ? "Create duplicate equipment" : "Create equipment"}
+            loading={busy}
+            disabled={!canSave}
+            onPress={save}
+          />
         </Row>
       }
       onClose={() => {
@@ -80,6 +85,13 @@ export function EquipmentCreate({
       }}
     >
       <View style={{ gap: spacing.lg }}>
+        {!!draft.duplicate_source_id && (
+          <Body>
+            Review the new Kit ID, name and generated serial before saving. Photos, assignments,
+            loans, registration and service history are not copied. Contents are checklist
+            definitions only; saving does not deduct stock.
+          </Body>
+        )}
         <View
           testID="equipment-create-field-grid"
           style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}
@@ -105,19 +117,23 @@ export function EquipmentCreate({
                 : []),
             ] as const
           ).map(([key, label]) => {
-            const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(key) ? DateField : Field
+            const Input = ["registration_expiry", "next_service_date", "last_serviced"].includes(
+              key,
+            )
+              ? DateField
+              : Field
             return (
-            <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
-              <Input
-                key={key}
-                testID={`equipment-create-${key}`}
-                label={label}
-                value={draft[key] || ""}
-                style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
-                maxLength={key === "code" ? 100 : 160}
-                onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
-              />
-            </View>
+              <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
+                <Input
+                  key={key}
+                  testID={`equipment-create-${key}`}
+                  label={label}
+                  value={draft[key] || ""}
+                  style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
+                  maxLength={key === "code" ? 100 : 160}
+                  onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+                />
+              </View>
             )
           })}
         </View>
