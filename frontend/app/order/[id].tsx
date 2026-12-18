@@ -1,3 +1,4 @@
+import { statusActions } from "feature/order/model/status-action"
 import { ManualItemRecord } from "feature/order/component/manual-item"
 import { SupplierItemRecord } from "feature/order/component/supplier-item"
 import { PackageDimensionRecord } from "feature/order/component/package-dimension"
@@ -28,7 +29,7 @@ import {
 import { spacing, useTheme } from "design/theme"
 
 export default function OrderDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, change_status } = useLocalSearchParams<{ id: string; change_status?: string }>()
   const router = useRouter()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -37,6 +38,11 @@ export default function OrderDetail() {
   const q = useApi<Order>(`/orders/${id}`)
   const [busy, setBusy] = useState(false)
   const [printing, setPrinting] = useState(false)
+  const [statusOpen, showStatus] = useState(false)
+  const setStatusOpen = (visible: boolean) => {
+    showStatus(visible)
+    if (!visible) router.setParams({ change_status: undefined })
+  }
   const [cancelOpen, setCancelOpen] = useState(false)
   const allocationRef = useRef(uid())
   const order = q.data
@@ -55,9 +61,11 @@ export default function OrderDetail() {
           ? "Still waiting for the full order — no stock deducted"
           : "Order updated",
       )
+      return true
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not update order", "error")
       await q.refetch()
+      return false
     } finally {
       setBusy(false)
     }
@@ -101,6 +109,14 @@ export default function OrderDetail() {
                 }
               />
             )}
+          <Button
+            testID="order-change-status"
+            title="Change status"
+            icon="clipboard-check-outline"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => setStatusOpen(true)}
+          />
           <Button
             testID="order-print-button"
             title="Print manifest / PDF"
@@ -246,51 +262,6 @@ export default function OrderDetail() {
               <PackageDimensionRecord rows={order.package_dimensions} />
               <Body>{order.notes || "No notes"}</Body>
             </Card>
-            {!order.pending_operation && !order.attention_required && (
-              <Row style={{ flexWrap: "wrap" }}>
-                {order.status === "ready" && (
-                  <>
-                    <Button
-                      title={
-                        order.dispatch_type === "collection" ? "Mark collected" : "Mark dispatched"
-                      }
-                      loading={busy}
-                      onPress={() => action("status", { status: "dispatched" })}
-                    />
-                    <Button
-                      title="Put on hold"
-                      variant="secondary"
-                      disabled={busy}
-                      onPress={() => action("status", { status: "on_hold" })}
-                    />
-                  </>
-                )}
-                {order.status === "on_hold" && (
-                  <Button
-                    title="Mark ready"
-                    loading={busy}
-                    onPress={() => action("status", { status: "ready" })}
-                  />
-                )}
-                {order.status === "dispatched" && (
-                  <Button
-                    title="Mark completed"
-                    loading={busy}
-                    onPress={() => action("status", { status: "completed" })}
-                  />
-                )}
-              </Row>
-            )}
-            {["draft", "preparing", "processing", "waiting_for_stock", "ready", "on_hold"].includes(
-              order.status,
-            ) && (
-              <Button
-                title="Cancel order & return allocations"
-                variant="danger"
-                disabled={busy}
-                onPress={() => setCancelOpen(true)}
-              />
-            )}
             <Card style={{ gap: spacing.md }}>
               <H3>Order history</H3>
               {order.history.map((entry, index) => (
@@ -307,6 +278,86 @@ export default function OrderDetail() {
           </ScrollView>
         )
       )}
+      <Sheet
+        visible={(statusOpen || change_status === "1") && !!order}
+        onClose={() => {
+          if (!busy) setStatusOpen(false)
+        }}
+        testID="order-status-sheet"
+        maxWidth={520}
+      >
+        <H3>Change order status</H3>
+        {order && (
+          <>
+            <StatusPill status={order.status} label={orderStatus(order)} />
+            {statusActions(order).map((option) => (
+              <Button
+                key={option.label}
+                title={option.label}
+                loading={busy}
+                onPress={async () => {
+                  if (await action(option.path, option.body)) setStatusOpen(false)
+                }}
+              />
+            ))}
+            {["draft", "preparing"].includes(order.status) && (
+              <>
+                <Body>Review the items before changing planning status or allocating stock.</Body>
+                <Button
+                  title="Edit & review status"
+                  disabled={busy}
+                  onPress={() => {
+                    setStatusOpen(false)
+                    router.push({ pathname: PATH.ORDER_NEW, params: { edit: order.id } })
+                  }}
+                />
+              </>
+            )}
+            {order.status === "waiting_for_stock" &&
+              !order.pending_operation &&
+              !order.attention_required && (
+                <>
+                  <Body>
+                    The entire stock order must be available before it can become Ready. Check and
+                    allocate deducts stock only when all items are available.
+                  </Body>
+                  <Button
+                    title="Check stock & allocate"
+                    loading={busy}
+                    onPress={async () => {
+                      if (await action("allocate", { client_ref: allocationRef.current }))
+                        setStatusOpen(false)
+                    }}
+                  />
+                </>
+              )}
+            {["draft", "preparing", "waiting_for_stock", "ready", "on_hold"].includes(
+              order.status,
+            ) &&
+              !order.pending_operation &&
+              !order.attention_required && (
+                <Button
+                  title="Cancel order"
+                  variant="danger"
+                  disabled={busy}
+                  onPress={() => {
+                    setStatusOpen(false)
+                    setCancelOpen(true)
+                  }}
+                />
+              )}
+            {["completed", "cancelled", "aborted"].includes(order.status) && (
+              <Body>This order is final. Its history is available below.</Body>
+            )}
+          </>
+        )}
+        <Button
+          title="Close"
+          variant="ghost"
+          disabled={busy}
+          onPress={() => setStatusOpen(false)}
+        />
+      </Sheet>
       <Sheet
         visible={cancelOpen}
         onClose={() => {

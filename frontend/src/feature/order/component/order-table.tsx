@@ -7,9 +7,11 @@ import { spacing, useTheme } from "design/theme"
 export function OrderTable({
   orders,
   onOpen,
+  onChangeStatus,
 }: {
   orders: Order[]
   onOpen: (order: Order) => void
+  onChangeStatus?: (order: Order) => void
 }) {
   const { colors } = useTheme()
   return (
@@ -36,7 +38,18 @@ export function OrderTable({
               {order.customer_name} {order.rig_number}
             </Body>
             <View style={{ flex: 1 }}>
-              <StatusPill status={order.status} label={orderStatus(order)} />
+              <Pressable
+                testID={`order-status-${order.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Change status for ${orderTitle(order)}`}
+                onPress={(event) => {
+                  event.stopPropagation()
+                  ;(onChangeStatus || onOpen)(order)
+                }}
+              >
+                <StatusPill status={order.status} label={orderStatus(order)} />
+                <Label>Change ▾</Label>
+              </Pressable>
             </View>
           </Row>
         </Pressable>

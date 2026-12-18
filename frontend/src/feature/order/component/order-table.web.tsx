@@ -7,9 +7,11 @@ import { dispatchLabel, orderAttention, orderTitle } from "feature/order/model/o
 export function OrderTable({
   orders,
   onOpen,
+  onChangeStatus,
 }: {
   orders: Order[]
   onOpen: (order: Order) => void
+  onChangeStatus?: (order: Order) => void
 }) {
   const { colors } = useTheme()
   const cell = {
@@ -99,7 +101,24 @@ export function OrderTable({
               <td style={cell}>{order.warehouse_id}</td>
               <td style={cell}>{dispatchLabel(order)}</td>
               <td style={cell}>
-                <StatusPill status={order.status} label={orderStatus(order)} />
+                <button
+                  data-testid={`order-status-${order.id}`}
+                  aria-label={`Change status for ${orderTitle(order)}`}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    ;(onChangeStatus || onOpen)(order)
+                  }}
+                  style={{
+                    background: "none",
+                    border: 0,
+                    padding: 4,
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <StatusPill status={order.status} label={orderStatus(order)} />
+                  <span style={{ color: colors.muted, fontSize: 12 }}>Change ▾</span>
+                </button>
                 {orderAttention(order) && (
                   <div style={{ ...secondary, color: colors.error, fontWeight: 700 }}>
                     {orderAttention(order)}
@@ -108,7 +127,9 @@ export function OrderTable({
               </td>
               <td style={cell}>
                 {order.total_item} stock items
-                {!!order.manual_items?.length && <div style={secondary}>{order.manual_items.length} manual lines</div>}
+                {!!order.manual_items?.length && (
+                  <div style={secondary}>{order.manual_items.length} manual lines</div>
+                )}
                 <div style={secondary}>{order.total_pallet_stillage} pallet/stillage</div>
               </td>
               <td style={cell}>{fmtDate(order.created_at)}</td>

@@ -4,7 +4,7 @@ import { orderTitle, dispatchLabel, orderAttention } from "feature/order/model/o
 import { HelpLink } from "component/help-link"
 import { useFeatures } from "lib/feature"
 import { useState } from "react"
-import { FlatList, View, useWindowDimensions } from "react-native"
+import { FlatList, Pressable, View, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useRouter } from "expo-router"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
@@ -139,7 +139,16 @@ export default function OrderScreen() {
             {q.isLoading && <Loading />}
             {q.isError && <ErrorState message={q.error.message} onRetry={q.refetch} />}
             {desktop && !q.isLoading && !q.isError && !!q.data?.items.length && (
-              <OrderTable orders={q.data.items} onOpen={openOrder} />
+              <OrderTable
+                orders={q.data.items}
+                onOpen={openOrder}
+                onChangeStatus={(order) =>
+                  router.push({
+                    pathname: PATH.ORDER_DETAIL,
+                    params: { id: order.id, change_status: "1" },
+                  })
+                }
+              />
             )}
           </View>
         }
@@ -155,7 +164,21 @@ export default function OrderScreen() {
           <Card onPress={() => openOrder(order)} style={{ gap: spacing.md }}>
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <H3>{orderTitle(order)}</H3>
-              <StatusPill status={order.status} label={orderStatus(order)} />
+              <Pressable
+                testID={`order-status-${order.id}`}
+                accessibilityRole="button"
+                accessibilityLabel="Change order status"
+                onPress={(event) => {
+                  event.stopPropagation()
+                  router.push({
+                    pathname: PATH.ORDER_DETAIL,
+                    params: { id: order.id, change_status: "1" },
+                  })
+                }}
+              >
+                <StatusPill status={order.status} label={orderStatus(order)} />
+                <Label>Change ▾</Label>
+              </Pressable>
             </Row>
             <Label>Manifest {order.manifest_id || "pending"}</Label>
             <Body>
@@ -166,7 +189,9 @@ export default function OrderScreen() {
               {order.warehouse_id} · {dispatchLabel(order)} · {fmtDate(order.created_at)}
             </Label>
             <Body>
-              {order.total_item} stock items{order.manual_items?.length ? ` · ${order.manual_items.length} manual lines` : ""} · {order.total_pallet_stillage} pallet/stillage
+              {order.total_item} stock items
+              {order.manual_items?.length ? ` · ${order.manual_items.length} manual lines` : ""} ·{" "}
+              {order.total_pallet_stillage} pallet/stillage
             </Body>
             {!!orderAttention(order) && (
               <Body style={{ color: colors.error, fontWeight: "800" }}>

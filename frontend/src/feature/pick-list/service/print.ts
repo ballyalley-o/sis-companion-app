@@ -8,8 +8,8 @@ export async function printPickList(
   form: RequestForm = {},
 ) {
   const html = pickHtml(warehouse, lines, date, form)
-  const file = await Print.printToFileAsync({ html })
+  const file = await Print.printToFileAsync({ html, width: 595.28, height: 841.89 })
   if (await Sharing.isAvailableAsync())
     await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf" })
-  else await Print.printAsync({ html })
+  else await Print.printAsync({ html, orientation: Print.Orientation.portrait })
 }

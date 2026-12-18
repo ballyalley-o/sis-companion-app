@@ -1,3 +1,4 @@
+import { ReorderList } from "feature/pick-list/component/reorder"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { useState } from "react"
 import { ScrollView, View, useWindowDimensions } from "react-native"
@@ -44,7 +45,7 @@ export default function PickList() {
   const saved = useApi<PickTemplate>(`/pick-list-template?warehouse_id=${warehouse}`)
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header title="Printable stock request" subtitle="Warehouse tools" />
+      <Header title="Take / Return form" subtitle="Warehouse tools" />
       {!isRegionalManager(user) && (
         <ChipRow
           testIDPrefix="pick-list-warehouse"
@@ -138,7 +139,7 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
         />
         <Button
           testID="pick-list-print"
-          title="Print / PDF"
+          title="Print Take / Return form"
           icon="printer"
           disabled={!validBlanks || !validTime || (!lines.length && !Number(blankRows))}
           onPress={() => {
@@ -155,6 +156,8 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
         />
       </Row>
       <Card style={{ gap: 8 }}>
+        <H3>Take or Return?</H3>
+        <Body>Select the form type before printing.</Body>
         <Row style={{ flexWrap: "wrap", gap: 10 }}>
           <View style={{ width: 160 }}>
             <Field
@@ -185,13 +188,13 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
               {(
                 [
                   ["name", "Name"],
-                  ["rig", "Rig"],
-                  ["department", "Department"],
+                  ["rigDepartment", "Rig / Department"],
                   ["time", "Time (HH:mm)"],
                 ] as const
               ).map(([key, label]) => (
                 <View key={key} style={{ width: desktop ? "48%" : "100%" }}>
                   <Field
+                    testID={`pick-requester-${key}`}
                     label={label}
                     value={form[key] || ""}
                     onChangeText={(value) => setForm((current) => ({ ...current, [key]: value }))}
@@ -316,51 +319,55 @@ function PickForm({ warehouse, saved }: { warehouse: string; saved: PickTemplate
       <H3>
         {lines.length} selected items · {validBlanks ? blankRows : "—"} blank rows
       </H3>
-      {lines.map((line, index) => (
-        <View
-          key={index}
-          style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border, gap: 6 }}
-        >
-          <Row style={{ gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Body style={{ fontWeight: "700", fontSize: 14 }}>
-                {index + 1}. {line.name}
-              </Body>
-              <Label>{line.reference || "Manual item"}</Label>
-            </View>
-            <View style={{ width: 85 }}>
-              <PickQuantity
-                key={`${line.name}:${index}`}
-                index={index}
-                value={line.quantity}
-                onChange={(quantity) => change(index, { quantity })}
+      <ReorderList
+        items={lines}
+        onChange={setLines}
+        render={(line, index) => (
+          <View
+            key={index}
+            style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border, gap: 6 }}
+          >
+            <Row style={{ gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Body style={{ fontWeight: "700", fontSize: 14 }}>
+                  {index + 1}. {line.name}
+                </Body>
+                <Label>{line.reference || "Manual item"}</Label>
+              </View>
+              <View style={{ width: 85 }}>
+                <PickQuantity
+                  key={`${line.name}:${index}`}
+                  index={index}
+                  value={line.quantity}
+                  onChange={(quantity) => change(index, { quantity })}
+                />
+              </View>
+              <IconButton
+                icon="close"
+                onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
               />
-            </View>
-            <IconButton
-              icon="close"
-              onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
-            />
-          </Row>
-          <Row style={{ gap: 8 }}>
-            <View style={{ width: 85 }}>
-              <Field
-                label="Unit"
-                value={line.unit}
-                maxLength={30}
-                onChangeText={(unit) => change(index, { unit })}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field
-                label="Note (optional)"
-                value={line.note}
-                maxLength={300}
-                onChangeText={(note) => change(index, { note })}
-              />
-            </View>
-          </Row>
-        </View>
-      ))}
+            </Row>
+            <Row style={{ gap: 8 }}>
+              <View style={{ width: 85 }}>
+                <Field
+                  label="Unit"
+                  value={line.unit}
+                  maxLength={30}
+                  onChangeText={(unit) => change(index, { unit })}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Field
+                  label="Note (optional)"
+                  value={line.note}
+                  maxLength={300}
+                  onChangeText={(note) => change(index, { note })}
+                />
+              </View>
+            </Row>
+          </View>
+        )}
+      />
     </ScrollView>
   )
 }
