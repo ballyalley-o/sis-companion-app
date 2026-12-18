@@ -8,6 +8,7 @@ export function equipmentCreatePayload(
   profile: { registration: boolean; service: boolean },
 ) {
   return {
+    ...(draft.duplicate_source_id ? { duplicate_source_id: draft.duplicate_source_id } : {}),
     reference_photos: referencePhotos,
     kit_items: kitPayload(contents),
     track_registration: profile.registration,

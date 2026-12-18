@@ -52,8 +52,13 @@ export function kitDraft(e: { kit_items?: KitContent[]; kit_contents?: string[] 
       stock_unit: item.stock_unit,
       stock_issued_quantity: item.stock_issued_quantity,
       quantity: String(item.quantity),
+      measurement_value:
+        item.measurement_value == null ? undefined : String(item.measurement_value),
       quantity_mode: item.quantity_mode || "quantity",
-      measurement_unit: item.quantity_mode === "measurement" ? item.measurement_unit : undefined,
+      measurement_unit:
+        item.quantity_mode === "measurement" || item.measurement_value != null
+          ? item.measurement_unit
+          : undefined,
       missing_quantity: String(item.missing_quantity || 0),
       missing_note: item.missing_note || "",
     }),
@@ -98,8 +103,12 @@ export const kitPayload = (items: KitDraft[]) =>
       : {}),
     quantity: Number(item.quantity),
     quantity_mode: item.quantity_mode || "quantity",
-    measurement_value: null,
-    measurement_unit: item.quantity_mode === "measurement" ? item.measurement_unit : null,
+    measurement_value:
+      item.quantity_mode === "measurement" || !item.measurement_value
+        ? null
+        : Number(item.measurement_value),
+    measurement_unit:
+      item.quantity_mode === "measurement" || item.measurement_value ? item.measurement_unit : null,
     ...(Number(item.missing_quantity)
       ? {
           missing_quantity: Number(item.missing_quantity),

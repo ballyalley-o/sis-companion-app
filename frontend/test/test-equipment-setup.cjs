@@ -36,3 +36,8 @@ assert.equal(exportsValue.kitAmount({quantity_mode:'measurement',measurement_uni
 const stockKit = { name: 'Hose', quantity: '3', stock_product_id: 'p1', stock_sku: 'HOSE-1' }
 assert.equal(kitPayload([stockKit])[0].stock_product_id, 'p1')
 assert.equal(kitDraft({ kit_items: kitPayload([stockKit]) })[0].stock_sku, 'HOSE-1')
+
+const legacySize = {name:'Hose',quantity:2,measurement_value:1.5,measurement_unit:'m'}
+const legacyDraft = kitDraft({kit_items:[legacySize]})
+assert.equal(kitPayload(legacyDraft)[0].measurement_value,1.5)
+assert.equal(kitPayload(legacyDraft)[0].measurement_unit,'m')

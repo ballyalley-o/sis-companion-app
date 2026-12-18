@@ -109,3 +109,7 @@ Add products outside the stock catalogue directly to an order. Enter a name, opt
 ## v1.14.0 — Quick status and portrait request forms
 
 Open order status controls from the list or the top of an order. Printable Take / Return forms use A4 portrait, combined Rig / Department details, boxed fields and clearer request-type headings. Drag or use Up/Down to arrange the saved print sequence.
+
+## v1.15.0 — Duplicate equipment
+
+Duplicate equipment into a reviewable draft with an incremented Kit ID/name and a fresh generated serial. Shared definitions copy across while unit-specific identities, photos, assignments, loans and history remain separate. Saving never deducts stock.

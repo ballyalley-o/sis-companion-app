@@ -1,3 +1,5 @@
+import { EquipmentCreate } from "feature/equipment/component/equipment-create"
+import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { DateField } from "component/date-field"
 import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
@@ -30,7 +32,7 @@ import { CameraView, useCameraPermissions } from "expo-camera"
 import * as ImagePicker from "expo-image-picker"
 import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
 import { Image } from "expo-image"
-import { useLocalSearchParams, useRouter } from "expo-router"
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api, fileUrl, uploadPhoto } from "lib/api"
@@ -91,11 +93,19 @@ export default function EquipmentDetail() {
   const toast = useToast()
   const qc = useQueryClient()
   const { user } = useAuth()
+  const pathname = usePathname()
+  const duplication = useEquipmentCreate(user?.warehouse_id || "QLD", {
+    refresh: () => qc.invalidateQueries(),
+    notify: toast,
+    open: (identity) =>
+      router.replace({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: identity } }),
+  })
   const { id, loan_id, edit } = useLocalSearchParams<{
     id: string
     loan_id?: string
     edit?: string
   }>()
+  const focused = pathname === `/equipment/${id}`
   const q = useApi<any>(
     `/equipment/${id}${loan_id ? `?loan_id=${encodeURIComponent(loan_id)}` : ""}`,
   )
@@ -348,6 +358,19 @@ export default function EquipmentDetail() {
             }}
           >
             <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
+              {isStaff(user) && !e.archived && (
+                <Button
+                  testID="equipment-duplicate"
+                  title="Duplicate equipment"
+                  icon="content-copy"
+                  variant="secondary"
+                  disabled={editing || busy || duplication.duplicating}
+                  loading={duplication.duplicating}
+                  onPress={() => {
+                    void duplication.duplicate(e.id)
+                  }}
+                />
+              )}
               <Button
                 testID="equipment-print-label"
                 title="Print equipment label"
@@ -971,6 +994,17 @@ export default function EquipmentDetail() {
           </ScrollView>
         )
       )}
+      <EquipmentCreate
+        model={duplication}
+        focused={focused}
+        desktop={desktop}
+        admin={user?.role === "admin"}
+        warehouses={isRegionalManager(user) ? [user.warehouse_id || "QLD"] : warehouseIds}
+        options={options}
+        onManageTypes={() =>
+          router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })
+        }
+      />
     </View>
   )
 }

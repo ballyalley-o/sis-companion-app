@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { equipmentProfile, validKit, type KitDraft } from "feature/equipment/model/setup"
+import { kitDraft, equipmentProfile, validKit, type KitDraft } from "feature/equipment/model/setup"
 import { equipmentCreatePayload } from "feature/equipment/model/create"
 import { equipmentService } from "feature/equipment/service/equipment"
 
@@ -30,10 +30,30 @@ export function useEquipmentCreate(
   })
   const [serialBusy, setSerialBusy] = useState(false)
   const [locationPending, setLocationPending] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
   const [busy, setBusy] = useState(false)
-  const canClose = !busy && !photoBusy && !serialBusy
+  const canClose = !busy && !photoBusy && !serialBusy && !duplicating
   const canSave =
     canClose && !locationPending && validKit(contents) && !!draft.name?.trim() && !!draft.category
+  const duplicate = async (id: string) => {
+    if (!canClose) return
+    setDuplicating(true)
+    try {
+      const preview = await service.duplicate(id)
+      setDraft(preview.draft)
+      setContents(kitDraft({ kit_items: preview.kit_items }))
+      setNicknames(preview.nicknames)
+      setReferencePhotos([])
+      setCreating(true)
+    } catch (error) {
+      callbacks.notify(
+        error instanceof Error ? error.message : "Could not duplicate equipment",
+        "error",
+      )
+    } finally {
+      setDuplicating(false)
+    }
+  }
   const save = async () => {
     if (!canSave) return
     setBusy(true)
@@ -56,6 +76,8 @@ export function useEquipmentCreate(
     }
   }
   return {
+    duplicate,
+    duplicating,
     canClose,
     canSave,
     creating,
