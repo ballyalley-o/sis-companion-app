@@ -197,7 +197,7 @@ export default function BinDetail() {
                     {b.items.length} {b.items.length === 1 ? "SKU" : "SKUs"}
                   </Label>
                 </Row>
-                {b.items.length === 0 && !b.equipment?.length && !b.pallets?.length ? (
+                {b.items.length === 0 && !b.equipment?.length && !b.pallets?.length && !b.tools?.length ? (
                   <EmptyState icon="package-variant" title="Bin is empty" />
                 ) : (
                   <>
@@ -265,6 +265,14 @@ export default function BinDetail() {
                     ))}
                   </>
                 )}
+                {(b.tools || []).map((tool: any) => (
+                  <Card key={tool.tool_id}>
+                    <Label>Tool inventory</Label>
+                    <H3>{tool.name}</H3>
+                    <Body>{tool.code} · {tool.quantity} {tool.unit}</Body>
+                    <Button title="Open Tools" variant="secondary" onPress={() => router.push(PATH.TAB_TOOL)} />
+                  </Card>
+                ))}
                 {(b.equipment || []).map((equipment: any) => (
                   <View
                     key={equipment.id}

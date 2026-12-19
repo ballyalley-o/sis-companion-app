@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.17.0",
+    "date": "2026-12-19",
+    "title": "Independent Tools inventory and main tab",
+    "notes": [
+      "Tools now has its own main navigation tab, catalogue, warehouse quantities, minimum levels and movement history. Tool records and balances are separate from product Stock and the Equipment Register.",
+      "Add a tool with its own opening quantity and storage bin, edit its name/minimum, and manage warehouse tool receipts or counts with a reason and review. Allocate tools to rigs and record partial returns using only the independent tool ledger.",
+      "All six main destinations remain visible on mobile with the shared tab bar. Existing free-text rig lists and product-stock data are preserved without automatic conversion."
+    ]
+  },
+  {
     "version": "1.16.0",
     "date": "2026-12-19",
     "title": "Rig tool inventory",

@@ -595,6 +595,9 @@ async def archive_bin(bid: str, body: BinArchiveIn, user=Depends(roles("admin"))
         return {"ok": True}
     if await db.stock.find_one({"bin_id": bid, "qty": {"$gt": 0}}) or (await bin_content_counts(db, [b]))[bid]["content_count"]:
         raise HTTPException(400, "Bin contains stock, stored equipment or pallets. Move its contents before archiving.")
+    independent_tools = await db.tool_stock.find({"bin_id": bid}).to_list(None)
+    if any(row.get("qty", 0) > 0 or any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in independent_tools):
+        raise HTTPException(409, "Move or return the tool inventory linked to this bin before archiving it")
     tool_rows = await db.stock.find({"bin_id": bid, "rig_tool_holdings": {"$exists": True}}).to_list(None)
     if any(any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in tool_rows):
         raise HTTPException(409, "Return rig-held tools linked to this bin before archiving it")
@@ -633,7 +636,10 @@ async def get_bin(bid: str, user=Depends(current_user)):
              for r in rows if r["product_id"] in prods and r["qty"] > 0]
     equipment = await db.equipment.find(stored_equipment_query([b["id"]]), {"_id": 0, "id": 1, "code": 1, "name": 1, "serial_number": 1}).to_list(1000)
     pallets = await db.pallet_allocations.find({"bin_id": b["id"], "status": "stored"}, NOPROJ).to_list(1000)
-    return {**b, "equipment": equipment, "pallets": pallets, "title": bin_title(b), "items": sorted(items, key=lambda x: x["sku"]), "qr_payload": bin_qr_payload(b)}
+    tool_rows = await db.tool_stock.find({"bin_id": b["id"], "qty": {"$gt": 0}}, NOPROJ).to_list(1000)
+    tool_catalogue = {tool["id"]: tool for tool in await db.tools.find({"id": {"$in": [row["tool_id"] for row in tool_rows]}}, NOPROJ).to_list(1000)}
+    tools = [{"tool_id": row["tool_id"], "name": tool_catalogue[row["tool_id"]]["name"], "code": tool_catalogue[row["tool_id"]]["code"], "unit": tool_catalogue[row["tool_id"]].get("unit", "ea"), "quantity": row["qty"]} for row in tool_rows if row["tool_id"] in tool_catalogue]
+    return {**b, "tools": tools, "equipment": equipment, "pallets": pallets, "title": bin_title(b), "items": sorted(items, key=lambda x: x["sku"]), "qr_payload": bin_qr_payload(b)}
 
 
 def current_qr_payload(payload: str, request: Request):
@@ -2497,6 +2503,8 @@ register_directory(api, db, current_user, roles, audit, iso, ensure_wh_access)
 register_allocation(api, db, roles, ensure_wh_access, audit, iso)
 register_storage(api, db, current_user, roles, ensure_wh_access, audit, iso)
 register_rig_content(api, db, current_user, roles, ensure_wh_access, audit, iso)
+from domain.tool.route import register_tools
+register_tools(api, db, current_user, roles, ensure_wh_access, iso)
 register_preset(api, db, current_user, roles, audit, iso)
 
 @app.middleware("http")

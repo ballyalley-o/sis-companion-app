@@ -6,6 +6,7 @@ const result = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/l
 const tool = {}
 new Function('exports', result.outputText)(tool)
 for (const [route, expected] of Object.entries({
+ '/(tab)/tool': 'tool', '/tool': 'tool',
  '/(tab)/stock': 'stock-setup', '/equipment/handover/123': 'equipment',
  '/order/123': 'order', '/warehouse-layout': 'warehouse-map', '/bin/123': 'warehouse-map',
  '/account/password': 'workspace', '/rig-account/123': 'workspace', '/setting': 'workspace',

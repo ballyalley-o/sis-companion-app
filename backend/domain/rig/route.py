@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException
 from account_policy import can_view_rig
 from domain.usage.query import usage_pipeline
 from .pickup import RigPickup
-from .tool_inventory import register_tool_inventory
+from domain.tool.inventory import register_tool_inventory
 from .schema import PickupIn,PickupAction,ToolIn,PickupBatch,ToolBatch
 from .batch import RigBatch
 

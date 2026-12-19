@@ -28,6 +28,7 @@ function DesktopSidebar({ state, descriptors, emitter, navigateToTab, user, coll
   const destination = {
     index: PATH.TAB,
     stock: PATH.TAB_STOCK,
+    tool: PATH.TAB_TOOL,
     equipment: PATH.TAB_EQUIPMENT,
     orders: PATH.TAB_ORDER,
     more: PATH.TAB_MORE,
@@ -118,6 +119,10 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Icon sf="shippingbox.fill" />
           <NativeTabs.Trigger.Label>Stock</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="tool">
+          <NativeTabs.Trigger.Icon sf="hammer.fill" />
+          <NativeTabs.Trigger.Label>Tools</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="equipment">
           <NativeTabs.Trigger.Icon sf="wrench.and.screwdriver.fill" />
           <NativeTabs.Trigger.Label>Equipment</NativeTabs.Trigger.Label>
@@ -147,11 +152,12 @@ export default function TabsLayout() {
           : { backgroundColor: colors.surfaceSecondary, borderTopColor: colors.border, borderTopWidth: 1, ...(Platform.OS === "web" ? { height: 64 + insets.bottom, paddingBottom: insets.bottom } : {}) },
         tabBarItemStyle: { alignSelf: "stretch", ...(Platform.OS === "web" && !desktop ? { transform: [{ translateY: Math.min(insets.bottom / 2, 10) }] } : {}) },
         tabBarLabelPosition: "below-icon",
-        tabBarLabelStyle: { fontFamily: fonts.text, fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
+        tabBarLabelStyle: { fontFamily: fonts.text, fontSize: !desktop && width < 430 ? 10 : 11, fontWeight: "800", letterSpacing: desktop ? 0.5 : 0 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", tabBarButtonTestID: "tab-home", tabBarIcon: ({ color }) => <Icon name="view-dashboard" size={26} color={color} /> }} />
       <Tabs.Screen name="stock" options={{ title: "Stock", tabBarButtonTestID: "tab-stock", tabBarIcon: ({ color }) => <Icon name="package-variant-closed" size={26} color={color} /> }} />
+      <Tabs.Screen name="tool" options={{ title: "Tools", tabBarButtonTestID: "tab-tool", tabBarIcon: ({ color }) => <Icon name="hammer-wrench" size={26} color={color} /> }} />
       <Tabs.Screen name="equipment" options={{ title: "Equipment", tabBarButtonTestID: "tab-equipment", tabBarIcon: ({ color }) => <Icon name="tools" size={26} color={color} /> }} />
       <Tabs.Screen name="orders" options={{ title: "Order", href: isStaff(user) ? PATH.TAB_ORDER : null, tabBarButtonTestID: "tab-orders", tabBarIcon: ({ color }) => <Icon name="clipboard-list-outline" size={26} color={color} /> }} />
       <Tabs.Screen name="more" options={{ title: "More", tabBarButtonTestID: "tab-more", tabBarIcon: ({ color }) => <Icon name="menu" size={26} color={color} /> }} />

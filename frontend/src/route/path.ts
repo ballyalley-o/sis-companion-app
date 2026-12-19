@@ -40,6 +40,7 @@ export const PATH = {
   TAB_MORE: "/(tab)/more",
   TAB_EQUIPMENT: "/(tab)/equipment",
   TAB_ORDER: "/(tab)/orders",
+  TAB_TOOL: "/(tab)/tool",
   TAB_STOCK: "/(tab)/stock",
   TRIP: "/trips",
   TRIP_DETAIL: "/trips/[id]",
