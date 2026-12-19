@@ -270,7 +270,7 @@ export default function BinDetail() {
                     <Label>Tool inventory</Label>
                     <H3>{tool.name}</H3>
                     <Body>{tool.code} · {tool.quantity} {tool.unit}</Body>
-                    <Button title="Open Tools" variant="secondary" onPress={() => router.push(PATH.TAB_TOOL)} />
+                    <Button title="Open Tool" variant="secondary" onPress={() => router.push(PATH.TAB_TOOL)} />
                   </Card>
                 ))}
                 {(b.equipment || []).map((equipment: any) => (

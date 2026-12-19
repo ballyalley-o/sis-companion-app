@@ -11,10 +11,10 @@ from .pickup import RigPickup
 from domain.tool.inventory import register_tool_inventory
 from .schema import PickupIn,PickupAction,ToolIn,PickupBatch,ToolBatch
 from .batch import RigBatch
+from .consumable import register_consumable
 
 def register_rig_content(api,db,current_user,roles,ensure_wh_access,audit,iso):
     pickup=RigPickup(db,iso,audit)
-    batch=RigBatch(db,pickup,iso)
     async def rig_for(identity,user):
         rig=await db.rigs.find_one({'id':identity},{'_id':0})
         if not rig:raise HTTPException(404,'Rig not found')
@@ -22,6 +22,8 @@ def register_rig_content(api,db,current_user,roles,ensure_wh_access,audit,iso):
         return rig
 
     register_tool_inventory(api, db, current_user, roles, rig_for, ensure_wh_access, iso)
+    consumable=register_consumable(api,db,current_user,roles,rig_for,ensure_wh_access,iso)
+    batch=RigBatch(db,pickup,iso,consumable)
 
     @api.get('/rig-accounts/{identity}/contents')
     async def contents(identity:str,user=Depends(current_user)):
@@ -52,6 +54,13 @@ def register_rig_content(api,db,current_user,roles,ensure_wh_access,audit,iso):
         if not rig.get('warehouse_id') or rig.get('active') is False:raise HTTPException(422,'Choose an active rig with a warehouse')
         ensure_wh_access(user,rig['warehouse_id'])
         return await pickup.create(rig,body,user)
+
+    @api.post('/rig-accounts/{identity}/consumables/batch')
+    async def allocate_consumable(identity:str,body:PickupBatch,user=Depends(roles('manager','admin'))):
+        rig=await rig_for(identity,user)
+        if not rig.get('warehouse_id') or rig.get('active') is False:raise HTTPException(422,'Choose an active rig with a warehouse')
+        ensure_wh_access(user,rig['warehouse_id'])
+        return await batch.submit('consumable',rig,body,user)
 
     @api.post('/rig-accounts/{identity}/pickup/batch')
     async def allocate_batch(identity:str,body:PickupBatch,user=Depends(roles('manager','admin'))):

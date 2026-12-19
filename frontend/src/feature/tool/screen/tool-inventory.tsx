@@ -164,7 +164,7 @@ export function ToolInventoryScreen() {
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header
         back={false}
-        title="Tools"
+        title="Tool"
         subtitle="Separate inventory · warehouse and rig holdings"
       />
       <ScrollView

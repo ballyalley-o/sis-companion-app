@@ -31,7 +31,7 @@
   },
   {
     "slug": "tool",
-    "title": "Tools inventory",
+    "title": "Tool inventory",
     "group": "Warehouse operations",
     "description": "Manage separate warehouse tool quantities, rig allocations and returns."
   },

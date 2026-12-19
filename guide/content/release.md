@@ -118,6 +118,10 @@ Duplicate equipment into a reviewable draft with an incremented Kit ID/name and 
 
 Rig accounts includes a Tools tab with stock-linked allocation, partial returns, warehouse availability, rig holdings, total quantities and movement history. Review each physical handover before confirming. Existing free-text contents are preserved without changing stock.
 
-## 1.17.0 — Independent Tools inventory
+## 1.17.0 — Independent Tool inventory
 
-The main Tools tab contains a separate catalogue, warehouse tool balances, minimum levels, rig allocation/return and history. Tool movements do not read or modify product Stock.
+The main Tool tab contains a separate catalogue, warehouse tool balances, minimum levels, rig allocation/return and history. Tool movements do not read or modify product Stock.
+
+## 1.18.0 — Tool naming and current rig consumable
+
+Tool is singular in main navigation and rig accounts. Rig consumable allocations now record current possession with immediate warehouse deduction. Previously issued quantities can be recorded as opening rig balances without a second deduction, and use/returns update the remaining balance with history. Existing pickup records are preserved separately.

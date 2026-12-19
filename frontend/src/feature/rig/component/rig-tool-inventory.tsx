@@ -128,7 +128,7 @@ export function RigToolInventory({ id }: { id: string }) {
   )
   return (
     <View style={{ gap: 16 }}>
-      <H3>Tools inventory</H3>
+      <H3>Tool inventory</H3>
       <Body>
         Reusable tools from the separate tool inventory. Quantities below cover{" "}
         {q.data?.warehouse_id}. Total owned = warehouse + all rig holdings in this warehouse.
@@ -202,7 +202,7 @@ export function RigToolInventory({ id }: { id: string }) {
       {!items.length && (
         <Body>
           No linked tools found. Browse tool inventory to allocate reusable tools. Existing
-          free-text tool lists remain under Contents &amp; pickup and do not change inventory.
+          free-text tool lists remain under Consumable &amp; contents and do not change inventory.
         </Body>
       )}
       <H3>Movement history · latest 100</H3>
@@ -225,7 +225,7 @@ export function RigToolInventory({ id }: { id: string }) {
         }}
         header={
           <Row>
-            <H3>{action?.kind === "return" ? "Return tools" : "Allocate tools"}</H3>
+            <H3>{action?.kind === "return" ? "Return tool" : "Allocate tool"}</H3>
             <Button title="Close" variant="ghost" disabled={busy} onPress={() => setAction(null)} />
           </Row>
         }
@@ -236,7 +236,7 @@ export function RigToolInventory({ id }: { id: string }) {
             <Body>{action.item.code}</Body>
             <Body>
               {action.kind === "return"
-                ? "Return to the original warehouse bin. To store elsewhere, reconcile both bins in Tools → Manage quantity after returning."
+                ? "Return to the original warehouse bin. To store elsewhere, reconcile both bins in Tool → Manage quantity after returning."
                 : "Confirm physical handover to the rig. Warehouse tool quantity decreases immediately."}
             </Body>
             {!review ? (

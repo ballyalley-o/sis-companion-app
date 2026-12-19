@@ -1,6 +1,7 @@
 """Remove individual catalogue entries without discarding transaction evidence."""
 from fastapi import Depends, HTTPException
 from inventory_mode import INTERNAL
+from domain.rig.consumable import has_consumable_balance
 from pydantic import BaseModel
 from typing import Literal
 
@@ -22,6 +23,8 @@ def register_delete_routes(api, db, roles, audit, iso):
         holding_rows = await db.stock.find({"product_id": pid, "rig_tool_holdings": {"$exists": True}}).to_list(None)
         if any(any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in holding_rows):
             raise HTTPException(409, "Return all rig-held tools before deleting this product")
+        if await has_consumable_balance(db,product_id=pid):
+            raise HTTPException(409, "Use or return current rig consumable balances before deleting this product")
         if await db.stock_requests.find_one({"items.product_id": pid, "status": {"$in": ["pending", "awaiting_purchase", "processing"]}}):
             raise HTTPException(409, "Resolve this product's open stock requests before deleting it")
         if await db.orders.find_one({"items.product_id": pid, "status": {"$in": ["draft", "preparing", "processing", "ready", "on_hold", "waiting_for_stock"]}}):

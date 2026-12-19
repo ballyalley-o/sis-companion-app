@@ -9,10 +9,12 @@ import logging
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 from .schema import PickupIn
+from .consumable import ConsumableMovement
 
 class RigBatch:
-    def __init__(self, db, pickup, iso):
+    def __init__(self, db, pickup, iso, consumable=None):
         self.db, self.pickup, self.iso = db, pickup, iso
+        self.consumable=consumable
 
     async def submit(self, kind, rig, body, user):
         identity=hashlib.sha256(f"{user['id']}:{rig['id']}:{kind}:{body.client_ref}".encode()).hexdigest()
@@ -28,7 +30,9 @@ class RigBatch:
         for index,item in enumerate(body.items):
             line_id=hashlib.sha256(f'{identity}:{index}'.encode()).hexdigest()
             try:
-                if kind=='pickup':
+                if kind=='consumable':
+                    row=await self.consumable.move(rig,ConsumableMovement(**item.model_dump(),action='allocate',client_ref=line_id,confirm=True),user)
+                elif kind=='pickup':
                     row=await self.pickup.create(rig,PickupIn(**item.model_dump(),client_ref=line_id,confirm=True),user)
                     if row['status'] not in ('reserved','collected'):
                         raise HTTPException(409,'This allocation was cancelled or changed; manage it from the rig account')

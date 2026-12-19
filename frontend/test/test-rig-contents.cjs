@@ -60,6 +60,7 @@ const { RigContents } = source("src/feature/rig/component/rig-contents.tsx", {
     {},
     { get: (_, name) => (name === "useToast" ? () => () => {} : name) },
   ),
+  "feature/rig/component/rig-consumable": { RigConsumable: "RigConsumable" },
   "feature/rig/component/allocated-equipment": { AllocatedEquipment: "AllocatedEquipment" },
 })
 function nodes(node) {
@@ -89,7 +90,7 @@ const get = (tree, id) => tree.find((node) => node.props.testID === id)
   get(tree,"rig-list-review").props.onPress()
   tree=render()
   await get(tree, "rig-allocation-confirm").props.onPress()
-  assert.equal(writes[0].url, "/rig-accounts/r21/pickup/batch")
+  assert.equal(writes[0].url, "/rig-accounts/r21/consumables/batch")
   assert.equal(writes[0].body.items[0].quantity, 4)
   assert.equal(writes[0].body.items[0].bin_id, "b")
   assert.equal(writes[0].body.confirm, true)
