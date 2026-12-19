@@ -1,0 +1,1662 @@
+{
+  "id": "sonic-packing-list-2026-12-17",
+  "title": "Sonic rig packing catalogue",
+  "source_file": "r11-Packing List 17.12.26.pdf",
+  "source_sha256": "05d89a4c837ed812d53a1438fd7318675e6ce77c337c8e4ad45a0b9b2261e047",
+  "source_revision": "07.Packing List_Sonic_2.4.docx",
+  "note": "Blank packing-list template. Quantities in parentheses are suggestions, not confirmed holdings. No rig assignment, warehouse count, serial number or compliance state is inferred. Blank casing/rods/bits sections have no items to import.",
+  "items": [
+    {
+      "name": "Wheelbarrow",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-001",
+      "key": "sonic-d2a5ce534ecd631b",
+      "source_page": 1
+    },
+    {
+      "name": "Cement shovel",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-002",
+      "key": "sonic-42002c260c400a27",
+      "source_page": 1
+    },
+    {
+      "name": "Crow bar",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-003",
+      "key": "sonic-6939f9f57075fd27",
+      "source_page": 1
+    },
+    {
+      "name": "Garden hose",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-004",
+      "key": "sonic-feaea0b57866eee7",
+      "source_page": 1
+    },
+    {
+      "name": "Hand auger",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-005",
+      "key": "sonic-7d1982425bd529cd",
+      "source_page": 1
+    },
+    {
+      "name": "Bollard",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-006",
+      "key": "sonic-b86cd73f38fa0d96",
+      "source_page": 1
+    },
+    {
+      "name": "Rig sign",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-007",
+      "key": "sonic-5313b93c4240c211",
+      "source_page": 1
+    },
+    {
+      "name": "Trowel",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-008",
+      "key": "sonic-24da8b73c50e3ad4",
+      "source_page": 1
+    },
+    {
+      "name": "Tape measure",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-009",
+      "key": "sonic-77731c7b98b9843d",
+      "source_page": 1
+    },
+    {
+      "name": "Fuel funnel",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-010",
+      "key": "sonic-8d01e3ec7a19d22a",
+      "source_page": 1
+    },
+    {
+      "name": "Grease gun",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-011",
+      "key": "sonic-11f02f6ab143b5a5",
+      "source_page": 1
+    },
+    {
+      "name": "Sweeping brush",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-012",
+      "key": "sonic-9e24fc31250c906f",
+      "source_page": 1
+    },
+    {
+      "name": "Scrubbing brush",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-013",
+      "key": "sonic-47388db9755c4fb6",
+      "source_page": 1
+    },
+    {
+      "name": "Wire brush",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-014",
+      "key": "sonic-e6bee4057e1f569a",
+      "source_page": 1
+    },
+    {
+      "name": "Sledge hammer",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-015",
+      "key": "sonic-fc3e99f4b67c156a",
+      "source_page": 1
+    },
+    {
+      "name": "Lump hammer",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-016",
+      "key": "sonic-575b0c4cd2fb4332",
+      "source_page": 1
+    },
+    {
+      "name": "Copper hammer",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-017",
+      "key": "sonic-ac8d8531616028f5",
+      "source_page": 1
+    },
+    {
+      "name": "18\" Stillson",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-018",
+      "key": "sonic-884dd62a494a4fb5",
+      "source_page": 1
+    },
+    {
+      "name": "24\" Stillson",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-019",
+      "key": "sonic-0fccdd4777e3b7b2",
+      "source_page": 1
+    },
+    {
+      "name": "36\" Stillson",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-020",
+      "key": "sonic-dbbc122eeef995b2",
+      "source_page": 1
+    },
+    {
+      "name": "Adjustable spanner",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-021",
+      "key": "sonic-44f5a5ef0b82e94c",
+      "source_page": 1
+    },
+    {
+      "name": "Chain tongs",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-022",
+      "key": "sonic-f085e13da2a0cd21",
+      "source_page": 1
+    },
+    {
+      "name": "8mm Allen key",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-023",
+      "key": "sonic-83588a44d550d611",
+      "source_page": 1
+    },
+    {
+      "name": "Pliers",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-024",
+      "key": "sonic-249aa987e5c54aac",
+      "source_page": 1
+    },
+    {
+      "name": "Vice grips",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-025",
+      "key": "sonic-2b07db91d5ec1b52",
+      "source_page": 1
+    },
+    {
+      "name": "Dip tape",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-026",
+      "key": "sonic-80a74bf0906a4c51",
+      "source_page": 1
+    },
+    {
+      "name": "Spirit level",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-027",
+      "key": "sonic-86db689c4563a2e0",
+      "source_page": 1
+    },
+    {
+      "name": "Hacksaw",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-028",
+      "key": "sonic-4bc69a83cc6519fc",
+      "source_page": 1
+    },
+    {
+      "name": "Wood saw",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-029",
+      "key": "sonic-939889116449945a",
+      "source_page": 1
+    },
+    {
+      "name": "PVC saw",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-030",
+      "key": "sonic-161bac6f486d1f33",
+      "source_page": 1
+    },
+    {
+      "name": "Mixing paddle",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-031",
+      "key": "sonic-71e01e801b39810c",
+      "source_page": 1
+    },
+    {
+      "name": "Jumper leads",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-032",
+      "key": "sonic-bb2ab0c92590e44f",
+      "source_page": 1
+    },
+    {
+      "name": "Drum trolley",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-033",
+      "key": "sonic-a6133b95922013f3",
+      "source_page": 1
+    },
+    {
+      "name": "Soil drum",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-034",
+      "key": "sonic-a57bfff75a777e75",
+      "source_page": 1
+    },
+    {
+      "name": "25mm poly fitting",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-035",
+      "key": "sonic-78a3e5359a5014f1",
+      "source_page": 1
+    },
+    {
+      "name": "Shovel",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": 2,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-036",
+      "key": "sonic-e763f5d6e929d05f",
+      "source_page": 1
+    },
+    {
+      "name": "Bucket",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": 3,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-037",
+      "key": "sonic-fc56928e3ee3aa02",
+      "source_page": 1
+    },
+    {
+      "name": "Fire extinguisher",
+      "kind": "equipment",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": 2,
+      "aliases": [
+        "Extinguishers"
+      ],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-038",
+      "key": "sonic-11d66477867d7db8",
+      "source_page": 1
+    },
+    {
+      "name": "Spill kit",
+      "kind": "equipment",
+      "category": "General",
+      "unit": "kit",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-039",
+      "key": "sonic-beec6d488bcb19c0",
+      "source_page": 1
+    },
+    {
+      "name": "First aid kit",
+      "kind": "equipment",
+      "category": "General",
+      "unit": "kit",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-040",
+      "key": "sonic-b976d7c992384559",
+      "source_page": 1
+    },
+    {
+      "name": "Ball peen hammer",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [
+        "Ball pane hammer"
+      ],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-041",
+      "key": "sonic-242b34e29d842709",
+      "source_page": 1
+    },
+    {
+      "name": "Rubber mallet",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [
+        "Rubber hammer"
+      ],
+      "note": "",
+      "source_sections": [
+        "General",
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-042",
+      "key": "sonic-1684220bbdabe444",
+      "source_page": 1
+    },
+    {
+      "name": "Rod spanner",
+      "kind": "tool",
+      "category": "General",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [
+        "Rod spanners"
+      ],
+      "note": "",
+      "source_sections": [
+        "General",
+        "Air hammer"
+      ],
+      "code": "PK-SNC-043",
+      "key": "sonic-f1635c36214af7d5",
+      "source_page": 1
+    },
+    {
+      "name": "Socket set",
+      "kind": "tool",
+      "category": "General",
+      "unit": "set",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-044",
+      "key": "sonic-ac47ac8b0411032e",
+      "source_page": 1
+    },
+    {
+      "name": "Spanner set",
+      "kind": "tool",
+      "category": "General",
+      "unit": "set",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-045",
+      "key": "sonic-3c13a19e48ba5809",
+      "source_page": 1
+    },
+    {
+      "name": "Allen key set",
+      "kind": "tool",
+      "category": "General",
+      "unit": "set",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-046",
+      "key": "sonic-9c601b382821aff7",
+      "source_page": 1
+    },
+    {
+      "name": "Screwdriver set",
+      "kind": "tool",
+      "category": "General",
+      "unit": "set",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "General"
+      ],
+      "code": "PK-SNC-047",
+      "key": "sonic-00959505976eaa8a",
+      "source_page": 1
+    },
+    {
+      "name": "Flex tool & drive",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-048",
+      "key": "sonic-5117dd09cb4350f7",
+      "source_page": 1
+    },
+    {
+      "name": "Cordless drill",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-049",
+      "key": "sonic-2d9ab144c9dda438",
+      "source_page": 1
+    },
+    {
+      "name": "Cordless grinder",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-050",
+      "key": "sonic-d798c03f91a7eb48",
+      "source_page": 1
+    },
+    {
+      "name": "Hammer drill",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-051",
+      "key": "sonic-a2ace6c55080022f",
+      "source_page": 1
+    },
+    {
+      "name": "Generator",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-052",
+      "key": "sonic-b5da35a0445b9542",
+      "source_page": 1
+    },
+    {
+      "name": "Paint mixer",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-053",
+      "key": "sonic-fe4045fe0db15b96",
+      "source_page": 1
+    },
+    {
+      "name": "Jack hammer",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-054",
+      "key": "sonic-c282b12c9663ab1b",
+      "source_page": 1
+    },
+    {
+      "name": "Pressure washer",
+      "kind": "equipment",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "Quantity-tracked equipment type. Register each serial-specific unit in Equipment when individual identification or loan tracking is required.",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-055",
+      "key": "sonic-ac0f75d7d125393b",
+      "source_page": 1
+    },
+    {
+      "name": "Torch",
+      "kind": "tool",
+      "category": "Power tool",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Power tool"
+      ],
+      "code": "PK-SNC-056",
+      "key": "sonic-e40fa3a271e12e5d",
+      "source_page": 1
+    },
+    {
+      "name": "Drill motor",
+      "kind": "equipment",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-057",
+      "key": "sonic-48358f675f9d1703",
+      "source_page": 1
+    },
+    {
+      "name": "Water pump",
+      "kind": "equipment",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-058",
+      "key": "sonic-7f6b96317e5c83c4",
+      "source_page": 1
+    },
+    {
+      "name": "Wet vac",
+      "kind": "equipment",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-059",
+      "key": "sonic-7ce20f2fc97d1b9e",
+      "source_page": 1
+    },
+    {
+      "name": "RCD",
+      "kind": "equipment",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-060",
+      "key": "sonic-12bce90ee592c549",
+      "source_page": 1
+    },
+    {
+      "name": "Drill stand",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-061",
+      "key": "sonic-863070a1f57db323",
+      "source_page": 1
+    },
+    {
+      "name": "Fastening bolt with wing nut",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-062",
+      "key": "sonic-b40832459e98ce74",
+      "source_page": 1
+    },
+    {
+      "name": "250mm core bit",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-063",
+      "key": "sonic-1b71efd0784e8408",
+      "source_page": 1
+    },
+    {
+      "name": "300mm core bit",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-064",
+      "key": "sonic-7336e65a50fe0f9b",
+      "source_page": 1
+    },
+    {
+      "name": "100mm core bit",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-065",
+      "key": "sonic-cda5df5b8ff3ebcf",
+      "source_page": 1
+    },
+    {
+      "name": "Bit spanner",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-066",
+      "key": "sonic-80d48ece101621ee",
+      "source_page": 1
+    },
+    {
+      "name": "Splash guard",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-067",
+      "key": "sonic-aa759e20a987a86f",
+      "source_page": 1
+    },
+    {
+      "name": "16mm masonry bit",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-068",
+      "key": "sonic-b6f2d4b313be48cb",
+      "source_page": 1
+    },
+    {
+      "name": "10mm masonry bit",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": 2,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-069",
+      "key": "sonic-0501c4cc3084bfa3",
+      "source_page": 1
+    },
+    {
+      "name": "Power lead (10 A)",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [
+        "Power Leads (10 & 15 Amp)"
+      ],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-070",
+      "key": "sonic-242b7a52011c6451",
+      "source_page": 1
+    },
+    {
+      "name": "Power lead (15 A)",
+      "kind": "tool",
+      "category": "Concrete coring",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [
+        "Power Leads (10 & 15 Amp)"
+      ],
+      "note": "",
+      "source_sections": [
+        "Concrete coring"
+      ],
+      "code": "PK-SNC-071",
+      "key": "sonic-051edf25a6f345b8",
+      "source_page": 1
+    },
+    {
+      "name": "Remet rod",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-072",
+      "key": "sonic-e56ec27e63ba6daf",
+      "source_page": 2
+    },
+    {
+      "name": "Air hose",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-073",
+      "key": "sonic-9e4c5ba38a40c0a2",
+      "source_page": 2
+    },
+    {
+      "name": "Hose fitting",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer",
+        "Air development"
+      ],
+      "code": "PK-SNC-074",
+      "key": "sonic-870e7d48236c5f41",
+      "source_page": 2
+    },
+    {
+      "name": "Air swivel",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-075",
+      "key": "sonic-c195cd439b37be5f",
+      "source_page": 2
+    },
+    {
+      "name": "Drill table",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-076",
+      "key": "sonic-2f43f4152190c0c0",
+      "source_page": 2
+    },
+    {
+      "name": "Rod slip",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-077",
+      "key": "sonic-c94e408bd9a7cfc4",
+      "source_page": 2
+    },
+    {
+      "name": "Spanner box",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-078",
+      "key": "sonic-c77014c12745ac10",
+      "source_page": 2
+    },
+    {
+      "name": "Compressor fitting",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer",
+        "Air development"
+      ],
+      "code": "PK-SNC-079",
+      "key": "sonic-b2cbcc68de0ef052",
+      "source_page": 2
+    },
+    {
+      "name": "Drum lid",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-080",
+      "key": "sonic-2deb25381cd5dc9c",
+      "source_page": 2
+    },
+    {
+      "name": "150mm surface casing",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-081",
+      "key": "sonic-d41eb65f63628ab6",
+      "source_page": 2
+    },
+    {
+      "name": "Air line",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-082",
+      "key": "sonic-66f1f0e50d6af826",
+      "source_page": 2
+    },
+    {
+      "name": "Wiper rubber",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-083",
+      "key": "sonic-f172536a78248357",
+      "source_page": 2
+    },
+    {
+      "name": "Steel wiper disc",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-084",
+      "key": "sonic-980e19a9452e103e",
+      "source_page": 2
+    },
+    {
+      "name": "Hammer bit (34/4\" & 5\" - verify size)",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "The source prints 34/4\" & 5\". Confirm the intended first size before using this definition; no corrected size has been guessed.",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-085",
+      "key": "sonic-3af9fc2df331b71d",
+      "source_page": 2
+    },
+    {
+      "name": "4\" Bumblebee line (3m)",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-086",
+      "key": "sonic-99b2ac83e0121624",
+      "source_page": 2
+    },
+    {
+      "name": "4\" Bumblebee line (1m)",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-087",
+      "key": "sonic-cd02f2cb75a710c0",
+      "source_page": 2
+    },
+    {
+      "name": "Whip check",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [
+        "Whip Checks & Shackles"
+      ],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-088",
+      "key": "sonic-57430b135b25786a",
+      "source_page": 2
+    },
+    {
+      "name": "Shackle",
+      "kind": "tool",
+      "category": "Air hammer",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [
+        "Whip Checks & Shackles"
+      ],
+      "note": "",
+      "source_sections": [
+        "Air hammer"
+      ],
+      "code": "PK-SNC-089",
+      "key": "sonic-b76e5b797b35d3b4",
+      "source_page": 2
+    },
+    {
+      "name": "Yellow extension hose (10m)",
+      "kind": "tool",
+      "category": "Air development",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air development"
+      ],
+      "code": "PK-SNC-090",
+      "key": "sonic-7f81d4a2e0776f4c",
+      "source_page": 2
+    },
+    {
+      "name": "32mm poly pipe with Minsup connection",
+      "kind": "tool",
+      "category": "Air development",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air development"
+      ],
+      "code": "PK-SNC-091",
+      "key": "sonic-d6ff35b733ea8c78",
+      "source_page": 2
+    },
+    {
+      "name": "Complete 50mm T-piece",
+      "kind": "tool",
+      "category": "Air development",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air development"
+      ],
+      "code": "PK-SNC-092",
+      "key": "sonic-39121b2724254b89",
+      "source_page": 2
+    },
+    {
+      "name": "Complete 100mm T-piece",
+      "kind": "tool",
+      "category": "Air development",
+      "unit": "ea",
+      "suggested_quantity": null,
+      "aliases": [],
+      "note": "",
+      "source_sections": [
+        "Air development"
+      ],
+      "code": "PK-SNC-093",
+      "key": "sonic-c17b87be7823be20",
+      "source_page": 2
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Safety tape",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Ear plugs",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Sunscreen",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Dust masks",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Silver tape (2)",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "ULP (20 L)",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Diesel (40 L)",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "WD40",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Rod grease / Trick Goop",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Plastic sheet",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Geofab",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "25mm poly line",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Thread tape",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Water",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Bentonite powder",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Drilling mud",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Chalk",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Gyp set",
+      "category": "General",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "M12 masonry anchors",
+      "category": "Concrete coring",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "10mm masonry bolts",
+      "category": "Concrete coring",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Wing-nut washer",
+      "category": "Concrete coring",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Quick Set 30",
+      "category": "Air hammer",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Enviro hammer oil",
+      "category": "Air hammer",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Enviro rod grease",
+      "category": "Air hammer",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm screen",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm Gatics",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm end cap",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "3/8 bore plug",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Bentonite",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm casing",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm standpipe",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm joiner",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Bore Gel",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm filter sock",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm J cap",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm screen",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm Gatics",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Pel Plug bucket",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm filter sock",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm end cap",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm casing",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm standpipe",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Rapid Set",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "50mm joiner",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "100mm J cap",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Sand",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    },
+    {
+      "name": "Builders cement",
+      "category": "Well material",
+      "reason": "Consumable or installation material; use product Stock and rig consumable balances."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+const assert=require('node:assert/strict')
+const React=require('react')
+const {source}=require('./support/source.cjs')
+let state=[],cursor=0,calls=[],fail=false
+const item={tool_id:'t',name:'Generator',code:'PK-SNC-050',unit:'ea',kind:'equipment',category:'Power tool',quantity_recorded:false,warehouse_quantity:0,available_quantity:0,rig_quantity:0,all_rig_quantity:0,total_quantity:0,locations:[]}
+const hooks={useState(initial){const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
+const ui=new Proxy({},{get:(_,name)=>name==='useToast'?()=>()=>{}:name})
+const {RigToolInventory}=source('src/feature/rig/component/rig-tool-inventory.tsx',{
+ react:hooks,'expo-crypto':{randomUUID:()=>`review-reference-${calls.length}`},
+ 'react-native':{View:'View',useWindowDimensions:()=>({width:390})},
+ '@tanstack/react-query':{useQueryClient:()=>({invalidateQueries:async()=>{}})},
+ 'lib/hook':{fmtDate:v=>v,useApi:path=>({data:!path?undefined:path.startsWith('/bins')?[{id:'b',code:'YARD'}]:{warehouse_id:'QLD',items:[item],history:[]}})},
+ 'lib/api':{api:async(path,options)=>{calls.push({path,...options});if(fail){fail=false;throw Error('Interrupted response')}return{ok:true}}},
+ 'state/auth':{useAuth:()=>({user:{role:'admin'}}),isStaff:()=>true},'component/ui':ui
+})
+function nodes(tree){return Array.isArray(tree)?tree.flatMap(nodes):React.isValidElement(tree)?[tree,...nodes(tree.props.children)]:[]}
+function render(){cursor=0;return nodes(RigToolInventory({id:'r21'}))}
+const id=(tree,value)=>tree.find(node=>node.props.testID===value)?.props
+const title=(tree,value)=>tree.find(node=>node.props.title===value)?.props
+;(async()=>{
+ let tree=render();title(tree,'Browse tool inventory').onPress();tree=render();id(tree,'tool-existing-t').onPress();tree=render()
+ assert.equal(title(tree,'Review movement').disabled,true)
+ id(tree,'tool-movement-quantity').onChangeText('3');id(tree,'tool-movement-note').onChangeText('Physically counted with rig');tree=render();title(tree,'Review movement').onPress();assert.equal(calls.length,0);tree=render();fail=true;await title(tree,'Confirm movement').onPress();tree=render();await title(tree,'Confirm movement').onPress()
+ assert.deepEqual(calls[0],calls[1]);assert.equal(calls[0].body.source,'existing');assert.equal(calls[0].body.bin_id,'');assert.equal(calls[0].body.quantity,3)
+ item.rig_quantity=3;item.locations=[{source:'existing',bin_id:'',bin_code:'Existing rig balance',rig_quantity:3,available_quantity:0,active:true}]
+ tree=render();title(tree,'Return').onPress();tree=render();id(tree,'tool-source-0').onPress();tree=render();assert.equal(title(tree,'Review movement').disabled,true);title(tree,'YARD').onPress();id(tree,'tool-movement-quantity').onChangeText('2');id(tree,'tool-movement-note').onChangeText('Returned complete');tree=render();title(tree,'Review movement').onPress();tree=render();await title(tree,'Confirm movement').onPress()
+ assert.equal(calls[2].body.action,'return');assert.equal(calls[2].body.source,'existing');assert.equal(calls[2].body.bin_id,'b');assert.ok(calls.every(call=>call.path.includes('/tools/movement')))
+ console.log('Equipment-type quantities already with a rig require review, retain retry identity and return to a selected bin without product-stock calls.')
+})().catch(error=>{console.error(error);process.exitCode=1})

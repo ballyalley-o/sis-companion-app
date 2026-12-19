@@ -1,3 +1,4 @@
+import { PackingCatalogue } from "feature/tool/component/packing-catalogue"
 import { useState } from "react"
 import { randomUUID } from "expo-crypto"
 import { ScrollView, View, useWindowDimensions } from "react-native"
@@ -32,6 +33,10 @@ type Tool = {
   name: string
   code: string
   unit: string
+  kind?: "tool" | "equipment"
+  category?: string
+  aliases?: string[]
+  quantity_recorded?: boolean
   home_warehouse_id: string
   minimum_quantity: number
   warehouse_quantity: number
@@ -48,6 +53,8 @@ type Summary = {
     type: string
     tool_name: string
     delta: number
+    quantity?: number
+    rig_delta?: number
     unit: string
     user_name: string
     note: string
@@ -70,6 +77,9 @@ export function ToolInventoryScreen() {
     tool?: Tool
     ref: string
   } | null>(null)
+  const [kind, setKind] = useState("tool"),
+    [category, setCategory] = useState("")
+  const [kindFilter, setKindFilter] = useState("all")
   const [name, setName] = useState(""),
     [code, setCode] = useState(""),
     [unit, setUnit] = useState("ea"),
@@ -90,6 +100,8 @@ export function ToolInventoryScreen() {
     toast = useToast()
   const open = (mode: "add" | "count" | "edit", tool?: Tool) => {
     setEditor({ mode, tool, ref: randomUUID() })
+    setKind(tool?.kind || "tool")
+    setCategory(tool?.category || "")
     setName(tool?.name || "")
     setCode(tool?.code || "")
     setUnit(tool?.unit || "ea")
@@ -125,6 +137,8 @@ export function ToolInventoryScreen() {
           method: "POST",
           body: {
             name,
+            kind,
+            category,
             code,
             unit,
             minimum_quantity: Number(minimum),
@@ -137,7 +151,7 @@ export function ToolInventoryScreen() {
       else if (editor.mode === "edit")
         await api(`/tools/${editor.tool!.tool_id}`, {
           method: "PUT",
-          body: { name, minimum_quantity: Number(minimum) },
+          body: { name, kind, category, minimum_quantity: Number(minimum) },
         })
       else
         await api(`/tools/${editor.tool!.tool_id}/count`, {
@@ -231,9 +245,11 @@ export function ToolInventoryScreen() {
             {q.data?.history.map((event) => (
               <Card key={event.id}>
                 <Body>
-                  {event.tool_name} · {event.type.replaceAll("_", " ")} ·{" "}
-                  {event.delta > 0 ? "+" : ""}
-                  {event.delta} {event.unit}
+                  {event.tool_name} ·{" "}
+                  {event.type === "rig_tool_existing"
+                    ? `Recorded with rig · +${event.quantity ?? event.rig_delta ?? 0}`
+                    : `${event.type.replaceAll("_", " ")} · ${event.delta > 0 ? "+" : ""}${event.delta}`}{" "}
+                  {event.unit}
                 </Body>
                 <Body>
                   {fmtDate(event.at)} · {event.user_name} · {event.note}
@@ -258,6 +274,17 @@ export function ToolInventoryScreen() {
                 }}
               />
             </Row>
+            {user?.role === "admin" && <PackingCatalogue />}
+            <ChipRow
+              testIDPrefix="tool-kind"
+              value={kindFilter}
+              onChange={setKindFilter}
+              options={[
+                { value: "all", label: "All" },
+                { value: "tool", label: "Tool" },
+                { value: "equipment", label: "Equipment type" },
+              ]}
+            />
             <Field
               label="Find tool"
               value={search}
@@ -274,8 +301,12 @@ export function ToolInventoryScreen() {
               </Row>
             )}
             {(q.data?.items || [])
-              .filter((item) =>
-                `${item.name} ${item.code}`.toLowerCase().includes(search.trim().toLowerCase()),
+              .filter(
+                (item) =>
+                  (kindFilter === "all" || (item.kind || "tool") === kindFilter) &&
+                  `${item.name} ${item.code} ${(item.aliases || []).join(" ")} ${item.category || ""}`
+                    .toLowerCase()
+                    .includes(search.trim().toLowerCase()),
               )
               .map((item) => (
                 <Card key={item.tool_id}>
@@ -291,21 +322,27 @@ export function ToolInventoryScreen() {
                       <Body>
                         {item.code} · {item.unit}
                       </Body>
-                      {item.available_quantity <= item.minimum_quantity && (
-                        <Label>Low tool availability · minimum {item.minimum_quantity}</Label>
-                      )}
+                      <Label>
+                        {item.kind === "equipment" ? "Equipment type" : "Tool"}
+                        {item.category ? ` · ${item.category}` : ""}
+                      </Label>
+                      {item.quantity_recorded === false && <Body>Quantity not recorded</Body>}
+                      {item.minimum_quantity > 0 &&
+                        item.available_quantity <= item.minimum_quantity && (
+                          <Label>Low tool availability · minimum {item.minimum_quantity}</Label>
+                        )}
                     </View>
                     <Body style={{ flex: desktop ? 1 : undefined }}>
                       {!desktop && "Warehouse: "}
-                      {item.warehouse_quantity}
+                      {item.quantity_recorded === false ? "—" : item.warehouse_quantity}
                     </Body>
                     <Body style={{ flex: desktop ? 1 : undefined }}>
                       {!desktop && "With rigs: "}
-                      {item.all_rig_quantity}
+                      {item.quantity_recorded === false ? "—" : item.all_rig_quantity}
                     </Body>
                     <Body style={{ flex: desktop ? 1 : undefined }}>
                       {!desktop && "Total owned: "}
-                      {item.total_quantity}
+                      {item.quantity_recorded === false ? "—" : item.total_quantity}
                     </Body>
                     {staff && (
                       <View style={{ flex: desktop ? 2 : undefined, gap: 8 }}>
@@ -314,11 +351,13 @@ export function ToolInventoryScreen() {
                           variant="secondary"
                           onPress={() => open("count", item)}
                         />
-                        {(unrestricted || item.home_warehouse_id === warehouse) && <Button
-                          title="Edit tool"
-                          variant="ghost"
-                          onPress={() => open("edit", item)}
-                        />}
+                        {(unrestricted || item.home_warehouse_id === warehouse) && (
+                          <Button
+                            title="Edit tool"
+                            variant="ghost"
+                            onPress={() => open("edit", item)}
+                          />
+                        )}
                       </View>
                     )}
                   </View>
@@ -388,6 +427,16 @@ export function ToolInventoryScreen() {
                         <Field label="Unit" value={unit} onChangeText={setUnit} />
                       </>
                     )}
+                    <ChipRow
+                      testIDPrefix="tool-edit-kind"
+                      value={kind}
+                      onChange={setKind}
+                      options={[
+                        { value: "tool", label: "Tool" },
+                        { value: "equipment", label: "Equipment type" },
+                      ]}
+                    />
+                    <Field label="Category" value={category} onChangeText={setCategory} />
                     <Field
                       label="Minimum available quantity"
                       value={minimum}

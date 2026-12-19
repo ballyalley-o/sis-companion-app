@@ -9,3 +9,15 @@ For allocations and returns, open **Tool → Rig allocation & return**, select t
 The list shows warehouse quantities, quantities with rigs and total owned for that warehouse. Each product keeps its own unit; tool allocation is not material consumption. History includes the latest 100 tool movements with person, date, bin and note. Assigned crew can view their rig's holdings; authorised operational staff manage quantities. Tool bins cannot be archived while tool quantities or linked rig holdings remain.
 
 Retry a failed response in the same review screen. Durable movement references prevent the same operation from changing quantities twice; opening the tool view repairs interrupted allocation/return history writes from the committed quantity record.
+
+## Packing-list catalogue
+
+The Sonic packing-list catalogue contains 93 reusable definitions, including 15 equipment types, based on the supplied packing template. Administrators can open **Add packing-list catalogue**, review or deselect entries and confirm. Matching existing entries are retained; conflicting codes are reported rather than overwritten. Re-importing does not duplicate the same definitions. The 47 fuel, PPE, installation-material and other consumable references remain outside Tool.
+
+Catalogue entries have a Tool / Equipment type classification and category. Search matches names, codes, aliases and categories. Definitions without quantity records show **Quantity not recorded**; they are not confirmed zero stock. Parenthesised quantities are suggestions only. The source's unclear hammer-bit size remains flagged for confirmation. Blank casing/rods/bits sections are not invented as assets or materials.
+
+For items already carried, open **Rig accounts → the rig → Tool**, browse or search the catalogue, then choose **Record with rig**. Enter the actual quantity and a condition/reason note, review and confirm. Only add quantities not already recorded. No warehouse inventory or product stock is deducted. This adds the verified quantity to the recorded rig holdings and total. Repeat for the next item or another rig. Suggestions such as two shovels or three buckets are editable and must be checked physically.
+
+**Allocate** continues to issue a recorded warehouse quantity to the rig. **Return** lets you choose the original rig balance; items recorded directly with the rig require a destination warehouse bin. Partial returns reduce the rig holding and increase warehouse tool inventory by the same amount. Retries reuse the original movement reference; interrupted writes are repaired from committed balance markers.
+
+An Equipment type here is a pooled quantity definition, not a registered individual asset. For serial numbers, registration, maintenance or individual loan tracking, use the Equipment Register and its allocations. Do not declare the same physical unit twice across tracking methods. No serial numbers or compliance status are inferred from the packing template.

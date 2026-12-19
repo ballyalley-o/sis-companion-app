@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.19.0",
+    "date": "2026-12-20",
+    "title": "Packing-list catalogue and existing rig tool quantities",
+    "notes": [
+      "The Sonic packing-list catalogue contains 93 reusable definitions, including 15 quantity-tracked equipment types. Repeated entries are consolidated; 47 consumable references remain outside Tool. Importing definitions creates no quantities, assets, serial numbers or rig assignments.",
+      "Tool and equipment type classification, category and alias search help find the right entry. Suggested packing quantities are shown for review, not treated as actual stock. An unclear hammer-bit size remains flagged for verification.",
+      "In Rig accounts \u2192 Tool, use Record with rig to add previously unrecorded quantities already carried, without deducting warehouse inventory or product stock. Returns support a destination warehouse bin and preserve totals and history. Individually identified assets remain in Equipment."
+    ]
+  },
+  {
     "version": "1.18.0",
     "date": "2026-12-20",
     "title": "Singular Tool and current rig consumables",

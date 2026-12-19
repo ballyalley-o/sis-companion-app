@@ -20,6 +20,7 @@ import {
 } from "component/ui"
 
 type Location = {
+  source?: "warehouse" | "existing"
   bin_id: string
   bin_code: string
   available_quantity: number
@@ -31,6 +32,12 @@ type Tool = {
   name: string
   code: string
   unit: string
+  kind?: "tool" | "equipment"
+  category?: string
+  aliases?: string[]
+  note?: string
+  suggested_quantity?: number | null
+  quantity_recorded?: boolean
   warehouse_quantity: number
   available_quantity: number
   rig_quantity: number
@@ -46,6 +53,7 @@ type Summary = {
     at: string
     type: string
     tool_name: string
+    quantity?: number
     delta: number
     bin_code: string
     user_name: string
@@ -54,46 +62,61 @@ type Summary = {
 }
 export function RigToolInventory({ id }: { id: string }) {
   const q = useApi<Summary>(`/rig-accounts/${id}/tools`)
-  const { user } = useAuth()
-  const staff = isStaff(user),
+  const { user } = useAuth(),
+    staff = isStaff(user),
     desktop = useWindowDimensions().width >= 900
   const query = useQueryClient(),
     toast = useToast()
-  const [search, setSearch] = useState("")
-  const [browse, setBrowse] = useState(false)
+  const [search, setSearch] = useState(""),
+    [browse, setBrowse] = useState(false)
   const [action, setAction] = useState<{
     item: Tool
-    kind: "allocate" | "return"
+    kind: "allocate" | "return" | "existing"
     ref: string
   } | null>(null)
-  const [bin, setBin] = useState("")
-  const [quantity, setQuantity] = useState("1")
-  const [note, setNote] = useState("")
-  const [review, setReview] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const start = (item: Tool, kind: "allocate" | "return") => {
+  const [origin, setOrigin] = useState<Location | null>(null)
+  const [bin, setBin] = useState(""),
+    [binSearch, setBinSearch] = useState("")
+  const [quantity, setQuantity] = useState("1"),
+    [note, setNote] = useState("")
+  const [review, setReview] = useState(false),
+    [busy, setBusy] = useState(false)
+  const needsBin = action?.kind === "return" && origin?.source === "existing"
+  const bins = useApi<{ id: string; code: string }[]>(
+    needsBin && q.data?.warehouse_id
+      ? `/bins?warehouse_id=${encodeURIComponent(q.data.warehouse_id)}`
+      : null,
+  )
+  const start = (item: Tool, kind: "allocate" | "return" | "existing") => {
     setAction({ item, kind, ref: randomUUID() })
+    setOrigin(null)
     setBin("")
-    setQuantity("1")
+    setBinSearch("")
+    setQuantity(String(kind === "existing" ? item.suggested_quantity || 1 : 1))
     setNote("")
     setReview(false)
   }
   const locations =
     action?.item.locations.filter(
-      (l) =>
-        l.active && (action.kind === "allocate" ? l.available_quantity > 0 : l.rig_quantity > 0),
+      (row) =>
+        row.active &&
+        (action.kind === "allocate" ? row.available_quantity > 0 : row.rig_quantity > 0),
     ) || []
-  const selected = locations.find((l) => l.bin_id === bin)
-  const maximum = selected
-    ? action?.kind === "allocate"
-      ? selected.available_quantity
-      : selected.rig_quantity
-    : 0
+  const maximum =
+    action?.kind === "existing"
+      ? 1e9
+      : origin
+        ? action?.kind === "allocate"
+          ? origin.available_quantity
+          : origin.rig_quantity
+        : 0
   const valid =
     Number.isFinite(Number(quantity)) &&
     Number(quantity) > 0 &&
     Number(quantity) <= maximum &&
-    note.trim().length >= 3
+    note.trim().length >= 3 &&
+    (action?.kind === "existing" || !!origin) &&
+    (!needsBin || !!bin)
   const save = async () => {
     if (!action || !valid || busy) return
     setBusy(true)
@@ -102,10 +125,11 @@ export function RigToolInventory({ id }: { id: string }) {
         method: "POST",
         body: {
           tool_id: action.item.tool_id,
-          bin_id: bin,
+          bin_id: action.kind === "existing" ? "" : bin,
+          source: action.kind === "existing" ? "existing" : origin?.source || "warehouse",
           quantity: Number(quantity),
           note: note.trim(),
-          action: action.kind,
+          action: action.kind === "existing" ? "allocate" : action.kind,
           client_ref: action.ref,
           confirm: true,
         },
@@ -124,17 +148,19 @@ export function RigToolInventory({ id }: { id: string }) {
   const items = (q.data?.items || []).filter(
     (item) =>
       (browse || search.trim() || item.rig_quantity > 0) &&
-      `${item.name} ${item.code}`.toLowerCase().includes(search.trim().toLowerCase()),
+      `${item.name} ${item.code} ${item.category || ""} ${(item.aliases || []).join(" ")}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
   )
   return (
     <View style={{ gap: 16 }}>
       <H3>Tool inventory</H3>
       <Body>
-        Reusable tools from the separate tool inventory. Quantities below cover{" "}
-        {q.data?.warehouse_id}. Total owned = warehouse + all rig holdings in this warehouse.
+        Recorded warehouse quantities and rig holdings in {q.data?.warehouse_id}. Record with rig is
+        for previously unrecorded items already carried; it does not deduct warehouse inventory.
       </Body>
       <Field
-        label="Find tool or tool code"
+        label="Find tool or equipment type"
         value={search}
         onChangeText={setSearch}
         testID="rig-tool-search"
@@ -146,10 +172,10 @@ export function RigToolInventory({ id }: { id: string }) {
       />
       {desktop && (
         <Row>
-          <Label style={{ flex: 2 }}>Tool / code</Label>
+          <Label style={{ flex: 2 }}>Item / code</Label>
           <Label style={{ flex: 1 }}>Warehouse / available</Label>
           <Label style={{ flex: 1 }}>This rig / all rigs</Label>
-          <Label style={{ flex: 1 }}>Total owned</Label>
+          <Label style={{ flex: 1 }}>Total recorded</Label>
           <Label style={{ flex: 2 }}>Action</Label>
         </Row>
       )}
@@ -167,33 +193,47 @@ export function RigToolInventory({ id }: { id: string }) {
               <Body>
                 {item.code} · {item.unit}
               </Body>
+              <Label>
+                {item.kind === "equipment" ? "Equipment type" : "Tool"}
+                {item.category ? ` · ${item.category}` : ""}
+              </Label>
             </View>
             <Body style={{ flex: desktop ? 1 : undefined }}>
               {!desktop && "Warehouse / available: "}
-              {item.warehouse_quantity} / {item.available_quantity}
+              {item.quantity_recorded === false
+                ? "—"
+                : `${item.warehouse_quantity} / ${item.available_quantity}`}
             </Body>
             <Body style={{ flex: desktop ? 1 : undefined }}>
               {!desktop && "This rig / all rigs: "}
               {item.rig_quantity} / {item.all_rig_quantity}
             </Body>
             <Body style={{ flex: desktop ? 1 : undefined }}>
-              {!desktop && "Total owned: "}
-              {item.total_quantity}
+              {!desktop && "Total recorded: "}
+              {item.quantity_recorded === false ? "—" : item.total_quantity}
             </Body>
             {staff && (
               <View style={{ flex: desktop ? 2 : undefined, gap: 8 }}>
                 <Button
-                  title="Allocate"
+                  title="Record with rig"
+                  testID={`tool-existing-${item.tool_id}`}
                   variant="secondary"
-                  disabled={item.available_quantity <= 0}
-                  onPress={() => start(item, "allocate")}
+                  onPress={() => start(item, "existing")}
                 />
-                <Button
-                  title="Return"
-                  variant="secondary"
-                  disabled={item.rig_quantity <= 0}
-                  onPress={() => start(item, "return")}
-                />
+                <Row style={{ flexWrap: "wrap" }}>
+                  <Button
+                    title="Allocate"
+                    variant="ghost"
+                    disabled={item.available_quantity <= 0}
+                    onPress={() => start(item, "allocate")}
+                  />
+                  <Button
+                    title="Return"
+                    variant="ghost"
+                    disabled={item.rig_quantity <= 0}
+                    onPress={() => start(item, "return")}
+                  />
+                </Row>
               </View>
             )}
           </View>
@@ -201,16 +241,20 @@ export function RigToolInventory({ id }: { id: string }) {
       ))}
       {!items.length && (
         <Body>
-          No linked tools found. Browse tool inventory to allocate reusable tools. Existing
-          free-text tool lists remain under Consumable &amp; contents and do not change inventory.
+          No recorded tool holdings found. Browse the catalogue to assign a tool or equipment type
+          with its actual quantity.
         </Body>
       )}
       <H3>Movement history · latest 100</H3>
       {q.data?.history.map((event) => (
         <Card key={event.id}>
           <Body>
-            {event.type === "rig_tool_allocate" ? "Allocated" : "Returned"} · {event.tool_name} ·{" "}
-            {Math.abs(event.delta)} · {event.bin_code}
+            {event.type === "rig_tool_existing"
+              ? "Recorded with rig"
+              : event.type === "rig_tool_allocate"
+                ? "Allocated"
+                : "Returned"}{" "}
+            · {event.tool_name} · {event.quantity ?? Math.abs(event.delta)} · {event.bin_code}
           </Body>
           <Body>
             {fmtDate(event.at)} · {event.user_name} · {event.note}
@@ -225,7 +269,13 @@ export function RigToolInventory({ id }: { id: string }) {
         }}
         header={
           <Row>
-            <H3>{action?.kind === "return" ? "Return tool" : "Allocate tool"}</H3>
+            <H3>
+              {action?.kind === "existing"
+                ? "Record with rig"
+                : action?.kind === "return"
+                  ? "Return tool"
+                  : "Allocate tool"}
+            </H3>
             <Button title="Close" variant="ghost" disabled={busy} onPress={() => setAction(null)} />
           </Row>
         }
@@ -233,43 +283,99 @@ export function RigToolInventory({ id }: { id: string }) {
         {action && (
           <View style={{ gap: 16 }}>
             <H3>{action.item.name}</H3>
-            <Body>{action.item.code}</Body>
             <Body>
-              {action.kind === "return"
-                ? "Return to the original warehouse bin. To store elsewhere, reconcile both bins in Tool → Manage quantity after returning."
-                : "Confirm physical handover to the rig. Warehouse tool quantity decreases immediately."}
+              {action.item.code} · {action.item.unit}
             </Body>
+            {!!action.item.note && <Body>{action.item.note}</Body>}
+            <Body>
+              {action.kind === "existing"
+                ? "Confirm the actual quantity already with this rig. Exclude quantities already recorded here. Warehouse inventory will not be deducted."
+                : action.kind === "return"
+                  ? "Choose the original balance. Items previously recorded with the rig need a warehouse return bin."
+                  : "Confirm physical handover from the warehouse. Warehouse inventory decreases immediately."}
+            </Body>
+            {action.item.kind === "equipment" && !action.item.note && (
+              <Body>
+                This records equipment type quantities. Individually identified assets, serial
+                numbers and loans remain in Equipment.
+              </Body>
+            )}
             {!review ? (
               <>
-                <Label>Select {action.kind === "return" ? "return" : "source"} bin</Label>
-                {locations.map((location) => (
-                  <Button
-                    key={location.bin_id}
-                    title={`${bin === location.bin_id ? "✓ " : ""}${location.bin_code} · ${action.kind === "allocate" ? location.available_quantity : location.rig_quantity} ${action.item.unit}`}
-                    variant="secondary"
-                    onPress={() => setBin(location.bin_id)}
-                  />
-                ))}
+                {action.kind !== "existing" && (
+                  <>
+                    <Label>Choose recorded balance / source</Label>
+                    {locations.map((location, index) => (
+                      <Button
+                        key={`${location.source || "warehouse"}-${location.bin_id}`}
+                        testID={`tool-source-${index}`}
+                        title={`${origin === location ? "✓ " : ""}${location.bin_code} · ${action.kind === "allocate" ? location.available_quantity : location.rig_quantity} ${action.item.unit}`}
+                        variant="secondary"
+                        onPress={() => {
+                          setOrigin(location)
+                          setBin(location.bin_id)
+                        }}
+                      />
+                    ))}
+                  </>
+                )}
+                {needsBin && (
+                  <>
+                    <Field label="Find return bin" value={binSearch} onChangeText={setBinSearch} />
+                    {bins.isError && (
+                      <ErrorState message={bins.error.message} onRetry={bins.refetch} />
+                    )}
+                    {bins.data
+                      ?.filter((row) => row.code.toLowerCase().includes(binSearch.toLowerCase()))
+                      .slice(0, 8)
+                      .map((row) => (
+                        <Button
+                          key={row.id}
+                          title={`${bin === row.id ? "✓ " : ""}${row.code}`}
+                          variant="secondary"
+                          onPress={() => setBin(row.id)}
+                        />
+                      ))}
+                  </>
+                )}
+                {!!action.item.suggested_quantity && action.kind === "existing" && (
+                  <Body>
+                    Packing-list suggestion: {action.item.suggested_quantity} {action.item.unit}.
+                    Verify the actual quantity; this is not a confirmed count.
+                  </Body>
+                )}
                 <Field
+                  testID="tool-movement-quantity"
                   label={`Quantity (${action.item.unit})`}
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="decimal-pad"
                 />
-                <Field label="Reason / condition note" value={note} onChangeText={setNote} />
+                <Field
+                  testID="tool-movement-note"
+                  label="Reason / condition note"
+                  value={note}
+                  onChangeText={setNote}
+                />
                 <Button title="Review movement" disabled={!valid} onPress={() => setReview(true)} />
               </>
             ) : (
               <>
                 <Body>
-                  {action.kind === "allocate" ? "Allocate" : "Return"} {quantity} {action.item.unit}{" "}
-                  · {selected?.bin_code}
+                  {action.kind === "existing"
+                    ? "Record with rig"
+                    : action.kind === "allocate"
+                      ? "Allocate"
+                      : "Return"}{" "}
+                  {quantity} {action.item.unit}
+                  {origin ? ` · ${origin.bin_code}` : ""}
+                  {needsBin ? ` → ${bins.data?.find((row) => row.id === bin)?.code || bin}` : ""}
                 </Body>
                 <Body>{note}</Body>
                 <Body>
-                  Warehouse change: {action.kind === "allocate" ? "−" : "+"}
-                  {quantity}. Rig change: {action.kind === "allocate" ? "+" : "−"}
-                  {quantity}. Total owned stays unchanged.
+                  {action.kind === "existing"
+                    ? "Adds the actual rig quantity to the recorded total. Warehouse inventory and product stock do not change."
+                    : `Warehouse change: ${action.kind === "allocate" ? "−" : "+"}${quantity}. Rig change: ${action.kind === "allocate" ? "+" : "−"}${quantity}. Total recorded stays unchanged.`}
                 </Body>
                 <Button title="Confirm movement" loading={busy} onPress={save} />
                 <Button

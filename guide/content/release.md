@@ -125,3 +125,7 @@ The main Tool tab contains a separate catalogue, warehouse tool balances, minimu
 ## 1.18.0 — Tool naming and current rig consumable
 
 Tool is singular in main navigation and rig accounts. Rig consumable allocations now record current possession with immediate warehouse deduction. Previously issued quantities can be recorded as opening rig balances without a second deduction, and use/returns update the remaining balance with history. Existing pickup records are preserved separately.
+
+## 1.19.0 — Packing-list catalogue and existing rig tool quantities
+
+Tool includes reusable Sonic packing-list definitions and equipment types, with category/alias search and catalogue-only import. Record with rig supports quantities already carried without a warehouse deduction; returns restore warehouse tool quantities. Source suggestions are not confirmed stock, and no individual equipment assets or serial numbers are invented.
