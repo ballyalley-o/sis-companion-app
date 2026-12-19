@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.16.0",
+    "date": "2026-12-19",
+    "title": "Rig tool inventory",
+    "notes": [
+      "Rig accounts now has a Tools tab for stock-linked reusable tools, with warehouse on-hand/available, this rig, all rigs and total owned quantities per warehouse.",
+      "Allocate tools from a warehouse bin and return them to their original bin with quantity, condition/reason note and a review confirmation. Warehouse and rig balances change atomically; retries cannot double-post the same movement.",
+      "Movement history preserves the person, date, product, bin and note. Existing free-text rig contents are not converted or counted automatically. Products and bins with outstanding tool holdings cannot be deleted or archived."
+    ]
+  },
+  {
     "version": "1.15.0",
     "date": "2026-12-19",
     "title": "Duplicate equipment with fresh identity",

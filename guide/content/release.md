@@ -113,3 +113,7 @@ Open order status controls from the list or the top of an order. Printable Take 
 ## v1.15.0 — Duplicate equipment
 
 Duplicate equipment into a reviewable draft with an incremented Kit ID/name and a fresh generated serial. Shared definitions copy across while unit-specific identities, photos, assignments, loans and history remain separate. Saving never deducts stock.
+
+## 1.16.0 — Rig tool inventory
+
+Rig accounts includes a Tools tab with stock-linked allocation, partial returns, warehouse availability, rig holdings, total quantities and movement history. Review each physical handover before confirming. Existing free-text contents are preserved without changing stock.

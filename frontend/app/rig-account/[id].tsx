@@ -1,5 +1,6 @@
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { rigClassificationOptions, rigClassificationLabel } from "feature/rig/model/classification"
+import { RigToolInventory } from "feature/rig/component/rig-tool-inventory"
 import { RigContents } from "feature/rig/component/rig-contents"
 import { StorageWorkspace } from "feature/storage/component/storage-workspace"
 import { rigLabel } from "feature/rig/model/label"
@@ -94,6 +95,7 @@ export default function RigAccount() {
               options={[
                 { value: "overview", label: "Overview" },
                 { value: "pallet", label: "Storage" },
+                { value: "tools", label: "Tools" },
                 { value: "contents", label: "Contents & pickup" },
                 { value: "trip", label: "Trips" },
                 { value: "loan", label: "Equipment" },
@@ -222,6 +224,7 @@ export default function RigAccount() {
                     loans={d.loans || []}
                   />
                 )}
+                {tab === "tools" && <RigToolInventory key={id} id={id} />}
                 {tab === "pallet" && <StorageWorkspace warehouse={d.rig.warehouse_id} rigId={id} />}
                 {tab === "trip" && (
                   <>
@@ -374,7 +377,19 @@ export default function RigAccount() {
         )
       )}
       <Sheet
-        header={<Row style={{justifyContent:"space-between"}}><H3>Manage rig</H3><Button testID="rig-manage-back" title="Back" icon="arrow-left" variant="ghost" disabled={busy} onPress={()=>setEdit(false)}/></Row>}
+        header={
+          <Row style={{ justifyContent: "space-between" }}>
+            <H3>Manage rig</H3>
+            <Button
+              testID="rig-manage-back"
+              title="Back"
+              icon="arrow-left"
+              variant="ghost"
+              disabled={busy}
+              onPress={() => setEdit(false)}
+            />
+          </Row>
+        }
         testID="rig-manage-sheet"
         visible={edit}
         onClose={() => {
