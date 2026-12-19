@@ -595,6 +595,9 @@ async def archive_bin(bid: str, body: BinArchiveIn, user=Depends(roles("admin"))
         return {"ok": True}
     if await db.stock.find_one({"bin_id": bid, "qty": {"$gt": 0}}) or (await bin_content_counts(db, [b]))[bid]["content_count"]:
         raise HTTPException(400, "Bin contains stock, stored equipment or pallets. Move its contents before archiving.")
+    tool_rows = await db.stock.find({"bin_id": bid, "rig_tool_holdings": {"$exists": True}}).to_list(None)
+    if any(any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in tool_rows):
+        raise HTTPException(409, "Return rig-held tools linked to this bin before archiving it")
     if await db.equipment.find_one({"home_bin_id": bid, "archived": {"$ne": True}}):
         raise HTTPException(400, "Equipment still uses this home location. Reassign it before archiving.")
     if await db.warehouse_transfers.find_one({"status": {"$nin": ["received", "cancelled"]}, "$or": [{"source_bin": bid}, {"destination_bin": bid}]}):

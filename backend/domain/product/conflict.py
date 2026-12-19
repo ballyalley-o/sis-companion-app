@@ -49,6 +49,9 @@ def sku_conflict(product):
 async def archive_blocker(db, pid):
     if await db.stock.find_one({"product_id": pid, "qty": {"$ne": 0}}):
         return "Correct or remove remaining stock in every location before archiving this product."
+    tool_rows = await db.stock.find({"product_id": pid, "rig_tool_holdings": {"$exists": True}}).to_list(None)
+    if any(any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in tool_rows):
+        return "Return all rig-held tools before archiving this product."
     for collection, statuses, message in [
         (
             db.stock_requests,

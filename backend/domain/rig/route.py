@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException
 from account_policy import can_view_rig
 from domain.usage.query import usage_pipeline
 from .pickup import RigPickup
+from .tool_inventory import register_tool_inventory
 from .schema import PickupIn,PickupAction,ToolIn,PickupBatch,ToolBatch
 from .batch import RigBatch
 
@@ -19,6 +20,8 @@ def register_rig_content(api,db,current_user,roles,ensure_wh_access,audit,iso):
         if not rig:raise HTTPException(404,'Rig not found')
         if not can_view_rig(user,rig):raise HTTPException(403,'Rig outside your account access')
         return rig
+
+    register_tool_inventory(api, db, current_user, roles, rig_for, ensure_wh_access, iso)
 
     @api.get('/rig-accounts/{identity}/contents')
     async def contents(identity:str,user=Depends(current_user)):
