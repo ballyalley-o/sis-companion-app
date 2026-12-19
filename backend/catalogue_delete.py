@@ -19,6 +19,9 @@ def register_delete_routes(api, db, roles, audit, iso):
             raise HTTPException(404, "Product not found")
         if await db.stock.find_one({"product_id": pid, "qty": {"$gt": 0}}):
             raise HTTPException(409, "Record the removal or correction of remaining stock in every bin before deleting this product")
+        holding_rows = await db.stock.find({"product_id": pid, "rig_tool_holdings": {"$exists": True}}).to_list(None)
+        if any(any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in holding_rows):
+            raise HTTPException(409, "Return all rig-held tools before deleting this product")
         if await db.stock_requests.find_one({"items.product_id": pid, "status": {"$in": ["pending", "awaiting_purchase", "processing"]}}):
             raise HTTPException(409, "Resolve this product's open stock requests before deleting it")
         if await db.orders.find_one({"items.product_id": pid, "status": {"$in": ["draft", "preparing", "processing", "ready", "on_hold", "waiting_for_stock"]}}):

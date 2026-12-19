@@ -58,3 +58,15 @@ Prices are not configured and this report does not infer monetary totals. A futu
 cost feature should record unit price, currency and effective time on each issue
 and return. Adding a current product price must not silently reprice past periods.
 Until pricing is implemented, compare material quantities only.
+
+## Tools inventory
+
+Open **Rig accounts → a rig → Tools**. This tracks reusable tools linked to the stock catalogue, separately from consumable usage, equipment loans and the existing free-text **Contents & pickup** list. Existing lists and past take requests are not converted into holdings automatically; reconcile actual quantities first.
+
+Search by product name or SKU, or choose **Browse warehouse stock**. Authorised operational staff can **Allocate** a quantity from an active bin after physical handover. Choose a source, enter the quantity and a reason/condition note, review the movement and confirm. Warehouse on-hand and available stock decrease; the rig holding increases by the same quantity. Reservations are respected, so stock already held for another request cannot be allocated.
+
+Choose **Return** against a held tool and select its original bin. Enter the returned quantity and condition note, review and confirm. Warehouse stock increases and the rig holding decreases. Partial returns are supported. If storage must change, return first, then use the normal stock transfer flow. Use this workflow rather than a consumable return request for tracked tools to avoid recording the same return twice.
+
+The compact list shows **warehouse on-hand / available**, **this rig / all rigs**, and **total owned**. Totals cover the rig's home warehouse only: total owned equals warehouse on-hand plus all rig holdings linked to that warehouse. Units are kept per product; unlike materials usage, allocation does not mean consumption. Movement history shows the latest 100 tool movements, including date, person, bin, quantity and note. Assigned crew can view their rig's tools; only authorised operational staff can allocate or return. Bins and products with outstanding tool holdings cannot be archived/deleted.
+
+A failed network response can be retried in the same review screen without duplicating the stock movement. Confirmed movements cannot be edited; use a matching return or allocation with an explanatory note to correct a mistake.
