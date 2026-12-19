@@ -13,7 +13,9 @@ async def bin_content_counts(db, bins):
         {"$unwind": "$product"}, {"$match": {"product.archived": {"$ne": True}}},
         {"$group": {"_id": "$bin_id", "count": {"$sum": 1}}},
     ]).to_list(len(ids) or 1)
+    tool_rows = await db.tool_stock.aggregate([{"$match": {"bin_id": {"$in": ids}, "qty": {"$gt": 0}}}, {"$group": {"_id": "$bin_id", "count": {"$sum": 1}}}]).to_list(len(ids) or 1)
+    tool_count = {row["_id"]: row["count"] for row in tool_rows}
     equipment = await db.equipment.aggregate([{"$match": stored_equipment_query(ids)}, {"$group": {"_id": "$home_bin_id", "count": {"$sum": 1}}}]).to_list(len(ids) or 1)
     pallets = await db.pallet_allocations.aggregate([{"$match": {"bin_id": {"$in": ids}, "status": "stored"}}, {"$group": {"_id": "$bin_id", "count": {"$sum": 1}}}]).to_list(len(ids) or 1)
     stock_count, equipment_count, pallet_count = ({row["_id"]: row["count"] for row in rows} for rows in (stock, equipment, pallets))
-    return {b["id"]: {"sku_count": stock_count.get(b["id"], 0), "equipment_count": equipment_count.get(b["id"], 0), "pallet_count": pallet_count.get(b["id"], 0), "content_count": stock_count.get(b["id"], 0) + equipment_count.get(b["id"], 0) + pallet_count.get(b["id"], 0)} for b in bins}
+    return {b["id"]: {"tool_count": tool_count.get(b["id"], 0), "sku_count": stock_count.get(b["id"], 0), "equipment_count": equipment_count.get(b["id"], 0), "pallet_count": pallet_count.get(b["id"], 0), "content_count": tool_count.get(b["id"], 0) + stock_count.get(b["id"], 0) + equipment_count.get(b["id"], 0) + pallet_count.get(b["id"], 0)} for b in bins}

@@ -30,6 +30,12 @@
     "description": "Create dispatch orders, handle stock shortages and print manifests."
   },
   {
+    "slug": "tool",
+    "title": "Tools inventory",
+    "group": "Warehouse operations",
+    "description": "Manage separate warehouse tool quantities, rig allocations and returns."
+  },
+  {
     "slug": "stock-request",
     "title": "Request stock",
     "group": "Stock & purchasing",

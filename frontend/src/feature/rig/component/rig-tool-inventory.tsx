@@ -27,9 +27,9 @@ type Location = {
   active: boolean
 }
 type Tool = {
-  product_id: string
+  tool_id: string
   name: string
-  sku: string
+  code: string
   unit: string
   warehouse_quantity: number
   available_quantity: number
@@ -45,7 +45,7 @@ type Summary = {
     id: string
     at: string
     type: string
-    product_name: string
+    tool_name: string
     delta: number
     bin_code: string
     user_name: string
@@ -101,7 +101,7 @@ export function RigToolInventory({ id }: { id: string }) {
       await api(`/rig-accounts/${id}/tools/movement`, {
         method: "POST",
         body: {
-          product_id: action.item.product_id,
+          tool_id: action.item.tool_id,
           bin_id: bin,
           quantity: Number(quantity),
           note: note.trim(),
@@ -112,7 +112,7 @@ export function RigToolInventory({ id }: { id: string }) {
       })
       setAction(null)
       await query.invalidateQueries()
-      toast("Tool movement recorded; warehouse and rig quantities updated")
+      toast("Tool movement recorded; tool inventory and rig quantities updated")
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not move tools", "error")
     } finally {
@@ -124,29 +124,29 @@ export function RigToolInventory({ id }: { id: string }) {
   const items = (q.data?.items || []).filter(
     (item) =>
       (browse || search.trim() || item.rig_quantity > 0) &&
-      `${item.name} ${item.sku}`.toLowerCase().includes(search.trim().toLowerCase()),
+      `${item.name} ${item.code}`.toLowerCase().includes(search.trim().toLowerCase()),
   )
   return (
     <View style={{ gap: 16 }}>
       <H3>Tools inventory</H3>
       <Body>
-        Reusable tools linked to stock. Quantities below cover {q.data?.warehouse_id}. Total owned =
-        warehouse + all rig holdings in this warehouse.
+        Reusable tools from the separate tool inventory. Quantities below cover{" "}
+        {q.data?.warehouse_id}. Total owned = warehouse + all rig holdings in this warehouse.
       </Body>
       <Field
-        label="Find tool or SKU"
+        label="Find tool or tool code"
         value={search}
         onChangeText={setSearch}
         testID="rig-tool-search"
       />
       <Button
-        title={browse ? "Show this rig’s tools" : "Browse warehouse stock"}
+        title={browse ? "Show this rig’s tools" : "Browse tool inventory"}
         variant="secondary"
         onPress={() => setBrowse(!browse)}
       />
       {desktop && (
         <Row>
-          <Label style={{ flex: 2 }}>Tool / SKU</Label>
+          <Label style={{ flex: 2 }}>Tool / code</Label>
           <Label style={{ flex: 1 }}>Warehouse / available</Label>
           <Label style={{ flex: 1 }}>This rig / all rigs</Label>
           <Label style={{ flex: 1 }}>Total owned</Label>
@@ -154,7 +154,7 @@ export function RigToolInventory({ id }: { id: string }) {
         </Row>
       )}
       {items.map((item) => (
-        <Card key={item.product_id}>
+        <Card key={item.tool_id}>
           <View
             style={{
               flexDirection: desktop ? "row" : "column",
@@ -165,7 +165,7 @@ export function RigToolInventory({ id }: { id: string }) {
             <View style={{ flex: desktop ? 2 : undefined }}>
               <H3>{item.name}</H3>
               <Body>
-                {item.sku} · {item.unit}
+                {item.code} · {item.unit}
               </Body>
             </View>
             <Body style={{ flex: desktop ? 1 : undefined }}>
@@ -201,7 +201,7 @@ export function RigToolInventory({ id }: { id: string }) {
       ))}
       {!items.length && (
         <Body>
-          No linked tools found. Browse warehouse stock to allocate reusable tools. Existing
+          No linked tools found. Browse tool inventory to allocate reusable tools. Existing
           free-text tool lists remain under Contents &amp; pickup and do not change inventory.
         </Body>
       )}
@@ -209,7 +209,7 @@ export function RigToolInventory({ id }: { id: string }) {
       {q.data?.history.map((event) => (
         <Card key={event.id}>
           <Body>
-            {event.type === "rig_tool_allocate" ? "Allocated" : "Returned"} · {event.product_name} ·{" "}
+            {event.type === "rig_tool_allocate" ? "Allocated" : "Returned"} · {event.tool_name} ·{" "}
             {Math.abs(event.delta)} · {event.bin_code}
           </Body>
           <Body>
@@ -233,11 +233,11 @@ export function RigToolInventory({ id }: { id: string }) {
         {action && (
           <View style={{ gap: 16 }}>
             <H3>{action.item.name}</H3>
-            <Body>{action.item.sku}</Body>
+            <Body>{action.item.code}</Body>
             <Body>
               {action.kind === "return"
-                ? "Return to the original warehouse bin. To store elsewhere, transfer stock after returning."
-                : "Confirm physical handover to the rig. Warehouse stock decreases immediately."}
+                ? "Return to the original warehouse bin. To store elsewhere, reconcile both bins in Tools → Manage quantity after returning."
+                : "Confirm physical handover to the rig. Warehouse tool quantity decreases immediately."}
             </Body>
             {!review ? (
               <>
