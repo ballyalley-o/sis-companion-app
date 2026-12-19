@@ -1,0 +1,333 @@
+import { useState } from "react"
+import { randomUUID } from "expo-crypto"
+import { View } from "react-native"
+import { useQueryClient } from "@tanstack/react-query"
+import { api } from "lib/api"
+import { useApi, fmtDate } from "lib/hook"
+import { isStaff, useAuth } from "state/auth"
+import {
+  Body,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  H3,
+  Label,
+  Loading,
+  Row,
+  Sheet,
+  useToast,
+} from "component/ui"
+
+type Location = {
+  source: "warehouse" | "existing"
+  bin_id: string
+  bin_code: string
+  quantity: number
+}
+type Product = {
+  product_id: string
+  name: string
+  sku: string
+  unit: string
+  quantity: number
+  locations: Location[]
+}
+type Summary = {
+  items: Product[]
+  history: {
+    id: string
+    at: string
+    type: string
+    product_name: string
+    rig_delta: number
+    unit: string
+    note: string
+    user_name: string
+  }[]
+}
+export function RigConsumable({ id, warehouse }: { id: string; warehouse: string }) {
+  const { user } = useAuth(),
+    staff = isStaff(user),
+    query = useQueryClient(),
+    toast = useToast()
+  const q = useApi<Summary>(`/rig-accounts/${id}/consumables`)
+  const [action, setAction] = useState<{
+    kind: "opening" | "use" | "return"
+    product?: Product
+    ref: string
+  } | null>(null)
+  const [location, setLocation] = useState<Location | null>(null)
+  const [product, setProduct] = useState<{
+    id: string
+    name: string
+    sku: string
+    unit: string
+  } | null>(null)
+  const [search, setSearch] = useState(""),
+    [binSearch, setBinSearch] = useState("")
+  const [bin, setBin] = useState(""),
+    [quantity, setQuantity] = useState("1"),
+    [note, setNote] = useState("")
+  const [review, setReview] = useState(false),
+    [busy, setBusy] = useState(false)
+  const products = useApi<{ id: string; name: string; sku: string; unit: string }[]>(
+    action?.kind === "opening" && search.trim().length >= 2
+      ? `/products?warehouse_id=${encodeURIComponent(warehouse)}&q=${encodeURIComponent(search.trim())}`
+      : null,
+  )
+  const needsBin = action?.kind === "return" && location?.source === "existing"
+  const bins = useApi<{ id: string; code: string }[]>(
+    needsBin ? `/bins?warehouse_id=${encodeURIComponent(warehouse)}` : null,
+  )
+  const start = (kind: "opening" | "use" | "return", item?: Product) => {
+    setAction({ kind, product: item, ref: randomUUID() })
+    setProduct(null)
+    setLocation(item?.locations[0] || null)
+    setSearch("")
+    setBinSearch("")
+    setBin(item?.locations[0]?.bin_id || "")
+    setQuantity("1")
+    setNote("")
+    setReview(false)
+  }
+  const valid =
+    Number.isFinite(Number(quantity)) &&
+    Number(quantity) > 0 &&
+    note.trim().length >= 3 &&
+    (action?.kind === "opening"
+      ? !!product
+      : !!location && Number(quantity) <= location.quantity && (!needsBin || !!bin))
+  const save = async () => {
+    if (!action || !valid || busy) return
+    setBusy(true)
+    try {
+      await api(`/rig-accounts/${id}/consumables/movement`, {
+        method: "POST",
+        body: {
+          action: action.kind === "opening" ? "allocate" : action.kind,
+          source: action.kind === "opening" ? "existing" : location!.source,
+          product_id: action.kind === "opening" ? product!.id : action.product!.product_id,
+          bin_id: action.kind === "opening" ? "" : bin,
+          quantity: Number(quantity),
+          note,
+          client_ref: action.ref,
+          confirm: true,
+        },
+      })
+      setAction(null)
+      await query.invalidateQueries()
+      toast("Current rig consumable balance updated")
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not update rig balance", "error")
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      <H3>Consumable currently with rig</H3>
+      <Body>
+        What the rig still carries. Record use and returns as they happen; past issues are not
+        assumed to be remaining stock.
+      </Body>
+      {staff && (
+        <Button
+          disabled={!warehouse}
+          testID="rig-existing-consumable"
+          title="Record existing balance"
+          variant="secondary"
+          onPress={() => start("opening")}
+        />
+      )}
+      {q.isLoading ? (
+        <Loading />
+      ) : q.isError ? (
+        <ErrorState message={q.error.message} onRetry={q.refetch} />
+      ) : (
+        <>
+          {!q.data?.items.length && <Body>No current consumable balance recorded.</Body>}
+          {q.data?.items.map((item) => (
+            <Card key={item.product_id}>
+              <H3>{item.name}</H3>
+              <Body>
+                {item.sku} · {item.quantity} {item.unit} with rig
+              </Body>
+              {staff && (
+                <Row style={{ flexWrap: "wrap" }}>
+                  <Button
+                    title="Record use"
+                    variant="secondary"
+                    testID={`rig-consumable-use-${item.product_id}`}
+                    onPress={() => start("use", item)}
+                  />
+                  <Button
+                    title="Return to warehouse"
+                    variant="secondary"
+                    testID={`rig-consumable-return-${item.product_id}`}
+                    onPress={() => start("return", item)}
+                  />
+                </Row>
+              )}
+            </Card>
+          ))}
+          {!!q.data?.history.length && <H3>Consumable history · latest 100</H3>}
+          {q.data?.history.map((event) => (
+            <Card key={event.id}>
+              <Body>
+                {event.product_name} · {event.rig_delta > 0 ? "+" : ""}
+                {event.rig_delta} {event.unit} ·{" "}
+                {event.type === "request_take"
+                  ? "Allocated to rig"
+                  : event.type === "request_return"
+                    ? "Returned"
+                    : event.type === "rig_consumable_opening"
+                      ? "Existing balance recorded"
+                      : "Used"}
+              </Body>
+              <Body>
+                {fmtDate(event.at)} · {event.user_name} · {event.note}
+              </Body>
+            </Card>
+          ))}
+        </>
+      )}
+      <Sheet
+        visible={!!action}
+        onClose={() => {
+          if (!busy) setAction(null)
+        }}
+        header={
+          <Row>
+            <H3>
+              {action?.kind === "opening"
+                ? "Existing rig balance"
+                : action?.kind === "use"
+                  ? "Record use"
+                  : "Return consumable"}
+            </H3>
+            <Button title="Close" variant="ghost" disabled={busy} onPress={() => setAction(null)} />
+          </Row>
+        }
+      >
+        {action && (
+          <View style={{ gap: 12 }}>
+            {review ? (
+              <>
+                <H3>{product?.name || action.product?.name}</H3>
+                <Body>
+                  {quantity} {product?.unit || action.product?.unit} · {note}
+                </Body>
+                <Body>
+                  {action.kind === "opening"
+                    ? "Only record items already issued to this rig. Warehouse stock will not change; the current rig balance will increase."
+                    : action.kind === "use"
+                      ? "Rig balance decreases. Warehouse stock does not change."
+                      : "Rig balance decreases and warehouse stock increases."}
+                </Body>
+                <Button
+                  testID="rig-consumable-confirm"
+                  title="Confirm balance update"
+                  loading={busy}
+                  onPress={save}
+                />
+                <Button
+                  title="Edit"
+                  variant="ghost"
+                  disabled={busy}
+                  onPress={() => setReview(false)}
+                />
+              </>
+            ) : (
+              <>
+                {action.kind === "opening" ? (
+                  <>
+                    <Body>
+                      For consumables already with the rig whose warehouse issue was recorded
+                      previously. Enter only quantities not already shown in this rig’s balance. Do not deduct warehouse stock again.
+                    </Body>
+                    <Field
+                      testID="rig-consumable-search"
+                      label="Find product"
+                      value={search}
+                      onChangeText={setSearch}
+                    />
+                    {products.isError && (
+                      <ErrorState message={products.error.message} onRetry={products.refetch} />
+                    )}
+                    {products.data
+                      ?.slice(0, 10)
+                      .map((item) => (
+                        <Button
+                          key={item.id}
+                          testID={`rig-consumable-product-${item.id}`}
+                          title={`${product?.id === item.id ? "✓ " : ""}${item.name} · ${item.sku}`}
+                          variant="secondary"
+                          onPress={() => setProduct(item)}
+                        />
+                      ))}
+                  </>
+                ) : (
+                  <>
+                    <H3>{action.product?.name}</H3>
+                    <Label>Choose recorded balance</Label>
+                    {action.product?.locations.map((row, index) => (
+                      <Button
+                        key={`${row.source}-${row.bin_id}`}
+                        testID={`rig-consumable-source-${index}`}
+                        title={`${location === row ? "✓ " : ""}${row.bin_code} · ${row.quantity} ${action.product?.unit}`}
+                        variant="secondary"
+                        onPress={() => {
+                          setLocation(row)
+                          setBin(row.bin_id)
+                        }}
+                      />
+                    ))}
+                  </>
+                )}
+                {needsBin && (
+                  <>
+                    <Field label="Find return bin" value={binSearch} onChangeText={setBinSearch} />
+                    {bins.isError && (
+                      <ErrorState message={bins.error.message} onRetry={bins.refetch} />
+                    )}
+                    {bins.data
+                      ?.filter((b) => b.code.toLowerCase().includes(binSearch.toLowerCase()))
+                      .slice(0, 8)
+                      .map((row) => (
+                        <Button
+                          key={row.id}
+                          title={`${bin === row.id ? "✓ " : ""}${row.code}`}
+                          variant="secondary"
+                          onPress={() => setBin(row.id)}
+                        />
+                      ))}
+                  </>
+                )}
+                <Field
+                  testID="rig-consumable-quantity"
+                  label="Quantity"
+                  value={quantity}
+                  onChangeText={setQuantity}
+                  keyboardType="decimal-pad"
+                />
+                <Field
+                  testID="rig-consumable-note"
+                  label="Reason / condition note"
+                  value={note}
+                  onChangeText={setNote}
+                />
+                <Button
+                  testID="rig-consumable-review"
+                  title="Review balance update"
+                  disabled={!valid}
+                  onPress={() => setReview(true)}
+                />
+              </>
+            )}
+          </View>
+        )}
+      </Sheet>
+    </View>
+  )
+}

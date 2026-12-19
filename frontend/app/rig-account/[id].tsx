@@ -95,8 +95,8 @@ export default function RigAccount() {
               options={[
                 { value: "overview", label: "Overview" },
                 { value: "pallet", label: "Storage" },
-                { value: "tools", label: "Tools" },
-                { value: "contents", label: "Contents & pickup" },
+                { value: "tool", label: "Tool" },
+                { value: "contents", label: "Consumable & contents" },
                 { value: "trip", label: "Trips" },
                 { value: "loan", label: "Equipment" },
                 { value: "request", label: "Requests" },
@@ -224,7 +224,7 @@ export default function RigAccount() {
                     loans={d.loans || []}
                   />
                 )}
-                {tab === "tools" && <RigToolInventory key={id} id={id} />}
+                {tab === "tool" && <RigToolInventory key={id} id={id} />}
                 {tab === "pallet" && <StorageWorkspace warehouse={d.rig.warehouse_id} rigId={id} />}
                 {tab === "trip" && (
                   <>

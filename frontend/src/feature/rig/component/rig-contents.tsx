@@ -1,3 +1,4 @@
+import { RigConsumable } from "feature/rig/component/rig-consumable"
 import { RigEntryList } from "feature/rig/component/entry-list"
 import {
   batchRequest,
@@ -164,7 +165,7 @@ export function RigContents({
         action?.kind === "collect"
           ? "Collection recorded and stock updated"
           : mode === "allocate"
-            ? "Stock reserved; awaiting pickup"
+            ? "Consumable allocated to rig possession"
             : "Rig contents updated",
       )
       setMode(null)
@@ -297,7 +298,7 @@ export function RigContents({
     setBusy(true)
     try {
       const result = await api<BatchResult>(
-        `/rig-accounts/${id}/${mode === "allocate" ? "pickup" : "contents"}/batch`,
+        `/rig-accounts/${id}/${mode === "allocate" ? "consumables" : "contents"}/batch`,
         { method: "POST", body },
       )
       if (!result || !Array.isArray(result.items))
@@ -306,7 +307,7 @@ export function RigContents({
       await query.invalidateQueries()
       if (result.all_saved) {
         toast(
-          `${entries.length} ${mode === "allocate" ? "stock items reserved for pickup" : "tools / contents saved"}`,
+          `${entries.length} ${mode === "allocate" ? "consumable items allocated to rig possession" : "tools / contents saved"}`,
         )
         setMode(null)
       } else
@@ -336,12 +337,12 @@ export function RigContents({
   }
   return (
     <View style={{ gap: 12 }}>
-      <H3>Rig contents & pickup</H3>
+      <H3>Rig consumable & contents</H3>
       {staff && (
         <Row style={{ flexWrap: "wrap" }}>
           <Button
             testID="rig-allocate-stock"
-            title="Allocate stock for pickup"
+            title="Allocate consumable from warehouse"
             disabled={!warehouse}
             onPress={() => start("allocate")}
           />
@@ -353,15 +354,15 @@ export function RigContents({
           />
         </Row>
       )}
+      <RigConsumable id={id} warehouse={warehouse} />
       {q.isLoading ? (
         <Loading />
       ) : q.isError ? (
         <ErrorState message={q.error.message} onRetry={q.refetch} />
       ) : (
         <>
-          <H3>Awaiting pickup</H3>
-          {!q.data?.pickup.some((row) => !["collected", "cancelled"].includes(row.status)) && (
-            <Body>No pending allocation.</Body>
+          {!!q.data?.pickup.some((row) => !["collected", "cancelled"].includes(row.status)) && (
+            <H3>Previous pickup allocation</H3>
           )}
           {q.data?.pickup
             .filter((row) => !["collected", "cancelled"].includes(row.status))
@@ -411,22 +412,6 @@ export function RigContents({
                 )}
               </Card>
             ))}
-          <H3>Recorded product balance</H3>
-          <Body>
-            Issued minus recorded returns, including collected allocations. This is not a physical
-            stock count: materials used on site are not automatically deducted.
-          </Body>
-          {!q.data?.products.length && <Body>No product issues recorded.</Body>}
-          {q.data?.products.map((product) => (
-            <Card key={`${product.product_id}-${product.unit}`}>
-              <Body>
-                {product.name} · {product.sku}
-              </Body>
-              <Label>
-                {product.net} {product.unit} net issued · {product.returned} returned
-              </Label>
-            </Card>
-          ))}
           <H3>Rig tool list</H3>
           <Body>
             Record what this rig carries, including tools outside the product and equipment
@@ -520,7 +505,9 @@ export function RigContents({
                 </Label>
               </Card>
             ))}
-          <H3>Pickup history</H3>
+          {!!q.data?.pickup.some((row) => ["collected", "cancelled"].includes(row.status)) && (
+            <H3>Previous pickup history</H3>
+          )}
           {q.data?.pickup
             .filter((row) => ["collected", "cancelled"].includes(row.status))
             .map((row) => (
@@ -540,7 +527,7 @@ export function RigContents({
       >
         <H3>
           {mode === "allocate"
-            ? "Allocate stock · awaiting pickup"
+            ? "Allocate consumable · current rig possession"
             : tool
               ? "Edit rig contents"
               : "Add rig contents"}
@@ -558,7 +545,7 @@ export function RigContents({
           <>
             <Body>
               {mode === "allocate"
-                ? "Each product will be reserved for this rig. On-hand stock is deducted only when collection is confirmed."
+                ? "Confirm these consumables are being handed to the rig now. Warehouse stock will decrease immediately and the rig’s current balance will increase. For previously issued items, close this form and use Record existing balance instead."
                 : "Save these tools and contents to the rig list, with each item's details and history."}
             </Body>
             <Body>

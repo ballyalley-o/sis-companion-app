@@ -595,6 +595,9 @@ async def archive_bin(bid: str, body: BinArchiveIn, user=Depends(roles("admin"))
         return {"ok": True}
     if await db.stock.find_one({"bin_id": bid, "qty": {"$gt": 0}}) or (await bin_content_counts(db, [b]))[bid]["content_count"]:
         raise HTTPException(400, "Bin contains stock, stored equipment or pallets. Move its contents before archiving.")
+    from domain.rig.consumable import has_consumable_balance
+    if await has_consumable_balance(db,bin_id=bid):
+        raise HTTPException(409, "Use or return rig consumables linked to this source bin before archiving it")
     independent_tools = await db.tool_stock.find({"bin_id": bid}).to_list(None)
     if any(row.get("qty", 0) > 0 or any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in independent_tools):
         raise HTTPException(409, "Move or return the tool inventory linked to this bin before archiving it")

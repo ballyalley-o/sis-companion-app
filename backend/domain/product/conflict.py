@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
 from inventory_mode import INTERNAL
+from domain.rig.consumable import has_consumable_balance
 
 
 class ArchiveReplacementIn(BaseModel):
@@ -52,6 +53,8 @@ async def archive_blocker(db, pid):
     tool_rows = await db.stock.find({"product_id": pid, "rig_tool_holdings": {"$exists": True}}).to_list(None)
     if any(any(qty > 0 for qty in row.get("rig_tool_holdings", {}).values()) for row in tool_rows):
         return "Return all rig-held tools before archiving this product."
+    if await has_consumable_balance(db,product_id=pid):
+        return "Use or return current rig consumable balances before archiving this product."
     for collection, statuses, message in [
         (
             db.stock_requests,
