@@ -155,4 +155,4 @@ Print / save PDF uses A4 portrait with a prominent Take or Return heading. The r
 
 ### Record a packing-list tool already carried by a rig
 
-In **Rig accounts → Tool**, browse the separate catalogue, find the tool or equipment type and choose **Record with rig**. Enter a verified quantity and note, review and confirm. Existing warehouse inventory is not deducted. Add only quantities not already shown for that rig. Returning a directly recorded holding requires an active warehouse destination bin. See [Tool inventory](../tool/) for catalogue classification and the distinction from individually registered Equipment assets.
+In **Rig accounts → Tool**, browse the separate catalogue, find the tool or equipment type and choose **Add tool → Already with rig**. Enter a verified quantity and note, review and confirm. Existing warehouse inventory is not deducted. Add only quantities not already shown for that rig. Returning a directly recorded holding requires an active warehouse destination bin. See [Tool inventory](../tool/) for catalogue classification and the distinction from individually registered Equipment assets.

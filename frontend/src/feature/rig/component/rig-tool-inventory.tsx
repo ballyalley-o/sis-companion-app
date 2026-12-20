@@ -9,6 +9,7 @@ import {
   Body,
   Button,
   Card,
+  ChipRow,
   ErrorState,
   Field,
   H3,
@@ -69,6 +70,9 @@ export function RigToolInventory({ id }: { id: string }) {
     toast = useToast()
   const [search, setSearch] = useState(""),
     [browse, setBrowse] = useState(false)
+  const [selecting, setSelecting] = useState(false)
+  const [pickerSearch, setPickerSearch] = useState("")
+  const [pickerSource, setPickerSource] = useState<"existing" | "allocate">("existing")
   const [action, setAction] = useState<{
     item: Tool
     kind: "allocate" | "return" | "existing"
@@ -89,8 +93,14 @@ export function RigToolInventory({ id }: { id: string }) {
   )
   const start = (item: Tool, kind: "allocate" | "return" | "existing") => {
     setAction({ item, kind, ref: randomUUID() })
-    setOrigin(null)
-    setBin("")
+    const choices = item.locations.filter(
+      (row) =>
+        row.active && (kind === "allocate" ? row.available_quantity > 0 : row.rig_quantity > 0),
+    )
+    const initial = kind !== "existing" && choices.length === 1 ? choices[0] : null
+    setSelecting(false)
+    setOrigin(initial)
+    setBin(initial?.bin_id || "")
     setBinSearch("")
     setQuantity(String(kind === "existing" ? item.suggested_quantity || 1 : 1))
     setNote("")
@@ -152,6 +162,17 @@ export function RigToolInventory({ id }: { id: string }) {
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   )
+  const matches = (q.data?.items || []).filter((item) =>
+    `${item.name} ${item.code} ${item.category || ""} ${(item.aliases || []).join(" ")}`
+      .toLowerCase()
+      .includes(pickerSearch.trim().toLowerCase()),
+  )
+  const close = () => {
+    if (!busy) {
+      setSelecting(false)
+      setAction(null)
+    }
+  }
   return (
     <View style={{ gap: 16 }}>
       <H3>Tool inventory</H3>
@@ -159,6 +180,20 @@ export function RigToolInventory({ id }: { id: string }) {
         Recorded warehouse quantities and rig holdings in {q.data?.warehouse_id}. Record with rig is
         for previously unrecorded items already carried; it does not deduct warehouse inventory.
       </Body>
+      {staff && (
+        <Button
+          testID="rig-tool-add"
+          title="Add tool"
+          icon="plus"
+          disabled={!q.data?.warehouse_id}
+          onPress={() => {
+            setPickerSearch("")
+            setPickerSource("existing")
+            setAction(null)
+            setSelecting(true)
+          }}
+        />
+      )}
       <Field
         label="Find tool or equipment type"
         value={search}
@@ -174,7 +209,7 @@ export function RigToolInventory({ id }: { id: string }) {
         <Row>
           <Label style={{ flex: 2 }}>Item / code</Label>
           <Label style={{ flex: 1 }}>Warehouse / available</Label>
-          <Label style={{ flex: 1 }}>This rig / all rigs</Label>
+          <Label style={{ flex: 1 }}>With this rig</Label>
           <Label style={{ flex: 1 }}>Total recorded</Label>
           <Label style={{ flex: 2 }}>Action</Label>
         </Row>
@@ -204,9 +239,9 @@ export function RigToolInventory({ id }: { id: string }) {
                 ? "—"
                 : `${item.warehouse_quantity} / ${item.available_quantity}`}
             </Body>
-            <Body style={{ flex: desktop ? 1 : undefined }}>
-              {!desktop && "This rig / all rigs: "}
-              {item.rig_quantity} / {item.all_rig_quantity}
+            <Body style={{ flex: desktop ? 1 : undefined, fontWeight: "800" }}>
+              {!desktop && "With this rig: "}
+              {item.rig_quantity} {item.unit}
             </Body>
             <Body style={{ flex: desktop ? 1 : undefined }}>
               {!desktop && "Total recorded: "}
@@ -215,7 +250,7 @@ export function RigToolInventory({ id }: { id: string }) {
             {staff && (
               <View style={{ flex: desktop ? 2 : undefined, gap: 8 }}>
                 <Button
-                  title="Record with rig"
+                  title="Add quantity"
                   testID={`tool-existing-${item.tool_id}`}
                   variant="secondary"
                   onPress={() => start(item, "existing")}
@@ -263,29 +298,79 @@ export function RigToolInventory({ id }: { id: string }) {
       ))}
       {!q.data?.history.length && <Body>No tool movements recorded.</Body>}
       <Sheet
-        visible={!!action}
-        onClose={() => {
-          if (!busy) setAction(null)
-        }}
+        visible={selecting || !!action}
+        onClose={close}
         header={
           <Row>
             <H3>
-              {action?.kind === "existing"
-                ? "Record with rig"
-                : action?.kind === "return"
-                  ? "Return tool"
-                  : "Allocate tool"}
+              {selecting
+                ? "Add tool to rig"
+                : action?.kind === "existing"
+                  ? "Add tool quantity"
+                  : action?.kind === "return"
+                    ? "Return tool"
+                    : "Allocate tool"}
             </H3>
-            <Button title="Close" variant="ghost" disabled={busy} onPress={() => setAction(null)} />
+            <Button title="Close" variant="ghost" disabled={busy} onPress={close} />
           </Row>
         }
       >
-        {action && (
+        {selecting ? (
+          <View style={{ gap: 12 }}>
+            <ChipRow
+              testIDPrefix="rig-tool-add-source"
+              value={pickerSource}
+              onChange={(value) => setPickerSource(value === "allocate" ? "allocate" : "existing")}
+              options={[
+                { value: "existing", label: "Already with rig" },
+                { value: "allocate", label: "From warehouse" },
+              ]}
+            />
+            <Body>
+              {pickerSource === "existing"
+                ? "Add a quantity already carried by this rig. Warehouse inventory stays unchanged."
+                : "Allocate from recorded warehouse inventory. The quantity moves to this rig when confirmed."}
+            </Body>
+            <Field
+              testID="rig-tool-add-search"
+              label="Choose tool or equipment type"
+              placeholder="Search name, code or category"
+              value={pickerSearch}
+              onChangeText={setPickerSearch}
+            />
+            <Label>
+              {Math.min(matches.length, 20)} of {matches.length} matching entries shown
+            </Label>
+            {matches.slice(0, 20).map((item) => (
+              <Button
+                key={item.tool_id}
+                testID={`rig-tool-add-select-${item.tool_id}`}
+                title={`${item.name} · ${item.code}${pickerSource === "allocate" ? ` · ${item.available_quantity} ${item.unit} available` : ""}`}
+                variant="secondary"
+                disabled={pickerSource === "allocate" && item.available_quantity <= 0}
+                onPress={() => start(item, pickerSource)}
+              />
+            ))}
+            {!matches.length && (
+              <Body>
+                No catalogue match. Try another name or add the definition in the main Tool module.
+              </Body>
+            )}
+            {matches.length > 20 && (
+              <Body>
+                Refine the search to find another entry. Search includes the whole catalogue.
+              </Body>
+            )}
+          </View>
+        ) : action ? (
           <View style={{ gap: 16 }}>
             <H3>{action.item.name}</H3>
             <Body>
               {action.item.code} · {action.item.unit}
             </Body>
+            <Label>
+              Currently with this rig: {action.item.rig_quantity} {action.item.unit}
+            </Label>
             {!!action.item.note && <Body>{action.item.note}</Body>}
             <Body>
               {action.kind === "existing"
@@ -346,7 +431,7 @@ export function RigToolInventory({ id }: { id: string }) {
                 )}
                 <Field
                   testID="tool-movement-quantity"
-                  label={`Quantity (${action.item.unit})`}
+                  label={`${action.kind === "return" ? "Quantity to return" : action.kind === "allocate" ? "Quantity to allocate" : "Quantity to add"} (${action.item.unit})`}
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="decimal-pad"
@@ -372,6 +457,12 @@ export function RigToolInventory({ id }: { id: string }) {
                   {needsBin ? ` → ${bins.data?.find((row) => row.id === bin)?.code || bin}` : ""}
                 </Body>
                 <Body>{note}</Body>
+                <Label>
+                  Expected rig balance after saving:{" "}
+                  {action.item.rig_quantity +
+                    (action.kind === "return" ? -Number(quantity) : Number(quantity))}{" "}
+                  {action.item.unit}
+                </Label>
                 <Body>
                   {action.kind === "existing"
                     ? "Adds the actual rig quantity to the recorded total. Warehouse inventory and product stock do not change."
@@ -387,7 +478,7 @@ export function RigToolInventory({ id }: { id: string }) {
               </>
             )}
           </View>
-        )}
+        ) : null}
       </Sheet>
     </View>
   )
