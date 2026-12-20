@@ -34,6 +34,28 @@ class StorageTest(unittest.IsolatedAsyncioTestCase):
     def move_body(self,**kwargs):
         return StorageMove(action=kwargs.pop('action','move'),bin_id=kwargs.pop('bin_id','b'),expected_version=kwargs.pop('expected_version',0),reason='Pallet physically relocated',confirm=True,**kwargs)
 
+    async def test_rig_storage_accepts_all_location_types_and_preserves_guards(self):
+        await self.db.rigs.insert_one({'id':'rig','number':'RIG-21','warehouse_id':'QLD','active':True})
+        codes=['SEC4-L1-B06','YARD-P01','GPC07-L1-B01','STOREROOM-SHELF']
+        for index,code in enumerate(codes):
+            await self.db.bins.insert_one({'id':f'any-{index}','code':code,'warehouse_id':'QLD','active':True})
+        row=await self.service.create(self.create_body(rig_id='rig',bin_id='any-0'),self.user)
+        for index in range(1,len(codes)):
+            row=await self.service.move(row['id'],self.move_body(bin_id=f'any-{index}',expected_version=row.get('version',0)),self.user)
+            self.assertEqual(row['bin_code'],codes[index])
+        self.assertEqual(row['rig_id'],'rig')
+        self.assertEqual(len(row['history']),4)
+        await self.db.bins.insert_many([{'id':'inactive','code':'C10','warehouse_id':'QLD','active':False},{'id':'wrong-state','code':'YARD','warehouse_id':'NSW','active':True}])
+        for identity in ['inactive','wrong-state']:
+            with self.assertRaises(HTTPException) as caught:
+                await self.service.move(row['id'],self.move_body(bin_id=identity,expected_version=row['version']),self.user)
+            self.assertEqual(caught.exception.status_code,422)
+        await self.db.stock.insert_one({'bin_id':'any-0','qty':3})
+        with self.assertRaises(HTTPException) as caught:
+            await self.service.move(row['id'],self.move_body(bin_id='any-0',expected_version=row['version']),self.user)
+        self.assertEqual(caught.exception.status_code,409)
+        self.assertEqual((await self.db.pallet_allocations.find_one({'id':row['id']}))['bin_code'],codes[-1])
+
     async def test_store_move_release_and_restore_preserve_history_without_products(self):
         row=await self.service.create(self.create_body(nicknames=['Drill tools']),self.user)
         self.assertEqual(await self.db.products.count_documents({}),0)

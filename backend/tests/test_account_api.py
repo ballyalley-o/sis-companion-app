@@ -177,23 +177,24 @@ class AccountTest(unittest.TestCase):
         payload["rig_id"] = "rq"
         self.assertEqual(self.client.patch("/api/users/d/assignment", json=payload, headers={"x-test-user": "a"}).status_code, 200)
 
-    def test_pallet_is_staff_only_operations_only_and_unique(self):
+    def test_pallet_is_staff_only_any_active_location_and_unique(self):
         payload = dict(reference="PAL-1", bin_id="op", description="Rig supplies")
         self.assertEqual(self.client.post("/api/rig-accounts/rq/pallet", json=payload).status_code, 403)
         payload["bin_id"] = "cons"
-        self.assertEqual(self.client.post("/api/rig-accounts/rq/pallet", json=payload, headers={"x-test-user": "s"}).status_code, 422)
+        self.assertEqual(self.client.post("/api/rig-accounts/rq/pallet", json=payload, headers={"x-test-user": "s"}).status_code, 200)
         payload["bin_id"] = "op"
+        payload["reference"] = "PAL-2"
         self.assertEqual(self.client.post("/api/rig-accounts/rq/pallet", json=payload, headers={"x-test-user": "s"}).status_code, 200)
         self.assertEqual(self.client.post("/api/rig-accounts/rq/pallet", json=payload, headers={"x-test-user": "s"}).status_code, 409)
         self.assertEqual(self.client.post("/api/rig-accounts/rn/pallet", json=payload, headers={"x-test-user": "s"}).status_code, 403)
 
-    def test_pallet_uses_configured_operations_section(self):
+    def test_pallet_accepts_active_location_outside_layout_operations_section(self):
         self.db.warehouse_layouts.rows.append({"_id": "QLD", "sections": [{"code": "SEC9", "area": "Operations", "bays_per_level": [2]}]})
         self.db.bins.rows.append({"id": "custom", "warehouse_id": "QLD", "code": "SEC9-L1-B02", "active": True})
         response = self.client.post("/api/rig-accounts/rq/pallet", json={"reference": "NEW-SECTION", "bin_id": "custom"}, headers={"x-test-user": "s"})
         self.assertEqual(response.status_code, 200)
         old = self.client.post("/api/rig-accounts/rq/pallet", json={"reference": "OLD-SECTION", "bin_id": "op"}, headers={"x-test-user": "s"})
-        self.assertEqual(old.status_code, 422)
+        self.assertEqual(old.status_code, 200)
 
     def test_pallet_release_preserves_record(self):
         created = self.client.post("/api/rig-accounts/rq/pallet", json={"reference": "PAL-1", "bin_id": "op"}, headers={"x-test-user": "s"}).json()
