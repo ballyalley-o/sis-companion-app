@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.23.1",
+    "date": "2026-12-21",
+    "title": "Rig storage across warehouse locations",
+    "notes": [
+      "Rig storage is no longer restricted to SEC1 or Operations racks. Choose any active, clear location in the selected warehouse, including other sections, yard positions, containers and the storeroom.",
+      "Rig access, warehouse boundaries, occupied-location protection, movement review, version checks and storage history remain enforced."
+    ]
+  },
+  {
     "version": "1.23.0",
     "date": "2026-12-20",
     "title": "Compact rig account directory",

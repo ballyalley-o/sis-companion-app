@@ -67,14 +67,10 @@ export function StorageEditor({
     record?.department || (record?.rig_number ? rigOptionLabel(record.rig_number) : "Unassigned"),
   )
   const [assignmentValid, setAssignmentValid] = useState(true)
-  const effectiveRig = details ? allocation.rig_id : record?.rig_id || rigId
   const release = action === "release"
-  const target = bins.data?.find((bin) => bin.id === destination)
+  const target = bins.data?.find((bin) => bin.id === destination && bin.active !== false)
   const matches = suggestBin(
-    (bins.data || []).filter(
-      (bin) =>
-        (!effectiveRig || bin.area?.toLowerCase() === "operations") && bin.id !== record?.bin_id,
-    ),
+    (bins.data || []).filter((bin) => bin.id !== record?.bin_id),
     search,
   )
   const invalid =
@@ -240,7 +236,7 @@ export function StorageEditor({
               <Label>Destination: {target?.code || "Choose a clear bin"}</Label>
               <Field
                 testID="storage-bin-search"
-                label="Find storage bin"
+                label="Find storage location"
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Code or nickname"

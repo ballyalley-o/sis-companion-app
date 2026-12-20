@@ -96,7 +96,7 @@ export default function RigAccountList() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header title="Rig accounts" subtitle="Crew, Operations pallets & activity" />
+      <Header title="Rig accounts" subtitle="Crew, storage & activity" />
       <TabStrip
         testIDPrefix="rig-list-tab"
         value={tab}
