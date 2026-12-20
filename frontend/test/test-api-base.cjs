@@ -21,6 +21,7 @@ async function main() {
     vm.runInNewContext(source, {
       exports,
       require: name => {
+        if (name === 'lib/reason-suggestion') return {reasonAccount:()=>'',rememberReason:()=>{}}
         if (name === 'config/global.config') return config
         if (name === 'react-native') return { Platform: { OS: 'web' } }
         if (name === 'util/storage') return { storage: { secureSet: async () => {} } }

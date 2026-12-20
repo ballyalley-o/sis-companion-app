@@ -10,6 +10,7 @@ let active='',cursor=0,changed=false
 const palette={muted:'#666',brandPrimary:'#999'}
 const source=fs.readFileSync(path.join(__dirname,'../src/component/ui.tsx'),'utf8')
 vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:exported,require:name=>{
+ if(name==='component/reason-suggestion')return {ReasonSuggestion:'ReasonSuggestion'}
  if(name==='component/help-link')return {HelpLink:'HelpLink'}
  if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
  if (name === 'react/jsx-runtime')return require(name)
