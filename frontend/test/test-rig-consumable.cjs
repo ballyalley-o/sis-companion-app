@@ -5,7 +5,8 @@ let state=[], cursor=0, calls=[], sequence=0, fail=false
 const product={product_id:'p',name:'PVC',sku:'PVC1',unit:'ea',quantity:7,locations:[{source:'warehouse',bin_id:'b',bin_code:'SEC4-L1-B06',quantity:4},{source:'existing',bin_id:'',bin_code:'Existing rig balance',quantity:3}]}
 const {RigConsumable}=source('src/feature/rig/component/rig-consumable.tsx',{
  'react':{useState(initial){const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}},
- 'react-native':{View:'View'},'expo-crypto':{randomUUID:()=>`consumable-client-${++sequence}`},
+ 'feature/equipment/component/record-table':{RecordTable:'RecordTable'},
+ 'react-native':{View:'View',useWindowDimensions:()=>({width:390})},'expo-crypto':{randomUUID:()=>`consumable-client-${++sequence}`},
  '@tanstack/react-query':{useQueryClient:()=>({invalidateQueries:async()=>{}})},
  'lib/api':{api:async(path,options)=>{calls.push({path,...options});if(fail){fail=false;throw Error('Interrupted response')}return{ok:true}}},
  'lib/hook':{fmtDate:v=>v,useApi:path=>({data:!path?undefined:path?.startsWith('/products')?[{id:'p',name:'PVC',sku:'PVC1',unit:'ea'}]:path?.startsWith('/bins')?[{id:'b2',code:'YARD'}]:{items:[product],history:[]}})},
