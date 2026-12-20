@@ -1,3 +1,4 @@
+import { ReasonSuggestion } from "component/reason-suggestion"
 import { warehouseOptions } from "config/warehouse"
 import { HelpLink } from "component/help-link"
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
@@ -61,9 +62,9 @@ function variantColors(c: ThemeColors, v: Variant) {
   }
 }
 
-export function Button({ title, onPress, variant = "primary", icon, loading, disabled, large, style, testID }: {
+export function Button({ title, onPress, variant = "primary", icon, loading, disabled, large, compact, style, testID }: {
   title: string; onPress: () => void; variant?: Variant; icon?: IconName; loading?: boolean; disabled?: boolean
-  large?: boolean; style?: StyleProp<ViewStyle>; testID?: string
+  compact?: boolean; large?: boolean; style?: StyleProp<ViewStyle>; testID?: string
 }) {
   const s = useStyles()
   const { colors } = useTheme()
@@ -76,10 +77,10 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
       accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading) }}
       disabled={off}
       onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); onPress() }}
-      style={({ pressed }) => [s.btn, large && s.btnLg, { backgroundColor: v.bg, borderWidth: 2, borderColor: v.bd, opacity: off ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}
+      style={({ pressed }) => [s.btn, large && s.btnLg, { backgroundColor: v.bg, borderWidth: 2, borderColor: v.bd, opacity: off ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }, compact && { minHeight: 34, paddingVertical: 5, paddingHorizontal: 10, borderWidth: 1, gap: 5 }, style]}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : icon ? <Icon name={icon} size={large ? 28 : 22} color={v.fg} /> : null}
-      <Text style={[s.btnText, { color: v.fg }, large && { fontSize: 24 }]}>{title}</Text>
+      <Text style={[s.btnText, { color: v.fg }, large && { fontSize: 24 }, compact && { fontSize: 12, fontFamily: fonts.text, letterSpacing: 0 }]}>{title}</Text>
     </Pressable>
   )
 }
@@ -209,6 +210,7 @@ export function Field({ label, style, passwordToggleTestID, ...props }: TextInpu
         <Icon name={revealed ? "eye-off" : "eye"} size={22} color={colors.muted} />
       </Pressable>
     </View> : input}
+    {!isPassword && label && /reason|condition note/i.test(label) && props.editable !== false && props.onChangeText && <ReasonSuggestion value={props.value} onChange={props.onChangeText} />}
   </View>
 }
 

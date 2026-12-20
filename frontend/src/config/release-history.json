@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.21.0",
+    "date": "2026-12-20",
+    "title": "Compact tool inventory and table sorting",
+    "notes": [
+      "Tool inventory and rig-held tools use compact desktop tables with sticky headers and inline actions. Tool inventory includes availability filters and ascending/descending sorting.",
+      "Click sortable headers in Tool, Stock, Order, Equipment Register, Handover Log and stock count tables. Order and equipment sorting runs before pagination; action and calculated loan-tracker columns remain unsorted.",
+      "Administrators get compact reason/condition-note suggestions, including Stocktake and Stock correction. Recent and common notes are saved per account on this device after successful changes; notes remain editable and require normal review and confirmation."
+    ]
+  },
+  {
     "version": "1.20.0",
     "date": "2026-12-20",
     "title": "Direct tool quantity entry in rig accounts",

@@ -1,6 +1,13 @@
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { CurrentOwner } from "feature/equipment/component/current-owner"
-import { columns, tone, type ViewKind, type RecordRow, type Result, type Column } from "feature/equipment/model/record"
+import {
+  columns,
+  tone,
+  type ViewKind,
+  type RecordRow,
+  type Result,
+  type Column,
+} from "feature/equipment/model/record"
 import { EquipmentCreate } from "feature/equipment/component/equipment-create"
 import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
 import { changeEquipmentPage, equipmentPage } from "feature/equipment/model/pagination"
@@ -55,7 +62,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const focused = usePathname() === "/equipment"
   const toast = useToast()
   const query = useQueryClient()
-  const creation = useEquipmentCreate(user?.warehouse_id || "QLD", { refresh: () => query.invalidateQueries(), notify: toast, open: id => router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id } }) })
+  const creation = useEquipmentCreate(user?.warehouse_id || "QLD", {
+    refresh: () => query.invalidateQueries(),
+    notify: toast,
+    open: (id) => router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id } }),
+  })
   const [view, setView] = useState<ViewKind>(initialFilter === "all" ? "registry" : "loan")
   const [warehouse, setWarehouse] = useState(
     isRegionalManager(user) ? user.warehouse_id || "QLD" : "",
@@ -71,10 +82,20 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [expanded, setExpanded] = useState<string | null>(null)
   const [locationSearch, setLocationSearch] = useState("")
   const [printing, setPrinting] = useState<string | null>(null)
-  const scope = JSON.stringify([view, warehouse, search.trim(), locationSearch.trim(), filter, equipmentType, maintenance, sort, direction])
+  const scope = JSON.stringify([
+    view,
+    warehouse,
+    search.trim(),
+    locationSearch.trim(),
+    filter,
+    equipmentType,
+    maintenance,
+    sort,
+    direction,
+  ])
   const page = equipmentPage(pagination, scope)
   const setPage = (update: number | ((page: number) => number)) =>
-    setPagination(current => changeEquipmentPage(current, scope, update))
+    setPagination((current) => changeEquipmentPage(current, scope, update))
   // Reset the cursor with the query, never request a new search at an old page.
   if (pagination.scope !== scope) setPagination({ scope, page: 1 })
   const data = useApi<Result>(
@@ -90,6 +111,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   }[view]
   const changeView = (value: ViewKind) => {
     setView(value)
+    setSort(value === "handover" ? "event_time" : "code")
+    setDirection(value === "handover" ? "desc" : "asc")
     setPage(1)
   }
   const open = (row: RecordRow) =>
@@ -475,6 +498,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             columns={[
               ...columns[view].map((column) => ({
                 label: column.label,
+                sortKey: column.sortKey,
                 width:
                   (
                     {
@@ -492,6 +516,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               })),
               { label: "Action", width: 128, render: actions },
             ]}
+            sort={{ key: sort, direction: direction as "asc" | "desc" }}
+            onSort={(value) => {
+              setSort(value.key)
+              setDirection(value.direction)
+            }}
             rows={data.data.items}
             rowKey={(row) => row.id}
             maxHeight={Math.max(280, height * 0.65)}
@@ -645,7 +674,10 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }}
             options={[
               { value: "", label: "All" },
-              ...(options.data?.type || []).map((value) => ({ value, label: warehouseLabel(value) })),
+              ...(options.data?.type || []).map((value) => ({
+                value,
+                label: warehouseLabel(value),
+              })),
             ]}
           />
           <Label>Maintenance</Label>
@@ -658,7 +690,10 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }}
             options={[
               { value: "", label: "All" },
-              ...(options.data?.maintenance || []).map((value) => ({ value, label: warehouseLabel(value) })),
+              ...(options.data?.maintenance || []).map((value) => ({
+                value,
+                label: warehouseLabel(value),
+              })),
             ]}
           />
           <Label>Sort by</Label>
@@ -669,13 +704,33 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               setSort(value)
               setPage(1)
             }}
-            options={[
-              { value: "code", label: "Kit ID" },
-              { value: "name", label: "Name" },
-              { value: "registration_expiry", label: "Rego expiry" },
-              { value: "next_service_date", label: "Next service" },
-              { value: "maintenance_status", label: "Maintenance" },
-            ]}
+            options={
+              view === "handover"
+                ? columns.handover
+                    .filter((column) => column.sortKey)
+                    .map((column) => ({ value: column.sortKey!, label: column.label }))
+                : [
+                    { value: "code", label: "Kit ID" },
+                    { value: "name", label: "Name" },
+                    { value: "registration_expiry", label: "Rego expiry" },
+                    { value: "next_service_date", label: "Next service" },
+                    { value: "maintenance_status", label: "Maintenance" },
+                    ...(view === "registry"
+                      ? columns.registry
+                          .filter(
+                            (column) =>
+                              column.sortKey &&
+                              ![
+                                "code",
+                                "name",
+                                "registration_expiry",
+                                "maintenance_status",
+                              ].includes(column.sortKey),
+                          )
+                          .map((column) => ({ value: column.sortKey!, label: column.label }))
+                      : []),
+                  ]
+            }
           />
           <ChipRow
             testIDPrefix="asset-direction"
@@ -704,7 +759,17 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <Button title="Done" onPress={() => setTools(false)} />
         </View>
       </Sheet>
-      <EquipmentCreate model={creation} focused={focused} desktop={desktop} admin={user?.role === "admin"} warehouses={isRegionalManager(user) ? [user.warehouse_id || "QLD"] : warehouseIds} options={options} onManageTypes={() => router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })} />
+      <EquipmentCreate
+        model={creation}
+        focused={focused}
+        desktop={desktop}
+        admin={user?.role === "admin"}
+        warehouses={isRegionalManager(user) ? [user.warehouse_id || "QLD"] : warehouseIds}
+        options={options}
+        onManageTypes={() =>
+          router.push({ pathname: PATH.SETTING, params: { section: "equipment" } })
+        }
+      />
     </View>
   )
 }

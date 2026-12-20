@@ -1,3 +1,6 @@
+import { SortControl } from "component/table/sort-control"
+import { RecordTable } from "feature/equipment/component/record-table"
+import { sortRows, Sort } from "component/table/sort"
 import { useState } from "react"
 import { randomUUID } from "expo-crypto"
 import { View, useWindowDimensions } from "react-native"
@@ -81,6 +84,7 @@ export function RigToolInventory({ id }: { id: string }) {
   const [origin, setOrigin] = useState<Location | null>(null)
   const [bin, setBin] = useState(""),
     [binSearch, setBinSearch] = useState("")
+  const [sort, setSort] = useState<Sort>({ key: "name", direction: "asc" })
   const [quantity, setQuantity] = useState("1"),
     [note, setNote] = useState("")
   const [review, setReview] = useState(false),
@@ -205,75 +209,173 @@ export function RigToolInventory({ id }: { id: string }) {
         variant="secondary"
         onPress={() => setBrowse(!browse)}
       />
-      {desktop && (
-        <Row>
-          <Label style={{ flex: 2 }}>Item / code</Label>
-          <Label style={{ flex: 1 }}>Warehouse / available</Label>
-          <Label style={{ flex: 1 }}>With this rig</Label>
-          <Label style={{ flex: 1 }}>Total recorded</Label>
-          <Label style={{ flex: 2 }}>Action</Label>
-        </Row>
-      )}
-      {items.map((item) => (
-        <Card key={item.tool_id}>
-          <View
-            style={{
-              flexDirection: desktop ? "row" : "column",
-              gap: 12,
-              alignItems: desktop ? "center" : undefined,
-            }}
-          >
-            <View style={{ flex: desktop ? 2 : undefined }}>
-              <H3>{item.name}</H3>
-              <Body>
-                {item.code} · {item.unit}
-              </Body>
-              <Label>
-                {item.kind === "equipment" ? "Equipment type" : "Tool"}
-                {item.category ? ` · ${item.category}` : ""}
-              </Label>
-            </View>
-            <Body style={{ flex: desktop ? 1 : undefined }}>
-              {!desktop && "Warehouse / available: "}
-              {item.quantity_recorded === false
-                ? "—"
-                : `${item.warehouse_quantity} / ${item.available_quantity}`}
-            </Body>
-            <Body style={{ flex: desktop ? 1 : undefined, fontWeight: "800" }}>
-              {!desktop && "With this rig: "}
-              {item.rig_quantity} {item.unit}
-            </Body>
-            <Body style={{ flex: desktop ? 1 : undefined }}>
-              {!desktop && "Total recorded: "}
-              {item.quantity_recorded === false ? "—" : item.total_quantity}
-            </Body>
-            {staff && (
-              <View style={{ flex: desktop ? 2 : undefined, gap: 8 }}>
-                <Button
-                  title="Add quantity"
-                  testID={`tool-existing-${item.tool_id}`}
-                  variant="secondary"
-                  onPress={() => start(item, "existing")}
-                />
-                <Row style={{ flexWrap: "wrap" }}>
-                  <Button
-                    title="Allocate"
-                    variant="ghost"
-                    disabled={item.available_quantity <= 0}
-                    onPress={() => start(item, "allocate")}
-                  />
-                  <Button
-                    title="Return"
-                    variant="ghost"
-                    disabled={item.rig_quantity <= 0}
-                    onPress={() => start(item, "return")}
-                  />
-                </Row>
+      <SortControl
+        prefix="rig-tool"
+        value={sort}
+        onChange={setSort}
+        options={[
+          { value: "name", label: "Name" },
+          { value: "available_quantity", label: "Available" },
+          { value: "rig_quantity", label: "With this rig" },
+          { value: "total_quantity", label: "Total recorded" },
+        ]}
+      />
+      {desktop ? (
+        <RecordTable<Tool>
+          label="Rig tool inventory"
+          rows={sortRows(items, sort, (item, key) => item[key as keyof Tool] as string | number)}
+          rowKey={(item) => item.tool_id}
+          sort={sort}
+          onSort={setSort}
+          maxHeight={560}
+          columns={[
+            {
+              label: "Item",
+              sortKey: "name",
+              width: 260,
+              render: (item) => (
+                <View>
+                  <Body style={{ fontSize: 13, fontWeight: "700" }}>{item.name}</Body>
+                  <Body style={{ fontSize: 11 }}>
+                    {item.code} · {item.category || "Tool"}
+                  </Body>
+                </View>
+              ),
+            },
+            {
+              label: "Warehouse / available",
+              sortKey: "available_quantity",
+              width: 155,
+              render: (item) => (
+                <Body style={{ fontSize: 13 }}>
+                  {item.quantity_recorded === false
+                    ? "—"
+                    : `${item.warehouse_quantity} / ${item.available_quantity}`}
+                </Body>
+              ),
+            },
+            {
+              label: "With this rig",
+              sortKey: "rig_quantity",
+              width: 110,
+              render: (item) => (
+                <Body style={{ fontSize: 13, fontWeight: "800" }}>
+                  {item.rig_quantity} {item.unit}
+                </Body>
+              ),
+            },
+            {
+              label: "Total recorded",
+              sortKey: "total_quantity",
+              width: 110,
+              render: (item) => (
+                <Body style={{ fontSize: 13 }}>
+                  {item.quantity_recorded === false ? "—" : item.total_quantity}
+                </Body>
+              ),
+            },
+            ...(staff
+              ? [
+                  {
+                    label: "Action",
+                    width: 290,
+                    render: (item: Tool) => (
+                      <Row style={{ gap: 2, flexWrap: "wrap" }}>
+                        <Button
+                          title="Add quantity"
+                          testID={`tool-existing-${item.tool_id}`}
+                          variant="secondary"
+                          compact
+                          style={{ minHeight: 34, paddingVertical: 4, paddingHorizontal: 6 }}
+                          onPress={() => start(item, "existing")}
+                        />
+                        <Button
+                          title="Allocate"
+                          variant="ghost"
+                          compact
+                          style={{ minHeight: 34, paddingVertical: 4, paddingHorizontal: 6 }}
+                          disabled={item.available_quantity <= 0}
+                          onPress={() => start(item, "allocate")}
+                        />
+                        <Button
+                          title="Return"
+                          variant="ghost"
+                          compact
+                          style={{ minHeight: 34, paddingVertical: 4, paddingHorizontal: 6 }}
+                          disabled={item.rig_quantity <= 0}
+                          onPress={() => start(item, "return")}
+                        />
+                      </Row>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ) : null}
+      {!desktop &&
+        sortRows(items, sort, (item, key) => item[key as keyof Tool] as string | number).map(
+          (item) => (
+            <Card key={item.tool_id} style={{ padding: 12, gap: 6 }}>
+              <View
+                style={{
+                  flexDirection: desktop ? "row" : "column",
+                  gap: 12,
+                  alignItems: desktop ? "center" : undefined,
+                }}
+              >
+                <View style={{ flex: desktop ? 2 : undefined }}>
+                  <H3 style={{ fontSize: 16 }}>{item.name}</H3>
+                  <Body>
+                    {item.code} · {item.unit}
+                  </Body>
+                  <Label>
+                    {item.kind === "equipment" ? "Equipment type" : "Tool"}
+                    {item.category ? ` · ${item.category}` : ""}
+                  </Label>
+                </View>
+                <Body style={{ flex: desktop ? 1 : undefined }}>
+                  {!desktop && "Warehouse / available: "}
+                  {item.quantity_recorded === false
+                    ? "—"
+                    : `${item.warehouse_quantity} / ${item.available_quantity}`}
+                </Body>
+                <Body style={{ flex: desktop ? 1 : undefined, fontWeight: "800" }}>
+                  {!desktop && "With this rig: "}
+                  {item.rig_quantity} {item.unit}
+                </Body>
+                <Body style={{ flex: desktop ? 1 : undefined }}>
+                  {!desktop && "Total recorded: "}
+                  {item.quantity_recorded === false ? "—" : item.total_quantity}
+                </Body>
+                {staff && (
+                  <View style={{ flex: desktop ? 2 : undefined, gap: 8 }}>
+                    <Button
+                      title="Add quantity"
+                      testID={`tool-existing-${item.tool_id}`}
+                      variant="secondary"
+                      onPress={() => start(item, "existing")}
+                    />
+                    <Row style={{ flexWrap: "wrap" }}>
+                      <Button
+                        title="Allocate"
+                        variant="ghost"
+                        disabled={item.available_quantity <= 0}
+                        onPress={() => start(item, "allocate")}
+                      />
+                      <Button
+                        title="Return"
+                        variant="ghost"
+                        disabled={item.rig_quantity <= 0}
+                        onPress={() => start(item, "return")}
+                      />
+                    </Row>
+                  </View>
+                )}
               </View>
-            )}
-          </View>
-        </Card>
-      ))}
+            </Card>
+          ),
+        )}
       {!items.length && (
         <Body>
           No recorded tool holdings found. Browse the catalogue to assign a tool or equipment type

@@ -1,3 +1,5 @@
+import { RecordTable } from "feature/equipment/component/record-table"
+import { sortRows, Sort } from "component/table/sort"
 import { PackingCatalogue } from "feature/tool/component/packing-catalogue"
 import { useState } from "react"
 import { randomUUID } from "expo-crypto"
@@ -80,6 +82,9 @@ export function ToolInventoryScreen() {
   const [kind, setKind] = useState("tool"),
     [category, setCategory] = useState("")
   const [kindFilter, setKindFilter] = useState("all")
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [availability, setAvailability] = useState("all")
+  const [sort, setSort] = useState<Sort>({ key: "name", direction: "asc" })
   const [name, setName] = useState(""),
     [code, setCode] = useState(""),
     [unit, setUnit] = useState("ea"),
@@ -112,6 +117,56 @@ export function ToolInventoryScreen() {
     setNote("")
     setReview(false)
   }
+  const items = sortRows(
+    (q.data?.items || []).filter(
+      (item) =>
+        (kindFilter === "all" || (item.kind || "tool") === kindFilter) &&
+        (availability === "all" ||
+          (availability === "available" && item.available_quantity > 0) ||
+          (availability === "low" &&
+            item.quantity_recorded !== false &&
+            item.available_quantity <= item.minimum_quantity) ||
+          (availability === "unrecorded" && item.quantity_recorded === false)) &&
+        `${item.name} ${item.code} ${(item.aliases || []).join(" ")} ${item.category || ""}`
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()),
+    ),
+    sort,
+    (item, key) =>
+      ["warehouse_quantity", "all_rig_quantity", "total_quantity"].includes(key) &&
+      item.quantity_recorded === false
+        ? null
+        : (item[key as keyof Tool] as string | number),
+  )
+  const quantityCell = (
+    item: Tool,
+    key: "warehouse_quantity" | "all_rig_quantity" | "total_quantity",
+  ) => (
+    <Body style={{ fontSize: 13 }}>
+      {item.quantity_recorded === false ? "—" : `${item[key]} ${item.unit}`}
+    </Body>
+  )
+  const actions = (item: Tool) =>
+    staff ? (
+      <Row style={{ gap: 4, flexWrap: "wrap" }}>
+        <Button
+          title="Quantity"
+          variant="secondary"
+          compact
+          style={{ minHeight: desktop ? 34 : 44, paddingVertical: 4, paddingHorizontal: 8 }}
+          onPress={() => open("count", item)}
+        />
+        {(unrestricted || item.home_warehouse_id === warehouse) && (
+          <Button
+            title="Edit"
+            variant="ghost"
+            compact
+            style={{ minHeight: desktop ? 34 : 44, paddingVertical: 4, paddingHorizontal: 8 }}
+            onPress={() => open("edit", item)}
+          />
+        )}
+      </Row>
+    ) : null
   const selected = bins.data?.find((row) => row.id === bin)
   const expected =
     editor?.tool?.locations.find((row) => row.bin_id === bin)?.warehouse_quantity || 0
@@ -291,78 +346,91 @@ export function ToolInventoryScreen() {
               onChangeText={setSearch}
               placeholder="Tool name or code"
             />
-            {desktop && (
-              <Row>
-                <Label style={{ flex: 2 }}>Tool</Label>
-                <Label style={{ flex: 1 }}>Warehouse</Label>
-                <Label style={{ flex: 1 }}>With rigs</Label>
-                <Label style={{ flex: 1 }}>Total owned</Label>
-                <Label style={{ flex: 2 }}>Manage</Label>
-              </Row>
-            )}
-            {(q.data?.items || [])
-              .filter(
-                (item) =>
-                  (kindFilter === "all" || (item.kind || "tool") === kindFilter) &&
-                  `${item.name} ${item.code} ${(item.aliases || []).join(" ")} ${item.category || ""}`
-                    .toLowerCase()
-                    .includes(search.trim().toLowerCase()),
-              )
-              .map((item) => (
-                <Card key={item.tool_id}>
-                  <View
-                    style={{
-                      flexDirection: desktop ? "row" : "column",
-                      alignItems: desktop ? "center" : undefined,
-                      gap: 12,
-                    }}
-                  >
-                    <View style={{ flex: desktop ? 2 : undefined }}>
-                      <H3>{item.name}</H3>
-                      <Body>
-                        {item.code} · {item.unit}
-                      </Body>
-                      <Label>
-                        {item.kind === "equipment" ? "Equipment type" : "Tool"}
-                        {item.category ? ` · ${item.category}` : ""}
-                      </Label>
-                      {item.quantity_recorded === false && <Body>Quantity not recorded</Body>}
-                      {item.minimum_quantity > 0 &&
-                        item.available_quantity <= item.minimum_quantity && (
-                          <Label>Low tool availability · minimum {item.minimum_quantity}</Label>
-                        )}
-                    </View>
-                    <Body style={{ flex: desktop ? 1 : undefined }}>
-                      {!desktop && "Warehouse: "}
-                      {item.quantity_recorded === false ? "—" : item.warehouse_quantity}
-                    </Body>
-                    <Body style={{ flex: desktop ? 1 : undefined }}>
-                      {!desktop && "With rigs: "}
-                      {item.quantity_recorded === false ? "—" : item.all_rig_quantity}
-                    </Body>
-                    <Body style={{ flex: desktop ? 1 : undefined }}>
-                      {!desktop && "Total owned: "}
-                      {item.quantity_recorded === false ? "—" : item.total_quantity}
-                    </Body>
-                    {staff && (
-                      <View style={{ flex: desktop ? 2 : undefined, gap: 8 }}>
-                        <Button
-                          title="Manage quantity"
-                          variant="secondary"
-                          onPress={() => open("count", item)}
-                        />
-                        {(unrestricted || item.home_warehouse_id === warehouse) && (
-                          <Button
-                            title="Edit tool"
-                            variant="ghost"
-                            onPress={() => open("edit", item)}
-                          />
-                        )}
+            <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+              <Label>
+                {items.length} of {q.data?.items.length || 0} entries
+              </Label>
+              <Button
+                title="Filter & sort"
+                icon="filter-variant"
+                variant="ghost"
+                onPress={() => setFilterOpen(true)}
+              />
+            </Row>
+            {desktop ? (
+              <RecordTable<Tool>
+                label="Tool inventory"
+                rows={items}
+                rowKey={(item) => item.tool_id}
+                maxHeight={600}
+                sort={sort}
+                onSort={setSort}
+                columns={[
+                  {
+                    label: "Tool",
+                    sortKey: "name",
+                    width: 300,
+                    render: (item) => (
+                      <View style={{ gap: 2 }}>
+                        <Body style={{ fontSize: 13, fontWeight: "700" }}>{item.name}</Body>
+                        <Body style={{ fontSize: 11 }}>
+                          {item.category || (item.kind === "equipment" ? "Equipment type" : "Tool")}
+                        </Body>
+                        {item.quantity_recorded === false ? (
+                          <Label>Quantity not recorded</Label>
+                        ) : item.minimum_quantity > 0 &&
+                          item.available_quantity <= item.minimum_quantity ? (
+                          <Label>Low availability</Label>
+                        ) : null}
                       </View>
-                    )}
-                  </View>
+                    ),
+                  },
+                  {
+                    label: "Code",
+                    sortKey: "code",
+                    width: 110,
+                    render: (item) => <Body style={{ fontSize: 12 }}>{item.code}</Body>,
+                  },
+                  {
+                    label: "Warehouse",
+                    sortKey: "warehouse_quantity",
+                    width: 110,
+                    render: (item) => quantityCell(item, "warehouse_quantity"),
+                  },
+                  {
+                    label: "With rigs",
+                    sortKey: "all_rig_quantity",
+                    width: 100,
+                    render: (item) => quantityCell(item, "all_rig_quantity"),
+                  },
+                  {
+                    label: "Total owned",
+                    sortKey: "total_quantity",
+                    width: 110,
+                    render: (item) => quantityCell(item, "total_quantity"),
+                  },
+                  ...(staff ? [{ label: "Manage", width: 200, render: actions }] : []),
+                ]}
+              />
+            ) : (
+              items.map((item) => (
+                <Card key={item.tool_id} style={{ padding: 12, gap: 6 }}>
+                  <Body style={{ fontSize: 15, fontWeight: "700" }}>{item.name}</Body>
+                  <Body style={{ fontSize: 12 }}>
+                    {item.code} · {item.category || "Tool"}
+                  </Body>
+                  <Body style={{ fontSize: 13 }}>
+                    {item.quantity_recorded === false
+                      ? "Quantity not recorded"
+                      : `Warehouse ${item.warehouse_quantity} · With rigs ${item.all_rig_quantity} · Total ${item.total_quantity} ${item.unit}`}
+                  </Body>
+                  {actions(item)}
                 </Card>
-              ))}
+              ))
+            )}
+            {!items.length && !!q.data?.items.length && (
+              <Body>No matching tool. Adjust the search or filter.</Body>
+            )}
             {!q.data?.items.length && (
               <Body>
                 No tools registered in {warehouse}. Add a tool with its own opening quantity.
@@ -372,6 +440,63 @@ export function ToolInventoryScreen() {
           </>
         )}
       </ScrollView>
+      <Sheet
+        visible={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        header={
+          <Row>
+            <H3>Filter & sort</H3>
+            <Button title="Close" variant="ghost" onPress={() => setFilterOpen(false)} />
+          </Row>
+        }
+      >
+        <View style={{ gap: 12 }}>
+          <Label>Availability</Label>
+          <ChipRow
+            testIDPrefix="tool-availability"
+            value={availability}
+            onChange={setAvailability}
+            options={[
+              { value: "all", label: "All" },
+              { value: "available", label: "Available" },
+              { value: "low", label: "Low / empty" },
+              { value: "unrecorded", label: "Unrecorded" },
+            ]}
+          />
+          <Label>Sort by</Label>
+          <ChipRow
+            testIDPrefix="tool-sort"
+            value={sort.key}
+            onChange={(key) => setSort({ ...sort, key })}
+            options={[
+              { value: "name", label: "Name" },
+              { value: "code", label: "Code" },
+              { value: "warehouse_quantity", label: "Warehouse" },
+              { value: "all_rig_quantity", label: "With rigs" },
+              { value: "total_quantity", label: "Total owned" },
+            ]}
+          />
+          <ChipRow
+            testIDPrefix="tool-direction"
+            value={sort.direction}
+            onChange={(direction) => setSort({ ...sort, direction: direction as "asc" | "desc" })}
+            options={[
+              { value: "asc", label: "Ascending" },
+              { value: "desc", label: "Descending" },
+            ]}
+          />
+          <Button
+            title="Reset"
+            variant="ghost"
+            onPress={() => {
+              setAvailability("all")
+              setKindFilter("all")
+              setSort({ key: "name", direction: "asc" })
+              setSearch("")
+            }}
+          />
+        </View>
+      </Sheet>
       <Sheet
         visible={!!editor}
         onClose={() => {

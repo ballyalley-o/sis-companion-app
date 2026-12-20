@@ -68,21 +68,33 @@ export type RecordRow = {
   recorded_by?: string
 }
 export type Result = { items: RecordRow[]; total: number; page: number; has_more: boolean }
-export type Column = { label: string; value: (row: RecordRow) => string | undefined }
+export type Column = {
+  sortKey?: string
+  label: string
+  value: (row: RecordRow) => string | undefined
+}
 export const columns: Record<ViewKind, Column[]> = {
   registry: [
-    { label: "Kit ID", value: (r) => r.code },
-    { label: "Equipment Name", value: (r) => r.name },
-    { label: "Current owner", value: (r) => r.allocation_label || "Unassigned" },
-    { label: "Serial no.", value: (r) => r.serial_number },
-    { label: "Identifier", value: (r) => r.identifier || r.legion_id },
-    { label: "Home Base", value: (r) => r.warehouse_id },
-    { label: "Maintenance", value: (r) => r.maintenance_status || "Not recorded" },
-    { label: "Rego expiry", value: (r) => r.registration_expiry },
+    { sortKey: "code", label: "Kit ID", value: (r) => r.code },
+    { sortKey: "name", label: "Equipment Name", value: (r) => r.name },
+    {
+      sortKey: "allocation_label",
+      label: "Current owner",
+      value: (r) => r.allocation_label || "Unassigned",
+    },
+    { sortKey: "serial_number", label: "Serial no.", value: (r) => r.serial_number },
+    { sortKey: "identifier", label: "Identifier", value: (r) => r.identifier || r.legion_id },
+    { sortKey: "warehouse_id", label: "Home Base", value: (r) => r.warehouse_id },
+    {
+      sortKey: "maintenance_status",
+      label: "Maintenance",
+      value: (r) => r.maintenance_status || "Not recorded",
+    },
+    { sortKey: "registration_expiry", label: "Rego expiry", value: (r) => r.registration_expiry },
     { label: "Loan status", value: (r) => r.display_status },
   ],
   loan: [
-    { label: "Kit ID", value: (r) => r.code },
+    { sortKey: "code", label: "Kit ID", value: (r) => r.code },
     { label: "Status", value: (r) => r.tracker_status },
     { label: "Current holder", value: (r) => r.current_holder },
     { label: "Last confirmed location", value: (r) => r.last_confirmed_location },
@@ -93,21 +105,25 @@ export const columns: Record<ViewKind, Column[]> = {
     { label: "Last confirmed at", value: (r) => recordDate(r.last_confirmed_at) },
   ],
   handover: [
-    { label: "Record no. (RN)", value: (r) => r.record_number },
-    { label: "Kit ID", value: (r) => r.equipment_code },
-    { label: "Action", value: (r) => r.action },
-    { label: "Event time", value: (r) => recordDate(r.event_time) },
-    { label: "Handed over by", value: (r) => r.handed_over_by },
-    { label: "Received by", value: (r) => r.received_by },
-    { label: "Rig no.", value: (r) => r.rig_number },
-    { label: "Destination", value: (r) => r.destination },
-    { label: "Warehouse", value: (r) => r.warehouse_id },
-    { label: "Due back", value: (r) => recordDate(r.due_back) },
-    { label: "Condition", value: (r) => r.condition },
-    { label: "Accessory check", value: (r) => r.accessory_check },
-    { label: "Missing items or damage", value: (r) => r.missing_items_damage },
-    { label: "Photo reference", value: (r) => r.photo_reference },
-    { label: "Notes", value: (r) => r.notes },
+    { sortKey: "record_number", label: "Record no. (RN)", value: (r) => r.record_number },
+    { sortKey: "equipment_code", label: "Kit ID", value: (r) => r.equipment_code },
+    { sortKey: "action", label: "Action", value: (r) => r.action },
+    { sortKey: "event_time", label: "Event time", value: (r) => recordDate(r.event_time) },
+    { sortKey: "handed_over_by", label: "Handed over by", value: (r) => r.handed_over_by },
+    { sortKey: "received_by", label: "Received by", value: (r) => r.received_by },
+    { sortKey: "rig_number", label: "Rig no.", value: (r) => r.rig_number },
+    { sortKey: "destination", label: "Destination", value: (r) => r.destination },
+    { sortKey: "warehouse_id", label: "Warehouse", value: (r) => r.warehouse_id },
+    { sortKey: "due_back", label: "Due back", value: (r) => recordDate(r.due_back) },
+    { sortKey: "condition", label: "Condition", value: (r) => r.condition },
+    { sortKey: "accessory_check", label: "Accessory check", value: (r) => r.accessory_check },
+    {
+      sortKey: "missing_items_damage",
+      label: "Missing items or damage",
+      value: (r) => r.missing_items_damage,
+    },
+    { sortKey: "photo_reference", label: "Photo reference", value: (r) => r.photo_reference },
+    { sortKey: "notes", label: "Notes", value: (r) => r.notes },
   ],
 }
 export const tone = (value?: string) =>

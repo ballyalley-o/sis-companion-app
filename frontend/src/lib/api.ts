@@ -1,3 +1,4 @@
+import { reasonAccount, rememberReason } from "lib/reason-suggestion"
 import { GLOBAL } from 'config/global.config'
 import { Platform } from "react-native"
 import { storage } from "util/storage"
@@ -32,6 +33,7 @@ function errMessage(data: any, status: number) {
 }
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: any } = {}): Promise<T> {
+    const reasonOwner = reasonAccount()
     let res: Response
     try {
         res = await fetch(`${BASE}${path}`, {
@@ -48,6 +50,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     const data = await res.json().catch(() => ({}))
     if (res.status === 401 && token && onUnauthorized) onUnauthorized()
     if (!res.ok) throw Object.assign(new Error(errMessage(data, res.status)), { detail: data?.detail, status: res.status })
+    if (["POST", "PUT", "PATCH", "DELETE"].includes((opts.method || "GET").toUpperCase()) && !path.startsWith("/auth/") && !/preview|validate/.test(path)) rememberReason(opts.body, reasonOwner)
     return data as T
 }
 

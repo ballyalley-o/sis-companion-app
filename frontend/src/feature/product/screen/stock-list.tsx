@@ -202,10 +202,7 @@ export default function Stock({ management = false }: { management?: boolean } =
             testIDPrefix="stock-wh"
             value={wh}
             onChange={setWh}
-            options={[
-              { label: "All warehouses", value: "" },
-              ...warehouseOptions,
-            ]}
+            options={[{ label: "All warehouses", value: "" }, ...warehouseOptions]}
           />
         ) : (
           <Label style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
@@ -265,7 +262,15 @@ export default function Stock({ management = false }: { management?: boolean } =
           }
           ListHeaderComponent={
             !mobile ? (
-              <StockTable products={filtered} warehouse={effWh} onOpen={openProduct} />
+              <StockTable
+                products={filtered}
+                warehouse={effWh}
+                onOpen={openProduct}
+                sort={{ key: filter.sort, direction: filter.direction }}
+                onSort={(value) =>
+                  setFilter({ ...filter, sort: value.key, direction: value.direction })
+                }
+              />
             ) : !q && effWh ? (
               <View style={{ marginBottom: spacing.sm }}>
                 <CommonItems
