@@ -149,3 +149,10 @@ Allocated equipment, equipment loan history and current consumable balances
 in rig accounts now match the compact Tool table on desktop, with fixed headers,
 search and sorting. Phones retain stacked entries and sort controls. Equipment
 links, quantity review, allocation/return permissions and history are unchanged.
+
+## 1.23.0 — Compact rig account directory
+
+Rig accounts now match the compact Tool table on desktop, with fixed sortable
+headers, nickname chips, search and home-state/classification filters. Phones keep
+tappable cards and sort controls. Existing rig permissions, administrator creation
+and Material usage are retained.

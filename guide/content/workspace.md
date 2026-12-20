@@ -156,3 +156,18 @@ Print / save PDF uses A4 portrait with a prominent Take or Return heading. The r
 ### Record a packing-list tool already carried by a rig
 
 In **Rig accounts → Tool**, browse the separate catalogue, find the tool or equipment type and choose **Add tool → Already with rig**. Enter a verified quantity and note, review and confirm. Existing warehouse inventory is not deducted. Add only quantities not already shown for that rig. Returning a directly recorded holding requires an active warehouse destination bin. See [Tool inventory](../tool/) for catalogue classification and the distinction from individually registered Equipment assets.
+
+## Rig account directory
+
+**Rig accounts** uses a compact table on desktop, showing rig number, nickname,
+classification, home state and base area. Headers stay visible while scrolling;
+click an arrow-marked heading to switch ascending/descending order. Open a rig
+using its label or **View account**. Phone views retain compact tappable cards.
+
+Use **Find rig account** to search rig numbers (including R21/RIG-21), nicknames,
+classification, state and base area. **Filter & sort** narrows the accessible list
+by home state or classification and provides sort controls on every device.
+**Reset** clears the search and filters and restores rig-number ascending order.
+A matching count and a distinct no-results message help identify active filters.
+These controls never expand your assigned rig access. Administrators retain
+**Add rig**; **Material usage** remains available to authorised operational roles.
