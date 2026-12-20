@@ -28,7 +28,7 @@ class PermissionTest(unittest.TestCase):
             for view in ['registry', 'loan', 'handover']:
                 self.assertEqual(client.get('/equipment-record', params={'view': view}).status_code, 403)
             actor['role'] = 'admin'
-            for params in [{'view': 'unknown'}, {'page': 0}, {'q': 'x' * 201}]:
+            for params in [{'view': 'unknown'}, {'page': 0}, {'q': 'x' * 201}, {'sort':'$where'}, {'direction':'up'}]:
                 self.assertEqual(client.get('/equipment-record', params=params).status_code, 422)
 
 @unittest.skipUnless(os.environ.get('ORDER_TEST_MONGO_URL'), 'Requires isolated local Mongo integration runner')
@@ -84,6 +84,18 @@ class EquipmentRecordTest(unittest.TestCase):
         app.include_router(api)
         self.client_context = TestClient(app)
         self.client = self.client_context.__enter__()
+    def test_column_sort_is_global_before_pagination(self):
+        self.db.equipment.insert_many([{'id': f'sort-{n:03}', 'code': f'SORT-{n:03}', 'name':'SortProbe', 'serial_number':f'S{n:03}', 'warehouse_id':'QLD', 'status':'available'} for n in range(55)])
+        first = self.records(q='SortProbe', sort='serial_number', direction='desc').json()
+        second = self.records(q='SortProbe', sort='serial_number', direction='desc', page=2).json()
+        self.assertEqual(first['total'],55)
+        self.assertEqual(first['items'][0]['serial_number'],'S054')
+        self.assertEqual(second['items'][0]['serial_number'],'S004')
+        self.assertEqual(len(second['items']),5)
+        self.db.equipment_handovers.insert_many([{'id':f'event-{n}', 'equipment_id':'sort-000', 'equipment_code':'SORT-HANDOVER', 'record_number':str(n), 'warehouse_id':'QLD', 'event_time':STAMP} for n in range(55)])
+        handover = self.records(view='handover', q='SORT-HANDOVER', sort='record_number', direction='asc', page=2).json()
+        self.assertEqual([row['record_number'] for row in handover['items']],['50','51','52','53','54'])
+
     def test_registry_search_matches_equipment_nickname(self):
         self.db.equipment.update_one({'id':'e2'},{'$set':{'nickname':'Blue packer','nicknames':['Blue packer','Transport kit']}})
         result=self.client.get('/equipment-record',params={'q':'blue packer'}).json()
@@ -152,7 +164,7 @@ class EquipmentRecordTest(unittest.TestCase):
         self.db.pallet_allocations.insert_many([{'bin_id': 'b2', 'status': 'stored'}, {'bin_id': 'b1', 'status': 'released'}])
         result = self.client.get('/counts').json()
         self.assertEqual(result['b1']['content_count'], 0, 'Signed-out and in-transit kits must not occupy their home bins')
-        self.assertEqual(result['b2'], {'sku_count': 1, 'equipment_count': 1, 'pallet_count': 1, 'content_count': 3})
+        self.assertEqual(result['b2'], {'sku_count': 1, 'equipment_count': 1, 'pallet_count': 1, 'tool_count': 0, 'content_count': 3})
         self.assertEqual(result['b3']['content_count'], 0)
 
 if __name__ == '__main__': unittest.main()
