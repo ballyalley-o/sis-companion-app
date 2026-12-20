@@ -1,3 +1,5 @@
+import { SortHeader } from "component/table/sort-header"
+import { sortRows, Sort } from "component/table/sort"
 import { FeatureGate } from "component/feature-gate"
 import { useState } from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
@@ -38,6 +40,7 @@ function CountDetail() {
   const desktop = width >= 900
   const [selected, setSelected] = useState<string | null>(null)
   const [filter, setFilter] = useState("")
+  const [sort, setSort] = useState<Sort>({ key: "name", direction: "asc" })
   const toast = useToast()
   const qc = useQueryClient()
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -58,10 +61,32 @@ function CountDetail() {
   )
   const c = q.data
   const active = c?.lines.find((line) => line.id === selected)
-  const visibleLines =
-    c?.lines.filter((line) =>
+  const lineState = (line: CountLine) => {
+    const value = draft[line.id] || initial(line)
+    const variance = value.quantity === "" ? null : Number(value.quantity) - line.expected
+    return {
+      counted: value.quantity === "" ? null : Number(value.quantity),
+      variance,
+      status: changed(line, value)
+        ? "Unsaved"
+        : line.counted === null
+          ? "Pending"
+          : variance
+            ? "Variance"
+            : "Recorded",
+    }
+  }
+  const visibleLines = sortRows(
+    (c?.lines || []).filter((line) =>
       `${line.name} ${line.sku} ${line.bin_code}`.toLowerCase().includes(filter.toLowerCase()),
-    ) || []
+    ),
+    sort,
+    (line, key) => {
+      if (["counted", "variance", "status"].includes(key))
+        return lineState(line)[key as "counted" | "variance" | "status"]
+      return line[key as "name" | "bin_code" | "expected"]
+    },
+  )
   const dirty = c?.lines.some((line) => draft[line.id] && changed(line, draft[line.id])) || false
   const done = c?.lines.filter((line) => line.counted !== null).length || 0
   const run = async (key: string, action: () => Promise<void>) => {
@@ -182,12 +207,24 @@ function CountDetail() {
                       backgroundColor: colors.surfaceTertiary,
                     }}
                   >
-                    <Label style={{ flex: 3 }}>Product / SKU</Label>
-                    <Label style={{ flex: 2 }}>Location</Label>
-                    <Label style={{ flex: 1 }}>System</Label>
-                    <Label style={{ flex: 1 }}>Counted</Label>
-                    <Label style={{ flex: 1 }}>Variance</Label>
-                    <Label style={{ flex: 1 }}>Status</Label>
+                    <View style={{ flex: 3 }}>
+                      <SortHeader label="Product / SKU" field="name" sort={sort} onSort={setSort} />
+                    </View>
+                    <View style={{ flex: 2 }}>
+                      <SortHeader label="Location" field="bin_code" sort={sort} onSort={setSort} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SortHeader label="System" field="expected" sort={sort} onSort={setSort} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SortHeader label="Counted" field="counted" sort={sort} onSort={setSort} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SortHeader label="Variance" field="variance" sort={sort} onSort={setSort} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SortHeader label="Status" field="status" sort={sort} onSort={setSort} />
+                    </View>
                   </Row>
                 )}
                 {visibleLines.map((line) => {

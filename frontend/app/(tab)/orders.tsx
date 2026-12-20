@@ -1,3 +1,5 @@
+import { SortControl } from "component/table/sort-control"
+import type { Sort } from "component/table/sort"
 import { TabStrip } from "component/tab-strip"
 import { OrderTable } from "feature/order/component/order-table"
 import { orderTitle, dispatchLabel, orderAttention } from "feature/order/model/order-list"
@@ -42,7 +44,12 @@ export default function OrderScreen() {
   const [status, setStatus] = useState("")
   const [warehouse, setWarehouse] = useState(user?.warehouse_id || "")
   const [page, setPage] = useState(1)
-  const path = `/orders?page=${page}&q=${encodeURIComponent(search)}&status=${status}${warehouse ? `&warehouse_id=${warehouse}` : ""}`
+  const [sort, setSort] = useState<Sort>({ key: "created_at", direction: "desc" })
+  const changeSort = (value: Sort) => {
+    setSort(value)
+    setPage(1)
+  }
+  const path = `/orders?page=${page}&sort=${sort.key}&direction=${sort.direction}&q=${encodeURIComponent(search)}&status=${status}${warehouse ? `&warehouse_id=${warehouse}` : ""}`
   const q = useApi<{ items: Order[]; total: number; has_more: boolean }>(
     isStaff(user) ? path : null,
   )
@@ -127,6 +134,20 @@ export default function OrderScreen() {
               ]}
             />
             <Row style={{ flexWrap: "wrap" }}>
+              <SortControl
+                prefix="order"
+                value={sort}
+                onChange={changeSort}
+                options={[
+                  { value: "order_number", label: "Order number" },
+                  { value: "customer_name", label: "Customer / rig" },
+                  { value: "warehouse_id", label: "Warehouse" },
+                  { value: "dispatch_type", label: "Dispatch" },
+                  { value: "status", label: "Status" },
+                  { value: "total_item", label: "Item quantity" },
+                  { value: "created_at", label: "Created" },
+                ]}
+              />
               <Label>Order count: {q.data?.total || 0}</Label>
               {features.enabled("zoho_purchase_orders") && (
                 <Button
@@ -141,6 +162,8 @@ export default function OrderScreen() {
             {desktop && !q.isLoading && !q.isError && !!q.data?.items.length && (
               <OrderTable
                 orders={q.data.items}
+                sort={sort}
+                onSort={changeSort}
                 onOpen={openOrder}
                 onChangeStatus={(order) =>
                   router.push({
@@ -190,8 +213,9 @@ export default function OrderScreen() {
             </Label>
             <Body>
               {order.total_item} stock items
-              {order.manual_items?.length ? ` · ${order.manual_items.length} manual lines` : ""} ·{" "}
-              {order.total_pallet_stillage} pallet/stillage
+              {order.manual_items?.length
+                ? ` · ${order.manual_items.length} manual lines`
+                : ""} · {order.total_pallet_stillage} pallet/stillage
             </Body>
             {!!orderAttention(order) && (
               <Body style={{ color: colors.error, fontWeight: "800" }}>
