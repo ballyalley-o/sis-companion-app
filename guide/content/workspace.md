@@ -152,3 +152,7 @@ Once a partial result is known, you may close the list and manage its records in
 Open **More > Warehouse tools > Take / Return form**. Choose Take or Return, then customize the selected common items and blank rows. Drag an item's Move handle onto another row to change the sequence, or use Up/Down buttons. Touch dragging starts from the handle so the rest of the form can still scroll. For long moves, use the buttons or scroll and drag again. Save form to keep the sequence; printing uses the list currently shown. Reordering does not change quantities, notes or inventory.
 
 Print / save PDF uses A4 portrait with a prominent Take or Return heading. The requester details include one Rig / Department box, Name, Date and Time. Quantity cells, Signature and Warehouse checked by use boxed writing areas. Printing is a worksheet only and does not submit or approve an app stock request.
+
+### Record a packing-list tool already carried by a rig
+
+In **Rig accounts → Tool**, browse the separate catalogue, find the tool or equipment type and choose **Add tool → Already with rig**. Enter a verified quantity and note, review and confirm. Existing warehouse inventory is not deducted. Add only quantities not already shown for that rig. Returning a directly recorded holding requires an active warehouse destination bin. See [Tool inventory](../tool/) for catalogue classification and the distinction from individually registered Equipment assets.

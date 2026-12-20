@@ -1,5 +1,25 @@
 [
   {
+    "version": "1.20.0",
+    "date": "2026-12-20",
+    "title": "Direct tool quantity entry in rig accounts",
+    "notes": [
+      "Rig accounts \u2192 Tool now has an Add tool button. Choose Already with rig or From warehouse, search the full catalogue, select an item and enter a quantity before reviewing and saving.",
+      "Already with rig records only previously unrecorded quantities and leaves warehouse inventory unchanged. From warehouse allocates an available quantity to the rig. Add quantity remains available against each catalogue entry.",
+      "Rig-held quantities are more prominent. The entry form shows the current balance and the expected balance after saving; one eligible source bin is preselected for review. Existing movement history, permission checks and retry protection are retained."
+    ]
+  },
+  {
+    "version": "1.19.0",
+    "date": "2026-12-20",
+    "title": "Packing-list catalogue and existing rig tool quantities",
+    "notes": [
+      "The Sonic packing-list catalogue contains 93 reusable definitions, including 15 quantity-tracked equipment types. Repeated entries are consolidated; 47 consumable references remain outside Tool. Importing definitions creates no quantities, assets, serial numbers or rig assignments.",
+      "Tool and equipment type classification, category and alias search help find the right entry. Suggested packing quantities are shown for review, not treated as actual stock. An unclear hammer-bit size remains flagged for verification.",
+      "In Rig accounts \u2192 Tool, use Record with rig to add previously unrecorded quantities already carried, without deducting warehouse inventory or product stock. Returns support a destination warehouse bin and preserve totals and history. Individually identified assets remain in Equipment."
+    ]
+  },
+  {
     "version": "1.18.0",
     "date": "2026-12-20",
     "title": "Singular Tool and current rig consumables",

@@ -1,4 +1,5 @@
 """Independent tool catalogue and warehouse count management."""
+from typing import Literal
 import hashlib
 from uuid import uuid4
 from fastapi import Depends, HTTPException
@@ -7,11 +8,14 @@ from pymongo.errors import DuplicateKeyError
 from warehouse import WarehouseId
 from account_policy import FIELD_ROLES
 from .inventory import ToolInventory
+from .packing import register_packing
 
 class ToolCreate(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     code: str = Field(min_length=1, max_length=80)
     name: str = Field(min_length=1, max_length=160)
+    kind: Literal['tool','equipment'] = 'tool'
+    category: str = Field(default='',max_length=80)
     unit: str = Field(default='ea', min_length=1, max_length=20)
     minimum_quantity: float = Field(default=0, ge=0, le=1e9, allow_inf_nan=False)
     warehouse_id: WarehouseId
@@ -25,6 +29,8 @@ class ToolCreate(BaseModel):
 class ToolEdit(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
+    kind: Literal['tool','equipment'] = 'tool'
+    category: str = Field(default='',max_length=80)
     minimum_quantity: float = Field(ge=0, le=1e9, allow_inf_nan=False)
 
 class ToolCount(BaseModel):
@@ -43,7 +49,7 @@ class ToolCatalogue:
         bin_ = await self.db.bins.find_one({'id': body.bin_id, 'warehouse_id': body.warehouse_id, 'active': True})
         if not bin_: raise HTTPException(422, 'Choose an active tool storage bin in this warehouse')
         request = body.model_dump()
-        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
+        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
         try: await self.db.tools.insert_one(dict(doc))
         except DuplicateKeyError:
             doc = await self.db.tools.find_one({'_id': body.code})
@@ -76,6 +82,7 @@ class ToolCatalogue:
 
 def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
     catalogue, inventory = ToolCatalogue(db, iso), ToolInventory(db, iso)
+    register_packing(api,db,current_user,roles)
     def access(user, warehouse):
         ensure_wh_access(user, warehouse)
         if user['role'] in FIELD_ROLES and user.get('warehouse_id') != warehouse: raise HTTPException(403, 'Tools outside your warehouse')
@@ -94,7 +101,7 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
         tool = await db.tools.find_one({'id': tid})
         if not tool: raise HTTPException(404, 'Tool not found')
         access(user, tool['warehouse_id'])
-        await db.tools.update_one({'id': tid}, {'$set': {**body.model_dump(), 'updated_at': iso(), 'updated_by': user['name']}})
+        await db.tools.update_one({'id': tid}, {'$set': {**body.model_dump(exclude_unset=True), 'updated_at': iso(), 'updated_by': user['name']}})
         return {'ok': True}
     @api.post('/tools/{tid}/count')
     async def count(tid: str, body: ToolCount, user=Depends(roles('manager', 'admin'))):
