@@ -16,7 +16,9 @@ assert.equal(rig.number,'10','Presentation must not rename stored rigs')
 let navigated
 const ui=new Proxy({}, {get:(_,key)=>key})
 const {AllocatedEquipment}=source('src/feature/rig/component/allocated-equipment.tsx',{
- 'react-native':{View:'View'},
+ react:{useState:initial=>[initial,()=>{}]},
+ 'feature/equipment/component/record-table':{RecordTable:'RecordTable'},
+ 'react-native':{View:'View',useWindowDimensions:()=>({width:390})},
  'expo-router':{useRouter:()=>({push:value=>navigated=value})},
  'component/ui':ui,
  'design/theme':{spacing:{}},

@@ -1,3 +1,4 @@
+import { EquipmentLoanTable } from "feature/rig/component/equipment-loan-table"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { rigClassificationOptions, rigClassificationLabel } from "feature/rig/model/classification"
 import { RigToolInventory } from "feature/rig/component/rig-tool-inventory"
@@ -268,36 +269,7 @@ export default function RigAccount() {
                   <>
                     <AllocatedEquipment assets={d.allocated_equipment || []} />
                     <H3>Equipment loan history</H3>
-                    {!d.loans.length && empty("No recorded equipment loans for this rig.")}
-                    {d.loans.map((l: any) => (
-                      <Card key={l.id} style={{ gap: spacing.sm }}>
-                        <Mono>{l.equipment_code}</Mono>
-                        <Body>
-                          {l.equipment_name} · {l.driller_name}
-                        </Body>
-                        <StatusPill
-                          status={
-                            l.status === "out" && l.due_at < new Date().toISOString()
-                              ? "overdue"
-                              : l.status
-                          }
-                        />
-                        <Label>
-                          Collected {fmtDate(l.checkout_at)} · Due {fmtDate(l.due_at)}
-                        </Label>
-                        {l.return_at && <Label>Returned {fmtDate(l.return_at)}</Label>}
-                        <Button
-                          title="View equipment"
-                          variant="ghost"
-                          onPress={() =>
-                            router.push({
-                              pathname: PATH.EQUIPMENT_DETAIL,
-                              params: { id: l.equipment_id },
-                            })
-                          }
-                        />
-                      </Card>
-                    ))}
+                    <EquipmentLoanTable loans={d.loans} />
                   </>
                 )}
                 {tab === "request" && (

@@ -1,6 +1,9 @@
+import { RecordTable } from "feature/equipment/component/record-table"
+import { SortControl } from "component/table/sort-control"
+import { sortRows, Sort } from "component/table/sort"
 import { useState } from "react"
 import { randomUUID } from "expo-crypto"
-import { View } from "react-native"
+import { View, useWindowDimensions } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
 import { api } from "lib/api"
 import { useApi, fmtDate } from "lib/hook"
@@ -51,6 +54,9 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
     staff = isStaff(user),
     query = useQueryClient(),
     toast = useToast()
+  const desktop = useWindowDimensions().width >= 900
+  const [filter, setFilter] = useState("")
+  const [sort, setSort] = useState<Sort>({ key: "name", direction: "asc" })
   const q = useApi<Summary>(`/rig-accounts/${id}/consumables`)
   const [action, setAction] = useState<{
     kind: "opening" | "use" | "return"
@@ -124,6 +130,37 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
       setBusy(false)
     }
   }
+  const items = sortRows(
+    (q.data?.items || []).filter((item) =>
+      `${item.name} ${item.sku} ${item.locations.map((row) => row.bin_code).join(" ")}`
+        .toLowerCase()
+        .includes(filter.trim().toLowerCase()),
+    ),
+    sort,
+    (item, key) =>
+      key === "location"
+        ? item.locations.map((row) => row.bin_code).join(" · ")
+        : item[key as "name" | "sku" | "quantity"],
+  )
+  const actions = (item: Product) =>
+    staff ? (
+      <Row style={{ flexWrap: "wrap", gap: 4 }}>
+        <Button
+          compact={desktop}
+          title="Record use"
+          variant="secondary"
+          testID={`rig-consumable-use-${item.product_id}`}
+          onPress={() => start("use", item)}
+        />
+        <Button
+          compact={desktop}
+          title="Return to warehouse"
+          variant="ghost"
+          testID={`rig-consumable-return-${item.product_id}`}
+          onPress={() => start("return", item)}
+        />
+      </Row>
+    ) : null
   return (
     <View style={{ gap: 12 }}>
       <H3>Consumable currently with rig</H3>
@@ -147,30 +184,88 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
       ) : (
         <>
           {!q.data?.items.length && <Body>No current consumable balance recorded.</Body>}
-          {q.data?.items.map((item) => (
-            <Card key={item.product_id}>
-              <H3>{item.name}</H3>
-              <Body>
-                {item.sku} · {item.quantity} {item.unit} with rig
-              </Body>
-              {staff && (
-                <Row style={{ flexWrap: "wrap" }}>
-                  <Button
-                    title="Record use"
-                    variant="secondary"
-                    testID={`rig-consumable-use-${item.product_id}`}
-                    onPress={() => start("use", item)}
-                  />
-                  <Button
-                    title="Return to warehouse"
-                    variant="secondary"
-                    testID={`rig-consumable-return-${item.product_id}`}
-                    onPress={() => start("return", item)}
-                  />
-                </Row>
-              )}
-            </Card>
-          ))}
+          <Field
+            label="Find consumable"
+            testID="rig-consumable-filter"
+            value={filter}
+            onChangeText={setFilter}
+            placeholder="Product, SKU or location"
+          />
+          <Row style={{ justifyContent: "space-between" }}>
+            <Label>{items.length} {items.length === 1 ? "entry" : "entries"}</Label>
+            <SortControl
+              prefix="rig-consumable"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "name", label: "Product" },
+                { value: "sku", label: "SKU" },
+                { value: "quantity", label: "With rig" },
+                { value: "location", label: "Source location" },
+              ]}
+            />
+          </Row>
+          {desktop && !!items.length ? (
+            <RecordTable<Product>
+              label="Rig consumable inventory"
+              rows={items}
+              rowKey={(item) => item.product_id}
+              maxHeight={560}
+              sort={sort}
+              onSort={setSort}
+              columns={[
+                {
+                  label: "Product",
+                  sortKey: "name",
+                  width: 280,
+                  render: (item) => (
+                    <Body style={{ fontSize: 13, fontWeight: "700" }}>{item.name}</Body>
+                  ),
+                },
+                {
+                  label: "SKU",
+                  sortKey: "sku",
+                  width: 110,
+                  render: (item) => <Body style={{ fontSize: 12 }}>{item.sku}</Body>,
+                },
+                {
+                  label: "With rig",
+                  sortKey: "quantity",
+                  width: 110,
+                  render: (item) => (
+                    <Body style={{ fontSize: 13, fontWeight: "700" }}>
+                      {item.quantity} {item.unit}
+                    </Body>
+                  ),
+                },
+                {
+                  label: "Source location",
+                  sortKey: "location",
+                  width: 230,
+                  render: (item) => (
+                    <Body style={{ fontSize: 12 }}>
+                      {item.locations
+                        .map((row) => `${row.bin_code} (${row.quantity} ${item.unit})`)
+                        .join(" · ") || "—"}
+                    </Body>
+                  ),
+                },
+                ...(staff ? [{ label: "Action", width: 270, render: actions }] : []),
+              ]}
+            />
+          ) : (
+            !desktop &&
+            items.map((item) => (
+              <Card key={item.product_id} style={{ padding: 12, gap: 6 }}>
+                <Body style={{ fontSize: 15, fontWeight: "700" }}>{item.name}</Body>
+                <Body style={{ fontSize: 13 }}>
+                  {item.sku} · {item.quantity} {item.unit} with rig
+                </Body>
+                {actions(item)}
+              </Card>
+            ))
+          )}
+          {!items.length && !!q.data?.items.length && <Body>No matching consumable.</Body>}
           {!!q.data?.history.length && <H3>Consumable history · latest 100</H3>}
           {q.data?.history.map((event) => (
             <Card key={event.id}>
@@ -244,7 +339,8 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                   <>
                     <Body>
                       For consumables already with the rig whose warehouse issue was recorded
-                      previously. Enter only quantities not already shown in this rig’s balance. Do not deduct warehouse stock again.
+                      previously. Enter only quantities not already shown in this rig’s balance. Do
+                      not deduct warehouse stock again.
                     </Body>
                     <Field
                       testID="rig-consumable-search"

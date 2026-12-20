@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.22.0",
+    "date": "2026-12-20",
+    "title": "Compact rig equipment and consumable tables",
+    "notes": [
+      "Rig accounts show allocated equipment and equipment loan history in compact desktop tables with sticky headers, search and ascending/descending sorting. Allocation details, serial numbers, loan status and dates remain visible.",
+      "Rig consumable balances use the same desktop table layout with SKU, quantity, source location and inline Record use/Return actions. Mobile views remain stacked and searchable; movement review, permissions and history are unchanged."
+    ]
+  },
+  {
     "version": "1.21.0",
     "date": "2026-12-20",
     "title": "Compact tool inventory and table sorting",

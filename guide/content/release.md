@@ -142,3 +142,10 @@ Sortable headers show the current direction. Stock, Order, Equipment Register,
 Handover Log and stock count also support column sorting. Server-paged lists
 sort before selecting the page. Action and calculated loan-tracker fields do not
 sort. Admin reason-note suggestions remember successful entries per device/account.
+
+## 1.22.0 — Compact rig equipment and consumable tables
+
+Allocated equipment, equipment loan history and current consumable balances
+in rig accounts now match the compact Tool table on desktop, with fixed headers,
+search and sorting. Phones retain stacked entries and sort controls. Equipment
+links, quantity review, allocation/return permissions and history are unchanged.

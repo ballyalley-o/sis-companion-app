@@ -292,3 +292,13 @@ sort and click it again to reverse direction. The full matching result is sorted
 before pagination. Action controls and calculated loan-tracker fields are not
 sortable; they do not misleadingly sort just the visible page. Existing filter
 and sort controls remain available.
+
+### Equipment tables in rig accounts
+
+The rig's **Equipment** tab shows allocated assets and loan history in compact
+desktop tables. Search allocated equipment by name, Kit ID or serial number;
+search loans by equipment, Kit ID or holder. Click an arrow-marked heading to
+sort ascending/descending, or use **Sort** on any device. Allocation tenure,
+serial numbers, loan status and dates remain visible. **View equipment** opens
+the same equipment record. Phone views remain stacked; sorting never changes
+an allocation, a loan or its historical details.

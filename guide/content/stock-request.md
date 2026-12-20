@@ -92,3 +92,13 @@ Add suggested items individually or use the suggested list, then remove unwanted
 Choose Take or Return. Leave requester details blank for a reusable form, or expand **Requester details** to enter name, rig, department, date and time. The printed form has separate Product / item, SKU and Qty / unit columns, blank rows and a signature line. **Print / PDF** opens a preview with a Back option and the browser print / Save as PDF controls; native devices use the system sharing / printing options.
 
 Printing does not submit a request or change stock. Give the signed form to the warehouse team for approval and recording, and complete equipment sign-out separately when required.
+
+### Review consumables already with a rig
+
+In **Rig accounts → Consumable & contents**, current consumable balances use a
+compact desktop table with product, SKU, quantity and source location. Search
+by product, SKU or recorded location; click a sortable heading or choose **Sort**.
+Phones retain compact cards. **Record use** and **Return to warehouse** still
+require a quantity, reason, review and confirmation. Existing balance records
+continue to leave warehouse stock unchanged. Filtering or sorting does not
+change balances or movement history.
