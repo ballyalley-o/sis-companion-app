@@ -367,7 +367,7 @@ def register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso
         internal(); ensure_wh_access(user, body.warehouse_id)
         return await service.create(body, user)
     @api.get("/orders")
-    async def listing(q: str = "", warehouse_id: str | None = None, status: str = "", page: int = 1, user=Depends(roles("manager", "admin"))):
+    async def listing(q: str = "", warehouse_id: str | None = None, status: str = "", page: int = 1, sort: Literal["order_number", "customer_name", "warehouse_id", "dispatch_type", "status", "total_item", "created_at"] = "created_at", direction: Literal["asc", "desc"] = "desc", user=Depends(roles("manager", "admin"))):
         if page < 1 or page > 100000 or len(q) > 200:
             raise HTTPException(422, "Invalid page or search")
         wh = scope_wh(user, warehouse_id)
@@ -376,7 +376,7 @@ def register_order_routes(api, db, roles, scope_wh, ensure_wh_access, audit, iso
         if q.strip():
             query["$or"] = [{field: {"$regex": re.escape(q.strip()), "$options": "i"}} for field in ("manifest_id", "order_number", "customer_name", "destination_site", "rig_number", "representative_name")]
         total = await db.orders.count_documents(query)
-        rows = await db.orders.find(query, NOPROJ).sort("created_at", -1).skip((page - 1) * 50).to_list(50)
+        rows = await db.orders.find(query, NOPROJ).sort([(sort, 1 if direction == "asc" else -1), ("id", 1)]).skip((page - 1) * 50).to_list(50)
         return {"items": rows, "total": total, "page": page, "has_more": page * 50 < total}
     @api.get("/orders/{oid}")
     async def detail(oid: str, user=Depends(roles("manager", "admin"))):

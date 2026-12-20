@@ -123,14 +123,18 @@ class EquipmentHandover:
     def __init__(self, db):
         self.db = db
 
-    async def list(self, warehouse=None, equipment_id=None, search="", page=1, size=50):
+    async def list(self, warehouse=None, equipment_id=None, search="", page=1, size=50, sort=None, direction="asc"):
         match = {**({"warehouse_id": warehouse} if warehouse else {}), **({"equipment_id": equipment_id} if equipment_id else {})}
         pipeline = [{"$match": match}, {"$project": {"_id": 0}}, {"$unionWith": {"coll": "equipment_loans", "pipeline": [{"$match": match}, *native_projection()]}}]
         if search:
             import re
             query = {"$regex": re.escape(search), "$options": "i"}
             pipeline.append({"$match": {"$or": [{key: query} for key in ("record_number", "equipment_code", "equipment_name", "rig_number", "driller_name", "received_by", "handed_over_by")]}})
-        pipeline.extend([{"$addFields": {"_seq": {"$convert": {"input": "$record_number", "to": "int", "onError": 0, "onNull": 0}}}}, {"$sort": {"event_time": -1, "_seq": -1, "id": -1}}, {"$project": {"_seq": 0}}, {"$facet": {"items": [{"$skip": (page - 1) * size}, {"$limit": size}], "count": [{"$count": "total"}]}}])
+        fields = {"equipment_code", "action", "event_time", "handed_over_by", "received_by", "rig_number", "destination", "warehouse_id", "due_back", "condition", "accessory_check", "missing_items_damage", "photo_reference", "notes"}
+        ordering = {"event_time": -1, "_seq": -1, "id": -1}
+        if sort == "record_number" or sort in fields:
+            ordering = {"_seq" if sort == "record_number" else sort: 1 if direction == "asc" else -1, "id": 1}
+        pipeline.extend([{"$addFields": {"_seq": {"$convert": {"input": "$record_number", "to": "int", "onError": 0, "onNull": 0}}}}, {"$sort": ordering}, {"$project": {"_seq": 0}}, {"$facet": {"items": [{"$skip": (page - 1) * size}, {"$limit": size}], "count": [{"$count": "total"}]}}])
         result = (await self.db.equipment_handovers.aggregate(pipeline).to_list(1))[0]
         total = result["count"][0]["total"] if result["count"] else 0
         return {"items": result["items"], "total": total, "page": page, "has_more": page * size < total}
