@@ -156,3 +156,10 @@ Rig accounts now match the compact Tool table on desktop, with fixed sortable
 headers, nickname chips, search and home-state/classification filters. Phones keep
 tappable cards and sort controls. Existing rig permissions, administrator creation
 and Material usage are retained.
+
+## 1.23.1 — Rig storage across warehouse locations
+
+Rig storage can use any active, clear rack, yard, container or storeroom location
+in the selected warehouse. The SEC1/Operations-only restriction is removed from
+the picker and server validation. Permissions, warehouse boundaries, occupancy
+checks, review/confirmation and movement history remain enforced.

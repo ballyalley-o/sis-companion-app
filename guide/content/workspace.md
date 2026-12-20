@@ -6,7 +6,7 @@ Updated 7 December 2026 from the current source.
 
 Open **More > My account** to review your profile, rig assignments or department, role and status. Use the profile controls to update permitted details and upload or capture a picture. Open the password page to change your password; the eye control shows or hides password text.
 
-Open **Rig accounts** to review a rig's base, manager, crew, Operations rack pallets, trips, equipment loans and stock-request history. Available records and editing controls depend on your role and warehouse scope. Your profile does not let you grant yourself a different permission level.
+Open **Rig accounts** to review a rig's base, manager, crew, stored pallets, trips, equipment loans and stock-request history. Available records and editing controls depend on your role and warehouse scope. Your profile does not let you grant yourself a different permission level.
 
 ## Rig membership and management scope
 
@@ -96,7 +96,7 @@ grant new permissions; fitters and maintenance managers keep their Maintenance s
 
 ## Rig storage
 
-Open a rig account and select **Storage** to see its warehouse pallets and other stored items. Warehouse staff can add storage without creating a product: enter a unique reference, optional contents note and nicknames, then choose a clear Operations bin in the rig’s home warehouse.
+Open a rig account and select **Storage** to see its warehouse pallets and other stored items. Warehouse staff can add storage without creating a product: enter a unique reference, optional contents note and nicknames, then choose any active, clear storage location in the rig’s home warehouse. This includes all rack sections, yard positions, containers and the storeroom; rig storage is not restricted to SEC1/Operations. Search by code or nickname. Occupied and inactive locations cannot be selected.
 
 Use **Move** to choose another clear bin, or **Sign out** to record who collected it. Enter a movement reason, select **Save and review**, check the old and new locations, then confirm. Cancelling leaves the saved record unchanged. Sign-out frees the current bin while preserving the reference and history; **Store again** records its later return. Movement history includes locations, staff member, collector and reason. These physical storage records do not change product quantities or replace equipment loan checks and signatures.
 
