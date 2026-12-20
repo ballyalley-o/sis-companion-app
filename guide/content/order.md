@@ -110,3 +110,10 @@ Manual lines do not create catalogue products, change stock, reserve quantities,
 ## Quickly change status
 
 Choose **Change status** at the top of an order, or click its status in the order list. Ready orders can be marked collected/dispatched or put on hold; held orders can be made Ready; dispatched orders can be completed. Draft and Preparing orders link to Edit & review status so stock cannot be allocated without reviewing the order. Waiting for stock offers Check stock & allocate and only becomes Ready when the whole stock order is available. Interrupted operations must finish first. Cancellation still asks for confirmation and restores allocations through the existing workflow.
+
+### Sort the order list
+
+On desktop, click a column heading to sort, then click again to reverse the order.
+Sorting applies before pagination and returns to page one. The sort direction
+control is also available on mobile. Viewing or sorting an order does not change
+its stock allocation or status.

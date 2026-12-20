@@ -133,3 +133,12 @@ Tool includes reusable Sonic packing-list definitions and equipment types, with 
 ## 1.20.0 — Direct rig tool quantity entry
 
 Rig accounts → Tool has a direct Add tool action for items already carried or allocated from warehouse inventory. Select a catalogue entry, enter the quantity, review the resulting balance and confirm. Existing quantities are more prominent and can receive an additional quantity directly.
+
+## 1.21.0 — Compact tool inventory and table sorting
+
+Tool inventory and rig Tool have compact desktop tables and inline actions.
+Tool availability filters and sort controls are available through **Filter & sort**.
+Sortable headers show the current direction. Stock, Order, Equipment Register,
+Handover Log and stock count also support column sorting. Server-paged lists
+sort before selecting the page. Action and calculated loan-tracker fields do not
+sort. Admin reason-note suggestions remember successful entries per device/account.

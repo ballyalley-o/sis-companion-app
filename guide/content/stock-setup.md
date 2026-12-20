@@ -252,3 +252,12 @@ Only an administrator can select **Delete product** on the product page. Review 
 When a bin-to-bin transfer empties its source, or a warehouse transfer is dispatched and leaves zero stock in its source bin, the app offers **Archive product allocation** or **Keep allocation**. Drafting or reserving a warehouse transfer does not trigger this prompt.
 
 Archiving hides only this product's zero-quantity allocation in that bin. The physical bin remains active, and other products in it are untouched. Review the reason before confirming; it is recorded in movement history. Keeping the allocation leaves it visible for future stock. If stock arrives before you confirm, the app rejects the stale zero-quantity archive and asks you to refresh.
+
+### Sort the desktop stock table
+
+Click Product, SKU, Location, Available or Status to sort ascending; click the
+same heading again for descending. The filter panel stays in sync with header
+sorting. Sorting uses the complete filtered stock list and leaves quantities
+unchanged. Administrator reason fields also offer compact editable note suggestions.
+
+Desktop stock count headers also sort product, location, system/count quantity, variance and status. Sorting retains unsaved count notes and quantities against their original item.

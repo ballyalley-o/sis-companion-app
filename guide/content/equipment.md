@@ -284,3 +284,11 @@ Open the equipment and choose **Duplicate equipment**. The new draft increments 
 Review the generated serial in Serial no., then choose **Create duplicate equipment**. Generate creates an internal SIS reference, not a manufacturer VIN. Type, make/model, home warehouse, nicknames and checklist definitions carry over. Upload the new unit's photos and enter its own location, registration, identifier and service details as needed. Loans, signatures, allocations, rig-account relationships, previous missing-content records and historical stock issues are not copied.
 
 A preview does not save anything. Saving creates a separate internal record and QR destination and leaves the source untouched. It does not deduct stock. If another user takes the suggested Kit ID before saving, change the Kit ID or reopen Duplicate equipment to get the next available suggestion.
+
+### Sort record tables
+
+On desktop, click an arrow-marked Equipment Register or Handover Log column to
+sort and click it again to reverse direction. The full matching result is sorted
+before pagination. Action controls and calculated loan-tracker fields are not
+sortable; they do not misleadingly sort just the visible page. Existing filter
+and sort controls remain available.
