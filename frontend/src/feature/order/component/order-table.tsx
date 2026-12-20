@@ -1,3 +1,5 @@
+import { SortHeader } from "component/table/sort-header"
+import type { Sort } from "component/table/sort"
 import { Pressable, View } from "react-native"
 import { Body, Label, Row, StatusPill } from "component/ui"
 import { Order, orderStatus } from "lib/type/order"
@@ -8,7 +10,11 @@ export function OrderTable({
   orders,
   onOpen,
   onChangeStatus,
+  sort,
+  onSort,
 }: {
+  sort?: Sort
+  onSort?: (value: Sort) => void
   orders: Order[]
   onOpen: (order: Order) => void
   onChangeStatus?: (order: Order) => void

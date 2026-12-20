@@ -1,7 +1,16 @@
+import { SortHeader } from "component/table/sort-header"
 import { fonts, useTheme } from "design/theme"
 import type { RecordTableProps } from "./record-table"
 
-export function RecordTable<T>({ columns, rows, rowKey, maxHeight }: RecordTableProps<T>) {
+export function RecordTable<T>({
+  columns,
+  rows,
+  rowKey,
+  maxHeight,
+  sort,
+  onSort,
+  label = "Equipment record",
+}: RecordTableProps<T>) {
   const { colors } = useTheme()
   const minimum = columns.reduce((sum, column) => sum + column.width, 0)
   return (
@@ -16,7 +25,7 @@ export function RecordTable<T>({ columns, rows, rowKey, maxHeight }: RecordTable
       }}
     >
       <table
-        aria-label="Equipment record"
+        aria-label={label}
         style={{
           width: "100%",
           minWidth: minimum,
@@ -38,6 +47,15 @@ export function RecordTable<T>({ columns, rows, rowKey, maxHeight }: RecordTable
               <th
                 key={column.label}
                 scope="col"
+                aria-sort={
+                  column.sortKey && sort?.key === column.sortKey
+                    ? sort.direction === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : column.sortKey
+                      ? "none"
+                      : undefined
+                }
                 style={{
                   position: "sticky",
                   top: 0,
@@ -51,7 +69,16 @@ export function RecordTable<T>({ columns, rows, rowKey, maxHeight }: RecordTable
                   borderBottom: `1px solid ${colors.border}`,
                 }}
               >
-                {column.label}
+                {column.sortKey && sort && onSort ? (
+                  <SortHeader
+                    label={column.label}
+                    field={column.sortKey}
+                    sort={sort}
+                    onSort={onSort}
+                  />
+                ) : (
+                  column.label
+                )}
               </th>
             ))}
           </tr>
@@ -75,7 +102,16 @@ export function RecordTable<T>({ columns, rows, rowKey, maxHeight }: RecordTable
                     overflowWrap: "anywhere",
                   }}
                 >
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "stretch", minWidth: 0, maxWidth: "100%", overflow: "hidden" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "stretch",
+                      minWidth: 0,
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                    }}
+                  >
                     {column.render(row)}
                   </div>
                 </td>

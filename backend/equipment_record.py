@@ -16,7 +16,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
     async def records(view: Literal["registry", "loan", "handover"] = "registry", warehouse_id: str | None = None,
                       status: Literal["all", "available", "out", "overdue", "mine"] = "all",
                       equipment_type: str = Query(default="", max_length=80), maintenance: str = Query(default="", max_length=80),
-                      sort: Literal["code", "name", "equipment_type", "warehouse_id", "registration_expiry", "next_service_date", "maintenance_status"] = "code", direction: Literal["asc", "desc"] = "asc",
+                      sort: Literal["code", "name", "equipment_type", "warehouse_id", "registration_expiry", "next_service_date", "maintenance_status", "allocation_label", "serial_number", "identifier", "equipment_code", "record_number", "action", "event_time", "handed_over_by", "received_by", "rig_number", "destination", "due_back", "condition", "accessory_check", "missing_items_damage", "photo_reference", "notes"] = "code", direction: Literal["asc", "desc"] = "asc",
                       location: str = Query(default="", max_length=200),
                       equipment_id: str | None = None, q: str = Query(default="", max_length=200), page: int = Query(default=1, ge=1, le=10000),
                       user=Depends(roles("admin", "manager"))):
@@ -25,7 +25,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
         search = {"$regex": re.escape(q.strip()), "$options": "i"}
         offset, size = (page - 1) * 50, 50
         if view == "handover":
-            return await EquipmentHandover(db).list(wh, equipment_id, q.strip(), page)
+            return await EquipmentHandover(db).list(wh, equipment_id, q.strip(), page, sort=sort, direction=direction)
         else:
             query = {"archived": {"$ne": True}, **wh_filter}
             if q.strip():
@@ -54,6 +54,8 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
                 else:
                     loan_query["driller_id"] = user["id"]
                 query["current_loan_id"] = {"$in": await db.equipment_loans.distinct("id", loan_query)}
+            if sort not in {"code", "name", "equipment_type", "warehouse_id", "registration_expiry", "next_service_date", "maintenance_status", "allocation_label", "serial_number", "identifier"}:
+                sort = "code"
             total = await db.equipment.count_documents(query)
             equipment = await db.equipment.find(query, NOPROJ).sort([(sort, 1 if direction == "asc" else -1), ("id", 1)]).skip(offset).limit(size).to_list(size)
             ids = [e["id"] for e in equipment]

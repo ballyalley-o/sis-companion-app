@@ -1,3 +1,5 @@
+import { SortHeader } from "component/table/sort-header"
+import type { Sort } from "component/table/sort"
 import { Order, orderStatus } from "lib/type/order"
 import { fmtDate } from "lib/hook"
 import { StatusPill } from "component/ui"
@@ -8,14 +10,18 @@ export function OrderTable({
   orders,
   onOpen,
   onChangeStatus,
+  sort,
+  onSort,
 }: {
+  sort?: Sort
+  onSort?: (value: Sort) => void
   orders: Order[]
   onOpen: (order: Order) => void
   onChangeStatus?: (order: Order) => void
 }) {
   const { colors } = useTheme()
   const cell = {
-    padding: "14px 16px",
+    padding: "8px 12px",
     borderBottom: `1px solid ${colors.border}`,
     textAlign: "left" as const,
     verticalAlign: "top" as const,
@@ -53,6 +59,22 @@ export function OrderTable({
               <th
                 key={label}
                 scope="col"
+                aria-sort={
+                  sort?.key ===
+                  [
+                    "order_number",
+                    "customer_name",
+                    "warehouse_id",
+                    "dispatch_type",
+                    "status",
+                    "total_item",
+                    "created_at",
+                  ][index]
+                    ? sort.direction === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : "none"
+                }
                 style={{
                   ...cell,
                   position: "sticky",
@@ -63,7 +85,26 @@ export function OrderTable({
                   width: ["18%", "18%", "10%", "11%", "17%", "13%", "13%"][index],
                 }}
               >
-                {label}
+                {sort && onSort ? (
+                  <SortHeader
+                    label={label}
+                    field={
+                      [
+                        "order_number",
+                        "customer_name",
+                        "warehouse_id",
+                        "dispatch_type",
+                        "status",
+                        "total_item",
+                        "created_at",
+                      ][index]
+                    }
+                    sort={sort}
+                    onSort={onSort}
+                  />
+                ) : (
+                  label
+                )}
               </th>
             ))}
           </tr>
@@ -106,7 +147,8 @@ export function OrderTable({
                   aria-label={`Change status for ${orderTitle(order)}`}
                   onClick={(event) => {
                     event.stopPropagation()
-                    ;(onChangeStatus || onOpen)(order)
+                    const open = onChangeStatus || onOpen
+                    open(order)
                   }}
                   style={{
                     background: "none",

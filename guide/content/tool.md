@@ -2,7 +2,7 @@
 
 Open the main **Tool** tab. It has a separate tool catalogue and warehouse quantities, independent of product **Stock** and the **Equipment Register**. Existing product records and free-text rig lists are not imported or converted automatically. Past product-linked tool allocations, if any were made locally, are preserved as legacy records; reconcile them before entering opening tool balances to avoid double-counting.
 
-Choose the warehouse, then **Add tool**. Enter a unique tool code, name, unit, minimum available quantity, storage bin and opening quantity. Review and confirm. **Edit tool** changes its name/minimum; its code and unit remain stable. **Manage quantity** records a warehouse receipt or physical count with a reason. This updates only warehouse tools and leaves rig holdings intact. Low availability is flagged against the tool's minimum quantity.
+Choose the warehouse, then **Add tool**. Enter a unique tool code, name, unit, minimum available quantity, storage bin and opening quantity. Review and confirm. **Edit** changes its name/minimum; its code and unit remain stable. **Quantity** records a warehouse receipt or physical count with a reason. This updates only warehouse tools and leaves rig holdings intact. Low availability is flagged against the tool's minimum quantity.
 
 For allocations and returns, open **Tool → Rig allocation & return**, select the rig, then choose a tool. The same view is available under **Rig accounts → Tool**. Authorised operational staff choose a source bin, quantity and condition/reason note, review and confirm physical handover. Warehouse tool quantities decrease and rig tool holdings increase equally. Partial returns reverse this movement into the original bin. Product stock is never changed. To change the return storage location, return first, then reconcile the warehouse tool counts with explanatory notes for both bins.
 
@@ -27,3 +27,20 @@ An Equipment type here is a pooled quantity definition, not a registered individ
 Open **Rig accounts → the rig → Tool → Add tool**. Choose **Already with rig** for previously unrecorded items physically carried, or **From warehouse** for a new warehouse handover. Search by name, code or category and select the item; search covers the entire catalogue. Enter the quantity and condition/reason note, review the current and expected rig balance, then confirm. One eligible source bin is preselected for review when issuing from the warehouse.
 
 Already with rig adds to the rig balance without deducting warehouse inventory. Enter only additional, unrecorded quantities, not the whole balance again. From warehouse moves available inventory into the rig's holding; unavailable entries are disabled. Existing holdings show **With this rig** prominently, with **Add quantity**, warehouse allocation and return actions. Read-only crew retain viewing access.
+
+## Compact lists, filter and sort
+
+Desktop Tool inventory and rig Tool use a compact table with a fixed header and
+inline quantity, allocation, return and edit actions. On phones, entries remain
+stacked with readable quantities. **Filter & sort** in Tool inventory filters
+available, low/empty or unrecorded quantities, with name, code and quantity sorting.
+The count shows matching entries; **Reset** clears search and filters. Click a
+sortable column heading to switch ascending/descending order. Blank quantities
+remain last; an unrecorded quantity is not confirmed zero.
+
+Administrators see small suggestion chips below reason/condition-note fields.
+Choose one to fill the note, then edit it if needed. Stocktake and Stock correction
+are included. Recent and frequently used notes are remembered for that admin on
+this device after a successful save. They are not shared with other accounts;
+failed saves and previews do not add suggestions. Selecting a chip does not save
+or confirm a movement.

@@ -7,6 +7,7 @@ const hooks={useState(initial){const i=cursor++;if(!(i in state))state[i]=typeof
 const ui=new Proxy({},{get:(_,name)=>name==='useToast'?()=>()=>{}:name})
 const {RigToolInventory}=source('src/feature/rig/component/rig-tool-inventory.tsx',{
  react:hooks,'expo-crypto':{randomUUID:()=>`review-reference-${calls.length}`},
+ 'feature/equipment/component/record-table':{RecordTable:'RecordTable'},
  'react-native':{View:'View',useWindowDimensions:()=>({width:390})},
  '@tanstack/react-query':{useQueryClient:()=>({invalidateQueries:async()=>{}})},
  'lib/hook':{fmtDate:v=>v,useApi:path=>({data:!path?undefined:path.startsWith('/bins')?[{id:'b',code:'YARD'}]:{warehouse_id:'QLD',items:[item],history:[]}})},

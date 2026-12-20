@@ -1,3 +1,5 @@
+import { SortHeader } from "component/table/sort-header"
+import type { Sort } from "component/table/sort"
 import { Pressable, View } from "react-native"
 import { Body, Label, Row } from "component/ui"
 import { StockProduct, stockLocation, stockQuantity } from "feature/product/model/stock-list"
@@ -7,7 +9,11 @@ export function StockTable({
   products,
   warehouse,
   onOpen,
+  sort,
+  onSort,
 }: {
+  sort?: Sort
+  onSort?: (value: Sort) => void
   products: StockProduct[]
   warehouse: string
   onOpen: (product: StockProduct) => void

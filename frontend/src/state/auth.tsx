@@ -1,3 +1,4 @@
+import { setReasonAccount } from "lib/reason-suggestion"
 import { warehouseIds } from "config/warehouse"
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react"
 import { api, loadToken, setToken, setUnauthorizedHandler } from "lib/api"
@@ -21,8 +22,10 @@ const AuthContext = createContext<Ctx>({} as Ctx)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null)
     const [ready, setReady] = useState(false)
+    useEffect(() => { void setReasonAccount(user?.role === "admin" ? user.id : null) }, [user?.id, user?.role])
 
     const logout = useCallback(async () => {
+        void setReasonAccount(null)
         await setToken("")
         queryClient.clear()
         setUser(null)

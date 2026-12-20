@@ -43,6 +43,8 @@ export function StockFilter({
             options={[
               { value: "name", label: "Product name" },
               { value: "sku", label: "SKU" },
+              { value: "location", label: "Location" },
+              { value: "status", label: "Status" },
               { value: "quantity", label: "Quantity" },
             ]}
           />

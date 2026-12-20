@@ -47,9 +47,15 @@ export function selectStock(products: StockProduct[], warehouse: string, filter:
       const comparison =
         filter.sort === "quantity"
           ? quantity(a) - quantity(b) || tie
-          : filter.sort === "sku"
-            ? a.sku.localeCompare(b.sku, undefined, { numeric: true }) || tie
-            : tie
+          : filter.sort === "location"
+            ? stockLocation(a, warehouse).localeCompare(stockLocation(b, warehouse), undefined, {
+                numeric: true,
+              }) || tie
+            : filter.sort === "status"
+              ? stockState(a, warehouse).localeCompare(stockState(b, warehouse)) || tie
+              : filter.sort === "sku"
+                ? a.sku.localeCompare(b.sku, undefined, { numeric: true }) || tie
+                : tie
       return filter.direction === "desc" ? -comparison : comparison
     })
 }
@@ -74,4 +80,9 @@ export function stockEditWarehouse(product: StockProduct, selected?: string, hom
     home ||
     "QLD"
   )
+}
+
+export function stockState(product: StockProduct, warehouse: string) {
+  const qty = stockQuantity(product, warehouse)
+  return qty === 0 ? "Out of stock" : qty <= product.reorder_level ? "Low stock" : "In stock"
 }

@@ -374,6 +374,17 @@ class MongoOrderTest(unittest.IsolatedAsyncioTestCase):
         order=await self.service.operate(order['id'],'cancel','cancel',USER)
         self.assertEqual(order['status'],'cancelled');self.assertEqual(await self.quantity(),6)
         self.assertEqual(await self.db.movements.count_documents({'type':'order_cancel'}),1)
+    async def test_listing_column_sort_precedes_pagination(self):
+        await self.db.orders.insert_many([{'id':f'sort-{n:03}', 'request_key':f'sort-{n:03}', 'order_number':f'ORD-{n:03}', 'warehouse_id':'QLD', 'status':'ready', 'created_at':stamp()} for n in range(55)])
+        await self.db.orders.insert_one({'id':'other', 'request_key':'other', 'order_number':'ORD-999', 'warehouse_id':'NSW', 'status':'ready'})
+        api=APIRouter()
+        register_order_routes(api,self.db,lambda *a:lambda:USER,lambda u,w:w,lambda u,w:None,AsyncMock(),stamp)
+        endpoint=next(route.endpoint for route in api.routes if route.path=='/orders' and 'GET' in route.methods)
+        result=await endpoint(q='',warehouse_id='QLD',status='',page=2,sort='order_number',direction='desc',user=USER)
+        self.assertEqual(result['total'],55)
+        self.assertEqual([row['order_number'] for row in result['items']],['ORD-004','ORD-003','ORD-002','ORD-001','ORD-000'])
+        self.assertFalse(result['has_more'])
+
     async def test_status_transition_does_not_debit_or_return_again(self):
         order=await self.create()
         api=APIRouter()
