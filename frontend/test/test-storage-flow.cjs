@@ -105,6 +105,48 @@ const { StorageEditor } = source("src/feature/storage/component/storage-editor.t
   "feature/storage/component/storage-assignment": { StorageAssignment: "StorageAssignment" },
   "feature/warehouse/component/bin-nickname": { BinNickname: "BinNickname" },
 })
+const allLocations = [
+  { id: "other", code: "SEC4-L1-B06", area: "Consumables", active: true, content_count: 0 },
+  { id: "yard", code: "YARD-P01", area: "Yard", active: true, content_count: 0 },
+  { id: "container", code: "GPC07-L1-B01", active: true, content_count: 0 },
+  { id: "room", code: "STOREROOM-SHELF", active: true, content_count: 0 },
+  { id: "busy", code: "SEC2-L1-B01", area: "Consumables", active: true, content_count: 2 },
+  { id: "inactive", code: "C10", active: false, content_count: 0 },
+]
+function allStorage() {
+  cursor = 0
+  return nodes(
+    StorageEditor({
+      plan: {},
+      warehouse: "QLD",
+      rigId: "r21",
+      bins: { data: allLocations, isLoading: false, isError: false, error: null, refetch() {} },
+      close() {},
+    }),
+  )
+}
+let allTree = allStorage()
+for (const id of ["other", "yard", "container", "room"])
+  assert.equal(
+    allTree.find((node) => node.props.testID === `storage-destination-${id}`).props.disabled,
+    false,
+  )
+assert.equal(
+  allTree.find((node) => node.props.testID === "storage-destination-busy").props.disabled,
+  true,
+)
+assert.equal(
+  allTree.some((node) => node.props.testID === "storage-destination-inactive"),
+  false,
+)
+allTree.find((node) => node.props.testID === "storage-bin-search").props.onChangeText("GPC07")
+allTree = allStorage()
+assert.ok(allTree.some((node) => node.props.testID === "storage-destination-container"))
+assert.equal(
+  allTree.some((node) => node.props.testID === "storage-destination-other"),
+  false,
+)
+state = []
 const record = {
   id: "pallet",
   reference: "TOOLS-01",
