@@ -7,8 +7,6 @@ from pymongo.errors import DuplicateKeyError
 from bin_content import stored_equipment_query
 from account_policy import can_view_rig, OPERATIONAL_ROLES, assigned_rig_ids
 from domain.directory.service import department_names
-from domain.warehouse.repository import read_layout
-from domain.warehouse.identity import layout_codes, canonical_location
 
 NOPROJ={'_id':0}
 
@@ -72,12 +70,6 @@ class StorageService:
     async def location(self,identity,warehouse,rig_id=None):
         bin_=await self.db.bins.find_one({'id':identity,'warehouse_id':warehouse,'active':True},NOPROJ)
         if not bin_:raise HTTPException(422,'Choose an active bin in this warehouse')
-        if rig_id:
-            plan=await read_layout(self.db,warehouse)
-            try:section=layout_codes(plan['sections']).get(canonical_location(bin_['code']))
-            except ValueError:section=None
-            if not section or section['area'].casefold()!='operations':
-                raise HTTPException(422,'Rig storage belongs in an Operations rack bin')
         return bin_
 
     async def claim(self,bin_,identity,version):
