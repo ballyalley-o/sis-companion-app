@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.23.0",
+    "date": "2026-12-20",
+    "title": "Compact rig account directory",
+    "notes": [
+      "Rig accounts now use a compact desktop table with fixed, sortable headers for rig, nickname, classification, home state and base area. Open a rig from its label or View account action.",
+      "Search all accessible rig accounts and filter by home state or classification. Sort controls also work on phones, which retain compact cards. Rig access, administrator-only creation and the Material usage tab are unchanged."
+    ]
+  },
+  {
     "version": "1.22.0",
     "date": "2026-12-20",
     "title": "Compact rig equipment and consumable tables",
