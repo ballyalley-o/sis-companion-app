@@ -172,3 +172,11 @@ notes, unit totals and saved/failed results remain explicit. Retries reuse the
 same movement references. The R17 definitions-only importer includes conservative
 duplicate matching and a verified private pre-import backup; it never imports
 handwritten quantities or infers rig/vehicle allocations.
+
+## 1.24.1 — More responsive Tool inventory browsing
+
+Tool inventory uses bounded 30-entry pages, cached search preparation and a
+separate result component so typing and opening controls do not rebuild every
+catalogue row. Search/filter/sort remain catalogue-wide and reset the page before
+rendering matching results. Natural-text sorting reuses its comparator. Existing
+quantity workflows, IDs and access controls are unchanged.

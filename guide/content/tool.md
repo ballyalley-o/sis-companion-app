@@ -81,3 +81,18 @@ matches for review. Consumables without complete product/SKU details, vehicle
 references and incomplete descriptions remain review entries. Existing records
 are retained. A private verified Tool backup is required before adding missing
 definitions; quantity ledgers and rig assignments are not modified.
+
+## Browsing a large Tool inventory
+
+Tool inventory displays up to 30 entries at a time on desktop and phone. Use
+**Previous / Next** to browse, or search directly. Search, availability/type filters
+and ascending/descending sorts cover the entire catalogue before the page is
+selected, including entries on later pages. Changing a search/filter/sort or home
+warehouse returns to page one. The matching count covers all results; the page
+label shows the visible range.
+
+Search text updates immediately; **Updating results…** may appear briefly while
+the list catches up. Review the settled results before choosing an item. Quantity
+and edit actions still target that item's saved ID, with the same review and
+permission requirements. This pagination does not change quantities or remove
+catalogue entries.
