@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pymongo.errors import DuplicateKeyError
 from domain.transfer.stock import available_filter, available_quantity
 
-class ToolMovement(BaseModel):
+class ToolMovementLine(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
     tool_id:str=Field(min_length=1,max_length=100)
     bin_id:str=Field(default='',max_length=100)
@@ -14,12 +14,14 @@ class ToolMovement(BaseModel):
     source:Literal['warehouse','existing']='warehouse'
     quantity:float=Field(gt=0,le=1e9,allow_inf_nan=False)
     note:str=Field(min_length=3,max_length=500)
-    client_ref:str=Field(min_length=8,max_length=100)
-    confirm:Literal[True]
     @model_validator(mode='after')
     def bin_required(self):
         if (self.source=='warehouse' or self.action=='return') and not self.bin_id:raise ValueError('Choose a warehouse bin')
         return self
+
+class ToolMovement(ToolMovementLine):
+    client_ref:str=Field(min_length=8,max_length=100)
+    confirm:Literal[True]
 
 class ToolInventory:
     def __init__(self,db,iso):self.db,self.iso=db,iso
@@ -99,7 +101,15 @@ class ToolInventory:
         return {'items':sorted(totals.values(),key=lambda x:x['name'].casefold()),'history':history,'warehouse_id':rig['warehouse_id']}
 
 def register_tool_inventory(api,db,current_user,roles,rig_for,ensure_wh_access,iso):
+    from .batch import ToolBatch, ToolMovementBatch
     service=ToolInventory(db,iso)
+    batch=ToolMovementBatch(db,service,iso)
+    @api.post('/rig-accounts/{identity}/tools/batch')
+    async def movements(identity:str,body:ToolBatch,user=Depends(roles('manager','admin'))):
+        rig=await rig_for(identity,user)
+        if not rig.get('warehouse_id') or rig.get('active') is False:raise HTTPException(422,'Choose an active rig with a warehouse')
+        ensure_wh_access(user,rig['warehouse_id'])
+        return await batch.submit(rig,body,user)
     @api.get('/rig-accounts/{identity}/tools')
     async def summary(identity:str,user=Depends(current_user)):
         return await service.summary(await rig_for(identity,user))
