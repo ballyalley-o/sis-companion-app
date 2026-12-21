@@ -44,3 +44,40 @@ are included. Recent and frequently used notes are remembered for that admin on
 this device after a successful save. They are not shared with other accounts;
 failed saves and previews do not add suggestions. Selecting a chip does not save
 or confirm a movement.
+
+## Add a list of rig tool quantities
+
+Open **Rig accounts → the rig → Tool → Add multiple tools**. Choose the source
+for new rows: **Already with rig** records additional, previously unrecorded
+holdings without deducting warehouse tools; **From warehouse** issues quantities
+from active source bins. Search the catalogue, add individual items or **Add all
+matching**, then enter actual quantities. Counts start blank. You can remove
+unneeded rows or use **Remove rows without quantity** after entering just the
+items carried. The list accepts up to 200 distinct tools.
+
+Desktop uses a compact editable table; phones show stacked rows. A list-level
+reason applies unless a row has its own note. Warehouse rows require a source
+bin with enough available quantity. Totals stay separate by unit. Choose
+**Review movements**, verify every quantity/source/note, then **Confirm movements**.
+No quantity is changed before confirmation.
+
+A list can partially succeed if stock changes or an item becomes unavailable.
+Each row shows **Saved** or a failure reason. Saved rows have already changed
+balances. Resolve the reported problem and **Retry unsaved movements** in the
+same immutable list; saved lines are not added again. After an interrupted
+response, retry that same list rather than entering it again. Once submitted,
+its rows cannot be edited. Closing retains the draft/result while you remain on
+this rig page; leaving or reloading the page does not preserve this local draft.
+Check balances/history before starting another list after a reload. Existing
+single-item actions remain available.
+
+## R17 stocktake catalogue comparison
+
+The three-page R17 geotechnical stocktake is used for definitions only. Tick
+marks, blank cells, dashes, dates and handwritten counts do not become inventory.
+The maintenance importer compares names/aliases and units across Tool, Stock and
+Equipment, preserves distinct sizes and drilling families, and holds uncertain
+matches for review. Consumables without complete product/SKU details, vehicle
+references and incomplete descriptions remain review entries. Existing records
+are retained. A private verified Tool backup is required before adding missing
+definitions; quantity ledgers and rig assignments are not modified.

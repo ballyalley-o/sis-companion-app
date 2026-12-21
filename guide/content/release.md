@@ -163,3 +163,12 @@ Rig storage can use any active, clear rack, yard, container or storeroom locatio
 in the selected warehouse. The SEC1/Operations-only restriction is removed from
 the picker and server validation. Permissions, warehouse boundaries, occupancy
 checks, review/confirmation and movement history remain enforced.
+
+## 1.24.0 — Reviewed multi-tool rig movements
+
+Rig Tool supports selecting multiple catalogue entries (or all matching), entering
+quantities in a compact list/table and confirming one review. Per-row sources,
+notes, unit totals and saved/failed results remain explicit. Retries reuse the
+same movement references. The R17 definitions-only importer includes conservative
+duplicate matching and a verified private pre-import backup; it never imports
+handwritten quantities or infers rig/vehicle allocations.
