@@ -1,5 +1,22 @@
 [
   {
+    "version": "1.25.1",
+    "date": "2026-12-22",
+    "title": "Editable tool catalogue details",
+    "notes": [
+      "Edit tool now includes code and unit alongside category and minimum available quantity. Blank codes or units, negative minimums and duplicate codes are rejected. Existing tool IDs, warehouse quantities, rig allocations and historical movement snapshots are preserved."
+    ]
+  },
+  {
+    "version": "1.25.0",
+    "date": "2026-12-22",
+    "title": "Tool holdings breakdown and printing",
+    "notes": [
+      "Hover, focus or click Total owned in Tool inventory to see the selected warehouse quantity and each visible rig’s holding. On phones, tap Total owned. Breakdowns load only when opened.",
+      "Print breakdown opens an A4 preview with Back to Tool inventory, printer selection and PDF save/share controls. Totals include restricted or unlinked rig holdings without revealing protected rig identities. Views and printing do not change quantities."
+    ]
+  },
+  {
     "version": "1.24.1",
     "date": "2026-12-21",
     "title": "More responsive Tool inventory browsing",
@@ -13,7 +30,7 @@
     "date": "2026-12-21",
     "title": "Reviewed multi-tool rig movements and R17 catalogue comparison",
     "notes": [
-      "Rig accounts \u2192 Tool has Add multiple tools. Select individual entries or all matching catalogue items, enter actual quantities and source bins, add a list reason or row notes, then review and confirm the list once. Desktop uses a compact editable table; phone layouts keep stacked rows.",
+      "Rig accounts → Tool has Add multiple tools. Select individual entries or all matching catalogue items, enter actual quantities and source bins, add a list reason or row notes, then review and confirm the list once. Desktop uses a compact editable table; phone layouts keep stacked rows.",
       "Already with rig leaves warehouse tool stock unchanged. From warehouse moves available quantities to the rig. Each row retains its own idempotent reference and movement history; partial results identify saved/failed rows and support retrying the same immutable list without reapplying saved quantities.",
       "The R17 stocktake definitions-only maintenance import compares names, aliases, units and measurement/family variants across Tool, Stock and Equipment, holds ambiguous matches for review and verifies a private catalogue backup before inserting missing definitions. It does not set stock, rig balances or vehicle allocations."
     ]
@@ -60,7 +77,7 @@
     "date": "2026-12-20",
     "title": "Direct tool quantity entry in rig accounts",
     "notes": [
-      "Rig accounts \u2192 Tool now has an Add tool button. Choose Already with rig or From warehouse, search the full catalogue, select an item and enter a quantity before reviewing and saving.",
+      "Rig accounts → Tool now has an Add tool button. Choose Already with rig or From warehouse, search the full catalogue, select an item and enter a quantity before reviewing and saving.",
       "Already with rig records only previously unrecorded quantities and leaves warehouse inventory unchanged. From warehouse allocates an available quantity to the rig. Add quantity remains available against each catalogue entry.",
       "Rig-held quantities are more prominent. The entry form shows the current balance and the expected balance after saving; one eligible source bin is preselected for review. Existing movement history, permission checks and retry protection are retained."
     ]
@@ -72,7 +89,7 @@
     "notes": [
       "The Sonic packing-list catalogue contains 93 reusable definitions, including 15 quantity-tracked equipment types. Repeated entries are consolidated; 47 consumable references remain outside Tool. Importing definitions creates no quantities, assets, serial numbers or rig assignments.",
       "Tool and equipment type classification, category and alias search help find the right entry. Suggested packing quantities are shown for review, not treated as actual stock. An unclear hammer-bit size remains flagged for verification.",
-      "In Rig accounts \u2192 Tool, use Record with rig to add previously unrecorded quantities already carried, without deducting warehouse inventory or product stock. Returns support a destination warehouse bin and preserve totals and history. Individually identified assets remain in Equipment."
+      "In Rig accounts → Tool, use Record with rig to add previously unrecorded quantities already carried, without deducting warehouse inventory or product stock. Returns support a destination warehouse bin and preserve totals and history. Individually identified assets remain in Equipment."
     ]
   },
   {

@@ -1,3 +1,4 @@
+import { TotalOwned } from "feature/tool/component/total-owned"
 import { memo } from "react"
 import { View } from "react-native"
 import { Body, Button, Card, Label, Row } from "component/ui"
@@ -106,7 +107,16 @@ export const ToolResults = memo(function ToolResults({
               label: "Total owned",
               sortKey: "total_quantity",
               width: 110,
-              render: (item) => quantityCell(item, "total_quantity"),
+              render: (item) => (
+                <TotalOwned
+                  id={item.tool_id}
+                  name={item.name}
+                  quantity={item.total_quantity}
+                  unit={item.unit}
+                  recorded={item.quantity_recorded !== false}
+                  warehouse={warehouse}
+                />
+              ),
             },
             ...(staff ? [{ label: "Manage", width: 200, render: actions }] : []),
           ]}
@@ -121,8 +131,19 @@ export const ToolResults = memo(function ToolResults({
             <Body style={{ fontSize: 13 }}>
               {item.quantity_recorded === false
                 ? "Quantity not recorded"
-                : `Warehouse ${item.warehouse_quantity} · With rigs ${item.all_rig_quantity} · Total ${item.total_quantity} ${item.unit}`}
+                : `Warehouse ${item.warehouse_quantity} · With rigs ${item.all_rig_quantity}`}
             </Body>
+            <Row>
+              <Label>Total owned</Label>
+              <TotalOwned
+                id={item.tool_id}
+                name={item.name}
+                quantity={item.total_quantity}
+                unit={item.unit}
+                recorded={item.quantity_recorded !== false}
+                warehouse={warehouse}
+              />
+            </Row>
             {actions(item)}
           </Card>
         ))

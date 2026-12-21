@@ -132,7 +132,11 @@ export function ToolInventoryScreen() {
     editor?.tool?.locations.find((row) => row.bin_id === bin)?.warehouse_quantity || 0
   const valid =
     editor?.mode === "edit"
-      ? !!name.trim() && Number.isFinite(Number(minimum)) && Number(minimum) >= 0
+      ? !!name.trim() &&
+        !!code.trim() &&
+        !!unit.trim() &&
+        Number.isFinite(Number(minimum)) &&
+        Number(minimum) >= 0
       : !!selected &&
         Number.isFinite(Number(quantity)) &&
         Number(quantity) >= 0 &&
@@ -166,7 +170,7 @@ export function ToolInventoryScreen() {
       else if (editor.mode === "edit")
         await api(`/tools/${editor.tool!.tool_id}`, {
           method: "PUT",
-          body: { name, kind, category, minimum_quantity: Number(minimum) },
+          body: { name, code, unit, kind, category, minimum_quantity: Number(minimum) },
         })
       else
         await api(`/tools/${editor.tool!.tool_id}/count`, {
@@ -191,11 +195,7 @@ export function ToolInventoryScreen() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header
-        back={false}
-        title="Tool"
-        subtitle="Separate inventory · warehouse and rig holdings"
-      />
+      <Header back={false} title="Tool" />
       <ScrollView
         contentContainerStyle={{
           padding: 16,
@@ -276,8 +276,7 @@ export function ToolInventoryScreen() {
         ) : (
           <>
             <Body>
-              Tool quantities are separate from product stock. Total owned = tools in this warehouse
-              + tools allocated to its rigs.
+              Total owned = tools in this warehouse + tools allocated to its rigs.
             </Body>
             <Row>
               {staff && <Button title="Add tool" icon="plus" onPress={() => open("add")} />}
@@ -470,16 +469,15 @@ export function ToolInventoryScreen() {
                 {editor.mode !== "count" ? (
                   <>
                     <Field label="Tool name" value={name} onChangeText={setName} />
-                    {editor.mode === "add" && (
-                      <>
-                        <Field
-                          label="Tool code"
-                          value={code}
-                          onChangeText={setCode}
-                          autoCapitalize="characters"
-                        />
-                        <Field label="Unit" value={unit} onChangeText={setUnit} />
-                      </>
+                    <Field
+                      label="Tool code"
+                      value={code}
+                      onChangeText={setCode}
+                      autoCapitalize="characters"
+                    />
+                    <Field label="Unit" value={unit} onChangeText={setUnit} />
+                    {editor.mode === "edit" && (
+                      <Body>Changing the unit label does not convert existing quantities.</Body>
                     )}
                     <ChipRow
                       testIDPrefix="tool-edit-kind"
