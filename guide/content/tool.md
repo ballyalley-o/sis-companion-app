@@ -96,3 +96,30 @@ the list catches up. Review the settled results before choosing an item. Quantit
 and edit actions still target that item's saved ID, with the same review and
 permission requirements. This pagination does not change quantities or remove
 catalogue entries.
+
+## Who holds the total owned quantity?
+
+On desktop, hover over or focus **Total owned** to preview a tool's recorded
+holdings. Click it to keep the panel open while you read or print; click again,
+choose **Close**, press Escape or click outside to dismiss. On a phone, tap the
+underlined total. The panel shows the selected warehouse quantity and the quantity
+held by each rig you can view, using friendly labels such as RIG-21. It loads only
+when opened, keeping the inventory list lightweight.
+
+**Total owned** is warehouse quantity plus rig-held quantity in that warehouse's
+tool ledger, not a cross-warehouse total. A rig's holdings across source bins are
+combined. **Other rigs (restricted)** retains the quantity without exposing rig
+identities outside your access; **Unlinked rig holding** preserves quantities if
+a rig record is no longer available. Unknown/unrecorded quantities remain distinct
+from a verified zero balance.
+
+Choose **Print breakdown** for an A4 report with the tool, unit, warehouse,
+recorded time, rig quantities and total. The preview includes **Back to Tool
+inventory**, **Print / choose printer**, **Open PDF** and **Save / share PDF**.
+On iPhone, use PDF sharing and then Share → Print if the browser's printer dialog
+is unavailable. Viewing or printing never changes stock or rig allocations.
+
+
+### Editable tool details (1.25.1)
+
+In Tool inventory, select Edit to change the tool code, unit, category or minimum available quantity, then Save. Code and unit are required; codes must be unique. The minimum cannot be negative. Changing the unit updates its label only: it does not convert quantities. Existing warehouse balances, rig allocations and historical movement snapshots remain unchanged.

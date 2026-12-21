@@ -180,3 +180,15 @@ separate result component so typing and opening controls do not rebuild every
 catalogue row. Search/filter/sort remain catalogue-wide and reset the page before
 rendering matching results. Natural-text sorting reuses its comparator. Existing
 quantity workflows, IDs and access controls are unchanged.
+
+## 1.25.0 — Tool holdings breakdown and printing
+
+Tool inventory's Total owned opens a lazy holdings breakdown on hover/focus/click
+(or tap), with warehouse and rig quantities. Reports respect warehouse/rig access,
+retain restricted/unlinked totals and offer print/PDF controls with a Back link.
+No quantities or allocations change when viewing or printing.
+
+
+### Editable tool details (1.25.1)
+
+In Tool inventory, select Edit to change the tool code, unit, category or minimum available quantity, then Save. Code and unit are required; codes must be unique. The minimum cannot be negative. Changing the unit updates its label only: it does not convert quantities. Existing warehouse balances, rig allocations and historical movement snapshots remain unchanged.
