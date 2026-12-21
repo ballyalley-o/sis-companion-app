@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.24.0",
+    "date": "2026-12-21",
+    "title": "Reviewed multi-tool rig movements and R17 catalogue comparison",
+    "notes": [
+      "Rig accounts \u2192 Tool has Add multiple tools. Select individual entries or all matching catalogue items, enter actual quantities and source bins, add a list reason or row notes, then review and confirm the list once. Desktop uses a compact editable table; phone layouts keep stacked rows.",
+      "Already with rig leaves warehouse tool stock unchanged. From warehouse moves available quantities to the rig. Each row retains its own idempotent reference and movement history; partial results identify saved/failed rows and support retrying the same immutable list without reapplying saved quantities.",
+      "The R17 stocktake definitions-only maintenance import compares names, aliases, units and measurement/family variants across Tool, Stock and Equipment, holds ambiguous matches for review and verifies a private catalogue backup before inserting missing definitions. It does not set stock, rig balances or vehicle allocations."
+    ]
+  },
+  {
     "version": "1.23.1",
     "date": "2026-12-21",
     "title": "Rig storage across warehouse locations",

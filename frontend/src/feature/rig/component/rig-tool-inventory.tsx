@@ -1,3 +1,4 @@
+import { ToolListEditor } from "feature/rig/component/tool-list-editor"
 import { SortControl } from "component/table/sort-control"
 import { RecordTable } from "feature/equipment/component/record-table"
 import { sortRows, Sort } from "component/table/sort"
@@ -198,6 +199,7 @@ export function RigToolInventory({ id }: { id: string }) {
           }}
         />
       )}
+      {staff && <ToolListEditor key={id} rigId={id} tools={q.data?.items || []} />}
       <Field
         label="Find tool or equipment type"
         value={search}
