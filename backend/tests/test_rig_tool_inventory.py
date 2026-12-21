@@ -161,3 +161,31 @@ class ToolInventoryTest(RigContentsTest):
         qld=(await self.client.get('/api/tools?warehouse_id=QLD')).json()['items'][0]
         self.assertEqual((nsw['total_quantity'],qld['total_quantity']),(3,10))
         self.assertEqual((await self.db.stock.find_one({'id':'stock'}))['qty'],10)
+
+    async def test_edit_tool_catalogue_preserves_quantities_and_history(self):
+        await self.db.tools.create_index('code', unique=True)
+        await self.post(self.movement())
+        before_stock = await self.db.tool_stock.find({}).to_list(None)
+        before_history = await self.db.tool_movements.find({}).to_list(None)
+        original = await self.db.tools.find_one({'id':'t'})
+        body = {'name':'Shovel','code':' tl-new ','unit':' m ','category':'Measuring','minimum_quantity':3.5}
+        response = await self.client.put('/api/tools/t',json=body)
+        self.assertEqual(response.status_code,200,response.text)
+        updated = await self.db.tools.find_one({'id':'t'})
+        self.assertEqual((updated['code'],updated['unit'],updated['category'],updated['minimum_quantity']),('TL-NEW','m','Measuring',3.5))
+        self.assertEqual(updated['_id'],original['_id'])
+        self.assertEqual(await self.db.tool_stock.find({}).to_list(None),before_stock)
+        self.assertEqual(await self.db.tool_movements.find({}).to_list(None),before_history)
+        await self.db.tools.insert_one({'id':'other','code':'DUPLICATE'})
+        response = await self.client.put('/api/tools/t',json={**body,'code':'duplicate'})
+        self.assertEqual(response.status_code,409,response.text)
+        for invalid in ({'code':' '},{'unit':''},{'minimum_quantity':-1},{'unit':None}):
+            response = await self.client.put('/api/tools/t',json={**body,**invalid})
+            self.assertEqual(response.status_code,422,response.text)
+        # Older clients can still edit metadata without sending code/unit.
+        response = await self.client.put('/api/tools/t',json={'name':'Updated shovel','category':'General','minimum_quantity':0})
+        self.assertEqual(response.status_code,200,response.text)
+        updated = await self.db.tools.find_one({'id':'t'})
+        self.assertEqual((updated['code'],updated['unit']),('TL-NEW','m'))
+        self.actor.update(role='driller',warehouse_id='QLD',rig_id='r21')
+        self.assertEqual((await self.client.put('/api/tools/t',json=body)).status_code,403)
