@@ -1,3 +1,5 @@
+const textOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
+
 export type Sort = { key: string; direction: "asc" | "desc" }
 export type SortValue = string | number | null | undefined
 export const nextSort = (current: Sort, key: string): Sort => ({
@@ -13,10 +15,7 @@ export function sortRows<T>(rows: T[], sort: Sort, value: (row: T, key: string) 
     const result =
       typeof left === "number" && typeof right === "number"
         ? left - right
-        : String(left).localeCompare(String(right), undefined, {
-            numeric: true,
-            sensitivity: "base",
-          })
+        : textOrder.compare(String(left), String(right))
     return sort.direction === "asc" ? result : -result
   })
 }

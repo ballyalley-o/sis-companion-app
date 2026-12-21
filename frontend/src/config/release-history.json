@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.24.1",
+    "date": "2026-12-21",
+    "title": "More responsive Tool inventory browsing",
+    "notes": [
+      "Tool inventory renders up to 30 entries per page instead of rebuilding the full catalogue on every interaction. Search, filters and sorting still apply to the entire catalogue before pagination; changing them starts at page one.",
+      "Search input updates immediately while result updates can render in the background. Stable result components skip unrelated input/dialog changes, and table sorting reuses its natural-text comparator. Existing quantity, edit and warehouse permissions are retained."
+    ]
+  },
+  {
     "version": "1.24.0",
     "date": "2026-12-21",
     "title": "Reviewed multi-tool rig movements and R17 catalogue comparison",

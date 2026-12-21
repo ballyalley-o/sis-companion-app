@@ -1,7 +1,14 @@
-import { RecordTable } from "feature/equipment/component/record-table"
-import { sortRows, Sort } from "component/table/sort"
+import type { Sort } from "component/table/sort"
+import { ToolResults } from "feature/tool/component/tool-results"
+import {
+  EMPTY_TOOLS,
+  indexTools,
+  selectTools,
+  toolPage,
+  type Tool,
+} from "feature/tool/model/inventory-list"
 import { PackingCatalogue } from "feature/tool/component/packing-catalogue"
-import { useState } from "react"
+import { useCallback, useDeferredValue, useMemo, useState } from "react"
 import { randomUUID } from "expo-crypto"
 import { ScrollView, View, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -30,23 +37,6 @@ import {
   useToast,
 } from "component/ui"
 
-type Tool = {
-  tool_id: string
-  name: string
-  code: string
-  unit: string
-  kind?: "tool" | "equipment"
-  category?: string
-  aliases?: string[]
-  quantity_recorded?: boolean
-  home_warehouse_id: string
-  minimum_quantity: number
-  warehouse_quantity: number
-  available_quantity: number
-  all_rig_quantity: number
-  total_quantity: number
-  locations: { bin_id: string; bin_code: string; warehouse_quantity: number }[]
-}
 type Summary = {
   items: Tool[]
   history: {
@@ -103,7 +93,7 @@ export function ToolInventoryScreen() {
   )
   const query = useQueryClient(),
     toast = useToast()
-  const open = (mode: "add" | "count" | "edit", tool?: Tool) => {
+  const open = useCallback((mode: "add" | "count" | "edit", tool?: Tool) => {
     setEditor({ mode, tool, ref: randomUUID() })
     setKind(tool?.kind || "tool")
     setCategory(tool?.category || "")
@@ -116,57 +106,27 @@ export function ToolInventoryScreen() {
     setQuantity("0")
     setNote("")
     setReview(false)
-  }
-  const items = sortRows(
-    (q.data?.items || []).filter(
-      (item) =>
-        (kindFilter === "all" || (item.kind || "tool") === kindFilter) &&
-        (availability === "all" ||
-          (availability === "available" && item.available_quantity > 0) ||
-          (availability === "low" &&
-            item.quantity_recorded !== false &&
-            item.available_quantity <= item.minimum_quantity) ||
-          (availability === "unrecorded" && item.quantity_recorded === false)) &&
-        `${item.name} ${item.code} ${(item.aliases || []).join(" ")} ${item.category || ""}`
-          .toLowerCase()
-          .includes(search.trim().toLowerCase()),
-    ),
-    sort,
-    (item, key) =>
-      ["warehouse_quantity", "all_rig_quantity", "total_quantity"].includes(key) &&
-      item.quantity_recorded === false
-        ? null
-        : (item[key as keyof Tool] as string | number),
+  }, [])
+  const deferredSearch = useDeferredValue(search)
+  const index = useMemo(() => indexTools(q.data?.items || EMPTY_TOOLS), [q.data?.items])
+  const items = useMemo(
+    () => selectTools(index, deferredSearch, kindFilter, availability, sort),
+    [index, deferredSearch, kindFilter, availability, sort],
   )
-  const quantityCell = (
-    item: Tool,
-    key: "warehouse_quantity" | "all_rig_quantity" | "total_quantity",
-  ) => (
-    <Body style={{ fontSize: 13 }}>
-      {item.quantity_recorded === false ? "—" : `${item[key]} ${item.unit}`}
-    </Body>
+  const scope = JSON.stringify([
+    warehouse,
+    deferredSearch.trim().toLowerCase(),
+    kindFilter,
+    availability,
+    sort.key,
+    sort.direction,
+  ])
+  const [pagination, setPagination] = useState({ scope, page: 1 })
+  const page = useMemo(
+    () => toolPage(items, pagination.scope === scope ? pagination.page : 1),
+    [items, pagination.scope, pagination.page, scope],
   )
-  const actions = (item: Tool) =>
-    staff ? (
-      <Row style={{ gap: 4, flexWrap: "wrap" }}>
-        <Button
-          title="Quantity"
-          variant="secondary"
-          compact
-          style={{ minHeight: desktop ? 34 : 44, paddingVertical: 4, paddingHorizontal: 8 }}
-          onPress={() => open("count", item)}
-        />
-        {(unrestricted || item.home_warehouse_id === warehouse) && (
-          <Button
-            title="Edit"
-            variant="ghost"
-            compact
-            style={{ minHeight: desktop ? 34 : 44, paddingVertical: 4, paddingHorizontal: 8 }}
-            onPress={() => open("edit", item)}
-          />
-        )}
-      </Row>
-    ) : null
+  if (pagination.scope !== scope) setPagination({ scope, page: 1 })
   const selected = bins.data?.find((row) => row.id === bin)
   const expected =
     editor?.tool?.locations.find((row) => row.bin_id === bin)?.warehouse_quantity || 0
@@ -346,6 +306,11 @@ export function ToolInventoryScreen() {
               onChangeText={setSearch}
               placeholder="Tool name or code"
             />
+            {search !== deferredSearch && (
+              <View accessibilityLiveRegion="polite">
+                <Body style={{ fontSize: 12 }}>Updating results…</Body>
+              </View>
+            )}
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <Label>
                 {items.length} of {q.data?.items.length || 0} entries
@@ -357,76 +322,40 @@ export function ToolInventoryScreen() {
                 onPress={() => setFilterOpen(true)}
               />
             </Row>
-            {desktop ? (
-              <RecordTable<Tool>
-                label="Tool inventory"
-                rows={items}
-                rowKey={(item) => item.tool_id}
-                maxHeight={600}
-                sort={sort}
-                onSort={setSort}
-                columns={[
-                  {
-                    label: "Tool",
-                    sortKey: "name",
-                    width: 300,
-                    render: (item) => (
-                      <View style={{ gap: 2 }}>
-                        <Body style={{ fontSize: 13, fontWeight: "700" }}>{item.name}</Body>
-                        <Body style={{ fontSize: 11 }}>
-                          {item.category || (item.kind === "equipment" ? "Equipment type" : "Tool")}
-                        </Body>
-                        {item.quantity_recorded === false ? (
-                          <Label>Quantity not recorded</Label>
-                        ) : item.minimum_quantity > 0 &&
-                          item.available_quantity <= item.minimum_quantity ? (
-                          <Label>Low availability</Label>
-                        ) : null}
-                      </View>
-                    ),
-                  },
-                  {
-                    label: "Code",
-                    sortKey: "code",
-                    width: 110,
-                    render: (item) => <Body style={{ fontSize: 12 }}>{item.code}</Body>,
-                  },
-                  {
-                    label: "Warehouse",
-                    sortKey: "warehouse_quantity",
-                    width: 110,
-                    render: (item) => quantityCell(item, "warehouse_quantity"),
-                  },
-                  {
-                    label: "With rigs",
-                    sortKey: "all_rig_quantity",
-                    width: 100,
-                    render: (item) => quantityCell(item, "all_rig_quantity"),
-                  },
-                  {
-                    label: "Total owned",
-                    sortKey: "total_quantity",
-                    width: 110,
-                    render: (item) => quantityCell(item, "total_quantity"),
-                  },
-                  ...(staff ? [{ label: "Manage", width: 200, render: actions }] : []),
-                ]}
-              />
-            ) : (
-              items.map((item) => (
-                <Card key={item.tool_id} style={{ padding: 12, gap: 6 }}>
-                  <Body style={{ fontSize: 15, fontWeight: "700" }}>{item.name}</Body>
-                  <Body style={{ fontSize: 12 }}>
-                    {item.code} · {item.category || "Tool"}
-                  </Body>
-                  <Body style={{ fontSize: 13 }}>
-                    {item.quantity_recorded === false
-                      ? "Quantity not recorded"
-                      : `Warehouse ${item.warehouse_quantity} · With rigs ${item.all_rig_quantity} · Total ${item.total_quantity} ${item.unit}`}
-                  </Body>
-                  {actions(item)}
-                </Card>
-              ))
+            <ToolResults
+              items={page.rows}
+              desktop={desktop}
+              staff={staff}
+              unrestricted={unrestricted}
+              warehouse={warehouse}
+              sort={sort}
+              onSort={setSort}
+              open={open}
+            />
+            {page.pages > 1 && (
+              <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+                <Label>
+                  Showing {page.from}–{page.to} · Page {page.page} of {page.pages}
+                </Label>
+                <Row>
+                  <Button
+                    testID="tool-page-previous"
+                    title="Previous"
+                    variant="ghost"
+                    compact={desktop}
+                    disabled={page.page <= 1}
+                    onPress={() => setPagination({ scope, page: page.page - 1 })}
+                  />
+                  <Button
+                    testID="tool-page-next"
+                    title="Next"
+                    variant="ghost"
+                    compact={desktop}
+                    disabled={page.page >= page.pages}
+                    onPress={() => setPagination({ scope, page: page.page + 1 })}
+                  />
+                </Row>
+              </Row>
             )}
             {!items.length && !!q.data?.items.length && (
               <Body>No matching tool. Adjust the search or filter.</Body>

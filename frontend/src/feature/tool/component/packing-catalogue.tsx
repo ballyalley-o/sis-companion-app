@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { memo, useState } from "react"
 import { Pressable, View } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
 import { api } from "lib/api"
@@ -21,7 +21,7 @@ type Catalogue = {
   items: Definition[]
   excluded: { name: string; category: string }[]
 }
-export function PackingCatalogue() {
+export const PackingCatalogue = memo(function PackingCatalogue() {
   const q = useApi<Catalogue>("/tool-catalogue/packing-list")
   const query = useQueryClient(),
     toast = useToast()
@@ -143,4 +143,4 @@ export function PackingCatalogue() {
       </Sheet>
     </>
   )
-}
+})
