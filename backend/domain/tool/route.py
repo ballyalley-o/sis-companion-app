@@ -9,6 +9,7 @@ from warehouse import WarehouseId
 from account_policy import FIELD_ROLES
 from .inventory import ToolInventory
 from .packing import register_packing
+from .holdings import tool_holdings
 
 class ToolCreate(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
@@ -27,6 +28,11 @@ class ToolCreate(BaseModel):
     def uppercase(cls, value): return value.upper()
 
 class ToolEdit(BaseModel):
+    code: str = Field(default=None, min_length=1, max_length=80)
+    unit: str = Field(default=None, min_length=1, max_length=20)
+    @field_validator("code")
+    @classmethod
+    def uppercase(cls, value): return value.upper()
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
     kind: Literal['tool','equipment'] = 'tool'
@@ -52,7 +58,8 @@ class ToolCatalogue:
         doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
         try: await self.db.tools.insert_one(dict(doc))
         except DuplicateKeyError:
-            doc = await self.db.tools.find_one({'_id': body.code})
+            doc = await self.db.tools.find_one({'code': body.code})
+            if not doc: raise HTTPException(409, 'Tool code is reserved by an existing catalogue entry')
             if doc.get('creation_request') != request or doc.get('created_by_id') != user['id']: raise HTTPException(409, 'Tool code already exists; open it to manage its inventory')
         key = {'tool_id': doc['id'], 'warehouse_id': body.warehouse_id, 'bin_id': body.bin_id}
         stock_id = hashlib.sha256(f"{doc['id']}:{body.warehouse_id}:{body.bin_id}".encode()).hexdigest()
@@ -92,6 +99,10 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
         result = await inventory.summary({'id': '', 'warehouse_id': warehouse_id})
         result['history'] = await db.tool_movements.find({'warehouse_id': warehouse_id}, {'_id': 0}).sort('at', -1).limit(100).to_list(100)
         return result
+    @api.get('/tools/{tid}/holdings')
+    async def holdings(tid:str,warehouse_id:WarehouseId,user=Depends(current_user)):
+        access(user,warehouse_id)
+        return await tool_holdings(db,tid,warehouse_id,user,iso)
     @api.post('/tools')
     async def create(body: ToolCreate, user=Depends(roles('manager', 'admin'))):
         access(user, body.warehouse_id)
@@ -101,7 +112,13 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
         tool = await db.tools.find_one({'id': tid})
         if not tool: raise HTTPException(404, 'Tool not found')
         access(user, tool['warehouse_id'])
-        await db.tools.update_one({'id': tid}, {'$set': {**body.model_dump(exclude_unset=True), 'updated_at': iso(), 'updated_by': user['name']}})
+        changes = body.model_dump(exclude_unset=True)
+        if 'code' in changes and await db.tools.find_one({'code': changes['code'], 'id': {'$ne': tid}}):
+            raise HTTPException(409, 'Tool code already exists; choose a different code')
+        try:
+            await db.tools.update_one({'id': tid}, {'$set': {**changes, 'updated_at': iso(), 'updated_by': user['name']}})
+        except DuplicateKeyError:
+            raise HTTPException(409, 'Tool code already exists; choose a different code')
         return {'ok': True}
     @api.post('/tools/{tid}/count')
     async def count(tid: str, body: ToolCount, user=Depends(roles('manager', 'admin'))):

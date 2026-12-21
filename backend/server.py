@@ -2539,6 +2539,7 @@ async def startup():
     await db.equipment_handovers.create_index("record_number", unique=True)
     await db.equipment_handovers.create_index([("warehouse_id", 1), ("equipment_id", 1), ("event_time", -1)])
     await db.equipment_record_numbers.create_index("event_id", unique=True)
+    await db.tools.create_index("code", unique=True)
     await db.equipment.create_index("code", unique=True)
     await db.equipment.create_index([("warehouse_id", 1), ("code", 1)])
     await db.equipment.create_index("home_bin_id")
