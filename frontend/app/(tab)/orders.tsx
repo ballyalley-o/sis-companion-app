@@ -82,7 +82,6 @@ export default function OrderScreen() {
                   <H1>Order</H1>
                   <HelpLink />
                 </Row>
-                <Body>Legion rig & customer dispatches</Body>
               </View>
               <Button title="New order" icon="plus" onPress={() => router.push(PATH.ORDER_NEW)} />
             </Row>
