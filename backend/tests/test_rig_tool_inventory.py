@@ -189,3 +189,18 @@ class ToolInventoryTest(RigContentsTest):
         self.assertEqual((updated['code'],updated['unit']),('TL-NEW','m'))
         self.actor.update(role='driller',warehouse_id='QLD',rig_id='r21')
         self.assertEqual((await self.client.put('/api/tools/t',json=body)).status_code,403)
+
+    async def test_delete_tool_requires_admin_confirmation_and_zero_balances(self):
+        payload={'code':'TOOL01','confirm':True}
+        self.actor.update(role='manager')
+        self.assertEqual((await self.client.request('DELETE','/api/tools/t',json=payload)).status_code,403)
+        self.actor.update(role='admin')
+        self.assertEqual((await self.client.request('DELETE','/api/tools/t',json={**payload,'confirm':False})).status_code,422)
+        self.assertEqual((await self.client.request('DELETE','/api/tools/t',json={**payload,'code':'OLD'})).status_code,409)
+        self.assertEqual((await self.client.request('DELETE','/api/tools/t',json=payload)).status_code,409)
+        await self.db.tool_stock.update_many({'tool_id':'t'},{'$set':{'qty':0,'rig_tool_holdings':{'rig':1}}})
+        self.assertEqual((await self.client.request('DELETE','/api/tools/t',json=payload)).status_code,409)
+        await self.db.tool_stock.update_many({'tool_id':'t'},{'$set':{'rig_tool_holdings':{}}})
+        self.assertEqual((await self.client.request('DELETE','/api/tools/t',json=payload)).status_code,200)
+        self.assertTrue((await self.db.tools.find_one({'id':'t'}))['archived'])
+        self.assertEqual(await self.db.tool_stock.count_documents({'tool_id':'t'}),1)
