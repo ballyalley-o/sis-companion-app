@@ -128,3 +128,8 @@ In Tool inventory, select Edit to change the tool code, unit, category or minimu
 ### Loading and save feedback (1.25.2)
 
 Tool and product saves and equipment creation finish their saving state after the server confirms the write; lists refresh in the background. Quick screen revisits reuse recent data for up to 15 seconds. Use Refresh for an immediate read. Shared loaders are compact and announce loading to assistive technology. Sheets respect your device reduced-motion preference.
+
+
+### Tool nicknames
+
+Add or Edit a tool and enter optional Tool nicknames as chips. Search by any nickname to find the same inventory entry without creating duplicates.
