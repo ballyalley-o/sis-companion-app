@@ -213,3 +213,8 @@ An administrator can open Edit bin details and enable **Allow multiple storage**
 
 
 Label titles and subtitles shrink to fit their text column without ellipses. For long titles the subtitle also scales down, preserving the title’s prominence and the QR code’s clear space.
+
+
+### Bulk equipment, tool and product labels
+
+Open More → Warehouse tools → Bulk labels. Choose a warehouse and module, search and select items, then set copies for each selected row. Selections stay together when changing module or warehouse. Choose Preview / print sheet to combine them on A4 portrait pages (up to 16 labels per page), with dashed cutting borders and 4 mm gaps. Set the printer to A4, actual size / 100%, and disable headers/footers. Labels are 100 × 30 mm; test one sheet before a large job. On iPhone use Share / Save PDF → Print. Jobs support up to 200 labels. Printing does not change stock. Native builds must set EXPO_PUBLIC_APP_URL to the public app origin for QR links.
