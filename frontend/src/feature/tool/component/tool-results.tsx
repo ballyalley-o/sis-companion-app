@@ -1,3 +1,4 @@
+import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { TotalOwned } from "feature/tool/component/total-owned"
 import { memo } from "react"
 import { View } from "react-native"
@@ -73,6 +74,7 @@ export const ToolResults = memo(function ToolResults({
               render: (item) => (
                 <View style={{ gap: 2 }}>
                   <Body style={{ fontSize: 13, fontWeight: "700" }}>{item.name}</Body>
+                  <NicknameChip equipment={{nicknames: item.aliases}} compact />
                   <Body style={{ fontSize: 11 }}>
                     {item.category || (item.kind === "equipment" ? "Equipment type" : "Tool")}
                   </Body>
@@ -125,6 +127,7 @@ export const ToolResults = memo(function ToolResults({
         items.map((item) => (
           <Card key={item.tool_id} style={{ padding: 12, gap: 6 }}>
             <Body style={{ fontSize: 15, fontWeight: "700" }}>{item.name}</Body>
+                  <NicknameChip equipment={{nicknames: item.aliases}} compact />
             <Body style={{ fontSize: 12 }}>
               {item.code} · {item.category || "Tool"}
             </Body>

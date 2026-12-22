@@ -1,3 +1,4 @@
+import { TermEditor } from "component/term-editor"
 import type { Sort } from "component/table/sort"
 import { ToolResults } from "feature/tool/component/tool-results"
 import {
@@ -69,6 +70,7 @@ export function ToolInventoryScreen() {
     tool?: Tool
     ref: string
   } | null>(null)
+  const [aliases, setAliases] = useState<string[]>([])
   const [kind, setKind] = useState("tool"),
     [category, setCategory] = useState("")
   const [kindFilter, setKindFilter] = useState("all")
@@ -97,6 +99,7 @@ export function ToolInventoryScreen() {
     setEditor({ mode, tool, ref: randomUUID() })
     setKind(tool?.kind || "tool")
     setCategory(tool?.category || "")
+    setAliases(tool?.aliases || [])
     setName(tool?.name || "")
     setCode(tool?.code || "")
     setUnit(tool?.unit || "ea")
@@ -158,6 +161,7 @@ export function ToolInventoryScreen() {
             name,
             kind,
             category,
+            aliases,
             code,
             unit,
             minimum_quantity: Number(minimum),
@@ -170,7 +174,7 @@ export function ToolInventoryScreen() {
       else if (editor.mode === "edit")
         await api(`/tools/${editor.tool!.tool_id}`, {
           method: "PUT",
-          body: { name, code, unit, kind, category, minimum_quantity: Number(minimum) },
+          body: { name, code, unit, kind, category, aliases, minimum_quantity: Number(minimum) },
         })
       else
         await api(`/tools/${editor.tool!.tool_id}/count`, {
@@ -489,6 +493,7 @@ export function ToolInventoryScreen() {
                       ]}
                     />
                     <Field label="Category" value={category} onChangeText={setCategory} />
+                    <TermEditor label="Tool nicknames" values={aliases} onChange={setAliases} disabled={busy} />
                     <Field
                       label="Minimum available quantity"
                       value={minimum}
