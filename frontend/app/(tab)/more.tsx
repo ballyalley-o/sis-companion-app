@@ -32,6 +32,7 @@ const ITEMS: Item[] = [
   { id: "kits", feature: "rig_kits", icon: "package-variant-plus", label: "Rig kits", sub: "Standard item kits per rig", href: PATH.KIT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "notifications", icon: "bell-outline", label: "Notifications", sub: "Approvals, low stock, damage", href: PATH.NOTIFICATION, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "counts", feature: "stocktake", icon: "clipboard-check-outline", label: "Stocktake & cycle counts", sub: "Count bins, post variances", href: PATH.COUNT, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
+  { id: "bulk-label", icon: "qrcode", label: "Bulk labels", sub: "Equipment, tool and product sheets", href: "/bulk-label" as any, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "bins", icon: "qrcode", label: "Bins & QR labels", sub: "Manage bins, print labels", href: PATH.BIN, roles: ["manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "reports", icon: "chart-box-outline", label: "Reports", sub: "Low stock, discrepancies, movements, audit", href: PATH.REPORT, roles: ["driller", "senior_driller", "fitter", "maintenance_manager", "manager", "senior_drilling_manager", "general_manager", "administrator_2", "admin"] },
   { id: "zoho", icon: "cloud-sync-outline", label: "Zoho integration", sub: "OAuth connection & settings", href: PATH.ZOHO, roles: ["admin"] },
@@ -70,7 +71,7 @@ export default function More() {
         {[
           { title: "Account & notifications", ids: ["notifications", "account", "rig-account", "users"] },
           { title: "Order & request", ids: ["order", "new-request", "requests", "trips"] },
-          { title: "Warehouse tools", ids: ["pick-list", "warehouse-map", "bins", "receive", "counts", "kits", "history", "reports", "reorders", "export"] },
+          { title: "Warehouse tools", ids: ["pick-list", "warehouse-map", "bins", "bulk-label", "receive", "counts", "kits", "history", "reports", "reorders", "export"] },
           { title: "Settings & support", ids: ["settings", "release", "zoho"] },
         ].map(group => {
           const items = group.ids.map(id => ITEMS.find(item => item.id === id)!).filter(item => item.roles.includes(user?.role || "") && (!item.feature || features.enabled(item.feature)) && (item.id !== "zoho" || mode.data?.provider === "zoho"))
