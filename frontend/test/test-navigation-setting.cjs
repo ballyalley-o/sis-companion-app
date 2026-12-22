@@ -27,6 +27,8 @@ function load(file){
   if(name==='lib/hook')return {fmtDate:v=>v,useApi:url=>({data:url==='/inventory-mode'?{provider:'internal'}:undefined})}
   if(name==='component/ui')return new Proxy({}, {get:(_,key)=>key==='useToast'?()=>()=>{}:key})
   if(name==='component/appearance-shortcut')return {AppearanceShortcut:'AppearanceShortcut'}
+  if(name==='component/tab-strip')return {TabStrip:'TabStrip'}
+  if(name==='feature/preset/component/preset-setting')return {PresetSetting:'PresetSetting'}
   if(name==='component/appearance-setting')return {AppearanceSetting:'AppearanceSetting'}
   if(name==='component/version-info')return {VersionInfo:'VersionInfo'}
   if(name==='config/global.config')return {GLOBAL:{}}
@@ -64,6 +66,9 @@ async function main(){
  state=[];flags={zoho_purchase_orders:true,stocktake:true,rig_kits:true}
  tree=render(settings)
  assert.ok(nodes(tree).some(n=>n.type==='AppearanceSetting'))
+ assert.ok(!byID(tree,'feature-zoho_purchase_orders'),'Only the selected Settings section should be shown')
+ nodes(tree).find(n=>n.type==='TabStrip').props.onChange('feature')
+ tree=render(settings)
  byID(tree,'feature-zoho_purchase_orders').onValueChange(false)
  assert.equal(calls.length,0,'Toggles need an explicit Save')
  tree=render(settings)
