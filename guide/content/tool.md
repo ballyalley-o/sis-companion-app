@@ -123,3 +123,8 @@ is unavailable. Viewing or printing never changes stock or rig allocations.
 ### Editable tool details (1.25.1)
 
 In Tool inventory, select Edit to change the tool code, unit, category or minimum available quantity, then Save. Code and unit are required; codes must be unique. The minimum cannot be negative. Changing the unit updates its label only: it does not convert quantities. Existing warehouse balances, rig allocations and historical movement snapshots remain unchanged.
+
+
+### Loading and save feedback (1.25.2)
+
+Tool and product saves and equipment creation finish their saving state after the server confirms the write; lists refresh in the background. Quick screen revisits reuse recent data for up to 15 seconds. Use Refresh for an immediate read. Shared loaders are compact and announce loading to assistive technology. Sheets respect your device reduced-motion preference.
