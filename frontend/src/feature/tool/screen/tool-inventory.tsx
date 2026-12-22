@@ -185,7 +185,7 @@ export function ToolInventoryScreen() {
           },
         })
       setEditor(null)
-      await query.invalidateQueries()
+      void query.invalidateQueries()
       toast("Tool inventory updated")
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not save tool", "error")

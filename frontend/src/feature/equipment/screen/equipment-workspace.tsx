@@ -1,5 +1,13 @@
-import { warehouseIds, warehouseLabel } from "config/warehouse"
-import { CurrentOwner } from "feature/equipment/component/current-owner"
+import { useState }                                         from "react"
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { Image }                                            from "expo-image"
+import { useRouter, usePathname }                           from "expo-router"
+import { useSafeAreaInsets }                                from "react-native-safe-area-context"
+import { useQueryClient }                                   from "@tanstack/react-query"
+import { warehouseIds, warehouseLabel }                     from "config/warehouse"
+import { PATH }                                             from "route/path"
+import { isRegionalManager, useAuth }                       from "state/auth"
+import { CurrentOwner }                                     from "feature/equipment/component/current-owner"
 import {
   columns,
   tone,
@@ -8,27 +16,19 @@ import {
   type Result,
   type Column,
 } from "feature/equipment/model/record"
-import { EquipmentCreate } from "feature/equipment/component/equipment-create"
-import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
-import { changeEquipmentPage, equipmentPage } from "feature/equipment/model/pagination"
-import { NicknameChip } from "feature/equipment/component/nickname-chip"
-import { RecordTable } from "feature/equipment/component/record-table"
-import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
-import { printEquipmentLabel } from "feature/equipment/service/print-label"
-import { TabStrip } from "component/tab-strip"
-import { EquipmentLinkedImport } from "feature/equipment/component/equipment-linked-import"
-import { EquipmentCsvImport } from "feature/equipment/component/equipment-csv-import"
-import { exportRegistryCsv } from "feature/equipment/service/equipment-csv"
-import { useState } from "react"
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
-import { Image } from "expo-image"
-import { useRouter, usePathname } from "expo-router"
-import { useQueryClient } from "@tanstack/react-query"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { PATH } from "route/path"
-import { isRegionalManager, useAuth } from "state/auth"
-import { fileUrl } from "lib/api"
-import { useApi } from "lib/hook"
+import { EquipmentCreate }                                  from "feature/equipment/component/equipment-create"
+import { useEquipmentCreate }                               from "feature/equipment/hook/use-equipment-create"
+import { changeEquipmentPage, equipmentPage }               from "feature/equipment/model/pagination"
+import { NicknameChip }                                     from "feature/equipment/component/nickname-chip"
+import { RecordTable }                                      from "feature/equipment/component/record-table"
+import { MaintenanceStatus }                                from "feature/equipment/component/maintenance-status"
+import { printEquipmentLabel }                              from "feature/equipment/service/print-label"
+import { EquipmentLinkedImport }                            from "feature/equipment/component/equipment-linked-import"
+import { EquipmentCsvImport }                               from "feature/equipment/component/equipment-csv-import"
+import { exportRegistryCsv }                                from "feature/equipment/service/equipment-csv"
+import { TabStrip }                                         from "component/tab-strip"
+import { fileUrl }                                          from "lib/api"
+import { useApi }                                           from "lib/hook"
 import {
   Body,
   Button,
@@ -50,20 +50,20 @@ import {
 import { spacing, useTheme } from "design/theme"
 
 export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: string }) {
-  const { colors } = useTheme()
-  const { user } = useAuth()
-  const insets = useSafeAreaInsets()
+  const { colors }        = useTheme()
+  const { user }          = useAuth()
+  const insets            = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
-  const desktop = width >= 1000
-  const actionStyle = desktop
+  const desktop           = width >= 1000
+  const actionStyle       = desktop
     ? { minHeight: 40, paddingVertical: 6, paddingHorizontal: 12 }
     : undefined
-  const router = useRouter()
-  const focused = usePathname() === "/equipment"
-  const toast = useToast()
-  const query = useQueryClient()
+  const router   = useRouter()
+  const focused  = usePathname() === "/equipment"
+  const toast    = useToast()
+  const query    = useQueryClient()
   const creation = useEquipmentCreate(user?.warehouse_id || "QLD", {
-    refresh: () => query.invalidateQueries(),
+    refresh: async () => { void query.invalidateQueries() },
     notify: toast,
     open: (id) => router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id } }),
   })
@@ -71,18 +71,18 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [warehouse, setWarehouse] = useState(
     isRegionalManager(user) ? user.warehouse_id || "QLD" : "",
   )
-  const [search, setSearch] = useState("")
-  const [pagination, setPagination] = useState({ scope: "", page: 1 })
-  const [filter, setFilter] = useState(initialFilter)
-  const [tools, setTools] = useState(false)
-  const [equipmentType, setEquipmentType] = useState("")
-  const [maintenance, setMaintenance] = useState("")
-  const [sort, setSort] = useState("code")
-  const [direction, setDirection] = useState("asc")
-  const [expanded, setExpanded] = useState<string | null>(null)
+  const [search, setSearch]                 = useState("")
+  const [pagination, setPagination]         = useState({ scope: "", page: 1 })
+  const [filter, setFilter]                 = useState(initialFilter)
+  const [tools, setTools]                   = useState(false)
+  const [equipmentType, setEquipmentType]   = useState("")
+  const [maintenance, setMaintenance]       = useState("")
+  const [sort, setSort]                     = useState("code")
+  const [direction, setDirection]           = useState("asc")
+  const [expanded, setExpanded]             = useState<string | null>(null)
   const [locationSearch, setLocationSearch] = useState("")
-  const [printing, setPrinting] = useState<string | null>(null)
-  const scope = JSON.stringify([
+  const [printing, setPrinting]             = useState<string | null>(null)
+  const scope                               = JSON.stringify([
     view,
     warehouse,
     search.trim(),
@@ -106,7 +106,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   )
   const title = {
     registry: "SIS Equipment Register",
-    loan: "SIS Equipment Loan Tracker",
+    loan    : "SIS Equipment Loan Tracker",
     handover: "SIS Equipment Handover Log",
   }[view]
   const changeView = (value: ViewKind) => {

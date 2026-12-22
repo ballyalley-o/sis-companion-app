@@ -267,7 +267,7 @@ export function useProductForm(
           client_ref: reference,
           variants: variantRows(variants),
         })
-        await query.invalidateQueries()
+        void query.invalidateQueries()
         toast(
           `${variants.length} variants added to ${product.data?.variant_group_name || form.name.trim()} with separate SKUs and stock balances`,
         )
@@ -320,7 +320,7 @@ export function useProductForm(
                 },
               }),
         })
-      await query.invalidateQueries()
+      void query.invalidateQueries()
       if (id) {
         setDraft(null)
         setSavedAt(updatedAt || new Date().toISOString())
@@ -425,7 +425,7 @@ export function useProductForm(
           })
           router.replace(PATH.TAB_STOCK)
         }
-        await query.invalidateQueries()
+        void query.invalidateQueries()
         toast("Products kept as variants with distinct SKUs. Existing stock is retained.")
       }
       setCollision(null)
@@ -451,7 +451,7 @@ export function useProductForm(
         expected_quantity: stockDraft?.bin === bin ? stockDraft.expected : expected,
         reason: reason.trim(),
       })
-      await query.invalidateQueries()
+      void query.invalidateQueries()
       setStockDraft(null)
       setReason("")
       toast("Stock updated. The warehouse locator uses this bin.")
@@ -497,7 +497,7 @@ export function useProductForm(
         reason: removalReason.trim(),
         client_ref: removal.reference,
       })
-      await query.invalidateQueries()
+      void query.invalidateQueries()
       chooseWarehouse(warehouse)
       setRemoval(null)
       setRemovalReason("")
@@ -518,7 +518,7 @@ export function useProductForm(
     setSettingUp(true)
     try {
       await service.setupLocation(warehouse, layout.data.revision)
-      await query.invalidateQueries()
+      void query.invalidateQueries()
       await bins.refetch()
       toast("Warehouse bins are ready. Select a matching location below.")
       setSuggestionsOpen(true)

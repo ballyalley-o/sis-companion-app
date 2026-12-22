@@ -3,7 +3,7 @@ import { warehouseOptions } from "config/warehouse"
 import { HelpLink } from "component/help-link"
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
-  ActivityIndicator, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleProp, Text, TextInput, TextInputProps,
+  AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleProp, Text, TextInput, TextInputProps,
   TextStyle, View, ViewStyle, useWindowDimensions,
 } from "react-native"
 import { MaterialDesignIcons }                                       from "@react-native-vector-icons/material-design-icons"
@@ -252,9 +252,9 @@ export function Loading({ text = "Loading…" }: { text?: string }) {
   const s = useStyles()
   const { colors } = useTheme()
   return (
-    <View style={s.center} testID="loading-state">
-      <ActivityIndicator size="large" color={colors.brandPrimary} />
-      <Label>{text}</Label>
+    <View style={[s.center, { gap: 10, paddingVertical: 24 }]} testID="loading-state" accessibilityRole="progressbar" accessibilityLabel={text} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite">
+      <ActivityIndicator size="small" color={colors.muted} />
+      <Body style={{ color: colors.muted, fontSize: 13 }}>{text}</Body>
     </View>
   )
 }
@@ -290,21 +290,28 @@ export function Sheet({ visible, onClose, children, testID, maxWidth, header, fo
   const { height, width } = useWindowDimensions()
   const [mounted, setMounted] = useState(visible)
   const [progress] = useState(() => new Animated.Value(0))
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    let active = true
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReduced(value) }).catch(() => {})
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced)
+    return () => { active = false; subscription.remove() }
+  }, [])
 
   if (visible && !mounted) setMounted(true)
 
   useEffect(() => {
     const animation = Animated.timing(progress, {
       toValue: visible ? 1 : 0,
-      duration: visible ? 360 : 240,
-      easing: Easing.inOut(Easing.cubic),
+      duration: reduced ? 0 : visible ? 240 : 180,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== "web",
     })
     animation.start(({ finished }) => {
       if (finished && !visible) setMounted(false)
     })
     return () => animation.stop()
-  }, [visible, progress])
+  }, [visible, progress, reduced])
 
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
