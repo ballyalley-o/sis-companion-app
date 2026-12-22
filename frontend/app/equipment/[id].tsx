@@ -1,15 +1,22 @@
-import { EquipmentCreate } from "feature/equipment/component/equipment-create"
-import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
-import { warehouseIds, warehouseLabel } from "config/warehouse"
-import { DateField } from "component/date-field"
-import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
-import { TermEditor } from "component/term-editor"
-import { equipmentNicknames } from "feature/equipment/model/nickname"
-import { EquipmentLocation } from "feature/equipment/component/equipment-location"
-import { printEquipmentChecklist } from "feature/equipment/service/print-checklist"
-import { SerialField } from "feature/equipment/component/serial-field"
-import { KitEditor } from "feature/equipment/component/kit-editor"
-import { ProfileOption } from "feature/equipment/component/profile-option"
+import { useRef, useState, useCallback, useEffect }     from "react"
+import { CameraView, useCameraPermissions }             from "expo-camera"
+import * as ImagePicker                                 from "expo-image-picker"
+import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
+import { Image }                                        from "expo-image"
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router"
+import { useSafeAreaInsets }                            from "react-native-safe-area-context"
+import { useQueryClient }                               from "@tanstack/react-query"
+import { warehouseIds, warehouseLabel }                 from "config/warehouse"
+import { isRegionalManager, isStaff, useAuth }          from 'state/auth'
+import { EquipmentCreate }                              from "feature/equipment/component/equipment-create"
+import { useEquipmentCreate }                           from "feature/equipment/hook/use-equipment-create"
+import { EquipmentAllocation }                          from "feature/equipment/component/equipment-allocation"
+import { equipmentNicknames }                           from "feature/equipment/model/nickname"
+import { EquipmentLocation }                            from "feature/equipment/component/equipment-location"
+import { printEquipmentChecklist }                      from "feature/equipment/service/print-checklist"
+import { SerialField }                                  from "feature/equipment/component/serial-field"
+import { KitEditor }                                    from "feature/equipment/component/kit-editor"
+import { ProfileOption }                                from "feature/equipment/component/profile-option"
 import {
   kitDraft,
   kitAmount,
@@ -18,28 +25,23 @@ import {
   equipmentProfile,
   type KitDraft,
 } from "feature/equipment/model/setup"
-import { AssetSummary } from "feature/equipment/component/asset-summary"
+import { AssetSummary }        from "feature/equipment/component/asset-summary"
 import { printEquipmentLabel } from "feature/equipment/service/print-label"
 import {
   ReferencePhoto,
   equipmentReferencePaths,
 } from "feature/equipment/component/reference-photo"
-import { KitCheckRecord } from "feature/equipment/component/kit-checklist"
-import { DeleteCatalogue } from "component/delete-catalogue"
-import { PATH } from "route/path"
-import { useRef, useState, useCallback, useEffect } from "react"
-import { CameraView, useCameraPermissions } from "expo-camera"
-import * as ImagePicker from "expo-image-picker"
-import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
-import { Image } from "expo-image"
-import { useLocalSearchParams, usePathname, useRouter } from "expo-router"
-import { useQueryClient } from "@tanstack/react-query"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { api, fileUrl, uploadPhoto } from "lib/api"
+import { KitCheckRecord }     from "feature/equipment/component/kit-checklist"
 import { EquipmentSignature } from "feature/equipment/component/equipment-signature"
-import { isRegionalManager, isStaff, useAuth } from "state/auth"
-import { recordDate } from "lib/type/equipment-handover"
-import { fmtDate, useApi } from "lib/hook"
+import { PATH }               from "route/path"
+import { TermEditor }         from 'component/term-editor'
+import { DateField }          from 'component/date-field'
+import { DeleteCatalogue }    from "component/delete-catalogue"
+
+import { api, fileUrl, uploadPhoto }           from "lib/api"
+
+import { recordDate }                          from "lib/type/equipment-handover"
+import { fmtDate, useApi }                     from "lib/hook"
 import {
   Body,
   Button,
@@ -82,19 +84,19 @@ function Photos({ paths }: { paths: string[] }) {
 }
 
 export default function EquipmentDetail() {
-  const s = useStyles()
-  const { width } = useWindowDimensions()
-  const desktop = width >= 1000
-  const [printing, setPrinting] = useState(false)
+  const s                                         = useStyles()
+  const { width }                                 = useWindowDimensions()
+  const desktop                                   = width >= 1000
+  const [printing, setPrinting]                   = useState(false)
   const [printingChecklist, setPrintingChecklist] = useState(false)
-  const { colors } = useTheme()
-  const insets = useSafeAreaInsets()
-  const router = useRouter()
-  const toast = useToast()
-  const qc = useQueryClient()
-  const { user } = useAuth()
-  const pathname = usePathname()
-  const duplication = useEquipmentCreate(user?.warehouse_id || "QLD", {
+  const { colors }                                = useTheme()
+  const insets                                    = useSafeAreaInsets()
+  const router                                    = useRouter()
+  const toast                                     = useToast()
+  const qc                                        = useQueryClient()
+  const { user }                                  = useAuth()
+  const pathname                                  = usePathname()
+  const duplication                               = useEquipmentCreate(user?.warehouse_id || "QLD", {
     refresh: () => qc.invalidateQueries(),
     notify: toast,
     open: (identity) =>
@@ -112,39 +114,39 @@ export default function EquipmentDetail() {
   const qr = useApi<any>(
     q.data ? `/qr?payload=${encodeURIComponent(q.data.qr_payload || q.data.code)}` : null,
   )
-  const [busy, setBusy] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [kitContents, setKitContents] = useState<KitDraft[]>([])
-  const [name, setName] = useState("")
-  const [kitId, setKitId] = useState("")
-  const [serialNumber, setSerialNumber] = useState("")
-  const [equipmentType, setEquipmentType] = useState("")
-  const [makeModel, setMakeModel] = useState("")
-  const [nicknames, setNicknames] = useState<string[]>([])
-  const [registry, setRegistry] = useState<Record<string, string>>({})
+  const [busy, setBusy]                           = useState(false)
+  const [editing, setEditing]                     = useState(false)
+  const [kitContents, setKitContents]             = useState<KitDraft[]>([])
+  const [name, setName]                           = useState("")
+  const [kitId, setKitId]                         = useState("")
+  const [serialNumber, setSerialNumber]           = useState("")
+  const [equipmentType, setEquipmentType]         = useState("")
+  const [makeModel, setMakeModel]                 = useState("")
+  const [nicknames, setNicknames]                 = useState<string[]>([])
+  const [registry, setRegistry]                   = useState<Record<string, string>>({})
   const [trackRegistration, setTrackRegistration] = useState(false)
-  const [trackService, setTrackService] = useState(false)
-  const [generateSerial, setGenerateSerial] = useState(false)
-  const [serialToken, setSerialToken] = useState("")
-  const [serialBusy, setSerialBusy] = useState(false)
-  const [homeBase, setHomeBase] = useState("QLD")
-  const [locationPending, setLocationPending] = useState(false)
-  const [storageBin, setStorageBin] = useState("")
-  const [registryStatus, setRegistryStatus] = useState("Available")
-  const options = useApi<{
+  const [trackService, setTrackService]           = useState(false)
+  const [generateSerial, setGenerateSerial]       = useState(false)
+  const [serialToken, setSerialToken]             = useState("")
+  const [serialBusy, setSerialBusy]               = useState(false)
+  const [homeBase, setHomeBase]                   = useState("QLD")
+  const [locationPending, setLocationPending]     = useState(false)
+  const [storageBin, setStorageBin]               = useState("")
+  const [registryStatus, setRegistryStatus]       = useState("Available")
+  const options                                   = useApi<{
     type: string[]
     status: string[]
     asset_status: string[]
     maintenance: string[]
   }>("/equipment-option")
   const [savingDetails, setSavingDetails] = useState(false)
-  const [cameraOpen, setCameraOpen] = useState(false)
-  const [cameraReady, setCameraReady] = useState(false)
-  const [, requestCameraPermission] = useCameraPermissions()
-  const camera = useRef<CameraView>(null)
-  const e = q.data
-  const loan = e?.current_loan
-  const displayedStatus =
+  const [cameraOpen, setCameraOpen]       = useState(false)
+  const [cameraReady, setCameraReady]     = useState(false)
+  const [, requestCameraPermission]       = useCameraPermissions()
+  const camera                            = useRef<CameraView>(null)
+  const e                                 = q.data
+  const loan                              = e?.current_loan
+  const displayedStatus                   =
     e?.display_status ||
     (e?.status === "checked_out" ? (e.overdue ? "Overdue" : "Signed out") : e?.registry_status)
   const equipmentPhoto = e?.photo_path
@@ -162,15 +164,15 @@ export default function EquipmentDetail() {
 
   const beginEdit = useCallback(() => {
     setRegistry({
-      legion_id: e.legion_id || "",
-      registration_number: e.registration_number || "",
+      legion_id            : e.legion_id || "",
+      registration_number  : e.registration_number || "",
       storage_location_text: e.storage_location_text || "",
-      last_serviced: e.last_serviced || "",
-      identifier: e.identifier || "",
-      registration_expiry: e.registration_expiry || "",
-      next_service_date: e.next_service_date || "",
-      maintenance_status: e.maintenance_status || "",
-      asset_status: e.asset_status || "Active",
+      last_serviced        : e.last_serviced || "",
+      identifier           : e.identifier || "",
+      registration_expiry  : e.registration_expiry || "",
+      next_service_date    : e.next_service_date || "",
+      maintenance_status   : e.maintenance_status || "",
+      asset_status         : e.asset_status || "Active",
     })
     setKitContents(kitDraft(e))
     setNicknames(equipmentNicknames(e))
