@@ -3,6 +3,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const ts = require('typescript')
 const qr = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC'
+let shipping = false
 let sheet = false
 let rows = [label('BIN 6', 'SEC4-L2-B06'), label('Shelf', 'STOREROOM-SHELF')]
 function label(title, code) {
@@ -12,7 +13,7 @@ function label(title, code) {
   return {src:qr}
  }}
 }
-class DOMParser {parseFromString(){return {querySelectorAll:()=>rows,querySelector:()=>sheet ? {} : null}}}
+class DOMParser {parseFromString(){return {querySelectorAll:()=>rows,querySelector:()=>sheet ? { getAttribute:key => key === "content" ? (shipping ? "shipping" : "a4") : key === "data-height" ? "150" : "5" } : null}}}
 const exported = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'../src/feature/label/service/label-pdf.web.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exported,require,DOMParser,Blob})
 async function main(){
@@ -29,6 +30,12 @@ async function main(){
  const box=a4.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)/)
  assert.ok(Math.abs(Number(box[1])-595.28)<0.01 && Math.abs(Number(box[2])-841.89)<0.01)
  assert.ok(a4.includes('ITEM 16'))
+ shipping=true
+ rows=Array.from({length:6},(_,i)=>label('L2-B0'+i,'SEC1-L2-B0'+i))
+ const roll=Buffer.from(await (await exported.labelPdf('shipping')).arrayBuffer()).toString('latin1')
+ assert.match(roll,/\/Count 2\b/)
+ const shippingBox=roll.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)/)
+ assert.ok(Math.abs(Number(shippingBox[1])-283.4646)<0.01 && Math.abs(Number(shippingBox[2])-425.1969)<0.01)
  rows=[]
  await assert.rejects(exported.labelPdf(''),/No labels/)
  console.log('Two-page 100 × 30 mm PDF, label content and empty selection handling passed.')
