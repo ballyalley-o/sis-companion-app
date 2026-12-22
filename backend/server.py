@@ -691,6 +691,15 @@ async def resolve_scan(payload: str, warehouse_id: Optional[str] = None, user=De
     parsed = urlparse(raw)
     if parsed.scheme in {"http", "https"}:
         parts = [part for part in unquote(parsed.path).split("/") if part]
+        if len(parts) == 2 and parts[0] == "product":
+            product = await db.products.find_one({"id": parts[1], "archived": {"$ne": True}}, NOPROJ)
+            if product: return {"type": "product", "id": product["id"], "code": product["sku"]}
+        if parts == ["tool"]:
+            code = parse_qs(parsed.query).get("code", [""])[0]
+            tool = await db.tools.find_one({"code": code, "archived": {"$ne": True}}, NOPROJ)
+            if tool:
+                ensure_wh_access(user, warehouse_id or user.get("warehouse_id") or tool["warehouse_id"])
+                return {"type": "tool", "id": tool["id"], "code": tool["code"]}
         if len(parts) == 2 and parts[0] == "equipment":
             e = await db.equipment.find_one({"id": parts[1], "archived": {"$ne": True}}, NOPROJ)
             if e:
