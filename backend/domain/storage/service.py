@@ -75,11 +75,13 @@ class StorageService:
     async def claim(self,bin_,identity,version):
         token=uuid4().hex
         created=False
+        shared=bin_.get('allow_multiple_storage',False)
+        claim_id=f"{bin_['id']}:{identity}" if shared else bin_['id']
         try:
-            await self.db.storage_bin_claims.insert_one({'_id':bin_['id'],'pallet_id':identity,'version':version,'token':token})
+            await self.db.storage_bin_claims.insert_one({'_id':claim_id,'bin_id':bin_['id'],'pallet_id':identity,'version':version,'token':token})
             created=True
         except DuplicateKeyError:
-            row=await self.db.storage_bin_claims.find_one({'_id':bin_['id']})
+            row=await self.db.storage_bin_claims.find_one({'_id':claim_id})
             if row['pallet_id']!=identity:
                 raise HTTPException(409,'Destination is occupied or reserved by another storage move')
         try:
@@ -87,10 +89,10 @@ class StorageService:
             equipment=await self.db.equipment.find_one(stored_equipment_query([bin_['id']]))
             pallet=await self.db.pallet_allocations.find_one({'bin_id':bin_['id'],'status':'stored','id':{'$ne':identity}})
             transfer=await self.db.warehouse_transfers.find_one({'destination_bin':bin_['id'],'status':{'$in':['reserved','preparing','ready','dispatching','in_transit']}})
-            if stock or equipment or pallet or transfer:
+            if stock or equipment or (pallet and not shared) or transfer:
                 raise HTTPException(409,'Destination must be clear of stock, stored equipment, pallets and incoming transfers')
         except Exception:
-            if created:await self.db.storage_bin_claims.delete_one({'_id':bin_['id'],'token':token})
+            if created:await self.db.storage_bin_claims.delete_one({'token':token})
             raise
         return token if created else None
 
@@ -114,10 +116,10 @@ class StorageService:
         except DuplicateKeyError:
             saved=await self.db.pallet_allocations.find_one({'_id':key},NOPROJ)
             if saved and all(saved.get(k)==v for k,v in expected.items()) and saved.get('status')=='stored':return saved
-            if token:await self.db.storage_bin_claims.delete_one({'_id':bin_['id'],'token':token})
+            if token:await self.db.storage_bin_claims.delete_one({'token':token})
             raise HTTPException(409,'Storage changed while saving; refresh before retrying')
         except Exception:
-            if token:await self.db.storage_bin_claims.delete_one({'_id':bin_['id'],'token':token})
+            if token:await self.db.storage_bin_claims.delete_one({'token':token})
             raise
         await self.audit(user,'storage.create','rig' if body.rig_id else 'storage',body.rig_id or identity,{'reference':reference,**event})
         doc.pop('_id')
@@ -145,8 +147,8 @@ class StorageService:
         if not result.matched_count:
             current=await self.db.pallet_allocations.find_one({'id':identity},NOPROJ)
             if token and not (current and current.get('status')=='stored' and current.get('bin_id')==target['id']):
-                await self.db.storage_bin_claims.delete_one({'_id':target['id'],'token':token})
+                await self.db.storage_bin_claims.delete_one({'token':token})
             raise HTTPException(409,'Storage changed; refresh before saving')
-        await self.db.storage_bin_claims.delete_many({'pallet_id':identity,'version':{'$lte':version},**({'_id':{'$ne':target['id']}} if target else {})})
+        await self.db.storage_bin_claims.delete_many({'pallet_id':identity,'version':{'$lte':version},**({'$nor':[{'bin_id':target['id']},{'_id':target['id']}]} if target else {})})
         await self.audit(user,'storage.'+body.action,'rig' if row.get('rig_id') else 'storage',row.get('rig_id') or identity,{'reference':row['reference'],**event})
         return await self.db.pallet_allocations.find_one({'id':identity},NOPROJ)

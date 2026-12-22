@@ -21,6 +21,7 @@ def register_bin_nickname(api, db, roles, ensure_wh_access, audit, iso):
         return {'ok':True}
 
 class BinDetailIn(BinNicknameIn):
+    allow_multiple_storage: bool = False
     zone: str = Field(default='',max_length=120)
     description: str = Field(default='',max_length=1000)
     reason: str = Field(min_length=3,max_length=500)
@@ -33,6 +34,11 @@ def register_bin_detail(api,db,roles,ensure_wh_access,audit,iso):
         if not old:raise HTTPException(404,'Bin not found')
         ensure_wh_access(user,old['warehouse_id'])
         values=body.model_dump(exclude={'reason','expected_version'})
+        if 'allow_multiple_storage' not in body.model_fields_set:
+            values.pop('allow_multiple_storage', None)
+        if old.get('allow_multiple_storage', False) and values.get('allow_multiple_storage') is False:
+            if await db.pallet_allocations.count_documents({'bin_id':bid,'status':'stored'}) > 1:
+                raise HTTPException(409,'Move extra storage records before switching to single storage')
         version=old.get('metadata_version',0)
         if version!=body.expected_version:raise HTTPException(409,'Bin changed; reopen before editing')
         guard={'metadata_version':version} if version else {'$or':[{'metadata_version':0},{'metadata_version':{'$exists':False}}]}
