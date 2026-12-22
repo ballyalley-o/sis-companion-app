@@ -175,3 +175,17 @@ class StorageTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException):await self.service.edit(row['id'],StorageEdit(expected_version=0,reason='Stale change',confirm=True),self.user)
         with self.assertRaises(HTTPException):await self.service.edit(row['id'],StorageEdit(department='Unknown department',photos=['mine.jpg'],expected_version=1,reason='Invalid owner',confirm=True),self.user)
         self.assertEqual(await self.db.stock.count_documents({}),0)
+
+    async def test_shared_bin_records_move_and_release_independently(self):
+        await self.db.bins.update_one({'id':'a'},{'$set':{'allow_multiple_storage':True}})
+        first=await self.service.create(self.create_body(reference='ONE'),self.user)
+        second=await self.service.create(self.create_body(reference='TWO'),self.user)
+        self.assertEqual(await self.db.pallet_allocations.count_documents({'bin_id':'a','status':'stored'}),2)
+        await self.service.move(first['id'],self.move_body(),self.user)
+        self.assertEqual(await self.db.storage_bin_claims.count_documents({'pallet_id':first['id']}),1)
+        self.assertEqual((await self.db.pallet_allocations.find_one({'id':second['id']}))['bin_id'],'a')
+        with self.assertRaises(HTTPException):
+            await self.service.create(self.create_body(reference='BLOCKED',bin_id='b'),self.user)
+        await self.db.stock.insert_one({'bin_id':'a','qty':1})
+        with self.assertRaises(HTTPException):
+            await self.service.create(self.create_body(reference='STOCK-CONFLICT'),self.user)
