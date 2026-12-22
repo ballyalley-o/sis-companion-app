@@ -133,3 +133,8 @@ Tool and product saves and equipment creation finish their saving state after th
 ### Tool nicknames
 
 Add or Edit a tool and enter optional Tool nicknames as chips. Search by any nickname to find the same inventory entry without creating duplicates.
+
+
+### Delete a tool
+
+Only an administrator can use Edit → Delete tool. Type the current tool code and confirm, or cancel. All warehouse and rig quantities must be zero first. Deletion removes the active entry while retaining history.
