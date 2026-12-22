@@ -33,10 +33,10 @@ export function labelsHtml(labels: LabelData[]) {
     .l { width: 100mm; height: 30mm; background: ${LABEL.bg}; display: flex; align-items: center; justify-content: space-between;
          padding: 0 3mm 0 5.5mm; gap: 3mm; page-break-after: always; break-after: page; overflow: hidden; }
     .l:last-child { page-break-after: auto; break-after: auto; }
-    .t { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; }
-    .n { font-size: 26pt; font-weight: 800; color: ${LABEL.ink}; letter-spacing: 0.5pt; line-height: 1; white-space: nowrap; }
-    .c { font-size: 15pt; font-weight: 800; color: ${LABEL.ink}; line-height: 1; white-space: nowrap; }
-    .serial { color: #0F172A; line-height: 1.2; margin-top: 2mm; white-space: nowrap; }
+    .t { flex: 1; min-width: 0; max-width: 64.5mm; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 0; }
+    .n { font-size: 26pt; font-weight: 800; color: ${LABEL.ink}; letter-spacing: 0.5pt; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .c { font-size: 15pt; font-weight: 800; color: ${LABEL.ink}; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .serial { color: #0F172A; line-height: 1.2; margin-top: 2mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .a { color: ${LABEL.accent}; }
     .q { width: 24mm; height: 24mm; background: ${LABEL.qrBg}; flex-shrink: 0; }
     .q img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }

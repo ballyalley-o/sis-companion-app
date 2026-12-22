@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.25.5",
+    "date": "2026-12-22",
+    "title": "Organised settings and compact rig balances",
+    "notes": [
+      "Settings separates appearance, supplier/freight presets, department, equipment and app features into sections. Administrator permissions remain unchanged.",
+      "Add multiple existing rig consumable balances in a compact list, review once and confirm. Saved rows are skipped on retry; warehouse stock is not deducted again. Rig consumable and tool movement history is collapsed by default with smaller rows."
+    ]
+  },
+  {
+    "version": "1.25.4",
+    "date": "2026-12-22",
+    "title": "Protected tool deletion and QR label spacing",
+    "notes": [
+      "Administrators can delete a tool from Edit after typing its code to confirm. Nonzero warehouse or rig quantities block deletion. Historical records are retained.",
+      "Printed label text is clipped within its own column so long names cannot overlap the QR code."
+    ]
+  },
+  {
     "version": "1.25.3",
     "date": "2026-12-22",
     "title": "Tool nicknames",

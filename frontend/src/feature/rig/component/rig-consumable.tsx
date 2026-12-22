@@ -1,3 +1,5 @@
+import { ConsumableListEntry } from "feature/rig/component/consumable-list-entry"
+import { CompactHistory } from "component/compact-history"
 import { RecordTable } from "feature/equipment/component/record-table"
 import { SortControl } from "component/table/sort-control"
 import { sortRows, Sort } from "component/table/sort"
@@ -168,6 +170,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
         What the rig still carries. Record use and returns as they happen; past issues are not
         assumed to be remaining stock.
       </Body>
+      {staff && <ConsumableListEntry key={`${id}-${warehouse}`} id={id} warehouse={warehouse} />}
       {staff && (
         <Button
           disabled={!warehouse}
@@ -192,7 +195,9 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
             placeholder="Product, SKU or location"
           />
           <Row style={{ justifyContent: "space-between" }}>
-            <Label>{items.length} {items.length === 1 ? "entry" : "entries"}</Label>
+            <Label>
+              {items.length} {items.length === 1 ? "entry" : "entries"}
+            </Label>
             <SortControl
               prefix="rig-consumable"
               value={sort}
@@ -266,25 +271,26 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
             ))
           )}
           {!items.length && !!q.data?.items.length && <Body>No matching consumable.</Body>}
-          {!!q.data?.history.length && <H3>Consumable history · latest 100</H3>}
-          {q.data?.history.map((event) => (
-            <Card key={event.id}>
-              <Body>
-                {event.product_name} · {event.rig_delta > 0 ? "+" : ""}
-                {event.rig_delta} {event.unit} ·{" "}
-                {event.type === "request_take"
-                  ? "Allocated to rig"
-                  : event.type === "request_return"
-                    ? "Returned"
-                    : event.type === "rig_consumable_opening"
-                      ? "Existing balance recorded"
-                      : "Used"}
-              </Body>
-              <Body>
-                {fmtDate(event.at)} · {event.user_name} · {event.note}
-              </Body>
-            </Card>
-          ))}
+          <CompactHistory title="consumable history" count={q.data?.history.length || 0}>
+            {q.data?.history.map((event) => (
+              <Card key={event.id} style={{ padding: 8, gap: 2 }}>
+                <Body style={{ fontSize: 12 }}>
+                  {event.product_name} · {event.rig_delta > 0 ? "+" : ""}
+                  {event.rig_delta} {event.unit} ·{" "}
+                  {event.type === "request_take"
+                    ? "Allocated to rig"
+                    : event.type === "request_return"
+                      ? "Returned"
+                      : event.type === "rig_consumable_opening"
+                        ? "Existing balance recorded"
+                        : "Used"}
+                </Body>
+                <Body style={{ fontSize: 11 }}>
+                  {fmtDate(event.at)} · {event.user_name} · {event.note}
+                </Body>
+              </Card>
+            ))}
+          </CompactHistory>
         </>
       )}
       <Sheet

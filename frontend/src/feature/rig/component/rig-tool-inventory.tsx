@@ -1,3 +1,4 @@
+import { CompactHistory } from "component/compact-history"
 import { ToolListEditor } from "feature/rig/component/tool-list-editor"
 import { SortControl } from "component/table/sort-control"
 import { RecordTable } from "feature/equipment/component/record-table"
@@ -384,22 +385,23 @@ export function RigToolInventory({ id }: { id: string }) {
           with its actual quantity.
         </Body>
       )}
-      <H3>Movement history · latest 100</H3>
-      {q.data?.history.map((event) => (
-        <Card key={event.id}>
-          <Body>
-            {event.type === "rig_tool_existing"
-              ? "Recorded with rig"
-              : event.type === "rig_tool_allocate"
-                ? "Allocated"
-                : "Returned"}{" "}
-            · {event.tool_name} · {event.quantity ?? Math.abs(event.delta)} · {event.bin_code}
-          </Body>
-          <Body>
-            {fmtDate(event.at)} · {event.user_name} · {event.note}
-          </Body>
-        </Card>
-      ))}
+      <CompactHistory title="movement history" count={q.data?.history.length || 0}>
+        {q.data?.history.map((event) => (
+          <Card key={event.id} style={{ padding: 8, gap: 2 }}>
+            <Body style={{ fontSize: 12 }}>
+              {event.type === "rig_tool_existing"
+                ? "Recorded with rig"
+                : event.type === "rig_tool_allocate"
+                  ? "Allocated"
+                  : "Returned"}{" "}
+              · {event.tool_name} · {event.quantity ?? Math.abs(event.delta)} · {event.bin_code}
+            </Body>
+            <Body style={{ fontSize: 11 }}>
+              {fmtDate(event.at)} · {event.user_name} · {event.note}
+            </Body>
+          </Card>
+        ))}
+      </CompactHistory>
       {!q.data?.history.length && <Body>No tool movements recorded.</Body>}
       <Sheet
         visible={selecting || !!action}
