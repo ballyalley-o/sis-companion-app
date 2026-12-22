@@ -4,19 +4,26 @@ export async function labelPdf(html: string): Promise<Blob> {
   const document = new DOMParser().parseFromString(html, "text/html")
   const labels = Array.from(document.querySelectorAll<HTMLElement>(".l"))
   if (!labels.length) throw new Error("No labels were prepared for printing.")
-  const sheet = !!document.querySelector?.('meta[name="label-layout"][content="a4"]')
-  const pdf = new jsPDF({ orientation: sheet ? "portrait" : "landscape", unit: "mm", format: sheet ? "a4" : [100, 30] })
+  const meta = document.querySelector?.('meta[name="label-layout"]')
+  const shipping = meta?.getAttribute?.('content') === 'shipping'
+  const sheet = !!meta
+  const height = shipping ? Number(meta!.getAttribute('data-height')) : 297
+  const count = shipping ? Number(meta!.getAttribute('data-count')) : 16
+  const format: string | number[] = shipping ? [100, height] : sheet ? "a4" : [100, 30]
+  const orientation = sheet ? "portrait" : "landscape"
+  const pdf = new jsPDF({ orientation, unit: "mm", format })
   labels.forEach((label, index) => {
-    if (index && (!sheet || index % 16 === 0)) pdf.addPage(sheet ? "a4" : [100, 30], sheet ? "portrait" : "landscape")
-    const x = sheet ? 3 + (index % 2) * 104 : 0
-    const y = sheet ? 10 + Math.floor((index % 16) / 2) * 34 : 0
+    if (index && (!sheet || index % count === 0)) pdf.addPage(format, orientation)
+    const x = shipping ? 0 : sheet ? 3 + (index % 2) * 104 : 0
+    const baseY = shipping ? (index % count) * height / count : sheet ? 10 + Math.floor((index % 16) / 2) * 34 : 0
+    const y = baseY + (shipping ? (height / count - 30) / 2 : 0)
     const title = label.querySelector<HTMLElement>(".n")!
     const code = label.querySelector<HTMLElement>(".c")!
     const serial = label.querySelector<HTMLElement>(".serial")
     const qr = label.querySelector<HTMLImageElement>("img")!
     pdf.setFillColor("#F1F5F9")
     pdf.rect(x, y, 100, 30, "F")
-    if (sheet) { pdf.setDrawColor("#64748b"); pdf.setLineDashPattern([1, 1], 0); pdf.rect(x, y, 100, 30, "S"); pdf.setLineDashPattern([], 0) }
+    if (sheet) { pdf.setDrawColor("#64748b"); pdf.setLineDashPattern([1, 1], 0); pdf.rect(x, baseY, 100, shipping ? height / count : 30, "S"); pdf.setLineDashPattern([], 0) }
     pdf.setTextColor("#0F172A")
     pdf.setFont("helvetica", "bold")
     const fit = (text: string, size: number) => {

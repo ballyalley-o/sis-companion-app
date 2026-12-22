@@ -18,16 +18,17 @@ export function splitCode(code: string) {
     return i > 0 ? [code.slice(0, i), code.slice(i)] : [code, ""]
 }
 
-export function labelsHtml(labels: LabelData[], sheet = false) {
+export function labelsHtml(labels: LabelData[], sheet = false, shipping?: { height: number; count: number }) {
     const labelsMarkup = labels.map((l) => {
         const [head, rest] = splitCode(l.code)
         const titleSize = Math.min(45, 180 / Math.max(Array.from(l.title).length, 1))
         const codeSize = Math.min(titleSize, 19, 180 / Math.max(Array.from(l.code).length, 1))
         return `<div class="l"><div class="t"><div class="n" style="font-size:${titleSize}pt">${escapeHtml(l.title)}</div><div class="c" style="font-size:${codeSize}pt"><span class="a" style="color:${escapeHtml(l.color && /^#[a-fA-F0-9]{6}$/.test(l.color) ? l.color : labelAccent(l.code))}">${escapeHtml(head)}</span>${escapeHtml(rest)}</div>${l.serial ? `<div class="serial" style="font-size:${Math.min(codeSize, 9, 180 / Math.max(Array.from(l.serial).length + 5, 1))}pt">S/N: ${escapeHtml(l.serial)}</div>` : ""}</div><div class="q"><img alt="${escapeHtml(l.qr_alt || "Bin QR code")}" src="${escapeHtml(l.data_uri)}"/></div></div>`
     }).join("")
+    const perPage = shipping?.count || 16
     const parts = labelsMarkup.split(/(?=<div class="l">)/).filter(Boolean)
-    const pages = sheet ? Array.from({length: Math.ceil(parts.length / 16)}, (_, i) => `<section class="sheet">${parts.slice(i * 16, i * 16 + 16).join("")}</section>`).join("") : labelsMarkup
-    return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>SIS Companion · QR labels</title>${sheet ? `<meta name="label-layout" content="a4"/>` : ""}<style>
+    const pages = sheet ? Array.from({length: Math.ceil(parts.length / perPage)}, (_, i) => `<section class="sheet">${parts.slice(i * perPage, i * perPage + perPage).join("")}</section>`).join("") : labelsMarkup
+    return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>SIS Companion · QR labels</title>${sheet ? `<meta name="label-layout" content="${shipping ? "shipping" : "a4"}" data-height="${shipping?.height || 297}" data-count="${perPage}"/>` : ""}<style>
     @page { size: 100mm 30mm; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body { margin: 0; padding: 0; }
@@ -47,6 +48,9 @@ export function labelsHtml(labels: LabelData[], sheet = false) {
     .sheet:last-child { break-after:auto; }
     .sheet .l { border:0.2mm dashed #64748b;break-after:auto;page-break-after:auto; }
     @media screen { .sheet .l { margin:0!important; } }` : ""}
+    ${shipping ? `@page { size:100mm ${shipping.height}mm; margin:0; }
+    .sheet { width:100mm;height:${shipping.height}mm;padding:0;grid-template-columns:100mm;grid-auto-rows:${shipping.height / shipping.count}mm;gap:0; }
+    .sheet .l { height:${shipping.height / shipping.count}mm;border:0;border-bottom:0.2mm dashed #dc2626; }` : ""}
   </style></head><body>${pages}</body></html>`
 }
 

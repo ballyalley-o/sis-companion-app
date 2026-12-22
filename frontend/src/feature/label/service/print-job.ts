@@ -9,8 +9,8 @@ export function createLabelPrintJob(printerUrl?: string): LabelPrintJob {
       const Print = await import("expo-print")
       await Print.printAsync({
         html,
-        width: html.includes('name="label-layout" content="a4"') ? 595 : 283,
-        height: html.includes('name="label-layout" content="a4"') ? 842 : 85,
+        width: html.includes('content="shipping"') ? 283 : html.includes('name="label-layout" content="a4"') ? 595 : 283,
+        height: html.includes('content="shipping"') ? Number(html.match(/data-height="([0-9.]+)"/)?.[1] || 150) * 72 / 25.4 : html.includes('name="label-layout" content="a4"') ? 842 : 85,
         ...(Platform.OS === "ios" && printerUrl ? { printerUrl } : {}),
       })
     },

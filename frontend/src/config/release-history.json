@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.26.1",
+    "date": "2026-12-22",
+    "title": "Stacked shipping-label printing in Bins & QR labels",
+    "notes": [
+      "Bulk printing is now inside Bins & QR labels and includes bins alongside equipment, tool and product labels.",
+      "Shipping paper uses a single vertical column, horizontal cut guides, adjustable 100 mm-wide paper height and four or five labels per sheet. Default is 100 × 150 mm, five per sheet. PDF and native output use the selected paper size."
+    ]
+  },
+  {
     "version": "1.26.0",
     "date": "2026-12-22",
     "title": "Mixed bulk label sheets",

@@ -77,6 +77,7 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       text.textContent =
         "On iPhone: Share / Save PDF → Print, or open the PDF in Files and use Share → Print. Your printer must support AirPrint, or use its manufacturer's app. Desktop: choose Print labels. Label size: 100 × 30 mm."
       if (html.includes('name="label-layout" content="a4"')) text.textContent = "A4 portrait · 100% / actual size · disable headers and footers. Cut along the dashed borders. On iPhone use Share / Save PDF → Print."
+      if (html.includes('content="shipping"')) text.textContent = "Shipping label paper · actual size / 100% · disable headers and footers. Cut along the dashed horizontal guides. On iPhone use Share / Save PDF → Print."
       const back = printReturnLink(preview, "Back to app", source, returnUrl)
       toolbar.append(button, share, fileLink, back, text, feedback)
       preview.document.body.prepend(toolbar)
