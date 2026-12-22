@@ -1,4 +1,5 @@
 export const GLOBAL = {
+    PUBLIC_APP_URL: process.env.EXPO_PUBLIC_APP_URL,
     DOCUMENTATION_URL    : process.env.EXPO_PUBLIC_DOCUMENTATION_URL,
     BACKEND_URL          : process.env.EXPO_PUBLIC_BACKEND_URL,
     DEMO_ADMIN_EMAIL     : process.env.EXPO_PUBLIC_DEMO_ADMIN_EMAIL,

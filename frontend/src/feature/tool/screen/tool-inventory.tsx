@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router"
 import { TermEditor } from "component/term-editor"
 import type { Sort } from "component/table/sort"
 import { ToolResults } from "feature/tool/component/tool-results"
@@ -63,7 +64,8 @@ export function ToolInventoryScreen() {
   const [warehouse, setWarehouse] = useState(user?.warehouse_id || "QLD")
   const [tab, setTab] = useState("inventory"),
     [rig, setRig] = useState("")
-  const [search, setSearch] = useState(""),
+  const { code: labelCode } = useLocalSearchParams<{code?: string}>()
+  const [search, setSearch] = useState(typeof labelCode === "string" ? labelCode : ""),
     [binSearch, setBinSearch] = useState("")
   const [editor, setEditor] = useState<{
     mode: "add" | "count" | "edit"

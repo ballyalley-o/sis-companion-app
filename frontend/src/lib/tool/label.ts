@@ -18,14 +18,16 @@ export function splitCode(code: string) {
     return i > 0 ? [code.slice(0, i), code.slice(i)] : [code, ""]
 }
 
-export function labelsHtml(labels: LabelData[]) {
-    const pages = labels.map((l) => {
+export function labelsHtml(labels: LabelData[], sheet = false) {
+    const labelsMarkup = labels.map((l) => {
         const [head, rest] = splitCode(l.code)
         const titleSize = Math.min(45, 180 / Math.max(Array.from(l.title).length, 1))
         const codeSize = Math.min(titleSize, 19, 180 / Math.max(Array.from(l.code).length, 1))
         return `<div class="l"><div class="t"><div class="n" style="font-size:${titleSize}pt">${escapeHtml(l.title)}</div><div class="c" style="font-size:${codeSize}pt"><span class="a" style="color:${escapeHtml(l.color && /^#[a-fA-F0-9]{6}$/.test(l.color) ? l.color : labelAccent(l.code))}">${escapeHtml(head)}</span>${escapeHtml(rest)}</div>${l.serial ? `<div class="serial" style="font-size:${Math.min(codeSize, 9, 180 / Math.max(Array.from(l.serial).length + 5, 1))}pt">S/N: ${escapeHtml(l.serial)}</div>` : ""}</div><div class="q"><img alt="${escapeHtml(l.qr_alt || "Bin QR code")}" src="${escapeHtml(l.data_uri)}"/></div></div>`
     }).join("")
-    return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>SIS Companion · QR labels</title><style>
+    const parts = labelsMarkup.split(/(?=<div class="l">)/).filter(Boolean)
+    const pages = sheet ? Array.from({length: Math.ceil(parts.length / 16)}, (_, i) => `<section class="sheet">${parts.slice(i * 16, i * 16 + 16).join("")}</section>`).join("") : labelsMarkup
+    return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>SIS Companion · QR labels</title>${sheet ? `<meta name="label-layout" content="a4"/>` : ""}<style>
     @page { size: 100mm 30mm; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body { margin: 0; padding: 0; }
@@ -40,6 +42,11 @@ export function labelsHtml(labels: LabelData[]) {
     .a { color: ${LABEL.accent}; }
     .q { width: 24mm; height: 24mm; background: ${LABEL.qrBg}; flex-shrink: 0; }
     .q img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    ${sheet ? `@page { size: A4 portrait; margin: 0; }
+    .sheet { width:210mm;height:297mm;padding:10mm 3mm;display:grid;grid-template-columns:100mm 100mm;grid-auto-rows:30mm;gap:4mm;align-content:start;break-after:page; }
+    .sheet:last-child { break-after:auto; }
+    .sheet .l { border:0.2mm dashed #64748b;break-after:auto;page-break-after:auto; }
+    @media screen { .sheet .l { margin:0!important; } }` : ""}
   </style></head><body>${pages}</body></html>`
 }
 

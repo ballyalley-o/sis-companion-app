@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.26.0",
+    "date": "2026-12-22",
+    "title": "Mixed bulk label sheets",
+    "notes": [
+      "More → Warehouse tools → Bulk labels combines equipment, tool and product labels with individual copy quantities. Print A4 portrait sheets with 4 mm gaps and dashed cutting borders, or save/share the matching PDF. Existing single-label printing is retained.",
+      "Each sheet fits 16 labels at 100 × 30 mm. A job is limited to 200 labels. Native builds require EXPO_PUBLIC_APP_URL for product/tool QR destinations."
+    ]
+  },
+  {
     "version": "1.25.7",
     "date": "2026-12-22",
     "title": "Full label text with proportional fitting",

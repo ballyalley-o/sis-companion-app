@@ -4,15 +4,19 @@ export async function labelPdf(html: string): Promise<Blob> {
   const document = new DOMParser().parseFromString(html, "text/html")
   const labels = Array.from(document.querySelectorAll<HTMLElement>(".l"))
   if (!labels.length) throw new Error("No labels were prepared for printing.")
-  const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [100, 30] })
+  const sheet = !!document.querySelector?.('meta[name="label-layout"][content="a4"]')
+  const pdf = new jsPDF({ orientation: sheet ? "portrait" : "landscape", unit: "mm", format: sheet ? "a4" : [100, 30] })
   labels.forEach((label, index) => {
-    if (index) pdf.addPage([100, 30], "landscape")
+    if (index && (!sheet || index % 16 === 0)) pdf.addPage(sheet ? "a4" : [100, 30], sheet ? "portrait" : "landscape")
+    const x = sheet ? 3 + (index % 2) * 104 : 0
+    const y = sheet ? 10 + Math.floor((index % 16) / 2) * 34 : 0
     const title = label.querySelector<HTMLElement>(".n")!
     const code = label.querySelector<HTMLElement>(".c")!
     const serial = label.querySelector<HTMLElement>(".serial")
     const qr = label.querySelector<HTMLImageElement>("img")!
     pdf.setFillColor("#F1F5F9")
-    pdf.rect(0, 0, 100, 30, "F")
+    pdf.rect(x, y, 100, 30, "F")
+    if (sheet) { pdf.setDrawColor("#64748b"); pdf.setLineDashPattern([1, 1], 0); pdf.rect(x, y, 100, 30, "S"); pdf.setLineDashPattern([], 0) }
     pdf.setTextColor("#0F172A")
     pdf.setFont("helvetica", "bold")
     const fit = (text: string, size: number) => {
@@ -23,15 +27,15 @@ export async function labelPdf(html: string): Promise<Blob> {
       return fitted
     }
     const titleSize = fit(title.textContent || "", Math.min(parseFloat(title.style.fontSize) || 26, 40))
-    pdf.text(title.textContent || "", 5.5, serial ? 12 : 15)
+    pdf.text(title.textContent || "", x + 5.5, y + (serial ? 12 : 15))
     fit(code.textContent || "", Math.min(titleSize, parseFloat(code.style.fontSize) || 15, 19))
-    pdf.text(code.textContent || "", 5.5, serial ? 19 : 23)
+    pdf.text(code.textContent || "", x + 5.5, y + (serial ? 19 : 23))
     if (serial) {
       pdf.setFont("helvetica", "normal")
-      fit(serial.textContent || "", Math.min(titleSize, parseFloat(serial.style.fontSize) || 9, 9))
-      pdf.text(serial.textContent || "", 5.5, 25)
+      fit(serial.textContent || "", Math.min(titleSize, parseFloat(serial.style?.fontSize) || 9, 9))
+      pdf.text(serial.textContent || "", x + 5.5, y + 25)
     }
-    pdf.addImage(qr.src, "PNG", 73, 3, 24, 24)
+    pdf.addImage(qr.src, "PNG", x + 73, y + 3, 24, 24)
   })
   return pdf.output("blob")
 }
