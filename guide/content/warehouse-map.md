@@ -206,3 +206,10 @@ Administrators have an always-visible editing toolbar at the bottom of the layou
 ## Townsville warehouse
 
 Townsville has its own inventory quantities, bins and layout. It begins with an empty map; an administrator should select **Townsville → Edit warehouse layout**, add and name its actual areas, then Save. No QLD racks, bins, addresses or stock are copied. Receive stock directly into its bins or dispatch and receive a warehouse transfer to move stock there. Existing QLD and NSW records keep their IDs and history. Warehouse-specific accounts retain their existing access boundaries.
+
+### Allow multiple storage records in a bin
+
+An administrator can open Edit bin details and enable **Allow multiple storage**, enter a reason and save. This applies only to the selected bin; other bins remain single-storage. Multiple rig or department storage records can then use that bin, each with its own reference and history. Manage them individually in Manage storage. Stock, stored equipment and incoming transfers still block storage placement. Move extra stored records elsewhere before disabling this setting.
+
+
+Label titles and subtitles shrink to fit their text column without ellipses. For long titles the subtitle also scales down, preserving the title’s prominence and the QR code’s clear space.
