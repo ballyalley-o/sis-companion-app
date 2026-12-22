@@ -1,3 +1,4 @@
+import BulkLabel from "./bulk-label"
 import { warehouseIds, warehouseOptions }           from "config/warehouse"
 import { BinRepair }                                from "feature/warehouse/component/bin-repair"
 import { BinEditor }                                from "feature/warehouse/component/bin-editor"
@@ -53,6 +54,7 @@ export default function Bins() {
   const qc = useQueryClient()
   const { user } = useAuth()
   const canManage = user?.role === "admin"
+  const [bulk, setBulk] = useState(false)
   const [editing, setEditing] = useState<any>(null)
   const [removing, setRemoving] = useState<any>(null)
   const [removeCode, setRemoveCode] = useState("")
@@ -214,6 +216,7 @@ export default function Bins() {
     }
   }
 
+  if (bulk) return <View style={s.root}><Header title="Bins & QR labels" /><Button title="Back to bin locations" variant="ghost" onPress={() => setBulk(false)} /><BulkLabel embedded /></View>
   return (
     <View style={s.root} testID="bins-screen">
       <Header
@@ -225,6 +228,7 @@ export default function Bins() {
           ) : undefined
         }
       />
+      <Button title="Bulk print labels" variant="secondary" onPress={() => setBulk(true)} />
       {isStaff(user) && !isRegionalManager(user) && (
         <View style={s.chips}>
           <ChipRow
