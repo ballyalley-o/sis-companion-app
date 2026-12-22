@@ -16,6 +16,7 @@ class ToolCreate(BaseModel):
     code: str = Field(min_length=1, max_length=80)
     name: str = Field(min_length=1, max_length=160)
     kind: Literal['tool','equipment'] = 'tool'
+    aliases: list[str] = Field(default_factory=list, max_length=20)
     category: str = Field(default='',max_length=80)
     unit: str = Field(default='ea', min_length=1, max_length=20)
     minimum_quantity: float = Field(default=0, ge=0, le=1e9, allow_inf_nan=False)
@@ -36,6 +37,7 @@ class ToolEdit(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=160)
     kind: Literal['tool','equipment'] = 'tool'
+    aliases: list[str] = Field(default_factory=list, max_length=20)
     category: str = Field(default='',max_length=80)
     minimum_quantity: float = Field(ge=0, le=1e9, allow_inf_nan=False)
 
@@ -55,7 +57,7 @@ class ToolCatalogue:
         bin_ = await self.db.bins.find_one({'id': body.bin_id, 'warehouse_id': body.warehouse_id, 'active': True})
         if not bin_: raise HTTPException(422, 'Choose an active tool storage bin in this warehouse')
         request = body.model_dump()
-        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
+        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'aliases':body.aliases,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
         try: await self.db.tools.insert_one(dict(doc))
         except DuplicateKeyError:
             doc = await self.db.tools.find_one({'code': body.code})
