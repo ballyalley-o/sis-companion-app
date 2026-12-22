@@ -41,6 +41,11 @@ class ToolEdit(BaseModel):
     category: str = Field(default='',max_length=80)
     minimum_quantity: float = Field(ge=0, le=1e9, allow_inf_nan=False)
 
+class ToolDelete(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    code: str = Field(min_length=1, max_length=80)
+    confirm: Literal[True]
+
 class ToolCount(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     warehouse_id: WarehouseId
@@ -121,6 +126,17 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
             await db.tools.update_one({'id': tid}, {'$set': {**changes, 'updated_at': iso(), 'updated_by': user['name']}})
         except DuplicateKeyError:
             raise HTTPException(409, 'Tool code already exists; choose a different code')
+        return {'ok': True}
+    @api.delete('/tools/{tid}')
+    async def delete(tid: str, body: ToolDelete, user=Depends(current_user)):
+        if user['role'] != 'admin': raise HTTPException(403, 'Only an administrator can delete tools')
+        tool = await db.tools.find_one({'id': tid})
+        if not tool: raise HTTPException(404, 'Tool not found')
+        if body.code != tool['code']: raise HTTPException(409, 'Tool code changed; refresh and confirm again')
+        rows = await db.tool_stock.find({'tool_id': tid}).to_list(None)
+        if any(row.get('qty', 0) or any(row.get('rig_tool_holdings', {}).values()) for row in rows):
+            raise HTTPException(409, 'Return rig holdings and correct warehouse quantities to zero before deleting this tool')
+        await db.tools.update_one({'id': tid}, {'$set': {'archived': True, 'deleted_at': iso(), 'deleted_by': user['id']}})
         return {'ok': True}
     @api.post('/tools/{tid}/count')
     async def count(tid: str, body: ToolCount, user=Depends(roles('manager', 'admin'))):
