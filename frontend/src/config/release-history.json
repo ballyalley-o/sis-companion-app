@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.25.7",
+    "date": "2026-12-22",
+    "title": "Full label text with proportional fitting",
+    "notes": [
+      "Long label titles shrink without ellipses. Subtitles scale down with them when needed so the title remains at least as large. PDF fitting preserves the same hierarchy and QR spacing."
+    ]
+  },
+  {
+    "version": "1.25.6",
+    "date": "2026-12-22",
+    "title": "Shared rig storage bins",
+    "notes": [
+      "Administrators can allow multiple storage records on selected bins in Edit bin. Single storage remains the default. Stock, stored equipment and incoming transfers remain protected. Extra storage records must be moved before disabling shared storage."
+    ]
+  },
+  {
     "version": "1.25.5",
     "date": "2026-12-22",
     "title": "Organised settings and compact rig balances",

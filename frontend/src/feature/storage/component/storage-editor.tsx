@@ -76,7 +76,10 @@ export function StorageEditor({
   const invalid =
     photoBusy ||
     (details && !assignmentValid) ||
-    (!edit && !release && (target?.content_count || 0) > 0) ||
+    (!edit &&
+      !release &&
+      (target?.content_count || 0) >
+        (target?.allow_multiple_storage ? target?.pallet_count || 0 : 0)) ||
     (record
       ? reason.trim().length < 3 || (!edit && !release && !target) || (release && !collector.trim())
       : !reference.trim() || !target)
@@ -255,8 +258,11 @@ export function StorageEditor({
                     <Button
                       key={bin.id}
                       testID={`storage-destination-${bin.id}`}
-                      title={`${bin.code}${bin.name ? ` · ${bin.name}` : ""}${(bin.content_count || 0) > 0 ? " · occupied" : ""}`}
-                      disabled={(bin.content_count || 0) > 0}
+                      title={`${bin.code}${bin.name ? ` · ${bin.name}` : ""}${(bin.content_count || 0) > 0 ? (bin.allow_multiple_storage ? " · shared storage" : " · occupied") : ""}`}
+                      disabled={
+                        (bin.content_count || 0) >
+                        (bin.allow_multiple_storage ? bin.pallet_count || 0 : 0)
+                      }
                       variant={destination === bin.id ? "primary" : "secondary"}
                       onPress={() => setDestination(bin.id)}
                     />

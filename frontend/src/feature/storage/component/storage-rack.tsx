@@ -46,8 +46,10 @@ export function StorageRack({
     const target = bins.find((bin) => bin.code === cell?.code)
     if (!target || target.id === source.bin_id) return
     if (
-      (target.content_count || 0) > 0 ||
-      records.some((record) => record.status === "stored" && record.bin_id === target.id)
+      (target.content_count || 0) >
+        (target.allow_multiple_storage ? target.pallet_count || 0 : 0) ||
+      (!target.allow_multiple_storage &&
+        records.some((record) => record.status === "stored" && record.bin_id === target.id))
     ) {
       toast("Choose a clear bin; occupied locations cannot be swapped", "error")
       return

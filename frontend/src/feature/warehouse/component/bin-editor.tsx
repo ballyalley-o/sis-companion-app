@@ -1,3 +1,4 @@
+import { Switch } from "react-native"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Body, Button, Field, H3, Sheet, useToast } from "component/ui"
@@ -14,10 +15,12 @@ export function BinEditor({
     zone?: string
     description?: string
     nicknames?: string[]
+    allow_multiple_storage?: boolean
     metadata_version?: number
   }
   close: () => void
 }) {
+  const [shared, setShared] = useState(bin.allow_multiple_storage || false)
   const [name, setName] = useState(bin.name || ""),
     [zone, setZone] = useState(bin.zone || ""),
     [description, setDescription] = useState(bin.description || ""),
@@ -33,6 +36,7 @@ export function BinEditor({
       await api(`/bins/${bin.id}/details`, {
         method: "PUT",
         body: {
+          allow_multiple_storage: shared,
           name,
           zone,
           description,
@@ -69,6 +73,17 @@ export function BinEditor({
         onChangeText={setName}
         maxLength={120}
       />
+      <Body>Allow multiple rig storage records in this bin</Body>
+      <Switch
+        accessibilityLabel="Allow multiple storage"
+        value={shared}
+        onValueChange={setShared}
+        disabled={busy}
+      />
+      <Body>
+        Other bins remain single-storage. Stock, equipment and incoming transfers still block
+        storage moves.
+      </Body>
       <TermEditor label="Bin nicknames" values={nicknames} onChange={setNicknames} />
       <Field label="Zone" value={zone} onChangeText={setZone} maxLength={120} />
       <Field

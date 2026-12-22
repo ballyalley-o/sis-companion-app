@@ -21,9 +21,9 @@ export function splitCode(code: string) {
 export function labelsHtml(labels: LabelData[]) {
     const pages = labels.map((l) => {
         const [head, rest] = splitCode(l.code)
-        const titleSize = Math.min(45, 180 / (Math.max(l.title.length, 1) * 0.62))
-        const codeSize = Math.min(19, 180 / (Math.max(l.code.length, 1) * 0.62))
-        return `<div class="l"><div class="t"><div class="n" style="font-size:${titleSize}pt">${escapeHtml(l.title)}</div><div class="c" style="font-size:${codeSize}pt"><span class="a" style="color:${escapeHtml(l.color && /^#[a-fA-F0-9]{6}$/.test(l.color) ? l.color : labelAccent(l.code))}">${escapeHtml(head)}</span>${escapeHtml(rest)}</div>${l.serial ? `<div class="serial" style="font-size:${Math.min(9, 180 / (Math.max(l.serial.length + 4, 1) * 0.62))}pt">S/N: ${escapeHtml(l.serial)}</div>` : ""}</div><div class="q"><img alt="${escapeHtml(l.qr_alt || "Bin QR code")}" src="${escapeHtml(l.data_uri)}"/></div></div>`
+        const titleSize = Math.min(45, 180 / Math.max(Array.from(l.title).length, 1))
+        const codeSize = Math.min(titleSize, 19, 180 / Math.max(Array.from(l.code).length, 1))
+        return `<div class="l"><div class="t"><div class="n" style="font-size:${titleSize}pt">${escapeHtml(l.title)}</div><div class="c" style="font-size:${codeSize}pt"><span class="a" style="color:${escapeHtml(l.color && /^#[a-fA-F0-9]{6}$/.test(l.color) ? l.color : labelAccent(l.code))}">${escapeHtml(head)}</span>${escapeHtml(rest)}</div>${l.serial ? `<div class="serial" style="font-size:${Math.min(codeSize, 9, 180 / Math.max(Array.from(l.serial).length + 5, 1))}pt">S/N: ${escapeHtml(l.serial)}</div>` : ""}</div><div class="q"><img alt="${escapeHtml(l.qr_alt || "Bin QR code")}" src="${escapeHtml(l.data_uri)}"/></div></div>`
     }).join("")
     return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>SIS Companion · QR labels</title><style>
     @page { size: 100mm 30mm; margin: 0; }
@@ -34,9 +34,9 @@ export function labelsHtml(labels: LabelData[]) {
          padding: 0 3mm 0 5.5mm; gap: 3mm; page-break-after: always; break-after: page; overflow: hidden; }
     .l:last-child { page-break-after: auto; break-after: auto; }
     .t { flex: 1; min-width: 0; max-width: 64.5mm; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 0; }
-    .n { font-size: 26pt; font-weight: 800; color: ${LABEL.ink}; letter-spacing: 0.5pt; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .c { font-size: 15pt; font-weight: 800; color: ${LABEL.ink}; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .serial { color: #0F172A; line-height: 1.2; margin-top: 2mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .n { font-size: 26pt; font-weight: 800; color: ${LABEL.ink}; letter-spacing: 0; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    .c { font-size: 15pt; font-weight: 800; color: ${LABEL.ink}; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    .serial { color: #0F172A; line-height: 1.2; margin-top: 2mm; white-space: nowrap; overflow: hidden; text-overflow: clip; }
     .a { color: ${LABEL.accent}; }
     .q { width: 24mm; height: 24mm; background: ${LABEL.qrBg}; flex-shrink: 0; }
     .q img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }

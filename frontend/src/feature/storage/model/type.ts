@@ -40,6 +40,7 @@ export type StorageRecord = {
   history?: StorageEvent[]
 }
 export type StorageBin = {
+  allow_multiple_storage?: boolean
   id: string
   code: string
   area?: string

@@ -18,15 +18,17 @@ export async function labelPdf(html: string): Promise<Blob> {
     const fit = (text: string, size: number) => {
       pdf.setFontSize(size)
       const width = pdf.getTextWidth(text)
-      if (width > 64) pdf.setFontSize((size * 64) / width)
+      const fitted = width > 64 ? (size * 64) / width : size
+      pdf.setFontSize(fitted)
+      return fitted
     }
-    fit(title.textContent || "", Math.min(parseFloat(title.style.fontSize) || 26, 40))
+    const titleSize = fit(title.textContent || "", Math.min(parseFloat(title.style.fontSize) || 26, 40))
     pdf.text(title.textContent || "", 5.5, serial ? 12 : 15)
-    fit(code.textContent || "", Math.min(parseFloat(code.style.fontSize) || 15, 19))
+    fit(code.textContent || "", Math.min(titleSize, parseFloat(code.style.fontSize) || 15, 19))
     pdf.text(code.textContent || "", 5.5, serial ? 19 : 23)
     if (serial) {
       pdf.setFont("helvetica", "normal")
-      fit(serial.textContent || "", 9)
+      fit(serial.textContent || "", Math.min(titleSize, parseFloat(serial.style.fontSize) || 9, 9))
       pdf.text(serial.textContent || "", 5.5, 25)
     }
     pdf.addImage(qr.src, "PNG", 73, 3, 24, 24)
