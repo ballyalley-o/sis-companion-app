@@ -1,3 +1,4 @@
+import { TabStrip } from "component/tab-strip"
 import { PresetSetting } from "feature/preset/component/preset-setting"
 import { DepartmentSetting } from "feature/directory/component/department-setting"
 import { useLocalSearchParams } from "expo-router"
@@ -15,7 +16,7 @@ import { spacing, useTheme } from "design/theme"
 
 export default function Setting() {
   const { section } = useLocalSearchParams<{ section?: string }>()
-  const equipmentFirst = section === "equipment"
+  const [sectionTab, setSectionTab] = useState(section === "equipment" ? "equipment" : "appearance")
   const { user } = useAuth()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -56,12 +57,27 @@ export default function Setting() {
           gap: spacing.lg,
         }}
       >
-        {user?.role === "admin" && equipmentFirst && <EquipmentChoice key="equipment-focused" />}
-        <AppearanceSetting />
-        {user?.role === "admin" && <PresetSetting />}
-        {user?.role === "admin" && <DepartmentSetting />}
-        {user?.role === "admin" && !equipmentFirst && <EquipmentChoice />}
-        {user?.role === "admin" && (
+        <TabStrip
+          testIDPrefix="setting-section"
+          value={sectionTab}
+          onChange={setSectionTab}
+          options={[
+            { value: "appearance", label: "Appearance" },
+            ...(user?.role === "admin"
+              ? [
+                  { value: "preset", label: "Supplier & freight" },
+                  { value: "department", label: "Department" },
+                  { value: "equipment", label: "Equipment" },
+                  { value: "feature", label: "App features" },
+                ]
+              : []),
+          ]}
+        />
+        {sectionTab === "appearance" && <AppearanceSetting />}
+        {user?.role === "admin" && sectionTab === "preset" && <PresetSetting />}
+        {user?.role === "admin" && sectionTab === "department" && <DepartmentSetting />}
+        {user?.role === "admin" && sectionTab === "equipment" && <EquipmentChoice />}
+        {user?.role === "admin" && sectionTab === "feature" && (
           <Card style={{ gap: spacing.lg }}>
             <H3>App features</H3>
             <Body>
@@ -80,8 +96,8 @@ export default function Setting() {
                   style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
                 >
                   <View style={{ flex: 1, gap: spacing.sm }}>
-                    <H3>{option.label}</H3>
-                    <Body>{option.description}</Body>
+                    <Body style={{ fontWeight: "700", fontSize: 14 }}>{option.label}</Body>
+                    <Body style={{ fontSize: 12 }}>{option.description}</Body>
                   </View>
                   <Switch
                     testID={`feature-${option.key}`}
