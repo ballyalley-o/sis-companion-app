@@ -14,6 +14,8 @@ from .batch import RigBatch
 from .consumable import register_consumable
 
 def register_rig_content(api,db,current_user,roles,ensure_wh_access,audit,iso):
+    from .allocation_report import register_allocation_report
+    register_allocation_report(api,db,current_user,iso)
     pickup=RigPickup(db,iso,audit)
     async def rig_for(identity,user):
         rig=await db.rigs.find_one({'id':identity},{'_id':0})
