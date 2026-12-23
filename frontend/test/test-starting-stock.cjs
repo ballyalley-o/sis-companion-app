@@ -19,7 +19,7 @@ function resolve(name) {
   if (name === 'lib/tool/bin-search') return helper
   if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
   if (name === 'react/jsx-runtime') return require(name)
-  if (name === 'react') return { useState: initial => {
+  if (name === 'react') return { useRef: initial => { const i = cursor++; if (!(i in state)) state[i] = { current: initial }; return state[i] }, useEffect: () => {}, useState: initial => {
     const i = cursor++
     if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial
     return [state[i], value => state[i] = typeof value === 'function' ? value(state[i]) : value]

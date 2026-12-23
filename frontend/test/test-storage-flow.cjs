@@ -30,6 +30,8 @@ const bins = [
 ]
 const { ReturnBin } = source("src/feature/request/component/return-bin.tsx", {
   react,
+  "react-native": {View: "View"},
+  "feature/warehouse/component/bin-editor": {BinEditor: "BinEditor"},
   "component/ui": ui,
   "lib/hook": {
     useApi: (url) => {
@@ -82,8 +84,11 @@ assert.equal(changed[0].bin_id, "b")
 assert.equal(changed[0].qty, 3)
 assert.equal(changed[0].avail, 8)
 state = []
+let storageRole = "manager"
 const { StorageEditor } = source("src/feature/storage/component/storage-editor.tsx", {
   react,
+  "react-native": {View: "View"},
+  "feature/warehouse/component/bin-editor": {BinEditor: "BinEditor"},
   "component/ui": {
     ...ui,
     Body: "Body",
@@ -99,7 +104,7 @@ const { StorageEditor } = source("src/feature/storage/component/storage-editor.t
   },
   "@tanstack/react-query": { useQueryClient: () => ({ invalidateQueries: async () => {} }) },
   "lib/api": { api: async (path, options) => writes.push({ path, ...options }) },
-  "state/auth": { useAuth: () => ({ user: { role: "manager" } }) },
+  "state/auth": { useAuth: () => ({ user: { role: storageRole } }) },
   "component/term-editor": { TermEditor: "TermEditor" },
   "feature/equipment/component/reference-photo": { ReferencePhoto: "ReferencePhoto" },
   "feature/storage/component/storage-assignment": { StorageAssignment: "StorageAssignment" },
@@ -228,3 +233,17 @@ assert.equal(writes.length, 0, "Save opens a review before sending a mutation")
   console.error(error)
   process.exitCode = 1
 })
+
+assert.ok(!allStorage().some(node => node.props.testID === 'storage-bin-settings-busy'))
+storageRole='admin'
+state=[]
+allTree=allStorage()
+const settingsButton=allTree.find(node => node.props.testID === 'storage-bin-settings-busy')
+assert.ok(settingsButton)
+assert.equal(settingsButton.props.disabled,false)
+settingsButton.props.onPress()
+allTree=allStorage()
+assert.equal(allTree.find(node => node.type === 'BinEditor').props.bin.id,'busy')
+assert.equal(allTree.find(node => node.props.testID === 'storage-editor').props.visible,false)
+allTree.find(node => node.type === 'BinEditor').props.close()
+assert.equal(allStorage().find(node => node.props.testID === 'storage-editor').props.visible,true)
