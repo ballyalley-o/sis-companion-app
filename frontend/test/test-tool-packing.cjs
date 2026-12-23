@@ -6,6 +6,7 @@ const item={tool_id:'t',name:'Generator',code:'PK-SNC-050',unit:'ea',kind:'equip
 const hooks={useState(initial){const i=cursor++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}}
 const ui=new Proxy({},{get:(_,name)=>name==='useToast'?()=>()=>{}:name})
 const {RigToolInventory}=source('src/feature/rig/component/rig-tool-inventory.tsx',{
+ "expo-router":{useRouter:()=>({push(){}})},
  react:hooks,'expo-crypto':{randomUUID:()=>`review-reference-${calls.length}`},
  'feature/equipment/component/record-table':{RecordTable:'RecordTable'},
  'react-native':{View:'View',useWindowDimensions:()=>({width:390})},
