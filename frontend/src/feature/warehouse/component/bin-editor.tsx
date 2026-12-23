@@ -73,8 +73,11 @@ export function BinEditor({
         onChangeText={setName}
         maxLength={120}
       />
+      <H3>Storage capacity</H3>
+      <Body>{shared ? "Multiple storage records allowed" : "Single storage record only"}</Body>
       <Body>Allow multiple rig storage records in this bin</Body>
       <Switch
+        testID="bin-allow-multiple-storage"
         accessibilityLabel="Allow multiple storage"
         value={shared}
         onValueChange={setShared}

@@ -1,3 +1,4 @@
+import { SkuField } from "feature/product/component/sku-field"
 import { Body, Button, Field, H3, Sheet } from "component/ui"
 import type { ProductForm } from "feature/product/hook/use-product-form"
 
@@ -105,7 +106,8 @@ export function SkuResolution({ model: m }: { model: ProductForm }) {
             editable={!m.busy && !m.product.data?.variant_group_id}
           />
           {!m.id && (
-            <Field
+            <SkuField
+              testID="collision-new-sku"
               label="Unique NEW SKU"
               value={m.newSku}
               onChangeText={m.setNewSku}

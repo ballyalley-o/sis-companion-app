@@ -1,3 +1,4 @@
+import { SkuField } from "feature/product/component/sku-field"
 import { Pressable, View, useWindowDimensions } from "react-native"
 import { Body, Button, Field, Icon, Row } from "component/ui"
 import { useTheme } from "design/theme"
@@ -34,7 +35,7 @@ export function ManualItemEditor({
               />
             </View>
             <View style={{ width: desktop ? 150 : "40%" }}>
-              <Field
+              <SkuField
                 testID={`order-manual-sku-${index}`}
                 label="SKU (optional)"
                 value={item.sku}

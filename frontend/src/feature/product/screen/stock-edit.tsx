@@ -1,3 +1,4 @@
+import { SkuField } from "feature/product/component/sku-field"
 import { ExistingVariant } from "feature/product/component/existing-variant"
 import { TermEditor } from "component/term-editor"
 import { TransferStock } from "feature/product/component/transfer-stock"
@@ -101,7 +102,8 @@ export function StockEditScreen(props: ProductFormProps) {
               />
             )}
             {(!withVariant || !!id) && (
-              <Field
+              <SkuField
+                testID="product-sku"
                 label="SKU"
                 value={withVariant && id ? product.data?.sku || field.sku : field.sku}
                 onChangeText={(value) => change("sku", value)}

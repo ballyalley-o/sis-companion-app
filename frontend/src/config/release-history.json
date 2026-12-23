@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.27.0",
+    "date": "2026-12-24",
+    "title": "Print current rig allocation reports",
+    "notes": [
+      "Rig accounts → Print allocation report provides separate equipment, tool and product reports, showing one item/rig per line with code, serial where applicable, warehouse, unit and quantity. Search and warehouse filters apply to printed reports and PDFs.",
+      "Reports use current holdings, combine source bins and exclude historical consumption and pickup reservations. Signed-out equipment overrides permanent allocation to avoid double counting. Only rigs visible to the signed-in account are included."
+    ]
+  },
+  {
+    "version": "1.26.5",
+    "date": "2026-12-24",
+    "title": "Find shared-bin storage settings while assigning storage",
+    "notes": [
+      "Admins can open Storage settings beside any bin search result in rig storage, including occupied bins. Bin lists display single or multiple storage mode, and Edit bin highlights the existing shared-storage switch."
+    ]
+  },
+  {
+    "version": "1.26.4",
+    "date": "2026-12-24",
+    "title": "Download stocktake variance summaries",
+    "notes": [
+      "Open Variance summary from Counts or a count detail to review saved quantities in a searchable, sortable table. Filter to variances only or include all rows, including uncounted items.",
+      "Download the selected table as an Excel-compatible CSV or landscape PDF. Reports show count status and compare counted quantities with the original system snapshot; downloading never posts adjustments. Save pending count edits before exporting."
+    ]
+  },
+  {
+    "version": "1.26.3",
+    "date": "2026-12-23",
+    "title": "Generate SKUs in stock and order forms",
+    "notes": [
+      "Choose Generate SKU in product, variant, SKU-conflict and manual-order fields to fill an unused SIS code. Existing codes stay unchanged unless you choose generation or edit them.",
+      "Generated codes remain editable suggestions until saved. Existing duplicate checks and confirmation for catalogue SKU changes still apply; no stock balances, product IDs or historical records change when generating a code."
+    ]
+  },
+  {
     "version": "1.26.2",
     "date": "2026-12-23",
     "title": "Correct saved rig tool quantities",

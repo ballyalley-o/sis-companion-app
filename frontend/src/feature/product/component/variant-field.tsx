@@ -1,3 +1,4 @@
+import { SkuField } from "feature/product/component/sku-field"
 import { suggestBin } from "lib/tool/bin-search"
 import { uid } from "lib/api"
 import { Body, Button, Card, Field, H3, Label } from "component/ui"
@@ -46,11 +47,12 @@ export function VariantField({
             onChangeText={(value) => updateVariant(row.key, { value })}
             maxLength={80}
           />
-          <Field
+          <SkuField
             testID={`variant-sku-${index}`}
             label="Variant SKU"
             value={row.sku}
             onChangeText={(sku) => updateVariant(row.key, { sku })}
+            editable={!busy}
             autoCapitalize="characters"
             maxLength={80}
           />
