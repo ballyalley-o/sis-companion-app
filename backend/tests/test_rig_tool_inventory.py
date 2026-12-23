@@ -204,3 +204,22 @@ class ToolInventoryTest(RigContentsTest):
         self.assertEqual((await self.client.request('DELETE','/api/tools/t',json=payload)).status_code,200)
         self.assertTrue((await self.db.tools.find_one({'id':'t'}))['archived'])
         self.assertEqual(await self.db.tool_stock.count_documents({'tool_id':'t'}),1)
+
+    async def test_correct_rig_quantity_retry_concurrency_and_history(self):
+        await self.post(self.movement(quantity=7))
+        body={'tool_id':'t','bin_id':'b','expected_quantity':7,'quantity':2,'note':'Correct mistaken entry','client_ref':uuid4().hex,'confirm':True}
+        for _ in range(2):
+            response=await self.client.post('/api/rig-accounts/r21/tools/correction',json=body)
+            self.assertEqual(response.status_code,200,response.text)
+        stock=await self.db.tool_stock.find_one({'tool_id':'t','bin_id':'b'})
+        self.assertEqual(stock['qty'],8)
+        self.assertEqual(await self.db.tool_movements.count_documents({'type':'rig_tool_correction'}),1)
+        self.assertEqual(await self.db.tool_movements.count_documents({'type':'rig_tool_allocate'}),1)
+        stale=await self.client.post('/api/rig-accounts/r21/tools/correction',json={**body,'client_ref':uuid4().hex})
+        self.assertEqual(stale.status_code,409)
+        await self.post({**self.movement(quantity=7),'source':'existing','bin_id':''})
+        existing={**body,'bin_id':'','quantity':3,'client_ref':uuid4().hex}
+        self.assertEqual((await self.client.post('/api/rig-accounts/r21/tools/correction',json=existing)).status_code,200)
+        self.assertEqual((await self.db.tool_stock.find_one({'tool_id':'t','bin_id':'b'}))['qty'],8)
+        self.actor.update(role='driller',warehouse_id='QLD',rig_id='r21')
+        self.assertEqual((await self.client.post('/api/rig-accounts/r21/tools/correction',json=body)).status_code,403)
