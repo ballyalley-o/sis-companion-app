@@ -1,3 +1,4 @@
+import { ToolCorrection } from "./tool-correction"
 import { CompactHistory } from "component/compact-history"
 import { ToolListEditor } from "feature/rig/component/tool-list-editor"
 import { SortControl } from "component/table/sort-control"
@@ -59,6 +60,8 @@ type Summary = {
     at: string
     type: string
     tool_name: string
+    before?: number
+    after?: number
     quantity?: number
     delta: number
     bin_code: string
@@ -300,6 +303,7 @@ export function RigToolInventory({ id }: { id: string }) {
                           disabled={item.available_quantity <= 0}
                           onPress={() => start(item, "allocate")}
                         />
+                        <ToolCorrection id={id} item={item} />
                         <Button
                           title="Return"
                           variant="ghost"
@@ -366,6 +370,7 @@ export function RigToolInventory({ id }: { id: string }) {
                         disabled={item.available_quantity <= 0}
                         onPress={() => start(item, "allocate")}
                       />
+                      <ToolCorrection id={id} item={item} />
                       <Button
                         title="Return"
                         variant="ghost"
@@ -389,12 +394,18 @@ export function RigToolInventory({ id }: { id: string }) {
         {q.data?.history.map((event) => (
           <Card key={event.id} style={{ padding: 8, gap: 2 }}>
             <Body style={{ fontSize: 12 }}>
-              {event.type === "rig_tool_existing"
-                ? "Recorded with rig"
-                : event.type === "rig_tool_allocate"
-                  ? "Allocated"
-                  : "Returned"}{" "}
-              · {event.tool_name} · {event.quantity ?? Math.abs(event.delta)} · {event.bin_code}
+              {event.type === "rig_tool_correction"
+                ? "Quantity corrected"
+                : event.type === "rig_tool_existing"
+                  ? "Recorded with rig"
+                  : event.type === "rig_tool_allocate"
+                    ? "Allocated"
+                    : "Returned"}{" "}
+              · {event.tool_name} ·{" "}
+              {event.type === "rig_tool_correction"
+                ? `${event.before} → ${event.after}`
+                : (event.quantity ?? Math.abs(event.delta))}{" "}
+              · {event.bin_code}
             </Body>
             <Body style={{ fontSize: 11 }}>
               {fmtDate(event.at)} · {event.user_name} · {event.note}
