@@ -138,3 +138,8 @@ Add or Edit a tool and enter optional Tool nicknames as chips. Search by any nic
 ### Delete a tool
 
 Only an administrator can use Edit → Delete tool. Type the current tool code and confirm, or cancel. All warehouse and rig quantities must be zero first. Deletion removes the active entry while retaining history.
+
+
+### Correct a saved rig quantity
+
+In Rig accounts → Tool, select Edit quantity on the affected item. Choose its recorded source, enter the correct final quantity (zero is allowed), provide a correction reason, review the before/after quantities and confirm. Correct warehouse allocations restore or consume the difference at their source bin; correcting an already-carried balance changes only the rig quantity. The original movement remains in history with a separate correction event. Retry the same confirmation after a connection failure. If the balance has changed, close and reopen to review current values. Edit tool details opens the catalogue entry to change name, code, unit, category, minimum and nicknames.
