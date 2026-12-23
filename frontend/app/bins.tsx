@@ -371,6 +371,7 @@ export default function Bins() {
                   {!!b.name && <Body>{b.name}</Body>}
                   <Body>{[b.area || b.zone, b.description].filter(Boolean).join(" · ")}</Body>
                   <Label>{b.sku_count} SKU(s)</Label>
+                  <Body style={{fontSize: 12}}>{b.allow_multiple_storage ? "Multiple storage allowed" : "Single storage"}</Body>
                 </View>
                 <IconButton
                   testID={`bin-print-${b.code}`}

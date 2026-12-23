@@ -1,9 +1,10 @@
+import { VarianceSummary } from "feature/count/component/variance-summary"
 import { warehouseOptions } from "config/warehouse"
 import { BinSelector } from "feature/warehouse/component/bin-selector"
 import { FeatureGate } from "component/feature-gate"
 import { PATH } from "route/path"
 import { useState } from "react"
-import { FlatList, RefreshControl, View } from "react-native"
+import { FlatList, RefreshControl, Pressable, View } from "react-native"
 import { useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -32,7 +33,9 @@ import {
 } from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
 
-const useStyles = makeStyles((c) => ({ root: { flex: 1, backgroundColor: c.surface } }))
+const useStyles = makeStyles((c) => ({
+  root: { flex: 1, backgroundColor: c.surface },
+}))
 
 function Counts() {
   const s = useStyles()
@@ -43,6 +46,7 @@ function Counts() {
   const qc = useQueryClient()
   const { user } = useAuth()
   const q = useApi<any[]>("/counts")
+  const [reportId, setReportId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [type, setType] = useState<"stocktake" | "cycle">("cycle")
   const [wh, setWh] = useState(user?.warehouse_id || "QLD")
@@ -56,7 +60,12 @@ function Counts() {
     try {
       const c = await api("/counts", {
         method: "POST",
-        body: { warehouse_id: wh, type, bin_ids: type === "cycle" ? sel : [], name },
+        body: {
+          warehouse_id: wh,
+          type,
+          bin_ids: type === "cycle" ? sel : [],
+          name,
+        },
       })
       qc.invalidateQueries()
       setOpen(false)
@@ -71,10 +80,19 @@ function Counts() {
 
   return (
     <View style={s.root} testID="counts-screen">
+      {reportId && (
+        <VarianceSummary countId={reportId} onClose={() => setReportId(null)} />
+      )}
       <Header
         title="Counts"
         subtitle="Stocktakes & cycle counts"
-        right={<IconButton testID="counts-new-button" icon="plus" onPress={() => setOpen(true)} />}
+        right={
+          <IconButton
+            testID="counts-new-button"
+            icon="plus"
+            onPress={() => setOpen(true)}
+          />
+        }
       />
       {q.isLoading ? (
         <Loading />
@@ -108,7 +126,12 @@ function Counts() {
           renderItem={({ item: c }) => (
             <Card
               testID={`count-card-${c.number}`}
-              onPress={() => router.push({ pathname: PATH.COUNT_DETAIL, params: { id: c.id } })}
+              onPress={() =>
+                router.push({
+                  pathname: PATH.COUNT_DETAIL,
+                  params: { id: c.id },
+                })
+              }
               style={{ gap: spacing.sm }}
             >
               <Row style={{ justifyContent: "space-between" }}>
@@ -119,13 +142,32 @@ function Counts() {
                 {c.name} · {c.warehouse_id}
               </Body>
               <Label>
-                {c.progress}/{c.total} counted · {c.variances} variance(s) · {fmtDate(c.created_at)}
+                {c.progress}/{c.total} counted · {c.variances} variance(s) ·{" "}
+                {fmtDate(c.created_at)}
               </Label>
+              <Pressable
+                testID={`count-summary-${c.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Variance summary for ${c.number}`}
+                onPress={(event) => {
+                  event.stopPropagation()
+                  setReportId(c.id)
+                }}
+                style={{ alignSelf: "flex-start", paddingVertical: 8 }}
+              >
+                <Body style={{ color: colors.brandPrimary, fontWeight: "700" }}>
+                  Variance summary / download
+                </Body>
+              </Pressable>
             </Card>
           )}
         />
       )}
-      <Sheet visible={open} onClose={() => setOpen(false)} testID="new-count-sheet">
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        testID="new-count-sheet"
+      >
         <H3>New count</H3>
         <Row>
           <Chip
@@ -150,9 +192,7 @@ function Counts() {
                 setWh(v)
                 setSel([])
               }}
-              options={[
-                ...warehouseOptions,
-              ]}
+              options={[...warehouseOptions]}
             />
           </View>
         )}
