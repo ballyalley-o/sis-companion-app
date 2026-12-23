@@ -1,4 +1,4 @@
-import { rigLabel } from "feature/rig/model/label"
+import { rigOptionLabel } from "feature/rig/model/label"
 export type AllocationRow = {
   id: string
   item_id: string
@@ -20,6 +20,46 @@ export type AllocationReport = {
   rows: AllocationRow[]
   basis: string
 }
+export type GroupedAllocation = AllocationRow & {
+  holders: { rig_id: string; rig_number: string; quantity: number; warehouse_id: string }[]
+}
+export function groupAllocations(rows: AllocationRow[]): GroupedAllocation[] {
+  const grouped = new Map<string, GroupedAllocation>()
+  for (const row of rows) {
+    const key = `${row.item_id}:${row.unit}`
+    let item = grouped.get(key)
+    if (!item) {
+      item = { ...row, id: key, quantity: 0, holders: [] }
+      grouped.set(key, item)
+    }
+    item.quantity += row.quantity
+    const holder = item.holders.find(
+      (holder) => holder.rig_id === row.rig_id && holder.warehouse_id === row.warehouse_id,
+    )
+    if (holder) holder.quantity += row.quantity
+    else
+      item.holders.push({
+        rig_id: row.rig_id,
+        rig_number: row.rig_number,
+        quantity: row.quantity,
+        warehouse_id: row.warehouse_id,
+      })
+  }
+  for (const item of grouped.values())
+    item.holders.sort((a, b) =>
+      rigOptionLabel(a.rig_number).localeCompare(rigOptionLabel(b.rig_number), undefined, {
+        numeric: true,
+      }),
+    )
+  return [...grouped.values()]
+}
+export const heldByRigs = (row: GroupedAllocation) =>
+  row.holders
+    .map(
+      (holder) =>
+        `${rigOptionLabel(holder.rig_number)}: ${holder.quantity} ${row.unit} (${holder.warehouse_id})`,
+    )
+    .join(" · ")
 export const escapeReport = (text: string) =>
   text.replace(
     /[&<>"']/g,
@@ -32,9 +72,13 @@ export const allocationTotals = (rows: AllocationRow[]) =>
     totals[row.unit] = (totals[row.unit] || 0) + row.quantity
     return totals
   }, {})
-export function allocationHtml(report: AllocationReport, rows: AllocationRow[], search: string) {
+export function allocationHtml(
+  report: AllocationReport,
+  rows: GroupedAllocation[],
+  search: string,
+) {
   const e = escapeReport
-  return `<!doctype html><html><head><meta charset="utf-8"/><title>${e(reportTitle(report.kind))}</title><style>@page{size:A4 landscape;margin:12mm}body{font:11px Arial;color:#17212b}h1{font-size:22px}p{line-height:1.4}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:6px;border-bottom:1px solid #ccd3d8;text-align:left;overflow-wrap:anywhere}th{background:#edf0f2}thead{display:table-header-group}tr{break-inside:avoid}small{color:#58636d}.tools{padding:12px;background:#eef1f3}.tools button,.tools a{padding:10px;display:inline-block}@media print{.tools{display:none}}</style></head><body><h1>${e(reportTitle(report.kind))}</h1><p>${e(report.warehouse_id || "All accessible warehouses")} · Generated ${e(report.generated_at)} · ${rows.length} item/rig lines${search ? ` · Filter: ${e(search)}` : ""}</p><table><thead><tr><th style="width:16%">Code</th><th style="width:32%">Item / serial</th><th>Rig</th><th>Warehouse</th><th>Quantity</th><th>Basis</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${e(row.code)}</td><td>${e(row.name)}${row.serial ? `<br/><small>${e(row.serial)}</small>` : ""}</td><td>${e(rigLabel(row.rig_number))}</td><td>${e(row.warehouse_id)}</td><td>${row.quantity} ${e(row.unit)}</td><td>${e(row.basis)}</td></tr>`).join("")}</tbody></table><p>Totals: ${
+  return `<!doctype html><html><head><meta charset="utf-8"/><title>${e(reportTitle(report.kind))}</title><style>@page{size:A4 landscape;margin:12mm}body{font:11px Arial;color:#17212b}h1{font-size:22px}p{line-height:1.4}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:6px;border-bottom:1px solid #ccd3d8;text-align:left;overflow-wrap:anywhere}th{background:#edf0f2}thead{display:table-header-group}tr{break-inside:avoid}small{color:#58636d}.tools{padding:12px;background:#eef1f3}.tools button,.tools a{padding:10px;display:inline-block}@media print{.tools{display:none}}</style></head><body><h1>${e(reportTitle(report.kind))}</h1><p>${e(report.warehouse_id || "All accessible warehouses")} · Generated ${e(report.generated_at)} · ${rows.length} items${search ? ` · Filter: ${e(search)}` : ""}</p><table><thead><tr><th style="width:14%">Code</th><th style="width:30%">Item / serial</th><th style="width:42%">Held by rigs</th><th style="width:14%">Total</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${e(row.code)}</td><td>${e(row.name)}${row.serial ? `<br/><small>${e(row.serial)}</small>` : ""}</td><td>${row.holders.map((holder) => `${e(rigOptionLabel(holder.rig_number))}: ${holder.quantity} ${e(row.unit)} (${e(holder.warehouse_id)})`).join("<br/>")}</td><td>${row.quantity} ${e(row.unit)}</td></tr>`).join("")}</tbody></table><p>Totals: ${
     Object.entries(allocationTotals(rows))
       .map(([unit, quantity]) => `${quantity} ${e(unit)}`)
       .join(" · ") || "No allocations"

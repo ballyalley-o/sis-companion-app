@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.27.1",
+    "date": "2026-12-24",
+    "title": "One allocation report row per item",
+    "notes": [
+      "Equipment, tool and product allocation reports now show one row per item. Held by rigs lists every visible holding rig and its quantity; Total shows the item’s combined quantity. The grouped layout applies to desktop, mobile, print and PDF. Searching by rig retains the item’s complete visible holder list."
+    ]
+  },
+  {
     "version": "1.27.0",
     "date": "2026-12-24",
     "title": "Print current rig allocation reports",

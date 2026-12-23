@@ -1,12 +1,26 @@
 import { useState, useDeferredValue } from "react"
 import { ScrollView, View, useWindowDimensions } from "react-native"
-import { Body, Card, Row, Button, ChipRow, ErrorState, Field, Header, Loading, useToast } from "component/ui"
+import {
+  Body,
+  Card,
+  Button,
+  ChipRow,
+  ErrorState,
+  Field,
+  Header,
+  Loading,
+  useToast,
+} from "component/ui"
 import { RecordTable } from "feature/equipment/component/record-table"
-import { rigLabel } from "feature/rig/model/label"
 import { useApi } from "lib/hook"
 import { useTheme } from "design/theme"
 import { warehouseOptions } from "config/warehouse"
-import { allocationTotals, type AllocationReport } from "feature/rig-report/model/report"
+import {
+  allocationTotals,
+  groupAllocations,
+  heldByRigs,
+  type AllocationReport,
+} from "feature/rig-report/model/report"
 import { printAllocations } from "feature/rig-report/service/print"
 export default function RigAllocationReport() {
   const { colors } = useTheme(),
@@ -20,10 +34,8 @@ export default function RigAllocationReport() {
   const q = useApi<AllocationReport>(
     `/rig-allocation-report?kind=${kind}${warehouse ? `&warehouse_id=${encodeURIComponent(warehouse)}` : ""}`,
   )
-  const rows = (q.data?.rows || []).filter((row) =>
-    `${row.code} ${row.name} ${row.serial} ${rigLabel(row.rig_number)} ${row.warehouse_id}`
-      .toLowerCase()
-      .includes(deferred),
+  const rows = groupAllocations(q.data?.rows || []).filter((row) =>
+    `${row.code} ${row.name} ${row.serial} ${heldByRigs(row)}`.toLowerCase().includes(deferred),
   )
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
@@ -43,8 +55,9 @@ export default function RigAllocationReport() {
         />
         <Field label="Find item or rig" value={search} onChangeText={setSearch} />
         <Body style={{ fontSize: 12 }}>
-          Current recorded holdings only. Each item and rig has its own line. Quantities are grouped
-          across source bins; product issue history and pickup reservations are excluded.
+          Current recorded holdings only. Each item has one row with all rigs holding it. Quantities
+          are grouped across source bins; product issue history and pickup reservations are
+          excluded.
         </Body>
         <Button
           title="Print / save report"
@@ -78,63 +91,64 @@ export default function RigAllocationReport() {
         ) : (
           <>
             <Body style={{ fontSize: 12 }}>
-              {rows.length} item/rig lines · Totals:{" "}
+              {rows.length} items · Totals:{" "}
               {Object.entries(allocationTotals(rows))
                 .map(([unit, n]) => `${n} ${unit}`)
                 .join(" · ") || "None"}
             </Body>
-            {desktop ? <RecordTable
-              label="Current allocations by rig"
-              rows={rows}
-              rowKey={(row) => row.id}
-              maxHeight={600}
-              columns={[
-                {
-                  label: "Code",
-                  width: 140,
-                  render: (row) => <Body style={{ fontSize: 12 }}>{row.code}</Body>,
-                },
-                {
-                  label: "Item / serial",
-                  width: 260,
-                  render: (row) => (
-                    <Body style={{ fontSize: 12 }}>
-                      {row.name}
-                      {row.serial ? ` · ${row.serial}` : ""}
-                    </Body>
-                  ),
-                },
-                {
-                  label: "Rig",
-                  width: 100,
-                  render: (row) => <Body style={{ fontSize: 12 }}>{rigLabel(row.rig_number)}</Body>,
-                },
-                {
-                  label: "Warehouse",
-                  width: 110,
-                  render: (row) => <Body style={{ fontSize: 12 }}>{row.warehouse_id}</Body>,
-                },
-                {
-                  label: "Quantity",
-                  width: 100,
-                  render: (row) => (
-                    <Body style={{ fontSize: 12 }}>
-                      {row.quantity} {row.unit}
-                    </Body>
-                  ),
-                },
-                {
-                  label: "Basis",
-                  width: 130,
-                  render: (row) => <Body style={{ fontSize: 12 }}>{row.basis}</Body>,
-                },
-              ]}
-            /> : rows.map(row => <Card key={row.id} style={{padding: 10, gap: 4}}>
-              <Body style={{fontSize: 13, fontWeight: "700"}}>{row.name}</Body>
-              <Body style={{fontSize: 11}}>{row.code}{row.serial ? ` · ${row.serial}` : ""}</Body>
-              <Row><Body style={{fontSize: 13}}>{rigLabel(row.rig_number)}</Body><Body style={{fontSize: 13, fontWeight: "700"}}>{row.quantity} {row.unit}</Body></Row>
-              <Body style={{fontSize: 11}}>{row.warehouse_id} · {row.basis}</Body>
-            </Card>)}
+            {desktop ? (
+              <RecordTable
+                label="Current allocations by rig"
+                rows={rows}
+                rowKey={(row) => row.id}
+                maxHeight={600}
+                columns={[
+                  {
+                    label: "Code",
+                    width: 140,
+                    render: (row) => <Body style={{ fontSize: 12 }}>{row.code}</Body>,
+                  },
+                  {
+                    label: "Item / serial",
+                    width: 260,
+                    render: (row) => (
+                      <Body style={{ fontSize: 12 }}>
+                        {row.name}
+                        {row.serial ? ` · ${row.serial}` : ""}
+                      </Body>
+                    ),
+                  },
+                  {
+                    label: "Held by rigs",
+                    width: 420,
+                    render: (row) => <Body style={{ fontSize: 12 }}>{heldByRigs(row)}</Body>,
+                  },
+                  {
+                    label: "Total",
+                    width: 100,
+                    render: (row) => (
+                      <Body style={{ fontSize: 12 }}>
+                        {row.quantity} {row.unit}
+                      </Body>
+                    ),
+                  },
+                ]}
+              />
+            ) : (
+              rows.map((row) => (
+                <Card key={row.id} style={{ padding: 10, gap: 4 }}>
+                  <Body style={{ fontSize: 13, fontWeight: "700" }}>{row.name}</Body>
+                  <Body style={{ fontSize: 11 }}>
+                    {row.code}
+                    {row.serial ? ` · ${row.serial}` : ""}
+                  </Body>
+                  <Body style={{ fontSize: 13 }}>{heldByRigs(row)}</Body>
+                  <Body style={{ fontSize: 13, fontWeight: "700" }}>
+                    Total: {row.quantity} {row.unit}
+                  </Body>
+                </Card>
+              ))
+            )}
             {!rows.length && <Body>No matching current allocations.</Body>}
             <Body style={{ fontSize: 11 }}>{q.data?.basis}</Body>
           </>

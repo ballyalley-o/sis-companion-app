@@ -1,9 +1,9 @@
 import * as Print from "expo-print"
 import * as Sharing from "expo-sharing"
-import { allocationHtml, type AllocationReport, type AllocationRow } from "../model/report"
+import { allocationHtml, type AllocationReport, type GroupedAllocation } from "../model/report"
 export async function printAllocations(
   report: AllocationReport,
-  rows: AllocationRow[],
+  rows: GroupedAllocation[],
   search: string,
 ) {
   const html = allocationHtml(report, rows, search)

@@ -1,15 +1,15 @@
 import { printReturnLink } from "feature/print/service/preview.web"
-import { rigLabel } from "feature/rig/model/label"
+import { rigOptionLabel } from "feature/rig/model/label"
 import {
   allocationHtml,
   allocationTotals,
   reportTitle,
   type AllocationReport,
-  type AllocationRow,
+  type GroupedAllocation,
 } from "../model/report"
 export async function printAllocations(
   report: AllocationReport,
-  rows: AllocationRow[],
+  rows: GroupedAllocation[],
   search: string,
 ) {
   const source = window,
@@ -34,8 +34,8 @@ export async function printAllocations(
       pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
     let y = 0
     // Draw each text column separately so long names wrap within their own cell.
-    const columns = [12, 58, 145, 180, 213, 245],
-      widths = [42, 83, 31, 29, 28, 38]
+    const columns = [12, 50, 125, 242],
+      widths = [34, 71, 113, 40]
     const newPage = () => {
       if (y) pdf.addPage()
       pdf.setFontSize(15)
@@ -46,7 +46,7 @@ export async function printAllocations(
         12,
         20,
       )
-      ;["Code", "Item / serial", "Rig", "Warehouse", "Quantity", "Basis"].forEach((value, i) =>
+      ;["Code", "Item / serial", "Held by rigs", "Total"].forEach((value, i) =>
         pdf.text(value, columns[i], 28),
       )
       y = 34
@@ -56,18 +56,29 @@ export async function printAllocations(
       const cells = [
         row.code,
         row.name + (row.serial ? `\n${row.serial}` : ""),
-        rigLabel(row.rig_number),
-        row.warehouse_id,
+        row.holders
+          .map(
+            (holder) =>
+              `${rigOptionLabel(holder.rig_number)}: ${holder.quantity} ${row.unit} (${holder.warehouse_id})`,
+          )
+          .join("\n"),
         `${row.quantity} ${row.unit}`,
-        row.basis,
       ]
       const wrapped = cells.map((value, i) => pdf.splitTextToSize(value, widths[i]) as string[])
-      const height = Math.max(...wrapped.map((lines) => lines.length)) * 4 + 4
-      if (y + height > 192) newPage()
-      wrapped.forEach((lines, i) => pdf.text(lines, columns[i], y))
-      y += height
-      pdf.setDrawColor(210)
-      pdf.line(12, y - 2, 285, y - 2)
+      const maxLines = Math.max(...wrapped.map((lines) => lines.length))
+      for (let offset = 0; offset < maxLines; offset += 32) {
+        const cells = wrapped.map((lines, i) =>
+          i < 2 && offset > 0 ? lines : lines.slice(offset, offset + 32),
+        )
+        const height = Math.max(...cells.map((lines) => lines.length)) * 4 + 4
+        if (y + height > 192) newPage()
+        cells.forEach((lines, i) => {
+          if (lines.length) pdf.text(lines, columns[i], y)
+        })
+        y += height
+        pdf.setDrawColor(210)
+        pdf.line(12, y - 2, 285, y - 2)
+      }
     }
     const foot = [
       `Filter: ${search || "None"}`,
