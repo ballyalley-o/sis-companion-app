@@ -117,3 +117,7 @@ On desktop, click a column heading to sort, then click again to reverse the orde
 Sorting applies before pagination and returns to page one. The sort direction
 control is also available on mobile. Viewing or sorting an order does not change
 its stock allocation or status.
+
+### Generate a manual-line SKU
+
+Each optional manual-product SKU field has **Generate SKU**. It fills an unused SIS code for that row; you can edit it before saving the order. It does not create a catalogue product, allocate stock or link the line to an existing product. Use product search when the item already exists in stock.

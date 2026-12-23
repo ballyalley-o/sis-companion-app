@@ -80,3 +80,8 @@ For consumables already issued previously, choose **Record existing balance**. S
 Use **Record use** as the rig consumes material; it reduces the current rig balance without changing warehouse stock. **Return to warehouse** reduces the rig balance and increases warehouse stock. Choose the original balance and quantity, provide a condition/reason note, and review before saving. Opening balances require a destination bin when returning. Quantities cannot exceed the recorded rig balance.
 
 Historical issued-minus-returned figures are not current physical stock and are no longer shown as such. The Usage report remains historical issue reporting. Previous pickup reservations and their history are retained separately for completion or cancellation; none are automatically converted into possessions. The Tool module remains independent from product consumables.
+
+
+### Current allocations by rig
+
+In Rig accounts, choose Print allocation report. Select Equipment, Tool or Product to produce separate reports; filter by warehouse or search for item, code, serial or rig. Each row shows the current quantity for one item and rig, combining source bins. Print / save report opens a landscape preview with Back, printer selection and a PDF download; native uses PDF sharing. Totals are separate for each unit. Equipment currently signed out is reported against its loan rig instead of counting its permanent allocation again. Product holdings include recorded existing balances, but not historical issues, consumption or pickup reservations. Only accessible rigs are included. This is a current allocation summary, not a counted stocktake or a variance report.

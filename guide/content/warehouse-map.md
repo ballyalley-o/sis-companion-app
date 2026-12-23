@@ -218,3 +218,6 @@ Label titles and subtitles shrink to fit their text column without ellipses. For
 ### Bulk labels on shipping paper
 
 Open More → Bins & QR labels → Bulk print labels. Select bin, equipment, tool or product entries and set copies per item. Choose your paper height (width is 100 mm), then four or five labels per sheet. The default is 100 × 150 mm with five labels stacked vertically. Dashed horizontal borders guide cutting. Bin labels show the level/bay above the full location code. Set the printer to the matching paper size, actual size / 100%, with headers and footers disabled. Confirm your physical paper size and test one sheet first. Use Back to bin locations to return.
+
+
+When assigning rig storage, admins can use **Storage settings** beside a bin search result—even if the destination itself is disabled because occupied. In Storage capacity, enable Allow multiple storage, enter a reason and save. The picker refreshes after closing. Alternatively use More → Bins & QR labels → pencil button beside the bin → Storage capacity. This requires both the frontend and backend versions supporting shared storage.

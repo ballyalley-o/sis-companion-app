@@ -76,3 +76,13 @@ Supplier fields suggest administrator-maintained presets and previously recorded
 ## Calendar date entry
 
 Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.
+
+## Download a stocktake variance summary
+
+In **Counts**, choose **Variance summary / download** on a count, or open the count and choose **Variance summary**. The summary table shows each product/SKU, bin, expected quantity, counted quantity, variance, result, notes and who counted it. Use **All rows** or **Variances only**, search and sortable headings to review the saved data.
+
+Choose **Download CSV** for Excel-compatible rows, or **Print / download PDF** for a landscape report with repeating table headings and page numbers. Downloads follow the selected filter and sort. The PDF preview also offers **Download PDF**, **Download CSV** and **Back to count**. Mobile devices use the system file-sharing options.
+
+The variance compares counted quantities with the system snapshot at count start. It is not necessarily the adjustment posted at completion if stock moved during the count. Results distinguish shortages, overages, matched rows and uncounted rows; uncounted quantities are never treated as zero, and quantities with different units are not added into a net total.
+
+Open counts are clearly marked **IN PROGRESS**. Save any changed count items before exporting. Opening, filtering, printing or downloading a summary never completes a count or changes stock. Only use **Complete & post** after reviewing the count separately.
