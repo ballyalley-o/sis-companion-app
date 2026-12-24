@@ -97,7 +97,6 @@ export default function RigAccountList() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header title="Rig accounts" subtitle="Crew, storage & activity" />
-      <Button title="Print allocation report" compact variant="ghost" onPress={() => router.push("/rig-allocation-report" as any)} />
       <TabStrip
         testIDPrefix="rig-list-tab"
         value={tab}
