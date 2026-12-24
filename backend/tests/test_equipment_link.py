@@ -150,20 +150,20 @@ class LinkedTest(unittest.IsolatedAsyncioTestCase):
         await self.import_data()
         import server
         with patch.object(server, 'db', self.db), patch.object(server, 'audit', AsyncMock()):
-            result = await server.return_equipment('sl', server.ReturnIn(condition='good', destination='QLD warehouse', accessory_check='Complete', missing_items_damage='None'), self.actor)
+            result = await server.return_equipment('sl', server.ReturnIn(contents_confirmed=True, condition='good', destination='QLD warehouse', accessory_check='Complete', missing_items_damage='None'), self.actor)
             self.assertEqual(result['return_record_number'], '0029')
             event = await EquipmentHandover(self.db).get('0029')
             self.assertEqual(event['action'], 'Returned')
-            self.assertEqual(event['accessory_check'], 'Complete')
+            self.assertEqual(event['accessory_check'], 'No separate kit contents')
             kit = await self.db.equipment.find_one({'id': 'sl'})
             self.assertEqual(kit['status'], 'available')
             recent = await latest_loans(self.db, ['sl'])
             self.assertEqual(tracker_row(kit, recent['sl'], '2026-12-04')['latest_record_number'], '0029')
-            signed = await server.checkout('sl', server.CheckoutIn(collector_signature=[[(0, 0), (20, 20)]], driller_name='Collector', rig_number='05', condition='good', destination='Site B'), self.actor)
+            signed = await server.checkout('sl', server.CheckoutIn(contents_confirmed=True, collector_signature=[[(0, 0), (20, 20)]], driller_name='Collector', rig_number='05', condition='good', destination='Site B'), self.actor)
             self.assertEqual(signed['checkout_record_number'], '0030')
             self.assertEqual((await EquipmentHandover(self.db).get('0030'))['received_by'], 'Collector')
             with self.assertRaises(HTTPException):
-                await server.checkout('sl', server.CheckoutIn(collector_signature=[[(0, 0), (20, 20)]], driller_name='Other', rig_number='05', condition='good'), self.actor)
+                await server.checkout('sl', server.CheckoutIn(contents_confirmed=True, collector_signature=[[(0, 0), (20, 20)]], driller_name='Other', rig_number='05', condition='good'), self.actor)
             self.assertEqual((await self.db.counters.find_one({'_id': 'equipment_handover'}))['seq'], 30)
 
     async def test_same_event_reuses_its_record_number(self):

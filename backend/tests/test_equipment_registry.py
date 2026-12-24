@@ -3,7 +3,7 @@ import copy
 import io
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
@@ -21,10 +21,15 @@ class EditableCollection(Collection):
         if doc is None:
             return SimpleNamespace(matched_count=0, modified_count=0)
         doc.update(copy.deepcopy(update.get('$set', {})))
+        for key,value in update.get("$inc",{}).items():doc[key]=doc.get(key,0)+value
+        for key,value in update.get("$push",{}).items():doc.setdefault(key,[]).append(copy.deepcopy(value))
         return SimpleNamespace(matched_count=1, modified_count=1)
 
 class RegistryTest(unittest.TestCase):
     def setUp(self):
+        sequence=iter(range(100,1000))
+        numbers=patch('equipment_handover.next_record_number',AsyncMock(side_effect=lambda *args:str(next(sequence)).zfill(4)))
+        numbers.start();self.addCleanup(numbers.stop)
         self.user = {'id': 'a', 'name': 'Administrator', 'role': 'admin'}
         self.db = SimpleNamespace(equipment=EditableCollection([{'id': 'e', 'code': 'KIT1', 'name': 'Kit', 'status': 'available', 'current_loan_id': None, 'warehouse_id': 'QLD', 'home_bin_id': 'b', 'category': 'Legacy type'}]), equipment_options=EditableCollection(), equipment_loans=Collection(), bins=Collection([{'id': 'b', 'code': 'SEC1-L1-B1', 'warehouse_id': 'QLD', 'active': True}]))
         app = FastAPI()
@@ -40,6 +45,18 @@ class RegistryTest(unittest.TestCase):
         self.client = TestClient(app)
     def edit(self, **changes):
         return self.client.patch('/equipment/e/registry', json={'name': 'Updated kit', 'serial_number': 'S1', 'equipment_type': 'Legacy type', 'make_model': 'Brand / Model', 'warehouse_id': 'QLD', 'home_bin_id': 'b', 'registry_status': 'Available', **changes})
+    def test_edit_logs_changed_fields_without_signed_handover(self):
+        self.assertEqual(self.edit().status_code, 200)
+        asset = self.db.equipment.rows[0]
+        event = asset['registry_events'][0]
+        self.assertEqual(event['action'], 'Registry updated')
+        self.assertEqual(event['before']['name'], 'Kit')
+        self.assertEqual(event['after']['name'], 'Updated kit')
+        self.assertFalse(event['collector_signed'])
+        self.assertEqual(asset['registry_version'], 1)
+        self.assertEqual(self.edit().status_code, 200)
+        self.assertEqual(len(asset['registry_events']), 1)
+
     def test_option_add_and_case_insensitive_reuse(self):
         self.assertEqual(self.client.post('/equipment-option/status', json={'name': 'Awaiting repair'}).status_code, 200)
         result = self.client.post('/equipment-option/status', json={'name': 'awaiting repair'})

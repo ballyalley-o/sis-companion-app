@@ -167,4 +167,21 @@ class EquipmentRecordTest(unittest.TestCase):
         self.assertEqual(result['b2'], {'sku_count': 1, 'equipment_count': 1, 'pallet_count': 1, 'tool_count': 0, 'content_count': 3})
         self.assertEqual(result['b3']['content_count'], 0)
 
+    def test_permanent_assignment_filters_and_live_loan_priority(self):
+        allocation={'kind':'rig','rig_id':'r11','label':'R11','tenure':'permanent'}
+        self.db.equipment.insert_one({'id':'permanent','code':'ASSIGNED','name':'Assigned trailer','warehouse_id':'QLD','status':'available','registry_status':'Available','allocation':allocation})
+        assigned=self.records(status='allocated').json()
+        self.assertEqual([row['id'] for row in assigned['items']],['permanent'])
+        self.assertEqual(assigned['items'][0]['display_status'],'Allocated')
+        self.assertNotIn('permanent',[row['id'] for row in self.records(status='available').json()['items']])
+        self.assertEqual(self.records(view='loan',status='allocated').json()['total'],1)
+        self.db.equipment_loans.insert_one({'id':'temporary-loan','equipment_id':'permanent','warehouse_id':'QLD','status':'out','due_at':'2026-12-04T12:00:00+00:00','checkout_at':STAMP,'driller_name':'Collector','rig_number':'R17'})
+        self.db.equipment.update_one({'id':'permanent'},{'$set':{'status':'checked_out','current_loan_id':'temporary-loan'}})
+        row=self.records(q='ASSIGNED').json()['items'][0]
+        self.assertEqual(row['display_status'],'Signed out')
+        self.assertEqual(row['allocation'],allocation)
+        self.assertEqual(row['current_holder_rig'],'R17')
+        self.db.equipment_loans.update_one({'id':'temporary-loan'},{'$set':{'due_at':'2026-12-02T12:00:00+00:00'}})
+        self.assertEqual(self.records(q='ASSIGNED').json()['items'][0]['display_status'],'Overdue')
+
 if __name__ == '__main__': unittest.main()
