@@ -203,6 +203,10 @@ class ToolInventoryTest(RigContentsTest):
         await self.db.tool_stock.update_many({'tool_id':'t'},{'$set':{'rig_tool_holdings':{}}})
         self.assertEqual((await self.client.request('DELETE','/api/tools/t',json=payload)).status_code,200)
         self.assertTrue((await self.db.tools.find_one({'id':'t'}))['archived'])
+        inventory=(await self.client.get('/api/tools?warehouse_id=QLD')).json()
+        self.assertNotIn('t',[item['tool_id'] for item in inventory['items']])
+        rig=(await self.client.get('/api/rig-accounts/r21/tools')).json()
+        self.assertNotIn('t',[item['tool_id'] for item in rig['items']])
         self.assertEqual(await self.db.tool_stock.count_documents({'tool_id':'t'}),1)
 
     async def test_correct_rig_quantity_retry_concurrency_and_history(self):
