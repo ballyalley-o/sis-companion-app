@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.28.1",
+    "date": "2026-12-24",
+    "title": "Deleted tools stay removed from active lists",
+    "notes": [
+      "Archived tools are no longer restored to active inventory or rig lists by retained zero-balance stock records. Successful deletion clears the affected list caches while preserving historical records and existing administrator/zero-quantity checks."
+    ]
+  },
+  {
     "version": "1.28.0",
     "date": "2026-12-24",
     "title": "Allocation reports, warehouse holdings and saved history",

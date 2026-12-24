@@ -64,7 +64,7 @@ export function ToolInventoryScreen() {
   const [warehouse, setWarehouse] = useState(user?.warehouse_id || "QLD")
   const [tab, setTab] = useState("inventory"),
     [rig, setRig] = useState("")
-  const { code: labelCode } = useLocalSearchParams<{code?: string}>()
+  const { code: labelCode } = useLocalSearchParams<{ code?: string }>()
   const [search, setSearch] = useState(typeof labelCode === "string" ? labelCode : ""),
     [binSearch, setBinSearch] = useState("")
   const [editor, setEditor] = useState<{
@@ -72,6 +72,7 @@ export function ToolInventoryScreen() {
     tool?: Tool
     ref: string
   } | null>(null)
+  const [deleteError, setDeleteError] = useState("")
   const [deleteCode, setDeleteCode] = useState<string | null>(null)
   const [aliases, setAliases] = useState<string[]>([])
   const [kind, setKind] = useState("tool"),
@@ -99,6 +100,7 @@ export function ToolInventoryScreen() {
   const query = useQueryClient(),
     toast = useToast()
   const open = useCallback((mode: "add" | "count" | "edit", tool?: Tool) => {
+    setDeleteError("")
     setDeleteCode(null)
     setEditor({ mode, tool, ref: randomUUID() })
     setKind(tool?.kind || "tool")
@@ -283,9 +285,7 @@ export function ToolInventoryScreen() {
           </>
         ) : (
           <>
-            <Body>
-              Total owned = tools in this warehouse + tools allocated to its rigs.
-            </Body>
+            <Body>Total owned = tools in this warehouse + tools allocated to its rigs.</Body>
             <Row>
               {staff && <Button title="Add tool" icon="plus" onPress={() => open("add")} />}
               <Button
@@ -497,7 +497,12 @@ export function ToolInventoryScreen() {
                       ]}
                     />
                     <Field label="Category" value={category} onChangeText={setCategory} />
-                    <TermEditor label="Tool nicknames" values={aliases} onChange={setAliases} disabled={busy} />
+                    <TermEditor
+                      label="Tool nicknames"
+                      values={aliases}
+                      onChange={setAliases}
+                      disabled={busy}
+                    />
                     <Field
                       label="Minimum available quantity"
                       value={minimum}
@@ -576,23 +581,77 @@ export function ToolInventoryScreen() {
                 {editor.mode === "edit" && user?.role === "admin" && (
                   <>
                     {deleteCode === null ? (
-                      <Button title="Delete tool" variant="ghost" disabled={busy} onPress={() => setDeleteCode("")} />
+                      <Button
+                        title="Delete tool"
+                        variant="ghost"
+                        disabled={busy}
+                        onPress={() => setDeleteCode("")}
+                      />
                     ) : (
                       <>
-                        <Body>Delete {name}? History is retained. All warehouse and rig quantities must be zero. Type {editor.tool?.code} to confirm.</Body>
-                        <Field label="Confirm tool code" value={deleteCode} onChangeText={setDeleteCode} />
-                        <Button title="Confirm delete tool" disabled={busy || deleteCode !== editor.tool?.code} loading={busy} onPress={async () => {
-                          if (busy || deleteCode !== editor.tool?.code) return
-                          setBusy(true)
-                          try {
-                            await api(`/tools/${editor.tool!.tool_id}`, {method: "DELETE", body: {code: deleteCode, confirm: true}})
-                            setEditor(null)
-                            void query.invalidateQueries()
-                            toast("Tool deleted")
-                          } catch (error) { toast(error instanceof Error ? error.message : "Could not delete tool", "error") }
-                          finally { setBusy(false) }
-                        }} />
-                        <Button title="Cancel deletion" variant="ghost" disabled={busy} onPress={() => setDeleteCode(null)} />
+                        <Body>
+                          Delete {name}? History is retained. All warehouse and rig quantities must
+                          be zero. Type {editor.tool?.code} to confirm.
+                        </Body>
+                        <Field
+                          label="Confirm tool code"
+                          value={deleteCode}
+                          onChangeText={setDeleteCode}
+                        />
+                        <Button
+                          title="Confirm delete tool"
+                          disabled={busy || deleteCode !== editor.tool?.code}
+                          loading={busy}
+                          onPress={async () => {
+                            if (busy || deleteCode !== editor.tool?.code) return
+                            setBusy(true)
+                            try {
+                              await api(`/tools/${editor.tool!.tool_id}`, {
+                                method: "DELETE",
+                                body: { code: deleteCode, confirm: true },
+                              })
+                              const deletedId = editor.tool!.tool_id
+                              const affected = {
+                                predicate: (entry: { queryKey: readonly unknown[] }) => {
+                                  const key = entry.queryKey[0]
+                                  return (
+                                    typeof key === "string" &&
+                                    (key.startsWith("/tools?") ||
+                                      /^\/rig-accounts\/[^/]+\/tools$/.test(key))
+                                  )
+                                },
+                              }
+                              await query.cancelQueries(affected)
+                              query.setQueriesData<Summary>(affected, (current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      items: current.items.filter(
+                                        (item) => item.tool_id !== deletedId,
+                                      ),
+                                    }
+                                  : current,
+                              )
+                              setEditor(null)
+                              void query.invalidateQueries()
+                              toast("Tool deleted")
+                            } catch (error) {
+                              const message =
+                                error instanceof Error ? error.message : "Could not delete tool"
+                              setDeleteError(message)
+                              toast(message, "error")
+                            } finally {
+                              setBusy(false)
+                            }
+                          }}
+                        />
+                        {!!deleteError && <Body>{deleteError}</Body>}
+                        <Button
+                          title="Cancel deletion"
+                          variant="ghost"
+                          disabled={busy}
+                          onPress={() => setDeleteCode(null)}
+                        />
                       </>
                     )}
                   </>
