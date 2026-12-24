@@ -91,7 +91,7 @@ class ToolInventory:
         totals={tool['id']:empty(tool) for tool in tools.values() if not tool.get('archived')}
         for row in stock:
             tool=tools.get(row['tool_id'])
-            if not tool:continue
+            if not tool or tool.get('archived'):continue
             item=totals.setdefault(tool['id'],empty(tool));item['quantity_recorded']=True;held=row.get('rig_tool_holdings',{});own=held.get(holding,0)
             item['warehouse_quantity']+=row.get('qty',0);item['available_quantity']+=available_quantity(row);item['rig_quantity']+=own;item['all_rig_quantity']+=sum(held.values())
             existing=not row['bin_id'];bin_=bins.get(row['bin_id'],{})
