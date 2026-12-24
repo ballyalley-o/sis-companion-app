@@ -9,7 +9,7 @@ import { Body, Button, Field, H3, Row, Sheet, ErrorState, Loading, useToast } fr
 
 type Product = { id: string; name: string; sku: string; unit: string }
 type Entry = ConsumableEntry
-export function ConsumableListEntry({ id, warehouse }: { id: string; warehouse: string }) {
+export function ConsumableListEntry({ id, warehouse, balances = [] }: { id: string; warehouse: string; balances?: { product_id: string; quantity: number }[] }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const [rows, setRows] = useState<Entry[]>([])
@@ -100,7 +100,7 @@ export function ConsumableListEntry({ id, warehouse }: { id: string; warehouse: 
               <Button
                 key={item.id}
                 compact
-                title={`${item.name} · ${item.sku}`}
+                title={`${item.name} · ${item.sku} · Already with rig: ${balances.find((balance) => balance.product_id === item.id)?.quantity || 0} ${item.unit}`}
                 disabled={rows.some((row) => row.id === item.id)}
                 variant="ghost"
                 onPress={() => {
@@ -118,6 +118,7 @@ export function ConsumableListEntry({ id, warehouse }: { id: string; warehouse: 
                 <Body style={{ fontSize: 13 }}>{row.name}</Body>
                 <Body style={{ fontSize: 11 }}>
                   {row.sku} · {row.unit}
+                  {!row.saved && ` · Already recorded: ${balances.find((balance) => balance.product_id === row.id)?.quantity || 0} · After adding: ${(balances.find((balance) => balance.product_id === row.id)?.quantity || 0) + Number(row.quantity || 0)}`}
                 </Body>
               </View>
               {review || submitted ? (

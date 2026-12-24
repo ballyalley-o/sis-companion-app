@@ -53,7 +53,7 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       fileLink.textContent = "Open printable PDF"
       fileLink.style.cssText = "display:inline-block;padding:12px;font:inherit"
       fileLink.hidden = true
-      fileLink.onclick = event => {
+      fileLink.onclick = (event) => {
         event.preventDefault()
         showPdf(Boolean(pdfView.hidden))
       }
@@ -76,8 +76,15 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
       let pdfBlob: Blob | undefined
       text.textContent =
         "On iPhone: Share / Save PDF → Print, or open the PDF in Files and use Share → Print. Your printer must support AirPrint, or use its manufacturer's app. Desktop: choose Print labels. Label size: 100 × 30 mm."
-      if (html.includes('name="label-layout" content="a4"')) text.textContent = "A4 portrait · 100% / actual size · disable headers and footers. Cut along the dashed borders. On iPhone use Share / Save PDF → Print."
-      if (html.includes('content="shipping"')) text.textContent = "Shipping label paper · actual size / 100% · disable headers and footers. Cut along the dashed horizontal guides. On iPhone use Share / Save PDF → Print."
+      if (html.includes('name="label-layout" content="a4"'))
+        text.textContent =
+          "A4 portrait · 100% / actual size · disable headers and footers. Cut along the dashed borders. On iPhone use Share / Save PDF → Print."
+      if (html.includes('content="shipping"'))
+        text.textContent =
+          "Shipping label paper · actual size / 100% · disable headers and footers. Cut along the dashed horizontal guides. On iPhone use Share / Save PDF → Print."
+      const assetMeta = preview.document.querySelector?.('meta[name="asset-label"]')
+      if (assetMeta)
+        text.textContent = `Asset label · ${assetMeta.getAttribute("data-width")} × ${assetMeta.getAttribute("data-height")} mm · actual size / 100% · no margins, headers or footers. On iPhone use Share / Save PDF → Print.`
       const back = printReturnLink(preview, "Back to app", source, returnUrl)
       toolbar.append(button, share, fileLink, back, text, feedback)
       preview.document.body.prepend(toolbar)
@@ -89,7 +96,13 @@ export function createLabelPrintJob(_printerUrl?: string): LabelPrintJob {
         fileLink.href = pdfUrl
         pdfView.src = pdfUrl
         fileLink.hidden = false
-        preview.addEventListener("pagehide", () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }, { once: true })
+        preview.addEventListener(
+          "pagehide",
+          () => {
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+          },
+          { once: true },
+        )
         share.disabled = false
       } catch {
         fileLink.textContent = "PDF unavailable"

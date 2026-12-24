@@ -1,3 +1,5 @@
+import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
+import { ConversionHistory } from "feature/conversion/component/conversion-history"
 import { GeneratedCodeField } from "component/generated-code-field"
 import { useLocalSearchParams } from "expo-router"
 import { TermEditor } from "component/term-editor"
@@ -480,6 +482,30 @@ export function ToolInventoryScreen() {
               <>
                 {editor.mode !== "count" ? (
                   <>
+                    {editor.mode === "edit" && editor.tool && (
+                      <>
+                        <InventoryConversion
+                          kind="tool"
+                          item={{
+                            id: editor.tool.tool_id,
+                            name: editor.tool.name,
+                            code: editor.tool.code,
+                          }}
+                          warehouse={warehouse}
+                          disabled={
+                            name !== editor.tool.name ||
+                            code !== editor.tool.code ||
+                            unit !== editor.tool.unit ||
+                            category !== (editor.tool.category || "") ||
+                            kind !== editor.tool.kind ||
+                            Number(minimum) !== editor.tool.minimum_quantity ||
+                            JSON.stringify(aliases) !== JSON.stringify(editor.tool.aliases || [])
+                          }
+                          onComplete={() => setEditor(null)}
+                        />
+                        <ConversionHistory kind="tool" id={editor.tool.tool_id} />
+                      </>
+                    )}
                     <Field label="Tool name" value={name} onChangeText={setName} />
                     {editor.mode === "add" ? (
                       <>

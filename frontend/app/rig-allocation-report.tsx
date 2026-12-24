@@ -1,3 +1,4 @@
+import { rigOptionLabel } from "feature/rig/model/label"
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { randomUUID } from "expo-crypto"
@@ -30,7 +31,9 @@ import { printAllocations } from "feature/rig-report/service/print"
 export default function RigAllocationReport() {
   const { colors } = useTheme(),
     toast = useToast()
-  const [kind, setKind] = useState("equipment"),
+  const { rig_id } = useLocalSearchParams<{ rig_id?: string }>()
+  const rigs = useApi<{ id: string; number: string }[]>("/rig-accounts")
+  const [kind, setKind] = useState(rig_id ? "all" : "equipment"),
     [warehouse, setWarehouse] = useState(""),
     [search, setSearch] = useState(""),
     [busy, setBusy] = useState(false)
@@ -47,14 +50,14 @@ export default function RigAllocationReport() {
   const q = useApi<AllocationReport>(
     report_id
       ? `/rig-allocation-report/history/${encodeURIComponent(report_id)}`
-      : `/rig-allocation-report?kind=${kind}${warehouse ? `&warehouse_id=${encodeURIComponent(warehouse)}` : ""}`,
+      : `/rig-allocation-report?kind=${kind}${rig_id ? `&rig_id=${encodeURIComponent(rig_id)}` : ""}${warehouse ? `&warehouse_id=${encodeURIComponent(warehouse)}` : ""}`,
   )
   const rows = groupAllocations(q.data?.rows || []).filter((row) =>
     `${row.code} ${row.name} ${row.serial} ${heldByRigs(row)}`.toLowerCase().includes(deferred),
   )
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Header title="Rig allocation report" />
+      <Header title={rig_id ? "Rig inventory report" : "Rig allocation report"} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
         <Button
           compact
@@ -75,6 +78,12 @@ export default function RigAllocationReport() {
                 {q.data?.search || "No search filter"}. Quantities are from this saved snapshot.
               </Body>
             )}
+            <Body>{rig_id ? `Selected rig: ${rigOptionLabel(rigs.data?.find((rig) => rig.id === rig_id)?.number || q.data?.rig_number || "")}` : "Select a rig to print its complete inventory, or leave all rigs selected."}</Body>
+            <ChipRow testIDPrefix="allocation-rig" value={rig_id || ""} onChange={(value) => {
+              router.setParams({ rig_id: value || undefined, report_id: undefined })
+              setWarehouse("")
+              setKind(value ? "all" : "equipment")
+            }} options={[{ value: "", label: "All accessible rigs" }, ...(rigs.data || []).map((rig) => ({ value: rig.id, label: rigOptionLabel(rig.number) }))]} />
             <ChipRow
               testIDPrefix="allocation-kind"
               value={report_id ? q.data?.kind || kind : kind}
@@ -82,9 +91,9 @@ export default function RigAllocationReport() {
                 router.setParams({ report_id: undefined })
                 setKind(value)
               }}
-              options={["equipment", "tool", "product"].map((value) => ({ value, label: value }))}
+              options={[...(rig_id || q.data?.rig_id ? ["all"] : []), "equipment", "tool", "product"].map((value) => ({ value, label: value === "all" ? "Complete rig inventory" : value === "product" ? "Consumable" : value }))}
             />
-            <ChipRow
+            {!rig_id && <ChipRow
               testIDPrefix="allocation-warehouse"
               value={report_id ? q.data?.warehouse_id || "" : warehouse}
               onChange={(value) => {
@@ -92,7 +101,7 @@ export default function RigAllocationReport() {
                 setWarehouse(value)
               }}
               options={[{ value: "", label: "All accessible warehouses" }, ...warehouseOptions]}
-            />
+            />}
             <Field
               label="Find item or rig"
               editable={!report_id}
@@ -123,9 +132,10 @@ export default function RigAllocationReport() {
                             method: "POST",
                             body: {
                               kind,
+                              rig_id: rig_id || null,
                               warehouse_id: warehouse || null,
                               search: search.trim(),
-                              item_ids: rows.map((row) => row.item_id),
+                              item_ids: rows.map((row) => kind === "all" ? `${row.item_kind}:${row.item_id}` : row.item_id),
                               client_ref: randomUUID(),
                             },
                           }),

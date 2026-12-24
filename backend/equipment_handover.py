@@ -68,7 +68,7 @@ def native_event(loan, returned=False):
         "photo_reference": "; ".join(photos), "notes": loan.get(f"{prefix}_notes") or "", "photos": photos,
         "collector_signed": bool(loan.get("collector_signature")) if not returned else False,
         "recorded_by": loan.get("returned_by", "") if returned else loan.get("checked_out_by", ""),
-        "driller_name": loan.get("driller_name", ""), "source": "app", "date_precision": "datetime",
+        "driller_name": loan.get("driller_name", ""), "signature_waived": bool(loan.get("signature_waived")) if not returned else False, "verification_status": loan.get("verification_status", "") if not returned else "", "indefinite": bool(loan.get("indefinite")), "handover_mode": loan.get("handover_mode", "signed"), "source": "app", "date_precision": "datetime",
     }
 
 
@@ -105,6 +105,7 @@ def tracker_row(equipment, loan, at):
         row['current_holder']=''
         row['due_back']=''
     row['permanent_allocation_label']=((equipment.get('allocation') or {}).get('label') or equipment.get('allocation_label') or '') if permanent_allocation(equipment) else ''
+    row['indefinite']=bool(loan and loan.get('status')=='out' and loan.get('indefinite'))
     row['current_holder_rig']=loan.get('rig_number','') if loan and loan.get('status')=='out' else ''
     transactions=equipment.get('registry_events') or []
     if transactions:
@@ -135,7 +136,7 @@ def native_projection():
             "kit_checklist": {"$ifNull": [f"${p}_kit_checklist", []]},
             "stock_takes": [] if returned else {"$ifNull": ["$checkout_stock_takes", []]},
             "condition": f"${p}_condition", "accessory_check": {"$ifNull": [f"${p}_accessory_check", "Not checked"]}, "missing_items_damage": {"$ifNull": [f"${p}_missing_items_damage", "Not checked"]},
-            "photos": photos, "photo_reference": {"$reduce": {"input": photos, "initialValue": "", "in": {"$concat": ["$$value", {"$cond": [{"$eq": ["$$value", ""]}, "", "; "]}, "$$this"]}}}, "notes": f"${p}_notes", "collector_signed": False if returned else {"$gt": [{"$size": {"$ifNull": ["$collector_signature", []]}}, 0]}, "recorded_by": "$returned_by" if returned else "$checked_out_by", "driller_name": "$driller_name", "source": {"$literal": "app"}, "date_precision": {"$literal": "datetime"},
+            "photos": photos, "photo_reference": {"$reduce": {"input": photos, "initialValue": "", "in": {"$concat": ["$$value", {"$cond": [{"$eq": ["$$value", ""]}, "", "; "]}, "$$this"]}}}, "notes": f"${p}_notes", "collector_signed": False if returned else {"$gt": [{"$size": {"$ifNull": ["$collector_signature", []]}}, 0]}, "recorded_by": "$returned_by" if returned else "$checked_out_by", "driller_name": "$driller_name", "signature_waived": False if returned else {"$ifNull": ["$signature_waived", False]}, "verification_status": "" if returned else {"$ifNull": ["$verification_status", ""]}, "handover_mode": {"$ifNull": ["$handover_mode", "signed"]}, "indefinite": {"$ifNull": ["$indefinite", False]}, "source": {"$literal": "app"}, "date_precision": {"$literal": "datetime"},
         }
     return [{"$project": {"_id": 0, "event": [event(False), event(True)]}}, {"$unwind": "$event"}, {"$replaceRoot": {"newRoot": "$event"}}, {"$match": {"event_time": {"$nin": [None, ""]}}}]
 

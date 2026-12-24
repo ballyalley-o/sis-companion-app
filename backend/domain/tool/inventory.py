@@ -97,7 +97,7 @@ class ToolInventory:
             existing=not row['bin_id'];bin_=bins.get(row['bin_id'],{})
             item['locations'].append({'source':'existing' if existing else 'warehouse','bin_id':row['bin_id'],'bin_code':'Existing rig balance' if existing else bin_.get('code',row['bin_id']),'warehouse_quantity':row.get('qty',0),'available_quantity':available_quantity(row),'rig_quantity':own,'active':(existing or bin_.get('active') is True) and not tool.get('archived',False)})
         for item in totals.values():item['total_quantity']=item['warehouse_quantity']+item['all_rig_quantity']
-        history=await self.db.tool_movements.find({**({'rig_id':rig['id']} if rig['id'] else {'warehouse_id':rig['warehouse_id']}),'type':{'$in':['rig_tool_allocate','rig_tool_return','rig_tool_existing','rig_tool_correction']}},{'_id':0}).sort('at',-1).limit(100).to_list(100)
+        history=await self.db.tool_movements.find({**({'rig_id':rig['id']} if rig['id'] else {'warehouse_id':rig['warehouse_id']}),'type':{'$in':['rig_tool_allocate','rig_tool_return','rig_tool_existing','rig_tool_correction','inventory_conversion']}},{'_id':0}).sort('at',-1).limit(100).to_list(100)
         return {'items':sorted(totals.values(),key=lambda x:x['name'].casefold()),'history':history,'warehouse_id':rig['warehouse_id']}
 
 def register_tool_inventory(api,db,current_user,roles,rig_for,ensure_wh_access,iso):

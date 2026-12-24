@@ -1,3 +1,4 @@
+import { EquipmentLabelMenu } from "feature/equipment/component/equipment-label-menu"
 import { useState }                                         from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { Image }                                            from "expo-image"
@@ -22,7 +23,6 @@ import { changeEquipmentPage, equipmentPage }               from "feature/equipm
 import { NicknameChip }                                     from "feature/equipment/component/nickname-chip"
 import { RecordTable }                                      from "feature/equipment/component/record-table"
 import { MaintenanceStatus }                                from "feature/equipment/component/maintenance-status"
-import { printEquipmentLabel }                              from "feature/equipment/service/print-label"
 import { EquipmentLinkedImport }                            from "feature/equipment/component/equipment-linked-import"
 import { EquipmentCsvImport }                               from "feature/equipment/component/equipment-csv-import"
 import { exportRegistryCsv }                                from "feature/equipment/service/equipment-csv"
@@ -81,7 +81,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [direction, setDirection]           = useState("asc")
   const [expanded, setExpanded]             = useState<string | null>(null)
   const [locationSearch, setLocationSearch] = useState("")
-  const [printing, setPrinting]             = useState<string | null>(null)
+  const [labelAsset, setLabelAsset] = useState<RecordRow | null>(null)
+  const printing = labelAsset?.id || null
   const scope                               = JSON.stringify([
     view,
     warehouse,
@@ -216,17 +217,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         {column.value(row) || "—"}
       </Body>
     )
-  const print = async (row: RecordRow) => {
-    if (printing) return
-    setPrinting(row.id)
-    try {
-      await printEquipmentLabel({ id: row.id, code: row.code || "", name: row.name || "Equipment" })
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not print equipment label", "error")
-    } finally {
-      setPrinting(null)
-    }
-  }
+  const print = (row: RecordRow) => setLabelAsset(row)
   const actions = (row: RecordRow) =>
     desktop ? (
       <Row style={{ gap: 0 }}>
@@ -655,6 +646,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           sync to Microsoft Lists automatically.
         </Body>
       </ScrollView>
+      <EquipmentLabelMenu asset={labelAsset ? { ...labelAsset, code: labelAsset.code || "", name: labelAsset.name || "Equipment" } : null} onClose={() => setLabelAsset(null)} />
       <Sheet visible={tools} onClose={() => setTools(false)}>
         <View style={{ gap: spacing.md }}>
           <H3>Filter & sort</H3>

@@ -783,3 +783,12 @@ The import never creates rigs or overwrites loan/stock records. Keep reports/bac
 Townsville uses the stable warehouse ID `TOWNSVILLE`, separate from the QLD ledger. Startup adds the warehouse reference idempotently without replacing existing warehouse records or seeding stock. Its layout starts empty: an administrator should add the real locations before receiving stock. Orders can dispatch from any warehouse; inter-warehouse inventory movements use the transfer dispatch / receive flow. Asset ownership groups are separate and are not rewritten.
 
 Orders support stock-neutral Draft and Preparing stages. Common pick lists are personal per warehouse and print as worksheets; they do not post stock requests or equipment loans. See the Help centre Order, Stock request and Warehouse map guides.
+
+
+## Inventory classification conversion
+
+Administrators can convert selected whole stock/tool quantities into separate equipment assets, or convert equipment into stock/tool quantities held by a warehouse/bin or rig. Entry points are product details, Edit tool and equipment details. Every conversion requires a reason, a current preview and explicit confirmation. Equipment with an active loan must be returned first. Conversion does not issue stock-linked kit contents, perform an inspection, or replace the warehouse transfer dispatch/receive flow. Complete cross-warehouse transfers before converting.
+
+Each converted unit receives an individual equipment identity and serial. New equipment starts Needs inspection. Converted source equipment is archived for history; source product/tool catalogue entries remain for remaining inventory. `inventory_conversions` stores the source snapshot, target references, actor, reason and locations, and module movement/handover records link back to that conversion. Classification history can follow earlier conversions without deleting or rewriting original events.
+
+The conversion commit uses MongoDB transactions and stable client references: retries reuse the same result; a failed transaction leaves all quantities and targets unchanged. Atlas supports this. A local standalone MongoDB cannot execute conversions and returns a clear error without making changes; use a local replica set for conversion testing. `backend/tests/test_inventory_conversion.py` requires `CONVERSION_TEST_MONGO_URL` pointing to an isolated local replica set and only creates `test_sis_conversion_*` databases.

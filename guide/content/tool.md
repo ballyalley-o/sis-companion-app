@@ -151,3 +151,16 @@ After a confirmed successful deletion, the tool is removed from active tool and 
 ### Generate the next tool code
 
 When adding a tool, choose its **Tool code sequence** (General, Sonic or Geotech) and select **Generate tool code**. Sonic continues the existing `PK-SNC-` sequence; Geotech continues `PK-GEO-`. General starts at `TL-001` if no numbered general code exists. Existing custom numbered formats continue from their latest sequence. Codes remain editable; archived and previously reserved identities are not reused. Generating a suggestion creates no stock or rig allocation, and saving still validates uniqueness.
+
+
+### Convert an item between inventory modules
+
+Administrators can select **Convert to equipment** from product details or Edit tool. Select a source warehouse/bin or rig, a whole quantity (maximum 50), and a destination. Every selected unit becomes a separate equipment record with its own Kit ID and generated serial number. New equipment starts **Needs inspection**; conversion does not claim that it was inspected or signed out. For established Legion asset categories, enter a confirmed first Kit ID; category numbering cannot overflow.
+
+From equipment details, **Convert to stock / tool** lets you create a new catalogue entry or choose an existing one. Choose a warehouse/bin for on-hand quantity, or a rig for that rig's consumable/tool holding. Rig quantities do not also increase warehouse stock. Return any active equipment loan first. Enter a reason, review the source/destination/identities and confirm. No conversion takes place during preview. Reserved quantities cannot be converted.
+
+**Classification history** links each converted record to its original source and prior conversions. Original records and handover signatures stay intact. Converted source equipment is archived so it cannot also be issued; stock/tool catalogue definitions remain for their remaining inventory. History previews show the source up to the conversion date. A lost save response is checked against saved conversion history, and retrying the same submission does not convert again.
+
+Conversions use MongoDB transactions: production Atlas supports these; a local MongoDB instance must be a replica set. The app refuses conversion on a standalone database rather than risking a partial inventory update. No balances change when a transaction fails.
+
+Conversions stay within the selected warehouse/state. Complete the normal dispatch/receive transfer before converting an item in another warehouse. Save pending equipment/tool edits before converting. The review shows the source currently recorded by the server and the available quantity before and after conversion.
