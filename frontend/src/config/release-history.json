@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.31.0",
+    "date": "2026-12-24",
+    "title": "Readable product and equipment codes with separate tool sequences",
+    "notes": [
+      "Generate SKU uses the product name and current parent/variant values, without an SIS prefix. Generated ordinary Kit IDs use equipment names; existing Legion asset identity rules remain unchanged.",
+      "Tool code generation continues the existing General, Sonic or Geotech sequence independently, retaining PK-SNC and PK-GEO formats and avoiding archived or previously reserved codes. Existing identities and manual entry are preserved.",
+      "Code generation ignores late suggestions after a name, variant, sequence or field value changes, and requires a name for name-based codes. Saving still checks uniqueness."
+    ]
+  },
+  {
+    "version": "1.30.1",
+    "date": "2026-12-24",
+    "title": "Compact equipment handover log rows",
+    "notes": [
+      "Desktop equipment table text is limited to two lines so long notes, destinations and photo references cannot expand every cell into oversized rows. Click a handover note or its record number to read the complete entry.",
+      "The handover action and View record columns have separate headings. Mobile expanded details continue to show full text; existing records are unchanged."
+    ]
+  },
+  {
     "version": "1.30.0",
     "date": "2026-12-24",
     "title": "Registry transactions link to tracker and log automatically",

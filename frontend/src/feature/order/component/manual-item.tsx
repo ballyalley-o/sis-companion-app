@@ -38,6 +38,7 @@ export function ManualItemEditor({
               <SkuField
                 testID={`order-manual-sku-${index}`}
                 label="SKU (optional)"
+                name={item.name}
                 value={item.sku}
                 maxLength={100}
                 onChangeText={(sku) => update(index, { sku })}

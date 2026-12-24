@@ -105,6 +105,7 @@ export function StockEditScreen(props: ProductFormProps) {
               <SkuField
                 testID="product-sku"
                 label="SKU"
+                name={field.name}
                 value={withVariant && id ? product.data?.sku || field.sku : field.sku}
                 onChangeText={(value) => change("sku", value)}
                 editable={!busy && !withVariant}

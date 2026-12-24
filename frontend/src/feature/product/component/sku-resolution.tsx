@@ -109,6 +109,8 @@ export function SkuResolution({ model: m }: { model: ProductForm }) {
             <SkuField
               testID="collision-new-sku"
               label="Unique NEW SKU"
+              name={m.groupName || m.field.name}
+              variant={m.newValue}
               value={m.newSku}
               onChangeText={m.setNewSku}
               editable={!m.busy}

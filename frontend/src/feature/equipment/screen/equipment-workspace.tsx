@@ -201,8 +201,20 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         )}
         <Body style={{ fontSize: 13, lineHeight: 18 }}>{column.value(row)}</Body>
       </View>
+    ) : desktop && view === "handover" && column.label === "Notes" ? (
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Read full notes for handover RN ${row.record_number || "legacy"}`}
+        onPress={() => openRecord(row)}
+      >
+        <Body numberOfLines={2} style={{ fontSize: 13, lineHeight: 18 }}>
+          {column.value(row) || "—"}
+        </Body>
+      </Pressable>
     ) : (
-      <Body style={{ fontSize: 13, lineHeight: 18 }}>{column.value(row) || "—"}</Body>
+      <Body numberOfLines={desktop ? 2 : undefined} style={{ fontSize: 13, lineHeight: 18 }}>
+        {column.value(row) || "—"}
+      </Body>
     )
   const print = async (row: RecordRow) => {
     if (printing) return
@@ -505,6 +517,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     {
                       "Kit ID": 112,
                       "Equipment Name": 240,
+                      Notes: 300,
                       "Serial no.": 170,
                       Identifier: 96,
                       "Home Base": 88,
@@ -515,7 +528,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   )[column.label] || 170,
                 render: (row: RecordRow) => cell(row, column),
               })),
-              { label: "Action", width: 128, render: actions },
+              { label: view === "handover" ? "View record" : "Action", width: 128, render: actions },
             ]}
             sort={{ key: sort, direction: direction as "asc" | "desc" }}
             onSort={(value) => {
