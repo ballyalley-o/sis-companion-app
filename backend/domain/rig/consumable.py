@@ -61,12 +61,12 @@ class RigConsumable:
             holding='rig_consumable_holdings.'+hashlib.sha256(request['rig_id'].encode()).hexdigest()
             delta=-qty if request['action']=='allocate' else qty if request['action']=='return' else 0
             guard=available_filter(qty) if request['action']=='allocate' else {holding:{'$gte':qty}}
-            await self.db.stock.update_one({**key,**guard,marker:{'$exists':False}},{'$inc':{'qty':delta,holding:rig_delta},'$set':{marker:True,**({'removed':False} if request['action']=='return' else {})}})
+            await self.db.stock.update_one({**key,**guard,marker:{'$exists':False}},{'$inc':{'qty':delta,holding:rig_delta},'$set':{marker:True,'rig_consumable_hidden.'+hashlib.sha256(request['rig_id'].encode()).hexdigest():False,**({'removed':False} if request['action']=='return' else {})}})
         else:
             balance=self.balance_key(request)
             await self.db.rig_consumable_opening.update_one({'_id':balance},{'$setOnInsert':{'rig_id':request['rig_id'],'warehouse_id':request['warehouse_id'],'product_id':request['product_id'],'quantity':0}},upsert=True)
             guard={'quantity':{'$gte':qty}} if rig_delta<0 else {}
-            await self.db.rig_consumable_opening.update_one({'_id':balance,**guard,marker:{'$exists':False}},{'$inc':{'quantity':rig_delta},'$set':{marker:True}})
+            await self.db.rig_consumable_opening.update_one({'_id':balance,**guard,marker:{'$exists':False}},{'$inc':{'quantity':rig_delta},'$set':{marker:True,'hidden':False}})
         if not await self.marker(operation):raise HTTPException(409,'Not enough available warehouse stock or current rig balance; refresh quantities')
         if request['source']=='existing' and request['action']=='return':
             await self.db.stock.update_one(key,{'$setOnInsert':{'id':uuid4().hex,'qty':0}},upsert=True)
@@ -85,8 +85,8 @@ class RigConsumable:
         for op in await self.db.rig_consumable_operations.find({'request.rig_id':rig['id'],'completed':{'$ne':True}}).to_list(None):
             if await self.marker(op):await self.apply(op)
         holding=hashlib.sha256(rig['id'].encode()).hexdigest()
-        stock=await self.db.stock.find({'warehouse_id':rig['warehouse_id'],'rig_consumable_holdings.'+holding:{'$gt':0}},{'_id':0}).to_list(None)
-        opening=await self.db.rig_consumable_opening.find({'rig_id':rig['id'],'quantity':{'$gt':0}},{'_id':0}).to_list(None)
+        stock=await self.db.stock.find({'warehouse_id':rig['warehouse_id'],'rig_consumable_holdings.'+holding:{'$gte':0},'rig_consumable_hidden.'+holding:{'$ne':True}},{'_id':0}).to_list(None)
+        opening=await self.db.rig_consumable_opening.find({'rig_id':rig['id'],'quantity':{'$gte':0},'hidden':{'$ne':True},'$or':[{'quantity':{'$gt':0}},{'rig_consumable_refs':{'$exists':True}},{'rig_consumable_corrections':{'$exists':True}}]},{'_id':0}).to_list(None)
         products={p['id']:p for p in await self.db.products.find({'id':{'$in':list({row['product_id'] for row in stock+opening})}},{'_id':0}).to_list(None)}
         bins={b['id']:b for b in await self.db.bins.find({'warehouse_id':rig['warehouse_id']},{'_id':0}).to_list(None)}
         totals={}
@@ -103,6 +103,8 @@ class RigConsumable:
 
 def register_consumable(api,db,current_user,roles,rig_for,ensure_wh_access,iso):
     service=RigConsumable(db,iso)
+    from .consumable_correction import register_consumable_correction
+    register_consumable_correction(api,db,roles,rig_for,ensure_wh_access,iso,service)
     @api.get('/rig-accounts/{identity}/consumables')
     async def summary(identity:str,user=Depends(current_user)):
         return await service.summary(await rig_for(identity,user))

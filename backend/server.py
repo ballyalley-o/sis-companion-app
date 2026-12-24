@@ -1651,7 +1651,8 @@ async def product_trace(pid: str, warehouse_id: Optional[str] = None, user=Depen
         raise HTTPException(404, "Product not found")
     wh = scope_wh(user, warehouse_id)
     whf = {"warehouse_id": wh} if wh else {}
-    moves = await db.movements.find({"product_id": pid, **whf}, NOPROJ).sort("at", -1).to_list(500)
+    from domain.rig.consumable_correction import WAREHOUSE_HISTORY
+    moves = await db.movements.find({"product_id": pid, **whf, **WAREHOUSE_HISTORY}, NOPROJ).sort("at", -1).to_list(500)
     # running balance (newest first): walk backwards from current totals
     totals = await warehouse_totals(wh)
     bal = {w: totals.get((pid, w), 0) for w in (list(WAREHOUSE_IDS) if not wh else [wh])}
@@ -1832,7 +1833,8 @@ async def report_disc(warehouse_id: Optional[str] = None, user=Depends(roles("ma
 async def list_movements(warehouse_id: Optional[str] = None, product_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
     filt = {**({"warehouse_id": wh} if wh else {}), **({"product_id": product_id} if product_id else {})}
-    return await db.movements.find(filt, NOPROJ).sort("at", -1).to_list(300)
+    from domain.rig.consumable_correction import WAREHOUSE_HISTORY
+    return await db.movements.find({**filt, **WAREHOUSE_HISTORY}, NOPROJ).sort("at", -1).to_list(300)
 
 
 @api.get("/audit")
@@ -1852,7 +1854,8 @@ async def dashboard(warehouse_id: Optional[str] = None, user=Depends(current_use
     overdue = await db.equipment_loans.count_documents({**whf, "status": "out", "due_at": {"$type": "string", "$ne": "", "$lt": iso()}})
     my_out = await db.equipment_loans.count_documents({"driller_id": user["id"], "status": "out"})
     open_counts = await db.counts.count_documents({**whf, "status": "open"}) if user["role"] not in FIELD_ROLES else 0
-    recent = await db.movements.find(whf, NOPROJ).sort("at", -1).to_list(6)
+    from domain.rig.consumable_correction import WAREHOUSE_HISTORY
+    recent = await db.movements.find({**whf, **WAREHOUSE_HISTORY}, NOPROJ).sort("at", -1).to_list(6)
     zs = await zoho_settings()
     ready_orders = await db.orders.find({**whf, "status": "ready"}, {"_id":0,"id":1,"order_number":1,"manifest_id":1,"customer_name":1,"rig_number":1,"warehouse_id":1,"dispatch_type":1}).sort("created_at",1).to_list(20) if user["role"] in (*REGIONAL_ROLES,"admin","administrator_2","general_manager") else []
     ready_order_count = await db.orders.count_documents({**whf,"status":"ready"}) if ready_orders else 0

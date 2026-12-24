@@ -1,20 +1,31 @@
 """Read-only current holdings; issued/consumed history is never treated as remaining stock."""
 import hashlib
 from typing import Literal
-from fastapi import Depends
+from fastapi import Depends, HTTPException
 from warehouse import WarehouseId
 from account_policy import can_view_rig
 from rig_identity import rig_numbers
 
-async def allocation_report(db, user, kind, warehouse, iso):
-    rigs = [rig for rig in await db.rigs.find({}, {'_id':0}).to_list(None) if can_view_rig(user,rig) and (not warehouse or rig.get('warehouse_id') == warehouse)]
+async def allocation_report(db, user, kind, warehouse, iso, rig_id=None):
+    requested_rig_id = rig_id
+    selected = None
+    if rig_id:
+        selected = await db.rigs.find_one({'id':rig_id}, {'_id':0})
+        if not selected or not can_view_rig(user,selected): raise HTTPException(404,'Rig not found or outside your account access')
+        if warehouse and selected.get('warehouse_id') != warehouse: raise HTTPException(422,'Rig does not belong to selected warehouse')
+    if kind == 'all':
+        if not rig_id: raise HTTPException(422,'Choose a rig for the combined inventory report')
+        reports = [await allocation_report(db,user,part,warehouse,iso,rig_id) for part in ('tool','product','equipment')]
+        return {**reports[0], 'kind':'all', 'rows':[{**row,'id':part['kind']+':'+row['id'],'item_kind':part['kind'],'name':({'tool':'Tool','product':'Consumable','equipment':'Equipment'}[part['kind']])+' · '+row['name']} for part in reports for row in part['rows']]}
+
+    rigs = [rig for rig in await db.rigs.find({}, {'_id':0}).to_list(None) if can_view_rig(user,rig) and (not warehouse or rig.get('warehouse_id') == warehouse) and (not requested_rig_id or rig['id'] == requested_rig_id)]
     by_id = {rig['id']:rig for rig in rigs}
     hashes = {hashlib.sha256(rig['id'].encode()).hexdigest():rig['id'] for rig in rigs}
     rows = {}
     permitted_wh = ({'QLD','NSW','TOWNSVILLE'} if user['role'] in ('admin','general_manager','administrator_2') else {rig.get('warehouse_id') for rig in rigs})
     if warehouse: permitted_wh &= {warehouse}
     def warehouse_row(item, wh, quantity):
-        if wh not in permitted_wh or quantity <= 0:return
+        if requested_rig_id or wh not in permitted_wh or quantity <= 0:return
         key=(item['id'],'warehouse:'+wh)
         if key not in rows:rows[key]={'id':item['id']+':warehouse:'+wh,'item_id':item['id'],'code':item.get('code') or item.get('sku') or item['id'],'name':item.get('name') or item['id'],'serial':item.get('serial_number') or '', 'unit':item.get('unit','ea'),'holder_type':'warehouse','rig_id':'','rig_number':'','warehouse_id':wh,'quantity':0,'basis':'Warehouse on hand'}
         rows[key]['quantity']+=quantity
@@ -59,9 +70,9 @@ async def allocation_report(db, user, kind, warehouse, iso):
             for balance in await db.rig_consumable_opening.find({'rig_id':{'$in':list(by_id)},'quantity':{'$gt':0}}, {'_id':0}).to_list(None):
                 item = items.get(balance['product_id'])
                 if item: add(item,balance['rig_id'],balance['quantity'],item.get('unit','ea'),'Current balance')
-    return {'kind':kind,'warehouse_id':warehouse,'generated_at':iso(),'rig_count':len(rigs),'rows':sorted(rows.values(),key=lambda row:(row['name'].casefold(),row['rig_number'])),'basis':'Current recorded rig and warehouse holdings. Not a counted stocktake or variance report. Product issue history, pickup reservations are excluded; warehouse stock is on-hand quantity including stock reserved but not collected. Equipment is counted in a warehouse only with a recorded storage bin and no active loan or rig allocation. Signed-out equipment takes precedence over its permanent allocation. Access is restricted to rigs visible to your account.'}
+    return {'rig_id':requested_rig_id,'rig_number':selected['number'] if selected else None,'kind':kind,'warehouse_id':warehouse or (selected.get('warehouse_id') if selected else None),'generated_at':iso(),'rig_count':len(rigs),'rows':sorted(rows.values(),key=lambda row:(row['name'].casefold(),row['rig_number'])),'basis':('Current recorded holdings for the selected rig. Historical issues, consumed quantities and uncollected reservations are excluded. Active equipment custody takes precedence over permanent allocation.' if requested_rig_id else 'Current recorded rig and warehouse holdings. Not a counted stocktake or variance report. Product issue history, pickup reservations are excluded; warehouse stock is on-hand quantity including stock reserved but not collected. Equipment is counted in a warehouse only with a recorded storage bin and no active loan or rig allocation. Signed-out equipment takes precedence over its permanent allocation. Access is restricted to rigs visible to your account.')}
 
 def register_allocation_report(api,db,current_user,iso):
     @api.get('/rig-allocation-report')
-    async def report(kind:Literal['equipment','tool','product'],warehouse_id:WarehouseId|None=None,user=Depends(current_user)):
-        return await allocation_report(db,user,kind,warehouse_id,iso)
+    async def report(kind:Literal['equipment','tool','product','all'],warehouse_id:WarehouseId|None=None,rig_id:str|None=None,user=Depends(current_user)):
+        return await allocation_report(db,user,kind,warehouse_id,iso,rig_id)

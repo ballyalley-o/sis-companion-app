@@ -10,7 +10,8 @@ from .allocation_report import allocation_report
 
 class SaveReport(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
-    kind:Literal['equipment','tool','product']
+    kind:Literal['equipment','tool','product','all']
+    rig_id:str|None=Field(default=None,max_length=100)
     warehouse_id:WarehouseId|None=None
     search:str=Field(default='',max_length=200)
     item_ids:list[str]=Field(max_length=10000)
@@ -22,6 +23,9 @@ def register_report_history(api,db,current_user,iso):
     async def visible(doc,user,rigs=None):
         if user['role']=='admin': return True
         if not doc['rows']: return doc['created_by_id']==user['id']
+        if doc.get('rig_id'):
+            selected=await db.rigs.find_one({'id':doc['rig_id']},{'_id':0})
+            if not selected or not can_view_rig(user,selected):return False
         rig_rows=[row for row in doc['rows'] if row.get('holder_type')!='warehouse']
         if rigs is None: rigs={rig['id']:rig for rig in await db.rigs.find({'id':{'$in':list({row['rig_id'] for row in rig_rows})}},{'_id':0}).to_list(None)}
         for row in doc['rows']:
@@ -40,11 +44,11 @@ def register_report_history(api,db,current_user,iso):
         old=await db.allocation_reports.find_one({'_id':identity},{'_id':0})
         request=body.model_dump()
         if old:
-            if old['request']!=request:raise HTTPException(409,'Report reference already used')
+            if {**{'rig_id':None},**old['request']}!=request:raise HTTPException(409,'Report reference already used')
             return await load(identity,user)
-        report=await allocation_report(db,user,body.kind,body.warehouse_id,iso)
+        report=await allocation_report(db,user,body.kind,body.warehouse_id,iso,body.rig_id)
         selected=set(body.item_ids)
-        report['rows']=[row for row in report['rows'] if row['item_id'] in selected]
+        report['rows']=[row for row in report['rows'] if (row['item_kind']+':'+row['item_id'] if body.kind=='all' else row['item_id']) in selected]
         doc={**report,'_id':identity,'id':identity,'snapshot_id':identity,'created_by_id':user['id'],'created_by':user['name'],'search':body.search,'request':request,'events':[{'action':'generated','at':iso(),'by':user['name']}]}
         try:await db.allocation_reports.insert_one(dict(doc))
         except DuplicateKeyError:
