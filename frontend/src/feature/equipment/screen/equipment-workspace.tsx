@@ -161,7 +161,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
       </Pressable>
-    ) : column.label === "Current owner" ? (
+    ) : column.label === "Permanent allocation" && view === "registry" ? (
       <CurrentOwner asset={row} compact />
     ) : column.label === "Maintenance" ? (
       row.track_service === false ? (
@@ -410,6 +410,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             options={[
               { label: "All", value: "all" },
               { label: "Available", value: "available" },
+              { label: "Allocated", value: "allocated" },
               { label: "Signed out", value: "out" },
               { label: "Overdue", value: "overdue" },
               { label: "With me", value: "mine" },
@@ -657,6 +658,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                 options={[
                   { value: "all", label: "All" },
                   { value: "available", label: "Available" },
+                  { value: "allocated", label: "Allocated" },
                   { value: "out", label: "Signed out" },
                   { value: "overdue", label: "Overdue" },
                   { value: "mine", label: "With me" },

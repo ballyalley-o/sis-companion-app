@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.30.0",
+    "date": "2026-12-24",
+    "title": "Registry transactions link to tracker and log automatically",
+    "notes": [
+      "New equipment registrations, changed registry details and allocation/transfer changes automatically appear in the loan tracker and handover log with a linked record number, timestamp and recorded user.",
+      "Registry activity is stored atomically with its equipment change and clearly distinguished from signed custody handovers. Sign-out/return records continue to use their existing logs; historical transactions are not fabricated.",
+      "Historical equipment activity can be recovered from saved registration timestamps, audit records and allocation versions after a verified database backup. The backfill preserves loans and signatures, skips duplicate events, and labels unavailable historical values explicitly."
+    ]
+  },
+  {
+    "version": "1.29.0",
+    "date": "2026-12-24",
+    "title": "Allocated equipment and current loan custody",
+    "notes": [
+      "Permanently assigned, otherwise available equipment displays Allocated and is excluded from the general Available pool. An active loan displays Signed out or Overdue, taking precedence over permanent allocation. Returning a loan restores Allocated for permanently assigned equipment.",
+      "Equipment cards and details keep allocation ownership separate from current holder. Lists and the loan tracker support an Allocated filter, and the shared export/status calculation follows the same rules. Maintenance and inactive conditions remain distinct."
+    ]
+  },
+  {
     "version": "1.28.1",
     "date": "2026-12-24",
     "title": "Deleted tools stay removed from active lists",

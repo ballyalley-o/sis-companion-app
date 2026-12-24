@@ -1,8 +1,10 @@
+import { rigOptionLabel } from "feature/rig/model/label"
 import { recordDate } from "lib/type/equipment-handover"
 
 export type ViewKind = "registry" | "loan" | "handover"
 export type RecordRow = {
   id: string
+  permanent_allocation_label?: string
   allocation_label?: string
   code?: string
   name?: string
@@ -44,11 +46,13 @@ export type RecordRow = {
   at?: string
   condition?: string
   tracker_status?: string
+  current_holder_rig?: string
   current_holder?: string
   last_confirmed_location?: string
   due_back?: string
   missing_items?: string
   latest_record_number?: string
+  last_transaction_at?: string
   latest_handover_id?: string
   last_confirmed_at?: string
   record_number?: string
@@ -79,7 +83,7 @@ export const columns: Record<ViewKind, Column[]> = {
     { sortKey: "name", label: "Equipment Name", value: (r) => r.name },
     {
       sortKey: "allocation_label",
-      label: "Current owner",
+      label: "Permanent allocation",
       value: (r) => r.allocation_label || "Unassigned",
     },
     { sortKey: "serial_number", label: "Serial no.", value: (r) => r.serial_number },
@@ -96,12 +100,20 @@ export const columns: Record<ViewKind, Column[]> = {
   loan: [
     { sortKey: "code", label: "Kit ID", value: (r) => r.code },
     { label: "Status", value: (r) => r.tracker_status },
-    { label: "Current holder", value: (r) => r.current_holder },
+    { label: "Permanent allocation", value: (r) => r.permanent_allocation_label || "Unassigned" },
+    {
+      label: "Current holder",
+      value: (r) =>
+        [r.current_holder, r.current_holder_rig ? rigOptionLabel(r.current_holder_rig) : ""]
+          .filter(Boolean)
+          .join(" · ") || (r.tracker_status === "Allocated" ? "Not on loan" : "—"),
+    },
     { label: "Last confirmed location", value: (r) => r.last_confirmed_location },
     { label: "Due back", value: (r) => recordDate(r.due_back) },
     { label: "Condition", value: (r) => r.condition },
     { label: "Missing items", value: (r) => r.missing_items },
     { label: "Latest Record no. (RN)", value: (r) => r.latest_record_number },
+    { label: "Last registry activity", value: (r) => recordDate(r.last_transaction_at) },
     { label: "Last confirmed at", value: (r) => recordDate(r.last_confirmed_at) },
   ],
   handover: [
@@ -132,6 +144,7 @@ export const tone = (value?: string) =>
     Inactive: "cancelled",
     Available: "available",
     Reserved: "on_hold",
+    Allocated: "on_hold",
     "Signed out": "checked_out",
     Overdue: "overdue",
     "In transit": "dispatched",
