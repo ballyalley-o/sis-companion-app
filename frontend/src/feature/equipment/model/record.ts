@@ -49,6 +49,7 @@ export type RecordRow = {
   current_holder_rig?: string
   current_holder?: string
   last_confirmed_location?: string
+  indefinite?: boolean
   due_back?: string
   missing_items?: string
   latest_record_number?: string
@@ -109,7 +110,7 @@ export const columns: Record<ViewKind, Column[]> = {
           .join(" · ") || (r.tracker_status === "Allocated" ? "Not on loan" : "—"),
     },
     { label: "Last confirmed location", value: (r) => r.last_confirmed_location },
-    { label: "Due back", value: (r) => recordDate(r.due_back) },
+    { label: "Due back", value: (r) => r.indefinite ? "Indefinite" : recordDate(r.due_back) },
     { label: "Condition", value: (r) => r.condition },
     { label: "Missing items", value: (r) => r.missing_items },
     { label: "Latest Record no. (RN)", value: (r) => r.latest_record_number },
@@ -126,7 +127,7 @@ export const columns: Record<ViewKind, Column[]> = {
     { sortKey: "rig_number", label: "Rig no.", value: (r) => r.rig_number },
     { sortKey: "destination", label: "Destination", value: (r) => r.destination },
     { sortKey: "warehouse_id", label: "Warehouse", value: (r) => r.warehouse_id },
-    { sortKey: "due_back", label: "Due back", value: (r) => recordDate(r.due_back) },
+    { sortKey: "due_back", label: "Due back", value: (r) => r.indefinite ? "Indefinite" : recordDate(r.due_back) },
     { sortKey: "condition", label: "Condition", value: (r) => r.condition },
     { sortKey: "accessory_check", label: "Accessory check", value: (r) => r.accessory_check },
     {

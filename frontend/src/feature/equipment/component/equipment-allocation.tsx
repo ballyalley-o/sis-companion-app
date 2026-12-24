@@ -1,3 +1,4 @@
+import { QuickSignOut } from "feature/equipment/component/quick-signout"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { DateField } from "component/date-field"
 import { useState } from "react"
@@ -39,6 +40,9 @@ type Event = {
 type Props = {
   asset: {
     id: string
+    status?: string
+    asset_status?: string
+    current_loan_id?: string
     allocation?: Allocation
     allocation_version?: number
     allocation_history?: Event[]
@@ -49,6 +53,8 @@ export function EquipmentAllocation({ asset }: Props) {
   const query = useQueryClient()
   const toast = useToast()
   const [open, setOpen] = useState(false)
+  const [suggested, setSuggested] = useState(false)
+  const [saved, setSaved] = useState<Props["asset"] | null>(null)
   const [kind, setKind] = useState("rig")
   const [rig, setRig] = useState("")
   const [group, setGroup] = useState("QLD")
@@ -73,20 +79,25 @@ export function EquipmentAllocation({ asset }: Props) {
     if (busy) return
     setBusy(true)
     try {
-      await api(`/equipment/${asset.id}/allocation`, {
-        method: "PUT",
-        body: {
-          kind,
-          rig_id: kind === "rig" ? rig : null,
-          group: kind === "group" || kind === "state" ? group : "",
-          tenure,
-          until: tenure === "temporary" && until ? until : null,
-          reason,
-          expected_version: version,
+      const result = await api<{ allocation: Allocation; allocation_version: number }>(
+        `/equipment/${asset.id}/allocation`,
+        {
+          method: "PUT",
+          body: {
+            kind,
+            rig_id: kind === "rig" ? rig : null,
+            group: kind === "group" || kind === "state" ? group : "",
+            tenure,
+            until: tenure === "temporary" && until ? until : null,
+            reason,
+            expected_version: version,
+          },
         },
-      })
+      )
       await query.invalidateQueries()
       setOpen(false)
+      setSaved({ ...asset, ...result })
+      setSuggested(kind === "rig" && tenure === "permanent")
       toast("Equipment allocation updated")
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not allocate equipment", "error")
@@ -104,6 +115,19 @@ export function EquipmentAllocation({ asset }: Props) {
         cleared.
       </Body>
       {isStaff(user) && <Button title="Allocate / transfer" variant="secondary" onPress={start} />}
+      <QuickSignOut
+        asset={
+          saved && (asset.allocation_version || 0) < (saved.allocation_version || 0)
+            ? {
+                ...asset,
+                allocation: saved.allocation,
+                allocation_version: saved.allocation_version,
+              }
+            : asset
+        }
+        suggested={suggested}
+        onDismiss={() => setSuggested(false)}
+      />
       {(asset.allocation_history || [])
         .slice(-5)
         .reverse()
@@ -162,7 +186,10 @@ export function EquipmentAllocation({ asset }: Props) {
               testIDPrefix="allocation-group"
               value={group}
               onChange={setGroup}
-              options={(groups.data?.groups || []).map((value) => ({ value, label: warehouseLabel(value) }))}
+              options={(groups.data?.groups || []).map((value) => ({
+                value,
+                label: warehouseLabel(value),
+              }))}
             />
           ))}
         <ChipRow

@@ -6,6 +6,7 @@ const order=[]
 let printed,closed=0,fail=false
 const exported={}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'../src/feature/equipment/service/print-label.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exported,require(name){
+ if(name==='feature/label/model/asset')return require('./support/source.cjs').source('src/feature/label/model/asset.ts')
  if(name==='lib/api')return {api:async url=>{order.push(url);if(fail)throw new Error('Unavailable');if(url.startsWith('/equipment/'))return {code:'CURRENT-ID',name:'Updated name',serial_number:'SN-123',qr_payload:'https://siscompanion.vercel.app/equipment/stable'};return {data_uri:'data:image/png;base64,AA=='}}}
  assert.equal(name,'lib/tool/label')
  return {createLabelPrintJob(){order.push('reserve');return {close(){closed++}}},printLabels:async labels=>{printed=labels}}

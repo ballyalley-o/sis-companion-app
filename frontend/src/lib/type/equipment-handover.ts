@@ -22,6 +22,10 @@ export type EquipmentHandover = {
   photos?: string[]
   collector_signature?: [number, number][][] | null
   collector_signed?: boolean
+  recorded_by?: string
+  signature_waived?: boolean
+  verification_status?: string
+  indefinite?: boolean
   source?: string
   date_precision?: string
 }

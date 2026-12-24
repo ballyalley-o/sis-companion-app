@@ -1,5 +1,36 @@
 [
   {
+    "version": "1.34.0",
+    "date": "2026-12-24",
+    "title": "Editable rig balances and complete rig inventory reports",
+    "notes": [
+      "Rig consumable balances stay visible at zero after recording use. Staff can review a remaining-quantity correction or remove a selected recorded balance with a reason, current-quantity checks and safe retries. Original use and issue history is retained; corrections do not change warehouse stock.",
+      "Existing consumable and tool entry shows the rig’s recorded holding and resulting total before adding more, including batch entry. Rig-only balance/use/correction events stay in rig history and are excluded from warehouse stock history, including earlier entries. Actual warehouse issues and returns remain visible.",
+      "Print rig inventory directly from a rig account or choose a rig in allocation reports. Include tool, consumable and equipment together or separately; reports exclude uncollected reservations, use current holdings and save a dated snapshot with output activity."
+    ]
+  },
+  {
+    "version": "1.33.0",
+    "date": "2026-12-24",
+    "title": "Auditable conversion between stock, tool and equipment",
+    "notes": [
+      "Admins can convert selected whole stock or tool quantities into individually tracked equipment, or convert equipment into stock/tool balances at a warehouse/bin or rig. Each equipment unit receives a distinct Kit ID and serial number and starts Needs inspection.",
+      "A required reason and preview show source, destination and new identities before confirmation. Conversion is atomic, refuses reserved/insufficient balances and active equipment loans, and reuses stable references on retry. Existing catalogue items can receive converted equipment without creating duplicates.",
+      "Classification history links every converted record to the original source, serial and history, including earlier conversions. Source equipment is archived after conversion; its original logs, signatures and identity are retained. Stock/tool source catalogues remain available for remaining quantities."
+    ]
+  },
+  {
+    "version": "1.32.0",
+    "date": "2026-12-24",
+    "title": "Compact asset labels and explicit rig custody confirmation",
+    "notes": [
+      "Optional 38 × 19 mm and 50 × 32 mm equipment asset labels include Kit ID, name, serial number, home base, registration where recorded and a plain QR with a clear border. Available in equipment printing and Bins & QR labels; existing shipping sheets remain available.",
+      "Equipment handover history uses a compact table. Hover or keyboard-focus a record number to preview it on desktop; click or tap to open the complete log.",
+      "Permanent rig allocation can suggest signing out. Admins can explicitly record indefinite custody against the allocated rig without a collector signature, with a required reason and condition/contents marked not checked / to be determined. The audit, tracker and log retain that distinction, retries reuse the same loan, and no product stock is deducted.",
+      "Signed checklist-based checkout also offers an Indefinite return period. Allocation ownership, active loans and overdue status remain separate; held-out equipment and existing loans cannot be bypassed."
+    ]
+  },
+  {
     "version": "1.31.0",
     "date": "2026-12-24",
     "title": "Readable product and equipment codes with separate tool sequences",

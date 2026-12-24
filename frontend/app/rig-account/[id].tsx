@@ -89,6 +89,7 @@ export default function RigAccount() {
       ) : (
         d && (
           <>
+            <Button compact title="Print rig inventory" icon="printer" variant="ghost" testID="rig-inventory-report" onPress={() => router.push({ pathname: PATH.RIG_INVENTORY_REPORT as any, params: { rig_id: id } })} />
             <TabStrip
               testIDPrefix="rig-account-tab"
               value={tab}

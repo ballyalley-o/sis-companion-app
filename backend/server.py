@@ -658,17 +658,17 @@ def current_qr_payload(payload: str, request: Request):
     return payload
 
 
-def qr_data_uri(payload: str) -> str:
-    img = qrcode.make(payload, box_size=10, border=2)
+def qr_data_uri(payload: str, compact: bool = False) -> str:
+    img = qrcode.make(payload, box_size=10, border=4 if compact else 2, error_correction=qrcode.constants.ERROR_CORRECT_L if compact else qrcode.constants.ERROR_CORRECT_M)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 @api.get("/qr")
-async def qr(request: Request, payload: str, user=Depends(current_user)):
+async def qr(request: Request, payload: str, compact: bool = False, user=Depends(current_user)):
     payload = current_qr_payload(payload, request)
-    return {"payload": payload, "data_uri": qr_data_uri(payload)}
+    return {"payload": payload, "data_uri": qr_data_uri(payload, compact)}
 
 
 @api.get("/bins-labels")
@@ -1651,7 +1651,8 @@ async def product_trace(pid: str, warehouse_id: Optional[str] = None, user=Depen
         raise HTTPException(404, "Product not found")
     wh = scope_wh(user, warehouse_id)
     whf = {"warehouse_id": wh} if wh else {}
-    moves = await db.movements.find({"product_id": pid, **whf}, NOPROJ).sort("at", -1).to_list(500)
+    from domain.rig.consumable_correction import WAREHOUSE_HISTORY
+    moves = await db.movements.find({"product_id": pid, **whf, **WAREHOUSE_HISTORY}, NOPROJ).sort("at", -1).to_list(500)
     # running balance (newest first): walk backwards from current totals
     totals = await warehouse_totals(wh)
     bal = {w: totals.get((pid, w), 0) for w in (list(WAREHOUSE_IDS) if not wh else [wh])}
@@ -1832,7 +1833,8 @@ async def report_disc(warehouse_id: Optional[str] = None, user=Depends(roles("ma
 async def list_movements(warehouse_id: Optional[str] = None, product_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
     filt = {**({"warehouse_id": wh} if wh else {}), **({"product_id": product_id} if product_id else {})}
-    return await db.movements.find(filt, NOPROJ).sort("at", -1).to_list(300)
+    from domain.rig.consumable_correction import WAREHOUSE_HISTORY
+    return await db.movements.find({**filt, **WAREHOUSE_HISTORY}, NOPROJ).sort("at", -1).to_list(300)
 
 
 @api.get("/audit")
@@ -1847,12 +1849,13 @@ async def dashboard(warehouse_id: Optional[str] = None, user=Depends(current_use
     req_f = request_filter(user, wh)
     pending = await db.stock_requests.count_documents({**req_f, "status": "pending"})
     low = await low_stock_list(wh)
-    out = await db.equipment.count_documents({**whf, "status": "checked_out"})
-    avail = await db.equipment.count_documents({**whf, "status": "available"})
-    overdue = await db.equipment_loans.count_documents({**whf, "status": "out", "due_at": {"$lt": iso()}})
+    out = await db.equipment.count_documents({**whf, "status": "checked_out", "archived": {"$ne": True}})
+    avail = await db.equipment.count_documents({**whf, "status": "available", "archived": {"$ne": True}})
+    overdue = await db.equipment_loans.count_documents({**whf, "status": "out", "due_at": {"$type": "string", "$ne": "", "$lt": iso()}})
     my_out = await db.equipment_loans.count_documents({"driller_id": user["id"], "status": "out"})
     open_counts = await db.counts.count_documents({**whf, "status": "open"}) if user["role"] not in FIELD_ROLES else 0
-    recent = await db.movements.find(whf, NOPROJ).sort("at", -1).to_list(6)
+    from domain.rig.consumable_correction import WAREHOUSE_HISTORY
+    recent = await db.movements.find({**whf, **WAREHOUSE_HISTORY}, NOPROJ).sort("at", -1).to_list(6)
     zs = await zoho_settings()
     ready_orders = await db.orders.find({**whf, "status": "ready"}, {"_id":0,"id":1,"order_number":1,"manifest_id":1,"customer_name":1,"rig_number":1,"warehouse_id":1,"dispatch_type":1}).sort("created_at",1).to_list(20) if user["role"] in (*REGIONAL_ROLES,"admin","administrator_2","general_manager") else []
     ready_order_count = await db.orders.count_documents({**whf,"status":"ready"}) if ready_orders else 0
@@ -2058,6 +2061,12 @@ SignaturePoint = tuple[SignatureCoordinate, SignatureCoordinate]
 SignatureStroke = Annotated[list[SignaturePoint], Field(min_length=1, max_length=256)]
 
 
+from domain.conversion.route import register_conversion
+register_conversion(api, db, roles, ensure_wh_access, iso)
+
+from equipment_quick_checkout import register_quick_checkout
+register_quick_checkout(api, db, roles, ensure_wh_access, iso)
+
 from equipment_checkout_stock import CheckoutStockField, EquipmentCheckoutStock
 
 class CheckoutIn(CheckoutStockField):
@@ -2069,7 +2078,7 @@ class CheckoutIn(CheckoutStockField):
     condition: Condition
     notes: str = ""
     photos: List[str] = []
-    due_days: int = Field(ge=1, le=90, default=7)
+    due_days: int | None = Field(ge=1, le=90, default=7)
     handed_over_by: str = Field(default="", max_length=160)
     received_by: str = Field(default="", max_length=160)
     destination: str = Field(default="", max_length=1000)
@@ -2106,7 +2115,7 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     e = candidate
     loan = {"id": loan_id, "equipment_id": eid, "equipment_code": e["code"], "equipment_name": e["name"], "warehouse_id": e["warehouse_id"],
             "driller_id": user["id"], "driller_name": body.driller_name, "rig_number": body.rig_number,
-            "checkout_at": iso(), "due_at": (now() + timedelta(days=body.due_days)).isoformat(),
+            "checkout_at": iso(), "due_at": (now() + timedelta(days=body.due_days)).isoformat() if body.due_days is not None else None, "indefinite": body.due_days is None,
             "checkout_condition": body.condition, "checkout_notes": body.notes, "checkout_photos": body.photos, "reference_photos_at_checkout": reference_paths(e),
             "return_at": None, "return_condition": None, "return_notes": None, "return_photos": [], "status": "out",
             "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_contents_confirmed": True, "checkout_kit_checklist": [item.model_dump(exclude_none=True) for item in body.kit_checklist], "checkout_accessory_check": accessory_summary or "No separate kit contents", "checkout_missing_items_damage": missing_note}
@@ -2561,6 +2570,9 @@ async def startup():
     await db.equipment_handovers.create_index("record_number", unique=True)
     await db.equipment_handovers.create_index([("warehouse_id", 1), ("equipment_id", 1), ("event_time", -1)])
     await db.equipment_record_numbers.create_index("event_id", unique=True)
+    await db.inventory_conversions.create_index("id", unique=True)
+    await db.inventory_conversions.create_index([("source_kind",1),("source_id",1),("at",-1)])
+    await db.inventory_conversions.create_index([("targets.kind",1),("targets.id",1),("at",-1)])
     await db.tools.create_index("code", unique=True)
     await db.allocation_reports.create_index("generated_at")
     await db.equipment.create_index("code", unique=True)

@@ -1,3 +1,5 @@
+import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
+import { ConversionHistory } from "feature/conversion/component/conversion-history"
 import { warehouseIds } from "config/warehouse"
 import { VariantFamily } from "feature/product/component/variant-family"
 import { DeleteCatalogue } from "component/delete-catalogue"
@@ -94,6 +96,12 @@ export default function ProductDetail() {
                   }
                 />
               )}
+              <InventoryConversion
+                kind="stock"
+                item={p}
+                warehouse={wh || user?.warehouse_id || "QLD"}
+              />
+              <ConversionHistory kind="stock" id={p.id} />
               <Row style={{ marginTop: spacing.sm }}>
                 {warehouseIds.map((w) => (
                   <Card key={w} style={{ flex: 1, backgroundColor: colors.surfaceTertiary }}>

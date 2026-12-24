@@ -155,7 +155,7 @@ export function ToolListEditor({ rigId, tools }: { rigId: string; tools: ToolCho
                       key={tool.tool_id}
                       compact={desktop}
                       testID={`tool-list-select-${tool.tool_id}`}
-                      title={`${tool.name} · ${tool.code}`}
+                      title={`${tool.name} · ${tool.code} · Already with rig: ${tool.rig_quantity} ${tool.unit}`}
                       variant="ghost"
                       disabled={
                         rows.length >= 200 || rows.some((row) => row.tool_id === tool.tool_id)
@@ -214,6 +214,7 @@ export function ToolListEditor({ rigId, tools }: { rigId: string; tools: ToolCho
                         </Body>
                         <Body style={{ fontSize: 11 }}>
                           {tool?.code}
+                          {!submitted && ` · With rig: ${tool?.rig_quantity || 0} · After adding: ${(tool?.rig_quantity || 0) + Number(row.quantity || 0)} ${tool?.unit || ""}`}
                           {!review && list.errors[row.tool_id]
                             ? ` · ${list.errors[row.tool_id]}`
                             : ""}
@@ -338,6 +339,7 @@ export function ToolListEditor({ rigId, tools }: { rigId: string; tools: ToolCho
                       />
                     )}
                   </Row>
+                  {!submitted && <Body style={{ fontSize: 11 }}>With rig: {tool?.rig_quantity || 0} · After adding: {(tool?.rig_quantity || 0) + Number(row.quantity || 0)} {tool?.unit}</Body>}
                   {review ? (
                     <Body>
                       {row.quantity} {tool?.unit} ·{" "}

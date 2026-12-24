@@ -23,12 +23,14 @@ export default function HandoverDetail() {
     ? [
         ["Action", row.action],
         ["Event time", recordDate(row.event_time)],
+        ["Recorded by", row.recorded_by],
+        ["Verification", row.verification_status || (row.signature_waived ? "Not checked" : "—")],
         ["Handed over by", row.handed_over_by],
         ["Received by", row.received_by],
         ["Rig no.", row.rig_number],
         ["Destination", row.destination],
         ["Warehouse", row.warehouse_id],
-        ["Due back", recordDate(row.due_back)],
+        ["Due back", row.indefinite ? "Indefinite" : recordDate(row.due_back)],
         ["Condition", row.condition],
         ["Accessory check", row.accessory_check],
         ["Missing items or damage", row.missing_items_damage],
@@ -83,12 +85,31 @@ export default function HandoverDetail() {
                 The original CSV does not provide a drawn signature.
               </Body>
             )}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
+            {row.signature_waived && (
+              <Body>
+                Admin custody confirmation: no collector signature was obtained and the equipment
+                was not inspected. Condition and missing contents are to be determined.
+              </Body>
+            )}
+            <View style={{ borderWidth: 1, borderColor: colors.border }}>
               {fields.map(([label, value]) => (
-                <Card key={label} style={{ width: desktop ? "48%" : "100%", gap: spacing.sm }}>
-                  <Label>{label}</Label>
-                  <Body>{value || "—"}</Body>
-                </Card>
+                <View
+                  key={label}
+                  style={{
+                    flexDirection: "row",
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.border,
+                    padding: 10,
+                    gap: 12,
+                  }}
+                >
+                  <View style={{ width: desktop ? 180 : 115, flexShrink: 0 }}>
+                    <Label>{label}</Label>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Body>{value || "—"}</Body>
+                  </View>
+                </View>
               ))}
             </View>
             <KitCheckRecord
@@ -122,7 +143,7 @@ export default function HandoverDetail() {
                 ))}
               </View>
             )}
-            {row.collector_signature ? (
+            {row.collector_signature?.length ? (
               <EquipmentSignature value={row.collector_signature} />
             ) : (
               <Body>No collector signature supplied for this record.</Body>
