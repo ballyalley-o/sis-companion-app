@@ -1,4 +1,5 @@
 export const PATH = {
+  RIG_INVENTORY_REPORT: "/rig-allocation-report",
   MICROSOFT_CALLBACK: "/auth/microsoft",
   EXPORT: "/export",
   STOCK_EDIT: "/stock-edit",

@@ -59,7 +59,7 @@ export async function printAllocations(
       pdf.text(reportTitle(report.kind), 12, 14)
       pdf.setFontSize(8)
       pdf.text(
-        `${report.warehouse_id || "All accessible warehouses"} | ${report.generated_at}`,
+        `${report.rig_number ? rigOptionLabel(report.rig_number) + " | " : ""}${report.warehouse_id || "All accessible warehouses"} | ${report.generated_at}`,
         12,
         20,
       )
