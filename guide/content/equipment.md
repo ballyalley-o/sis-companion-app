@@ -317,3 +317,13 @@ Registering equipment, changing registry details, or allocating/transferring/cle
 ### Historical transaction recovery
 
 An authorised maintenance backfill can recover earlier registration, registry/photo edits and allocation changes from saved evidence. It requires a verified full database backup before applying. Recovered entries keep their original event date, recorded user and source reference, and are marked as historical recovery in Notes. Their record numbers are assigned during recovery: sort by **Event time** to see chronological history. Current equipment names and home bases may be shown when original values were not retained; the entry states this limitation. No collector signature, condition check, missing value or physical movement is invented. Existing sign-out/return records and allocation ownership stay intact. Repeating the recovery does not add duplicate entries.
+
+
+### Reading long handover entries
+
+Desktop table cells show up to two lines so lengthy history notes do not stretch the row. Select the note, Record no. or **View record** arrow to open the complete entry. Full notes and evidence are retained. Mobile expanded details continue to show the complete text.
+
+
+### Generate a Kit ID
+
+In Add equipment, enter the equipment name and choose **Generate Kit ID**, or leave an ordinary Kit ID blank to generate one on save. For example, Packer testing unit becomes `PACKER-TESTING-UNIT`; a used ordinary ID gets a numeric suffix. Rigs, vehicles, rod presenters, compressors, vac units and telehandlers retain their established Legion category/identifier rules. Enter the correct identifier for these assets. Existing Kit IDs and serial numbers are unchanged.
