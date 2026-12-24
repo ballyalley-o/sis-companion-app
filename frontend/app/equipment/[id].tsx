@@ -1,3 +1,4 @@
+import { CurrentOwner } from "feature/equipment/component/current-owner"
 import { useRef, useState, useCallback, useEffect }     from "react"
 import { CameraView, useCameraPermissions }             from "expo-camera"
 import * as ImagePicker                                 from "expo-image-picker"
@@ -483,6 +484,7 @@ export default function EquipmentDetail() {
               status={displayedStatus}
               qr={qr.data?.data_uri}
             />
+            <CurrentOwner asset={e} />
             <EquipmentAllocation asset={e} />
             <View
               testID="equipment-media-grid"
@@ -736,8 +738,9 @@ export default function EquipmentDetail() {
                         />
                       )}
                       <Body>
-                        Only Active equipment with Available loan status can be loaned. Other
-                        statuses hold the kit out of service. Signed out and Overdue are automatic.
+                        Active equipment with Available loan eligibility can be signed out. Permanent
+                        assignments display Allocated instead of general availability. Signed out
+                        and Overdue are automatic; signing out does not change the allocation.
                       </Body>
                       <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
                         <Button
