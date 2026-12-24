@@ -98,7 +98,7 @@ class RigConsumable:
             quantity=row['quantity'] if existing else row['rig_consumable_holdings'][holding]
             item['quantity']+=quantity
             item['locations'].append({'source':'existing' if existing else 'warehouse','bin_id':'' if existing else row['bin_id'],'bin_code':'Existing rig balance' if existing else bins.get(row['bin_id'],{}).get('code',row['bin_id']),'quantity':quantity})
-        history=await self.db.movements.find({'rig_id':rig['id'],'ref.type':'rig_consumable'},{'_id':0}).sort('at',-1).limit(100).to_list(100)
+        history=await self.db.movements.find({'rig_id':rig['id'],'ref.type':{'$in':['rig_consumable','conversion']}},{'_id':0}).sort('at',-1).limit(100).to_list(100)
         return {'items':sorted(totals.values(),key=lambda x:x['name'].casefold()),'history':history}
 
 def register_consumable(api,db,current_user,roles,rig_for,ensure_wh_access,iso):
