@@ -1,57 +1,42 @@
-"""SKU suggestions do not create or rename catalogue identities."""
+"""Readable suggestions preserve existing catalogue identities and archived codes."""
 import unittest
-import json
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 from fastapi import FastAPI, Header, HTTPException
+from httpx import AsyncClient, ASGITransport
 from domain.product.sku import generate_sku
 from domain.product.route import register_product_routes
 
-
 class SkuGenerationTests(unittest.IsolatedAsyncioTestCase):
-    async def test_format_and_no_catalogue_mutation(self):
-        db = SimpleNamespace(products=SimpleNamespace(find_one=AsyncMock(return_value=None)))
-        with patch("domain.product.sku.secrets.token_hex", return_value="7f92a4c108bd"):
-            result = await generate_sku(db)
-        self.assertEqual(result, {"sku": "SIS-7F92A4C108BD"})
-        db.products.find_one.assert_awaited_once_with({"sku": result["sku"]}, {"_id": 1})
+    async def test_parent_and_variant_form_a_readable_code(self):
+        collection = SimpleNamespace(distinct=AsyncMock(return_value=[]))
+        self.assertEqual(await generate_sku(SimpleNamespace(products=collection), '50mm PVC screen', '1.5m'), {'sku': '50MM-PVC-SCREEN-1-5M'})
+        self.assertNotIn('archived', str(collection.distinct.call_args))
 
     async def test_existing_including_archived_codes_are_skipped(self):
-        db = SimpleNamespace(products=SimpleNamespace(find_one=AsyncMock(side_effect=[{"archived": True}, None])))
-        with patch("domain.product.sku.secrets.token_hex", side_effect=["aaaaaaaaaaaa", "bbbbbbbbbbbb"]):
-            self.assertEqual(await generate_sku(db), {"sku": "SIS-BBBBBBBBBBBB"})
-        self.assertEqual(db.products.find_one.await_count, 2)
+        db = SimpleNamespace(products=SimpleNamespace(distinct=AsyncMock(return_value=['SCREEN', 'SCREEN-2', 'SCREEN-4'])))
+        self.assertEqual(await generate_sku(db, 'Screen'), {'sku': 'SCREEN-3'})
 
-    async def test_collision_retries_are_bounded(self):
-        db = SimpleNamespace(products=SimpleNamespace(find_one=AsyncMock(return_value={"_id": "existing"})))
-        with self.assertRaises(HTTPException) as raised:
-            await generate_sku(db)
-        self.assertEqual(raised.exception.status_code, 503)
-        self.assertEqual(db.products.find_one.await_count, 10)
-
+    async def test_blank_names_are_rejected_and_long_names_fit(self):
+        db = SimpleNamespace(products=SimpleNamespace(distinct=AsyncMock(return_value=[])))
+        with self.assertRaises(HTTPException): await generate_sku(db, '   ')
+        db.products.distinct.assert_not_awaited()
+        result = await generate_sku(db, 'A' * 200, '3m')
+        self.assertLessEqual(len(result['sku']), 80)
+        self.assertTrue(result['sku'].endswith('-3M'))
 
 class SkuGenerationRouteTests(unittest.IsolatedAsyncioTestCase):
-    async def test_requires_login_and_returns_an_uncached_suggestion(self):
-        db = SimpleNamespace(products=SimpleNamespace(find_one=AsyncMock(return_value=None)))
+    async def test_requires_login_and_returns_uncached_name_based_suggestion(self):
+        db = SimpleNamespace(products=SimpleNamespace(distinct=AsyncMock(return_value=[])))
         async def current_user(authorization: str | None = Header(default=None)):
-            if authorization != "Bearer signed-in":
-                raise HTTPException(401, "Sign in")
-            return {"id": "order-user", "role": "driller"}
+            if authorization != 'Bearer signed-in': raise HTTPException(401, 'Sign in')
+            return {'id': 'order-user', 'role': 'driller'}
         app = FastAPI()
         register_product_routes(app, db, current_user, lambda *roles: current_user, None, None, None, None, None)
-        async def get(authorization=None):
-            messages = []
-            async def receive():
-                return {"type": "http.request", "body": b"", "more_body": False}
-            async def send(message):
-                messages.append(message)
-            scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET", "scheme": "http", "path": "/product-sku/generate", "raw_path": b"/product-sku/generate", "root_path": "", "query_string": b"", "headers": [(b"authorization", authorization.encode())] if authorization else [], "server": ("test", 80), "client": ("test", 1)}
-            await app(scope, receive, send)
-            return messages[0], json.loads(b"".join(m.get("body", b"") for m in messages[1:]))
-        anonymous, _ = await get()
-        self.assertEqual(anonymous["status"], 401)
-        db.products.find_one.assert_not_awaited()
-        response, body = await get("Bearer signed-in")
-        self.assertEqual(response["status"], 200)
-        self.assertIn((b"cache-control", b"no-store"), response["headers"])
-        self.assertRegex(body["sku"], r"^SIS-[A-F0-9]{12}$")
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            self.assertEqual((await client.get('/product-sku/generate?name=Screen')).status_code, 401)
+            db.products.distinct.assert_not_awaited()
+            result = await client.get('/product-sku/generate', params={'name':'PVC screen','variant':'HQ'}, headers={'Authorization':'Bearer signed-in'})
+            self.assertEqual(result.json(), {'sku':'PVC-SCREEN-HQ'})
+            self.assertEqual(result.headers['cache-control'], 'no-store')
+            self.assertEqual((await client.get('/product-sku/generate', headers={'Authorization':'Bearer signed-in'})).status_code, 422)

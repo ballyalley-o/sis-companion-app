@@ -19,6 +19,7 @@ export function VariantField({
     | "bins"
     | "warehouse"
     | "product"
+    | "field"
   >
 }) {
   const { option, setOption, variants, setVariants, updateVariant, busy } = model
@@ -50,6 +51,8 @@ export function VariantField({
           <SkuField
             testID={`variant-sku-${index}`}
             label="Variant SKU"
+            name={model.product.data?.variant_group_name || model.field.name}
+            variant={row.value}
             value={row.sku}
             onChangeText={(sku) => updateVariant(row.key, { sku })}
             editable={!busy}

@@ -1,6 +1,6 @@
 """Product detail and creation endpoints with injected stock and access services."""
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from .sku import generate_sku
 from .schema import ProductIn
@@ -44,9 +44,9 @@ def register_product_routes(
         return await creation.create(body, user)
 
     @api.get("/product-sku/generate")
-    async def suggest_sku(user=Depends(current_user)):
+    async def suggest_sku(name: str = Query(min_length=1, max_length=200), variant: str = Query(default='', max_length=200), user=Depends(current_user)):
         # Also used by authenticated manual-order entry, which creates no stock.
-        return JSONResponse(await generate_sku(db), headers={"Cache-Control": "no-store"})
+        return JSONResponse(await generate_sku(db, name, variant), headers={"Cache-Control": "no-store"})
 
     @api.get("/product-sku")
     async def review_sku(

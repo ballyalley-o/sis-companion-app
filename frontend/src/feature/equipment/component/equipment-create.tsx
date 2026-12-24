@@ -1,3 +1,5 @@
+import { GeneratedCodeField } from "component/generated-code-field"
+import { api } from "lib/api"
 import { DateField } from "component/date-field"
 import { View } from "react-native"
 import { TermEditor } from "component/term-editor"
@@ -124,15 +126,35 @@ export function EquipmentCreate({
               : Field
             return (
               <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
-                <Input
-                  key={key}
-                  testID={`equipment-create-${key}`}
-                  label={label}
-                  value={draft[key] || ""}
-                  style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
-                  maxLength={key === "code" ? 100 : 160}
-                  onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
-                />
+                {key === "code" ? (
+                  <GeneratedCodeField
+                    testID="equipment-create-code"
+                    label={label}
+                    value={draft.code || ""}
+                    maxLength={100}
+                    onChangeText={(code) => setDraft((current) => ({ ...current, code }))}
+                    generateLabel="Generate Kit ID"
+                    generationKey={`${draft.name || ""}\n${draft.category || ""}\n${draft.identifier || ""}`}
+                    canGenerate={!!draft.name?.trim()}
+                    generateCode={async () =>
+                      (
+                        await api<{ code: string }>(
+                          `/equipment-code/generate?name=${encodeURIComponent(draft.name || "")}&category=${encodeURIComponent(draft.category || "")}&identifier=${encodeURIComponent(draft.identifier || "")}`,
+                        )
+                      ).code
+                    }
+                  />
+                ) : (
+                  <Input
+                    key={key}
+                    testID={`equipment-create-${key}`}
+                    label={label}
+                    value={draft[key] || ""}
+                    style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
+                    maxLength={key === "code" ? 100 : 160}
+                    onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+                  />
+                )}
               </View>
             )
           })}

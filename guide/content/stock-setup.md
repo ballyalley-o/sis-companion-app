@@ -267,3 +267,8 @@ Desktop stock count headers also sort product, location, system/count quantity, 
 Use **Generate SKU** beside a product SKU, each variant SKU or the **Unique NEW SKU** field in duplicate resolution. The app suggests an unused code such as `SIS-7F92A4C108BD`. You can keep it or edit it before saving. Generation fills only that field: it does not save the product, add stock or change historical records. Existing codes stay unchanged until you choose to generate a replacement or edit them. A catalogue SKU replacement still requires the existing confirmation when saving.
 
 Suggestions are checked against current and archived catalogue SKUs but are not reserved. Saving still checks for duplicates, including concurrent submissions. If generation fails, your entered value stays in place and you can retry or enter a code yourself. Read-only fields cannot generate replacements. Each variant requires its own distinct SKU.
+
+
+### Generate a readable SKU
+
+Enter the product name, then select **Generate SKU**. A product such as 50mm PVC screen produces `50MM-PVC-SCREEN`; a 1.5m variant uses `50MM-PVC-SCREEN-1-5M`. Variant suggestions use the current family/parent name and option value. Existing codes, including archived codes, are skipped using a numeric suffix. You may type your own SKU; existing saved SKUs are never renamed automatically. A suggestion is not reserved: saving confirms uniqueness.

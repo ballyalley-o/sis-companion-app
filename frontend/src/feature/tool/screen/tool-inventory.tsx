@@ -1,3 +1,4 @@
+import { GeneratedCodeField } from "component/generated-code-field"
 import { useLocalSearchParams } from "expo-router"
 import { TermEditor } from "component/term-editor"
 import type { Sort } from "component/table/sort"
@@ -77,6 +78,7 @@ export function ToolInventoryScreen() {
   const [aliases, setAliases] = useState<string[]>([])
   const [kind, setKind] = useState("tool"),
     [category, setCategory] = useState("")
+  const [codeFamily, setCodeFamily] = useState("general")
   const [kindFilter, setKindFilter] = useState("all")
   const [filterOpen, setFilterOpen] = useState(false)
   const [availability, setAvailability] = useState("all")
@@ -108,6 +110,7 @@ export function ToolInventoryScreen() {
     setAliases(tool?.aliases || [])
     setName(tool?.name || "")
     setCode(tool?.code || "")
+    setCodeFamily("general")
     setUnit(tool?.unit || "ea")
     setMinimum(String(tool?.minimum_quantity || 0))
     setBin("")
@@ -167,6 +170,7 @@ export function ToolInventoryScreen() {
             name,
             kind,
             category,
+            code_family: codeFamily,
             aliases,
             code,
             unit,
@@ -477,12 +481,43 @@ export function ToolInventoryScreen() {
                 {editor.mode !== "count" ? (
                   <>
                     <Field label="Tool name" value={name} onChangeText={setName} />
-                    <Field
-                      label="Tool code"
-                      value={code}
-                      onChangeText={setCode}
-                      autoCapitalize="characters"
-                    />
+                    {editor.mode === "add" ? (
+                      <>
+                        <Label>Tool code sequence</Label>
+                        <ChipRow
+                          testIDPrefix="tool-code-family"
+                          value={codeFamily}
+                          onChange={setCodeFamily}
+                          options={[
+                            { value: "general", label: "General" },
+                            { value: "sonic", label: "Sonic" },
+                            { value: "geotech", label: "Geotech" },
+                          ]}
+                        />
+                        <GeneratedCodeField
+                          label="Tool code"
+                          value={code}
+                          onChangeText={setCode}
+                          autoCapitalize="characters"
+                          generateLabel="Generate tool code"
+                          generationKey={codeFamily}
+                          generateCode={async () =>
+                            (
+                              await api<{ code: string }>(
+                                `/tool-code/generate?family=${codeFamily}`,
+                              )
+                            ).code
+                          }
+                        />
+                      </>
+                    ) : (
+                      <Field
+                        label="Tool code"
+                        value={code}
+                        onChangeText={setCode}
+                        autoCapitalize="characters"
+                      />
+                    )}
                     <Field label="Unit" value={unit} onChangeText={setUnit} />
                     {editor.mode === "edit" && (
                       <Body>Changing the unit label does not convert existing quantities.</Body>

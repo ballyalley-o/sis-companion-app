@@ -15,8 +15,12 @@ type VariantRequest = Details & {
 }
 
 export const productService = {
-  generateSku: () => api<{ sku: string }>("/product-sku/generate"),
-  rememberLocation: (warehouse_id: string, bin_id: string) => api("/location-preference", { method: "PUT", body: { warehouse_id, bin_id } }),
+  generateSku: (name: string, variant = "") =>
+    api<{ sku: string }>(
+      `/product-sku/generate?name=${encodeURIComponent(name)}&variant=${encodeURIComponent(variant)}`,
+    ),
+  rememberLocation: (warehouse_id: string, bin_id: string) =>
+    api("/location-preference", { method: "PUT", body: { warehouse_id, bin_id } }),
   checkSku: (sku: string, exclude?: string) =>
     api<SkuCheck>(
       `/product-sku?sku=${encodeURIComponent(sku)}${exclude ? `&exclude_product_id=${encodeURIComponent(exclude)}` : ""}`,

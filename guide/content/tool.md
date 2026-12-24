@@ -146,3 +146,8 @@ In Rig accounts → Tool, select Edit quantity on the affected item. Choose its 
 
 
 After a confirmed successful deletion, the tool is removed from active tool and rig lists. Zero-balance ledger rows and historical movements are retained for audit purposes but do not restore the deleted catalogue item. Both the backend and frontend fixes must be deployed for this behaviour on the live app.
+
+
+### Generate the next tool code
+
+When adding a tool, choose its **Tool code sequence** (General, Sonic or Geotech) and select **Generate tool code**. Sonic continues the existing `PK-SNC-` sequence; Geotech continues `PK-GEO-`. General starts at `TL-001` if no numbered general code exists. Existing custom numbered formats continue from their latest sequence. Codes remain editable; archived and previously reserved identities are not reused. Generating a suggestion creates no stock or rig allocation, and saving still validates uniqueness.
