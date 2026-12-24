@@ -19,3 +19,8 @@ assert.ok(!html.includes('<script>'))
 assert.ok(html.includes('thead{display:table-header-group}'))
 assert.equal(rows[0].quantity,5)
 console.log('Separate allocation report headings, rig labels, HTML escaping, mixed-unit totals and print headers passed.')
+
+const withWarehouse=groupAllocations([...rows,{...rows[0],id:'warehouse',rig_id:'',rig_number:'',holder_type:'warehouse',quantity:10}])
+assert.equal(withWarehouse[0].quantity,15)
+assert.equal(withWarehouse[0].holders[0].holder_type,'warehouse')
+assert.ok(heldByRigs(withWarehouse[0]).includes('QLD warehouse: 10'))
