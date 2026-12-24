@@ -36,6 +36,7 @@ from bin_content import bin_content_counts, stored_equipment_query
 from internal_inventory import register_inventory_routes
 from inventory_mode import INTERNAL, PROVIDER
 from inventory_workbook import equipment_status
+from equipment_circulation import overdue as equipment_overdue
 from purchase_shortage import purchase_shortage
 import os
 import uuid
@@ -1889,10 +1890,12 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
         loan = loans.get(e.get("current_loan_id"))
         e["display_status"] = equipment_status(e, loan, nowi)
         e["current_loan"] = loan
-        e["overdue"] = bool(loan and loan.get("due_at") and loan["due_at"] < nowi)
-        if status == "available" and e["status"] != "available":
+        e["overdue"] = bool(loan and loan.get("status")=="out" and equipment_overdue(loan,nowi))
+        if status == "available" and e["display_status"] != "Available":
             continue
-        if status == "out" and e["status"] != "checked_out":
+        if status == "allocated" and e["display_status"] != "Allocated":
+            continue
+        if status == "out" and e["display_status"] not in ("Signed out","Overdue"):
             continue
         if status == "overdue" and not e["overdue"]:
             continue
@@ -1963,6 +1966,8 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         doc["legion_id"] = code
     if body.duplicate_source_id:
         doc["duplicated_from_equipment_id"] = body.duplicate_source_id
+    from equipment_events import registry_event
+    doc["registry_events"]=[await registry_event(db,doc,"Registered",user,doc["created_at"],after={"code":code,"name":doc["name"],"warehouse_id":doc["warehouse_id"]},identity=doc["id"]+":registered")]
     try:
         await db.equipment.insert_one(dict(doc))
     except DuplicateKeyError:
@@ -1986,7 +1991,7 @@ async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(cu
     loan = next((h for h in hist if h["id"] == e.get("current_loan_id")), None)
     location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
     handovers = await EquipmentHandover(db).list(equipment_id=eid, warehouse=scope_wh(user, None), size=100)
-    return {**e, **kit_shortage(e, loan or latest_loan), **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("due_at") and loan["due_at"] < iso()), "history": hist}
+    return {**e, **kit_shortage(e, loan or latest_loan), **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("status")=="out" and equipment_overdue(loan,iso())), "history": hist}
 
 
 class EquipmentDetailsIn(BaseModel):

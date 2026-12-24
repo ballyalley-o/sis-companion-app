@@ -1,3 +1,4 @@
+from equipment_circulation import equipment_status, permanent_allocation, loan_status
 """Linked handover records, native loan events and the current tracker projection."""
 import json
 from fastapi import HTTPException
@@ -96,6 +97,26 @@ def tracker_row(equipment, loan, at):
         row["tracker_status"] = "Overdue" if loan["due_at"] < at else "Signed out"
     elif row.get("tracker_status") == "Signed out" and row.get("due_back") and row["due_back"] < (at[:10] if len(row["due_back"]) == 10 else at):
         row["tracker_status"] = "Overdue"
+    if loan and loan.get('status')=='out':
+        row['tracker_status']=loan_status(loan,at)
+        row['current_holder']=loan.get('driller_name') or loan.get('rig_number') or 'Not recorded'
+    elif row.get('tracker_status') in ('Available','Returned','Allocated'):
+        row['tracker_status']=equipment_status(equipment,None,at)
+        row['current_holder']=''
+        row['due_back']=''
+    row['permanent_allocation_label']=((equipment.get('allocation') or {}).get('label') or equipment.get('allocation_label') or '') if permanent_allocation(equipment) else ''
+    row['current_holder_rig']=loan.get('rig_number','') if loan and loan.get('status')=='out' else ''
+    transactions=equipment.get('registry_events') or []
+    if transactions:
+        latest=max(transactions,key=lambda event:int(event.get('record_number') or 0))
+        row['last_transaction_at']=latest['event_time']
+        if int(latest.get('record_number') or 0)>max(saved_seq,event_seq):
+            row.update(latest_record_number=latest['record_number'],latest_handover_id=latest['id'],last_transaction_at=latest['event_time'])
+    if not (loan and loan.get('status')=='out') and equipment.get('registry_events'):
+        row['tracker_status']=equipment_status(equipment,None,at)
+        row['current_holder']=''
+        row['due_back']=''
+        row['last_confirmed_location_raw']=(latest.get('destination_raw') if transactions else '') or equipment.get('storage_location_text') or row.get('last_confirmed_location_raw','')
     row["last_confirmed_location"] = location_label(row.get("last_confirmed_location_raw") or row.get("last_confirmed_location"))
     return row
 
@@ -126,6 +147,8 @@ class EquipmentHandover:
     async def list(self, warehouse=None, equipment_id=None, search="", page=1, size=50, sort=None, direction="asc"):
         match = {**({"warehouse_id": warehouse} if warehouse else {}), **({"equipment_id": equipment_id} if equipment_id else {})}
         pipeline = [{"$match": match}, {"$project": {"_id": 0}}, {"$unionWith": {"coll": "equipment_loans", "pipeline": [{"$match": match}, *native_projection()]}}]
+        registry_match={'id':equipment_id} if equipment_id else {}
+        pipeline.append({'$unionWith':{'coll':'equipment','pipeline':[{'$match':registry_match},{'$unwind':'$registry_events'},{'$replaceRoot':{'newRoot':'$registry_events'}},{'$match':match}]}})
         if search:
             import re
             query = {"$regex": re.escape(search), "$options": "i"}
@@ -152,6 +175,9 @@ class EquipmentHandover:
                 row = native_event(loan, action == "Return")
                 if row:
                     row["collector_signature"] = loan.get("collector_signature") if action == "Sign out" else None
+        if not row:
+            equipment=await self.db.equipment.find_one({'registry_events':{'$elemMatch':{'id':identifier,**scope}}},{'_id':0,'registry_events':1})
+            if equipment:row=next((event for event in equipment['registry_events'] if event['id']==identifier),None)
         if not row:
             raise HTTPException(404, "Handover record not found in your warehouse")
         return row

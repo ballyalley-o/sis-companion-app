@@ -215,8 +215,13 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         asset_status = changes.get("asset_status", equipment.get("asset_status", "Active"))
         if not active_loan:
             changes.update({"registry_status": body.registry_status, "status": "available" if body.registry_status == "Available" and asset_status == "Active" else "maintenance"})
+        version=equipment.get("registry_version",0)
+        version_guard={"registry_version":version} if version else {"$or":[{"registry_version":0},{"registry_version":{"$exists":False}}]}
+        from equipment_events import registry_event
+        changed={key:value for key,value in changes.items() if key not in ('updated_at','kit_updated_at') and value!=equipment.get(key)}
+        event=await registry_event(db,{**equipment,**changes},'Registry updated',user,changes['updated_at'],before={key:equipment.get(key) for key in changed},after=changed,reason='Updated: '+', '.join(changed)) if changed else None
         try:
-            result = await db.equipment.update_one({"stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id")}, {"$set": changes})
+            result = await db.equipment.update_one({"stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id"), **version_guard}, {"$set": changes, "$inc":{"registry_version":1}, **({"$push":{"registry_events":event}} if event else {})})
         except DuplicateKeyError:
             raise HTTPException(409, "This Kit ID is already used by another equipment record")
         if not result.matched_count:

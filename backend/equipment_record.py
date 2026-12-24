@@ -1,3 +1,4 @@
+from equipment_circulation import permanent_allocation_query
 """Three views of the same equipment and loan records, without QR scanning."""
 import re
 from typing import Literal
@@ -14,7 +15,7 @@ NOPROJ = {"_id": 0}
 def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
     @api.get("/equipment-record")
     async def records(view: Literal["registry", "loan", "handover"] = "registry", warehouse_id: str | None = None,
-                      status: Literal["all", "available", "out", "overdue", "mine"] = "all",
+                      status: Literal["all", "available", "allocated", "out", "overdue", "mine"] = "all",
                       equipment_type: str = Query(default="", max_length=80), maintenance: str = Query(default="", max_length=80),
                       sort: Literal["code", "name", "equipment_type", "warehouse_id", "registration_expiry", "next_service_date", "maintenance_status", "allocation_label", "serial_number", "identifier", "equipment_code", "record_number", "action", "event_time", "handed_over_by", "received_by", "rig_number", "destination", "due_back", "condition", "accessory_check", "missing_items_damage", "photo_reference", "notes"] = "code", direction: Literal["asc", "desc"] = "asc",
                       location: str = Query(default="", max_length=200),
@@ -42,15 +43,16 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
                 query["id"] = equipment_id
             if view == "loan":
                 history_ids = await db.equipment_loans.distinct("equipment_id", wh_filter)
-                query.setdefault("$and", []).append({"$or": [{"loan_tracker": {"$exists": True}}, {"id": {"$in": history_ids}}]})
-            if status == "available":
-                query["status"] = "available"
+                query.setdefault("$and", []).append({"$or": [{"loan_tracker": {"$exists": True}}, {"registry_events.0":{"$exists":True}}, {"id": {"$in": history_ids}}, permanent_allocation_query()]})
+            if status in ("available","allocated"):
+                query.update({'status':'available','asset_status':{'$in':[None,'Active']},'registry_status':{'$in':[None,'Available']},'current_loan_id':None})
+                query.setdefault('$and',[]).append(permanent_allocation_query() if status=='allocated' else {'$nor':[permanent_allocation_query()]})
             elif status == "out":
                 query["status"] = "checked_out"
             elif status in ("overdue", "mine"):
                 loan_query = {"status": "out", **wh_filter}
                 if status == "overdue":
-                    loan_query["due_at"] = {"$lt": iso()}
+                    loan_query["due_at"] = {"$lt": iso(), "$ne": iso()[:10]}
                 else:
                     loan_query["driller_id"] = user["id"]
                 query["current_loan_id"] = {"$in": await db.equipment_loans.distinct("id", loan_query)}

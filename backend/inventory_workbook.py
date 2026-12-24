@@ -6,19 +6,7 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
 
-STATUS = {"available": "Available", "checked_out": "Signed out", "maintenance": "Needs inspection"}
-
-def loan_status(loan, at):
-    if loan.get("status") == "out":
-        return "Overdue" if loan.get("due_at") and loan["due_at"] < at else "Signed out"
-    return "Returned"
-
-def equipment_status(item, loan, at):
-    if item.get("status") == "checked_out":
-        return loan_status(loan, at) if loan else "Signed out"
-    if item.get("asset_status", "Active") != "Active":
-        return item["asset_status"]
-    return item.get("registry_status") or STATUS.get(item.get("status"), item.get("status", ""))
+from equipment_circulation import STATUS, loan_status, equipment_status
 
 def build_workbook(equipment, loans, products, stock, bins, movements, at, trackers=None, handovers=None):
     book = Workbook()
@@ -65,9 +53,9 @@ def build_workbook(equipment, loans, products, stock, bins, movements, at, track
     if trackers is None or handovers is None:
         from equipment_handover import native_event, tracker_row
         if trackers is None:
-            trackers = [{**e, **tracker_row(e, next((l for l in loans if l.get("equipment_id") == e["id"]), None), at)} for e in equipment if not e.get("archived") and (e.get("loan_tracker") or any(l.get("equipment_id") == e["id"] for l in loans))]
+            trackers = [{**e, **tracker_row(e, next((l for l in loans if l.get("equipment_id") == e["id"]), None), at)} for e in equipment if not e.get("archived") and (e.get("loan_tracker") or e.get("registry_events") or any(l.get("equipment_id") == e["id"] for l in loans))]
         if handovers is None:
-            handovers = [event for loan in loans for returned in (False, True) if (event := native_event(loan, returned))]
+            handovers = [event for equipment_row in equipment for event in equipment_row.get("registry_events", [])] + [event for loan in loans for returned in (False, True) if (event := native_event(loan, returned))]
     table("SIS Equipment Loan Tracker", TRACKER_HEADER, [tracker_values(row) for row in trackers])
     table("SIS Equipment Handover Log", HANDOVER_HEADER, [handover_values(row) for row in handovers])
     table("Stock", ["Title", "Product ID", "Name", "Description", "Unit", "Reorder level", "Warehouse", "Bin ID", "Bin location", "Quantity"], [

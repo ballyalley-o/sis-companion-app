@@ -244,7 +244,7 @@ def register_equipment_link_csv(api, db, roles, scope_wh, audit, iso):
             if len(equipment) > 5000:
                 raise HTTPException(413, "Choose a warehouse to export at most 5,000 kits")
             loans = await latest_loans(db, [e["id"] for e in equipment])
-            content = csv_export(TRACKER_HEADER, [tracker_values({**e, **tracker_row(e, loans.get(e["id"]), iso())}) for e in equipment if e.get("loan_tracker") or e["id"] in loans])
+            content = csv_export(TRACKER_HEADER, [tracker_values({**e, **tracker_row(e, loans.get(e["id"]), iso())}) for e in equipment if e.get("loan_tracker") or e.get("registry_events") or e["id"] in loans])
         return Response(content, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="SIS Equipment {"Handover Log" if view == "handover" else "Loan Tracker"}.csv"', "Cache-Control": "no-store"})
 
 

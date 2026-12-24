@@ -27,8 +27,10 @@ async def allocate(db, eid, body, user, ensure_wh_access, audit, iso):
         raise HTTPException(409, 'Allocation changed; refresh before saving')
     before = asset.get('allocation')
     event = {'at': iso(), 'by': user['name'], 'user_id': user['id'], 'before': before, 'after': target, 'reason': body.reason, 'version': version + 1}
+    from equipment_events import registry_event
+    transaction=await registry_event(db,asset,'Allocation cleared' if target['kind']=='unassigned' else 'Allocated' if not before or before.get('kind')=='unassigned' else 'Allocation transferred',user,event['at'],before=before,after=target,reason=body.reason,identity=f"{eid}:allocation:{version+1}")
     guard = {'allocation_version': version} if version else {'$or': [{'allocation_version': 0}, {'allocation_version': {'$exists': False}}]}
-    result = await db.equipment.update_one({'id': eid, 'archived': {'$ne': True}, **guard}, {'$set': {'allocation': target, 'allocation_label': target['label'], 'updated_at': event['at']}, '$inc': {'allocation_version': 1}, '$push': {'allocation_history': event}})
+    result = await db.equipment.update_one({'id': eid, 'archived': {'$ne': True}, **guard}, {'$set': {'allocation': target, 'allocation_label': target['label'], 'updated_at': event['at']}, '$inc': {'allocation_version': 1}, '$push': {'allocation_history': event, 'registry_events':transaction}})
     if not result.matched_count:
         raise HTTPException(409, 'Allocation changed; refresh before saving')
     await audit(user, 'equipment.allocate', 'equipment', eid, event)
