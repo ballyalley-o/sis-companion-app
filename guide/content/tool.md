@@ -143,3 +143,6 @@ Only an administrator can use Edit → Delete tool. Type the current tool code a
 ### Correct a saved rig quantity
 
 In Rig accounts → Tool, select Edit quantity on the affected item. Choose its recorded source, enter the correct final quantity (zero is allowed), provide a correction reason, review the before/after quantities and confirm. Correct warehouse allocations restore or consume the difference at their source bin; correcting an already-carried balance changes only the rig quantity. The original movement remains in history with a separate correction event. Retry the same confirmation after a connection failure. If the balance has changed, close and reopen to review current values. Edit tool details opens the catalogue entry to change name, code, unit, category, minimum and nicknames.
+
+
+After a confirmed successful deletion, the tool is removed from active tool and rig lists. Zero-balance ledger rows and historical movements are retained for audit purposes but do not restore the deleted catalogue item. Both the backend and frontend fixes must be deployed for this behaviour on the live app.
