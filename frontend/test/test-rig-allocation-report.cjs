@@ -24,3 +24,9 @@ const withWarehouse=groupAllocations([...rows,{...rows[0],id:'warehouse',rig_id:
 assert.equal(withWarehouse[0].quantity,15)
 assert.equal(withWarehouse[0].holders[0].holder_type,'warehouse')
 assert.ok(heldByRigs(withWarehouse[0]).includes('QLD warehouse: 10'))
+
+const combined=groupAllocations([{...rows[0],item_kind:'tool'},{...rows[0],item_kind:'product',name:'Consumable'}])
+assert.equal(combined.length,2,'Tool/product ID collisions must not merge report rows')
+const rigHtml=allocationHtml({kind:'all',rig_id:'r',rig_number:'R21',generated_at:'2026-12-24',rig_count:1,rows,basis:'Current holdings'},combined,'')
+assert.ok(rigHtml.includes('Rig inventory'))
+assert.ok(rigHtml.includes('R21'))
