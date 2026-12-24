@@ -11,6 +11,13 @@ async def allocation_report(db, user, kind, warehouse, iso):
     by_id = {rig['id']:rig for rig in rigs}
     hashes = {hashlib.sha256(rig['id'].encode()).hexdigest():rig['id'] for rig in rigs}
     rows = {}
+    permitted_wh = ({'QLD','NSW','TOWNSVILLE'} if user['role'] in ('admin','general_manager','administrator_2') else {rig.get('warehouse_id') for rig in rigs})
+    if warehouse: permitted_wh &= {warehouse}
+    def warehouse_row(item, wh, quantity):
+        if wh not in permitted_wh or quantity <= 0:return
+        key=(item['id'],'warehouse:'+wh)
+        if key not in rows:rows[key]={'id':item['id']+':warehouse:'+wh,'item_id':item['id'],'code':item.get('code') or item.get('sku') or item['id'],'name':item.get('name') or item['id'],'serial':item.get('serial_number') or '', 'unit':item.get('unit','ea'),'holder_type':'warehouse','rig_id':'','rig_number':'','warehouse_id':wh,'quantity':0,'basis':'Warehouse on hand'}
+        rows[key]['quantity']+=quantity
     def add(item, rig_id, quantity, unit, basis):
         if rig_id not in by_id or quantity <= 0: return
         key = (item['id'], rig_id)
@@ -24,7 +31,7 @@ async def allocation_report(db, user, kind, warehouse, iso):
         current = {}
         for loan in loans: current.setdefault(loan.get('equipment_id'), loan)
         all_rigs = await db.rigs.find({}, {'_id':0}).to_list(None)
-        for item in await db.equipment.find({'archived':{'$ne':True}}, {'_id':0,'id':1,'code':1,'name':1,'serial_number':1,'allocation':1}).to_list(None):
+        for item in await db.equipment.find({'archived':{'$ne':True}}, {'_id':0,'id':1,'code':1,'name':1,'serial_number':1,'allocation':1,'home_bin_id':1,'warehouse_id':1,'status':1,'current_loan_id':1,'registry_status':1}).to_list(None):
             loan = current.get(item['id'])
             if loan:
                 rig_id = loan.get('rig_id')
@@ -34,13 +41,16 @@ async def allocation_report(db, user, kind, warehouse, iso):
                 add(item, rig_id, 1, 'ea', 'Signed out')
             elif (item.get('allocation') or {}).get('kind') == 'rig':
                 add(item, item['allocation'].get('rig_id'), 1, 'ea', 'Allocated')
+            elif item.get('home_bin_id') and item.get('status') in ('available','maintenance') and not item.get('current_loan_id') and item.get('registry_status') != 'In transit':
+                warehouse_row(item,item.get('warehouse_id'),1)
     else:
         catalogue = db.tools if kind == 'tool' else db.products
         items = {item['id']:item for item in await catalogue.find({}, {'_id':0,'id':1,'code':1,'sku':1,'name':1,'unit':1}).to_list(None)}
         collection, field = (db.tool_stock, 'rig_tool_holdings') if kind == 'tool' else (db.stock, 'rig_consumable_holdings')
-        for balance in await collection.find({field:{'$exists':True}}, {'_id':0,field:1,'warehouse_id':1,'tool_id':1,'product_id':1}).to_list(None):
+        for balance in await collection.find({}, {'_id':0,field:1,'qty':1,'warehouse_id':1,'tool_id':1,'product_id':1}).to_list(None):
             item = items.get(balance.get('tool_id' if kind=='tool' else 'product_id'))
             if not item: continue
+            warehouse_row(item,balance.get('warehouse_id'),balance.get('qty',0))
             for holding, quantity in balance.get(field,{}).items():
                 rig_id = hashes.get(holding)
                 if rig_id and by_id[rig_id].get('warehouse_id') == balance.get('warehouse_id'):
@@ -49,7 +59,7 @@ async def allocation_report(db, user, kind, warehouse, iso):
             for balance in await db.rig_consumable_opening.find({'rig_id':{'$in':list(by_id)},'quantity':{'$gt':0}}, {'_id':0}).to_list(None):
                 item = items.get(balance['product_id'])
                 if item: add(item,balance['rig_id'],balance['quantity'],item.get('unit','ea'),'Current balance')
-    return {'kind':kind,'warehouse_id':warehouse,'generated_at':iso(),'rig_count':len(rigs),'rows':sorted(rows.values(),key=lambda row:(row['name'].casefold(),row['rig_number'])),'basis':'Current recorded rig allocations only. Not a counted stocktake or variance report. Product issue history, pickup reservations and unassigned holdings are excluded. Signed-out equipment takes precedence over its permanent allocation. Access is restricted to rigs visible to your account.'}
+    return {'kind':kind,'warehouse_id':warehouse,'generated_at':iso(),'rig_count':len(rigs),'rows':sorted(rows.values(),key=lambda row:(row['name'].casefold(),row['rig_number'])),'basis':'Current recorded rig and warehouse holdings. Not a counted stocktake or variance report. Product issue history, pickup reservations are excluded; warehouse stock is on-hand quantity including stock reserved but not collected. Equipment is counted in a warehouse only with a recorded storage bin and no active loan or rig allocation. Signed-out equipment takes precedence over its permanent allocation. Access is restricted to rigs visible to your account.'}
 
 def register_allocation_report(api,db,current_user,iso):
     @api.get('/rig-allocation-report')
