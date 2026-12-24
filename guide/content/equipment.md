@@ -302,3 +302,18 @@ sort ascending/descending, or use **Sort** on any device. Allocation tenure,
 serial numbers, loan status and dates remain visible. **View equipment** opens
 the same equipment record. Phone views remain stacked; sorting never changes
 an allocation, a loan or its historical details.
+
+
+### Allocation versus current holder
+
+Permanent allocation records the responsible rig, state or group. Otherwise available, permanently assigned equipment shows **Allocated**, rather than Available. The Available filter excludes it; use Allocated to find it. Current holder comes from the active loan, independently of allocation. A temporary sign-out shows **Signed out**, or **Overdue** once its due date/time has passed, without changing permanent allocation. After return, permanently assigned equipment shows Allocated again. Maintenance, inspection and inactive conditions remain visible when there is no active loan. Explicit sign-out of allocated equipment continues to use the existing authorised checkout workflow; it does not transfer ownership.
+
+
+### Automatic tracking and registry activity
+
+Registering equipment, changing registry details, or allocating/transferring/clearing an allocation now automatically makes the equipment visible in the loan tracker and adds a linked, numbered activity in the handover log. Latest Record no. opens the exact transaction, with its user, time and changed values. Registry actions are labelled Registered, Registry updated, Allocated, Allocation transferred or Allocation cleared; they do not claim that a collector signed or that a physical handover occurred. Native sign-outs and returns retain their existing signed handover records. Registry events and the equipment change are saved together, so failed changes do not appear as completed activity. Existing history is retained; activity for old unlogged changes is not invented.
+
+
+### Historical transaction recovery
+
+An authorised maintenance backfill can recover earlier registration, registry/photo edits and allocation changes from saved evidence. It requires a verified full database backup before applying. Recovered entries keep their original event date, recorded user and source reference, and are marked as historical recovery in Notes. Their record numbers are assigned during recovery: sort by **Event time** to see chronological history. Current equipment names and home bases may be shown when original values were not retained; the entry states this limitation. No collector signature, condition check, missing value or physical movement is invented. Existing sign-out/return records and allocation ownership stay intact. Repeating the recovery does not add duplicate entries.
