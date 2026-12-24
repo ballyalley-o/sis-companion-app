@@ -1,7 +1,10 @@
+import { recordReportAction } from "./activity"
 import { printReturnLink } from "feature/print/service/preview.web"
 import { rigOptionLabel } from "feature/rig/model/label"
 import {
   allocationHtml,
+  holderName,
+  groupAllocations,
   allocationTotals,
   reportTitle,
   type AllocationReport,
@@ -11,11 +14,22 @@ export async function printAllocations(
   report: AllocationReport,
   rows: GroupedAllocation[],
   search: string,
+  save?: () => Promise<AllocationReport>,
 ) {
   const source = window,
     preview = window.open("", "_blank")
   if (!preview) throw new Error("Allow pop-ups to print this allocation report")
   preview.opener = null
+  if (save) {
+    preview.document.body.textContent = "Saving report snapshot and preparing preview…"
+    try {
+      report = await save()
+      rows = groupAllocations(report.rows)
+    } catch (error) {
+      preview.close()
+      throw error
+    }
+  }
   preview.document.open()
   preview.document.write(allocationHtml(report, rows, search))
   preview.document.close()
@@ -26,6 +40,9 @@ export async function printAllocations(
   button.onclick = () => {
     preview.focus()
     preview.print()
+    void recordReportAction(report, "print_dialog_requested").catch(() => {
+      button.textContent = "Print requested · activity could not be saved"
+    })
   }
   toolbar.append(button, printReturnLink(preview, "Back to allocation report", source))
   preview.document.body.prepend(toolbar)
@@ -46,7 +63,7 @@ export async function printAllocations(
         12,
         20,
       )
-      ;["Code", "Item / serial", "Held by rigs", "Total"].forEach((value, i) =>
+      ;["Code", "Item / serial", "Held by rigs / warehouses", "Total"].forEach((value, i) =>
         pdf.text(value, columns[i], 28),
       )
       y = 34
@@ -59,7 +76,7 @@ export async function printAllocations(
         row.holders
           .map(
             (holder) =>
-              `${rigOptionLabel(holder.rig_number)}: ${holder.quantity} ${row.unit} (${holder.warehouse_id})`,
+              `${holderName(holder)}: ${holder.quantity} ${row.unit} (${holder.warehouse_id})`,
           )
           .join("\n"),
         `${row.quantity} ${row.unit}`,
@@ -103,6 +120,11 @@ export async function printAllocations(
       link = preview.document.createElement("a")
     link.textContent = "Save / open PDF"
     link.href = url
+    link.onclick = () => {
+      void recordReportAction(report, "pdf_open_requested").catch(() => {
+        link.textContent = "PDF ready · activity could not be saved"
+      })
+    }
     link.download = `SIS-${report.kind}-rig-allocations.pdf`
     toolbar.append(link)
     preview.addEventListener("pagehide", () => URL.revokeObjectURL(url), { once: true })

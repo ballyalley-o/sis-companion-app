@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.28.0",
+    "date": "2026-12-24",
+    "title": "Allocation reports, warehouse holdings and saved history",
+    "notes": [
+      "Reports → Allocation reports & history replaces the Rig accounts print shortcut. Warehouse on-hand quantities appear beside rig holdings in the same item row, including physically stored equipment with a recorded bin.",
+      "Generating a print preview saves an access-controlled data snapshot. Report history reopens the saved quantities and logs generation, print-dialog requests and PDF/share requests. Logs do not confirm physical printing; earlier unlogged reports cannot be recovered."
+    ]
+  },
+  {
     "version": "1.27.1",
     "date": "2026-12-24",
     "title": "One allocation report row per item",
