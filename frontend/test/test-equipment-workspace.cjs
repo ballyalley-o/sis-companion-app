@@ -107,6 +107,14 @@ async function main() {
   find(tree, 'Button', props => props.title === 'View history & evidence').onPress()
   assert.equal(push.at(-1).pathname, PATH.EQUIPMENT_HANDOVER, 'Log must open the exact handover record')
   assert.equal(push.at(-1).params.id, 'loan1:Sign out')
+  event.notes = 'Historical allocation details with recorded provenance. '.repeat(80)
+  width = 1440
+  tree = render()
+  assert.equal(find(tree, 'Body', props => props.children === event.notes).numberOfLines, 2, 'Long off-screen notes must not expand desktop rows')
+  find(tree, 'Pressable', props => props.accessibilityLabel === 'Read full notes for handover RN legacy').onPress()
+  assert.equal(push.at(-1).params.id, event.id, 'Truncated notes must open their complete record')
+  width = 390
+  tree = render()
   find(tree, 'Button', props => props.title === 'Next').onPress()
   render()
   assert.ok(recordUrl.includes('page=2'))
