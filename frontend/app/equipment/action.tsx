@@ -218,7 +218,8 @@ export default function EquipmentAction() {
             condition: cond,
             notes,
             photos: paths,
-            due_days: Math.max(1, Math.min(90, parseInt(days, 10) || 7)),
+            due_days:
+              days === "indefinite" ? null : Math.max(1, Math.min(90, parseInt(days, 10) || 7)),
           }
         : { ...handover, condition: cond, notes, photos: paths }
       if (checkout && stockTakes.length) {
@@ -350,13 +351,28 @@ export default function EquipmentAction() {
                 />
               </View>
             </View>
-            <Field
-              testID="equip-due-days-input"
-              label="Expected return (days)"
+            <ChipRow
+              testIDPrefix="equipment-return-period"
               value={days}
-              onChangeText={setDays}
-              keyboardType="number-pad"
+              onChange={setDays}
+              options={[
+                { value: "7", label: "7 days" },
+                { value: "14", label: "14 days" },
+                { value: "30", label: "30 days" },
+                { value: "indefinite", label: "Indefinite" },
+              ]}
             />
+            {days === "indefinite" ? (
+              <Body>No definite return date. The loan stays signed out until returned.</Body>
+            ) : (
+              <Field
+                testID="equip-due-days-input"
+                label="Expected return (days)"
+                value={days}
+                onChangeText={setDays}
+                keyboardType="number-pad"
+              />
+            )}
           </>
         ) : e?.current_loan ? (
           <View style={{ gap: 4 }}>

@@ -1,23 +1,28 @@
+import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
+import { ConversionHistory } from "feature/conversion/component/conversion-history"
+import { HandoverLink } from "feature/equipment/component/handover-link"
+import { RecordTable } from "feature/equipment/component/record-table"
+import { EquipmentLabelMenu } from "feature/equipment/component/equipment-label-menu"
 import { CurrentOwner } from "feature/equipment/component/current-owner"
-import { useRef, useState, useCallback, useEffect }     from "react"
-import { CameraView, useCameraPermissions }             from "expo-camera"
-import * as ImagePicker                                 from "expo-image-picker"
+import { useRef, useState, useCallback, useEffect } from "react"
+import { CameraView, useCameraPermissions } from "expo-camera"
+import * as ImagePicker from "expo-image-picker"
 import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
-import { Image }                                        from "expo-image"
+import { Image } from "expo-image"
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router"
-import { useSafeAreaInsets }                            from "react-native-safe-area-context"
-import { useQueryClient }                               from "@tanstack/react-query"
-import { warehouseIds, warehouseLabel }                 from "config/warehouse"
-import { isRegionalManager, isStaff, useAuth }          from 'state/auth'
-import { EquipmentCreate }                              from "feature/equipment/component/equipment-create"
-import { useEquipmentCreate }                           from "feature/equipment/hook/use-equipment-create"
-import { EquipmentAllocation }                          from "feature/equipment/component/equipment-allocation"
-import { equipmentNicknames }                           from "feature/equipment/model/nickname"
-import { EquipmentLocation }                            from "feature/equipment/component/equipment-location"
-import { printEquipmentChecklist }                      from "feature/equipment/service/print-checklist"
-import { SerialField }                                  from "feature/equipment/component/serial-field"
-import { KitEditor }                                    from "feature/equipment/component/kit-editor"
-import { ProfileOption }                                from "feature/equipment/component/profile-option"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useQueryClient } from "@tanstack/react-query"
+import { warehouseIds, warehouseLabel } from "config/warehouse"
+import { isRegionalManager, isStaff, useAuth } from "state/auth"
+import { EquipmentCreate } from "feature/equipment/component/equipment-create"
+import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
+import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
+import { equipmentNicknames } from "feature/equipment/model/nickname"
+import { EquipmentLocation } from "feature/equipment/component/equipment-location"
+import { printEquipmentChecklist } from "feature/equipment/service/print-checklist"
+import { SerialField } from "feature/equipment/component/serial-field"
+import { KitEditor } from "feature/equipment/component/kit-editor"
+import { ProfileOption } from "feature/equipment/component/profile-option"
 import {
   kitDraft,
   kitAmount,
@@ -26,23 +31,22 @@ import {
   equipmentProfile,
   type KitDraft,
 } from "feature/equipment/model/setup"
-import { AssetSummary }        from "feature/equipment/component/asset-summary"
-import { printEquipmentLabel } from "feature/equipment/service/print-label"
+import { AssetSummary } from "feature/equipment/component/asset-summary"
 import {
   ReferencePhoto,
   equipmentReferencePaths,
 } from "feature/equipment/component/reference-photo"
-import { KitCheckRecord }     from "feature/equipment/component/kit-checklist"
+import { KitCheckRecord } from "feature/equipment/component/kit-checklist"
 import { EquipmentSignature } from "feature/equipment/component/equipment-signature"
-import { PATH }               from "route/path"
-import { TermEditor }         from 'component/term-editor'
-import { DateField }          from 'component/date-field'
-import { DeleteCatalogue }    from "component/delete-catalogue"
+import { PATH } from "route/path"
+import { TermEditor } from "component/term-editor"
+import { DateField } from "component/date-field"
+import { DeleteCatalogue } from "component/delete-catalogue"
 
-import { api, fileUrl, uploadPhoto }           from "lib/api"
+import { api, fileUrl, uploadPhoto } from "lib/api"
 
-import { recordDate }                          from "lib/type/equipment-handover"
-import { fmtDate, useApi }                     from "lib/hook"
+import { recordDate } from "lib/type/equipment-handover"
+import { fmtDate, useApi } from "lib/hook"
 import {
   Body,
   Button,
@@ -85,19 +89,19 @@ function Photos({ paths }: { paths: string[] }) {
 }
 
 export default function EquipmentDetail() {
-  const s                                         = useStyles()
-  const { width }                                 = useWindowDimensions()
-  const desktop                                   = width >= 1000
-  const [printing, setPrinting]                   = useState(false)
+  const s = useStyles()
+  const { width } = useWindowDimensions()
+  const desktop = width >= 1000
+  const [labelOpen, setLabelOpen] = useState(false)
   const [printingChecklist, setPrintingChecklist] = useState(false)
-  const { colors }                                = useTheme()
-  const insets                                    = useSafeAreaInsets()
-  const router                                    = useRouter()
-  const toast                                     = useToast()
-  const qc                                        = useQueryClient()
-  const { user }                                  = useAuth()
-  const pathname                                  = usePathname()
-  const duplication                               = useEquipmentCreate(user?.warehouse_id || "QLD", {
+  const { colors } = useTheme()
+  const insets = useSafeAreaInsets()
+  const router = useRouter()
+  const toast = useToast()
+  const qc = useQueryClient()
+  const { user } = useAuth()
+  const pathname = usePathname()
+  const duplication = useEquipmentCreate(user?.warehouse_id || "QLD", {
     refresh: () => qc.invalidateQueries(),
     notify: toast,
     open: (identity) =>
@@ -115,39 +119,39 @@ export default function EquipmentDetail() {
   const qr = useApi<any>(
     q.data ? `/qr?payload=${encodeURIComponent(q.data.qr_payload || q.data.code)}` : null,
   )
-  const [busy, setBusy]                           = useState(false)
-  const [editing, setEditing]                     = useState(false)
-  const [kitContents, setKitContents]             = useState<KitDraft[]>([])
-  const [name, setName]                           = useState("")
-  const [kitId, setKitId]                         = useState("")
-  const [serialNumber, setSerialNumber]           = useState("")
-  const [equipmentType, setEquipmentType]         = useState("")
-  const [makeModel, setMakeModel]                 = useState("")
-  const [nicknames, setNicknames]                 = useState<string[]>([])
-  const [registry, setRegistry]                   = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [kitContents, setKitContents] = useState<KitDraft[]>([])
+  const [name, setName] = useState("")
+  const [kitId, setKitId] = useState("")
+  const [serialNumber, setSerialNumber] = useState("")
+  const [equipmentType, setEquipmentType] = useState("")
+  const [makeModel, setMakeModel] = useState("")
+  const [nicknames, setNicknames] = useState<string[]>([])
+  const [registry, setRegistry] = useState<Record<string, string>>({})
   const [trackRegistration, setTrackRegistration] = useState(false)
-  const [trackService, setTrackService]           = useState(false)
-  const [generateSerial, setGenerateSerial]       = useState(false)
-  const [serialToken, setSerialToken]             = useState("")
-  const [serialBusy, setSerialBusy]               = useState(false)
-  const [homeBase, setHomeBase]                   = useState("QLD")
-  const [locationPending, setLocationPending]     = useState(false)
-  const [storageBin, setStorageBin]               = useState("")
-  const [registryStatus, setRegistryStatus]       = useState("Available")
-  const options                                   = useApi<{
+  const [trackService, setTrackService] = useState(false)
+  const [generateSerial, setGenerateSerial] = useState(false)
+  const [serialToken, setSerialToken] = useState("")
+  const [serialBusy, setSerialBusy] = useState(false)
+  const [homeBase, setHomeBase] = useState("QLD")
+  const [locationPending, setLocationPending] = useState(false)
+  const [storageBin, setStorageBin] = useState("")
+  const [registryStatus, setRegistryStatus] = useState("Available")
+  const options = useApi<{
     type: string[]
     status: string[]
     asset_status: string[]
     maintenance: string[]
   }>("/equipment-option")
   const [savingDetails, setSavingDetails] = useState(false)
-  const [cameraOpen, setCameraOpen]       = useState(false)
-  const [cameraReady, setCameraReady]     = useState(false)
-  const [, requestCameraPermission]       = useCameraPermissions()
-  const camera                            = useRef<CameraView>(null)
-  const e                                 = q.data
-  const loan                              = e?.current_loan
-  const displayedStatus                   =
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraReady, setCameraReady] = useState(false)
+  const [, requestCameraPermission] = useCameraPermissions()
+  const camera = useRef<CameraView>(null)
+  const e = q.data
+  const loan = e?.current_loan
+  const displayedStatus =
     e?.display_status ||
     (e?.status === "checked_out" ? (e.overdue ? "Overdue" : "Signed out") : e?.registry_status)
   const equipmentPhoto = e?.photo_path
@@ -165,15 +169,15 @@ export default function EquipmentDetail() {
 
   const beginEdit = useCallback(() => {
     setRegistry({
-      legion_id            : e.legion_id || "",
-      registration_number  : e.registration_number || "",
+      legion_id: e.legion_id || "",
+      registration_number: e.registration_number || "",
       storage_location_text: e.storage_location_text || "",
-      last_serviced        : e.last_serviced || "",
-      identifier           : e.identifier || "",
-      registration_expiry  : e.registration_expiry || "",
-      next_service_date    : e.next_service_date || "",
-      maintenance_status   : e.maintenance_status || "",
-      asset_status         : e.asset_status || "Active",
+      last_serviced: e.last_serviced || "",
+      identifier: e.identifier || "",
+      registration_expiry: e.registration_expiry || "",
+      next_service_date: e.next_service_date || "",
+      maintenance_status: e.maintenance_status || "",
+      asset_status: e.asset_status || "Active",
     })
     setKitContents(kitDraft(e))
     setNicknames(equipmentNicknames(e))
@@ -313,6 +317,10 @@ export default function EquipmentDetail() {
 
   return (
     <View style={s.root} testID="equipment-detail-screen">
+      <EquipmentLabelMenu
+        asset={labelOpen ? q.data || null : null}
+        onClose={() => setLabelOpen(false)}
+      />
       <Modal visible={cameraOpen} onRequestClose={() => setCameraOpen(false)}>
         <View
           style={{
@@ -379,22 +387,9 @@ export default function EquipmentDetail() {
                 title="Print equipment label"
                 icon="printer"
                 variant="secondary"
-                loading={printing}
+                loading={false}
                 disabled={editing}
-                onPress={async () => {
-                  if (printing) return
-                  setPrinting(true)
-                  try {
-                    await printEquipmentLabel(e)
-                  } catch (error) {
-                    toast(
-                      error instanceof Error ? error.message : "Could not print equipment label",
-                      "error",
-                    )
-                  } finally {
-                    setPrinting(false)
-                  }
-                }}
+                onPress={() => setLabelOpen(true)}
               />
               <Button
                 testID="equipment-print-checklist"
@@ -486,6 +481,15 @@ export default function EquipmentDetail() {
             />
             <CurrentOwner asset={e} />
             <EquipmentAllocation asset={e} />
+            {!e.archived && (
+              <InventoryConversion
+                kind="equipment"
+                item={e}
+                warehouse={e.warehouse_id}
+                disabled={editing || busy}
+              />
+            )}
+            <ConversionHistory kind="equipment" id={e.id} />
             <View
               testID="equipment-media-grid"
               style={{
@@ -738,9 +742,10 @@ export default function EquipmentDetail() {
                         />
                       )}
                       <Body>
-                        Active equipment with Available loan eligibility can be signed out. Permanent
-                        assignments display Allocated instead of general availability. Signed out
-                        and Overdue are automatic; signing out does not change the allocation.
+                        Active equipment with Available loan eligibility can be signed out.
+                        Permanent assignments display Allocated instead of general availability.
+                        Signed out and Overdue are automatic; signing out does not change the
+                        allocation.
                       </Body>
                       <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
                         <Button
@@ -863,9 +868,15 @@ export default function EquipmentDetail() {
                   {loan.driller_name} · {loan.rig_number}
                 </H3>
                 <Body>
-                  Out {fmtDate(loan.checkout_at)} · due {fmtDate(loan.due_at)}
+                  Out {fmtDate(loan.checkout_at)} · due{" "}
+                  {loan.due_at ? fmtDate(loan.due_at) : "Indefinite"}
                 </Body>
-                {loan.tracking_import ? (
+                {loan.handover_mode === "admin_quick" ? (
+                  <Body>
+                    Admin confirmation · no collector signature · condition and contents not checked
+                    / to be determined.
+                  </Body>
+                ) : loan.tracking_import ? (
                   <Body>
                     Last confirmed condition: {loan.confirmed_condition || "Not checked"}. Original
                     collection time and signature were not supplied.
@@ -885,7 +896,7 @@ export default function EquipmentDetail() {
                 )}
                 {!!loan.checkout_notes && <Body>{loan.checkout_notes}</Body>}
                 <Photos paths={loan.checkout_photos} />
-                {loan.collector_signature && (
+                {!!loan.collector_signature?.length && (
                   <EquipmentSignature value={loan.collector_signature} />
                 )}
               </Card>
@@ -893,27 +904,54 @@ export default function EquipmentDetail() {
 
             <H3>Handover log</H3>
             {!e.handovers?.length && <Body>No handover recorded yet.</Body>}
-            {(e.handovers || []).map((record: any) => (
-              <Card key={record.id} style={{ gap: spacing.sm }}>
-                <Label>
-                  RN {record.record_number || "Legacy"} · {record.action}
-                </Label>
-                <Body>
-                  {recordDate(record.event_time)} · {record.handed_over_by || "—"} →{" "}
-                  {record.received_by || "—"}
-                </Body>
-                <Button
-                  title="Open handover record"
-                  variant="secondary"
-                  onPress={() =>
-                    router.push({
-                      pathname: PATH.EQUIPMENT_HANDOVER,
-                      params: { id: record.record_number || record.id },
-                    })
-                  }
-                />
-              </Card>
-            ))}
+            {!!e.handovers?.length && (
+              <RecordTable
+                rows={e.handovers}
+                rowKey={(record: any) => record.id}
+                maxHeight={360}
+                columns={[
+                  {
+                    label: "Record",
+                    width: 110,
+                    render: (record: any) => <HandoverLink record={record} />,
+                  },
+                  {
+                    label: "Action",
+                    width: 170,
+                    render: (record: any) => (
+                      <Body numberOfLines={2} style={{ fontSize: 13 }}>
+                        {record.action}
+                      </Body>
+                    ),
+                  },
+                  {
+                    label: "Event time",
+                    width: 180,
+                    render: (record: any) => (
+                      <Body style={{ fontSize: 13 }}>{recordDate(record.event_time)}</Body>
+                    ),
+                  },
+                  {
+                    label: "Recorded by",
+                    width: 160,
+                    render: (record: any) => (
+                      <Body numberOfLines={2} style={{ fontSize: 13 }}>
+                        {record.recorded_by || record.handed_over_by || "—"}
+                      </Body>
+                    ),
+                  },
+                  {
+                    label: "Received by",
+                    width: 160,
+                    render: (record: any) => (
+                      <Body numberOfLines={2} style={{ fontSize: 13 }}>
+                        {record.received_by || "—"}
+                      </Body>
+                    ),
+                  },
+                ]}
+              />
+            )}
             <H3>Loan history</H3>
             {e.history.length === 0 && <Body>No borrowing history yet.</Body>}
             {e.history.map((h: any) => (
@@ -930,7 +968,7 @@ export default function EquipmentDetail() {
                   <Mono>{h.driller_name}</Mono>
                   <StatusPill
                     status={
-                      h.status === "out" && h.due_at < new Date().toISOString()
+                      h.status === "out" && h.due_at && h.due_at < new Date().toISOString()
                         ? "overdue"
                         : h.status
                     }
