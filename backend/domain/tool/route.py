@@ -10,10 +10,13 @@ from account_policy import FIELD_ROLES
 from .inventory import ToolInventory
 from .packing import register_packing
 from .holdings import tool_holdings
+from .code import generate_tool_code
+from fastapi.responses import JSONResponse
 
 class ToolCreate(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     code: str = Field(min_length=1, max_length=80)
+    code_family: Literal['general','sonic','geotech'] = 'general'
     name: str = Field(min_length=1, max_length=160)
     kind: Literal['tool','equipment'] = 'tool'
     aliases: list[str] = Field(default_factory=list, max_length=20)
@@ -62,7 +65,7 @@ class ToolCatalogue:
         bin_ = await self.db.bins.find_one({'id': body.bin_id, 'warehouse_id': body.warehouse_id, 'active': True})
         if not bin_: raise HTTPException(422, 'Choose an active tool storage bin in this warehouse')
         request = body.model_dump()
-        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'aliases':body.aliases,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
+        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'code_family':body.code_family,'aliases':body.aliases,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
         try: await self.db.tools.insert_one(dict(doc))
         except DuplicateKeyError:
             doc = await self.db.tools.find_one({'code': body.code})
@@ -100,6 +103,10 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
     def access(user, warehouse):
         ensure_wh_access(user, warehouse)
         if user['role'] in FIELD_ROLES and user.get('warehouse_id') != warehouse: raise HTTPException(403, 'Tools outside your warehouse')
+    @api.get('/tool-code/generate')
+    async def suggest_code(family: Literal['general','sonic','geotech'] = 'general', user=Depends(roles('manager', 'admin'))):
+        return JSONResponse(await generate_tool_code(db, family), headers={'Cache-Control': 'no-store'})
+
     @api.get('/tools')
     async def tools(warehouse_id: WarehouseId, user=Depends(current_user)):
         access(user, warehouse_id)

@@ -1932,6 +1932,13 @@ class EquipmentIn(RegistryField):
     home_bin_id: Optional[str] = None
 
 
+@api.get("/equipment-code/generate")
+async def suggest_equipment_code(name: str = Query(min_length=1, max_length=160), category: str = Query(default="", max_length=100), identifier: str = Query(default="", max_length=100), user=Depends(roles("admin", "manager"))):
+    from equipment_identity import generate_equipment_code
+    from fastapi.responses import JSONResponse
+    return JSONResponse(await generate_equipment_code(db, name, category, identifier), headers={"Cache-Control": "no-store"})
+
+
 @api.post("/equipment")
 async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
@@ -1943,7 +1950,8 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     if body.home_bin_id and not await db.bins.find_one({"id": body.home_bin_id, "warehouse_id": body.warehouse_id, "active": True}):
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
     try:
-        code = body.code.strip().upper() or legion_code(body.category + " " + body.name, body.identifier) or name_code(body.name)
+        from equipment_identity import generate_equipment_code
+        code = body.code.strip().upper() or (await generate_equipment_code(db, body.name, body.category, body.identifier))["code"]
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     if not code or not body.name.strip():
