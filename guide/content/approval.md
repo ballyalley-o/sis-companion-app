@@ -8,7 +8,9 @@ For warehouse managers and administrators.
 2. Select a pending request and confirm the driller, rig, warehouse, items, and bins.
 3. Review quantities against available stock. If the selected bin is short, check whether another bin holds the item.
 4. Approve only when the complete request can be fulfilled from the selected bins.
-5. If the request is incorrect, reject it with an explanation for the driller.
+5. If a pending request needs a correction, choose **Edit request**, enter the changes and a reason, then review and confirm. Editing leaves stock unchanged. Alternatively, reject it with an explanation for the driller.
+
+If the request changes after you reviewed it, approval/rejection asks you to refresh and review the latest version. Approved requests use the separate **Adjust request** action for authorised reviewers in internal inventory mode. It previews and posts only the stock difference while preserving the original approval.
 
 ## Approval changes stock
 
