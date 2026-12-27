@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.1",
+    "date": "2026-12-28",
+    "title": "Inventory enquiry in Warehouse tools",
+    "notes": ["Open More → Warehouse tools → Inventory enquiry to see item type, location, available, allocated and total quantities and status on screen and in print."]
+  },
+  {
     "version": "1.37.0",
     "date": "2026-12-28",
     "title": "Printable inventory enquiry",

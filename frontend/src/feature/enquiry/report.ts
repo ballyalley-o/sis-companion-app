@@ -12,6 +12,8 @@ export type Item = {
   locations: string[]
   holders: { rig: string; quantity: number; warehouse: string }[]
   available: number
+  allocated: number
+  total: number
   status: string
 }
 
@@ -22,15 +24,18 @@ export function describe(item: Item) {
     ...item.locations,
     ...item.holders.map((h) => `${h.warehouse} · ${rigOptionLabel(h.rig)} × ${h.quantity}`),
   ]
-  const identity = [types[item.kind], item.code, item.serial].filter(Boolean).join(" · ")
-  const available = item.status === "No recorded balance" ? "—" : `${item.available} ${item.unit}`
-  const search = [item.name, identity, item.status, ...item.terms, ...locations]
+  const identity = [item.code, item.serial].filter(Boolean).join(" · ")
+  const quantity = (value: number) =>
+    item.status === "No recorded balance" || value == null ? "—" : `${value} ${item.unit}`
+  const search = [item.name, types[item.kind], identity, item.status, ...item.terms, ...locations]
     .join(" ")
     .toLowerCase()
   return {
     ...item,
     identity,
-    availableText: available,
+    availableText: quantity(item.available),
+    allocatedText: quantity(item.allocated),
+    totalText: quantity(item.total),
     places: locations.length ? locations : ["Location unknown"],
     search,
   }
@@ -48,19 +53,20 @@ export function reportHtml(rows: Result[], scope: string, date: string) {
   table{border-collapse:collapse;width:100%;table-layout:fixed}
   th,td{border-bottom:1px solid #bcc6ce;text-align:left;padding:6pt;vertical-align:top;overflow-wrap:anywhere}
   th{background:#eef1f4;border-top:2px solid #253849}
-  th:nth-child(1){width:30%}th:nth-child(2){width:38%}th:nth-child(3){width:12%}
+  th:nth-child(1){width:21%}th:nth-child(3){width:26%}th:nth-child(7){width:12%}
   tr{break-inside:avoid}small{color:#485966}thead{display:table-header-group}
   @media screen{body{padding:16px}nav{display:flex;gap:20px;align-items:center;margin-bottom:20px}button{padding:10px}}
   @media print{nav{display:none}}
   </style></head><body>
   <h1>SIS · Inventory enquiry</h1>
   <p>${e(scope)} · ${e(date)} · ${rows.length} records</p>
-  <p>Location quantities show recorded holdings. Available excludes rig holdings and reservations.</p>
-  <table><thead><tr><th>Item / code / serial</th><th>Location / holder</th><th>Available</th><th>Status</th></tr></thead>
+  <p>Allocated includes rig holdings, reservations and assigned or loaned equipment. Total counts each unit once.</p>
+  <table><thead><tr><th>Item / code / serial</th><th>Type</th><th>Location / holder</th><th>Available</th><th>Allocated</th><th>Total</th><th>Status</th></tr></thead>
   <tbody>${rows
     .map(
       (row) => `<tr><td><strong>${e(row.name)}</strong><br><small>${e(row.identity)}</small></td>
-  <td>${row.places.map(e).join("<br>")}</td><td>${e(row.availableText)}</td><td>${e(
+  <td>${types[row.kind]}</td><td>${row.places.map(e).join("<br>")}</td><td>${e(row.availableText)}</td>
+  <td>${e(row.allocatedText)}</td><td>${e(row.totalText)}</td><td>${e(
         row.status
       )}</td></tr>`
     )
