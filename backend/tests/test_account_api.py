@@ -211,6 +211,28 @@ class AccountTest(unittest.TestCase):
         response=self.client.patch('/api/rig-accounts/rq',json={'warehouse_id':'QLD','classification':'unknown'},headers={'x-test-user':'a'})
         self.assertEqual(response.status_code,422)
 
+    def test_admin_transfers_rig_and_keeps_source_history(self):
+        self.db.movements.rows = [
+            dict(id="linked", warehouse_id="QLD", rig_id="rq", at="2026-11-20"),
+            dict(id="legacy", warehouse_id="QLD", rig_number="RIG-Q", at="2026-11-19"),
+            dict(id="later", warehouse_id="QLD", rig_number="RIG-Q", at="2026-11-22"),
+            dict(id="other", warehouse_id="QLD", rig_id="another", rig_number="RIG-Q", at="2026-11-19"),
+        ]
+        path = "/api/rig-accounts/rq"
+        body = dict(from_warehouse="QLD", to_warehouse="TOWNSVILLE", reason="New home base")
+        admin = {"x-test-user": "a"}
+        self.assertEqual(self.client.post(path + "/transfer", json=body, headers={"x-test-user": "g"}).status_code, 403)
+        self.assertEqual(self.client.post(path + "/transfer", json=body, headers=admin).status_code, 200)
+        self.assertEqual(self.client.post(path + "/transfer", json=body, headers=admin).status_code, 409)
+        detail = self.client.get(path, headers=admin).json()
+        self.assertEqual(detail["rig"]["id"], "rq")
+        self.assertEqual(detail["rig"]["warehouse_id"], "TOWNSVILLE")
+        self.assertIsNone(detail["supervisor"])
+        self.assertEqual([row["id"] for row in detail["movements"]], ["linked", "legacy"])
+        self.assertEqual(detail["history"][0]["from_warehouse"], "QLD")
+        self.assertEqual(self.db.movements.rows[0]["warehouse_id"], "QLD")
+        self.assertEqual(self.client.get(path).status_code, 403)
+
     def test_supervisor_must_be_active_senior_in_same_region(self):
         payload = dict(warehouse_id="QLD", base_area="Brisbane", supervisor_id="g")
         self.assertEqual(self.client.patch("/api/rig-accounts/rq", json=payload, headers={"x-test-user": "s"}).status_code, 422)
