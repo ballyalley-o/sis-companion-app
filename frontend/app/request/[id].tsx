@@ -1,9 +1,10 @@
+import { PATH } from "route/path"
 import { RequestTotal } from "feature/request/component/request-total"
 import { requestAssignmentLabel, canReviewRequest, isStaff, useAuth } from "state/auth"
 import { useFeatures } from "lib/feature"
 import { useState } from "react"
 import { ScrollView, View } from "react-native"
-import { useLocalSearchParams } from "expo-router"
+import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "lib/api"
@@ -29,6 +30,7 @@ import { useDecision } from "component/decision"
 const useStyles = makeStyles((c) => ({ root: { flex: 1, backgroundColor: c.surface } }))
 
 export default function RequestDetail() {
+  const router = useRouter()
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -103,6 +105,7 @@ export default function RequestDetail() {
               <Label>Submitted {fmtDate(r.created_at)}</Label>
               {!!r.notes && <Body style={{ color: colors.onSurface }}>“{r.notes}”</Body>}
             </Card>
+            {((r.status === "pending" && (r.submitted_by_id === user?.id || canReviewRequest(user, r))) || (r.status === "approved" && internal && canReviewRequest(user, r))) && <Button testID="request-detail-edit" title={r.status === "approved" ? "Adjust request" : "Edit request"} icon="pencil" variant="secondary" onPress={() => router.push({ pathname: PATH.REQUEST_NEW, params: { edit_id: r.id } })} />}
             <Card style={{ gap: spacing.md }}>
               <H3>Request recap</H3>
               <Body>
@@ -193,7 +196,7 @@ export default function RequestDetail() {
               <Card testID="request-zoho-txn">
                 <Label>
                   {r.zoho_mode === "internal"
-                    ? "Internal inventory movement"
+                    ? (r.original_approval ? "Original internal approval movement" : "Internal inventory movement")
                     : "Zoho inventory adjustment"}
                 </Label>
                 <Mono>{r.zoho_txn_id}</Mono>
@@ -214,7 +217,15 @@ export default function RequestDetail() {
                   <View style={{ flex: 1 }}>
                     <Body style={{ color: colors.onSurface }}>{h.by}</Body>
                     <Label>{fmtDate(h.at)}</Label>
+                    {["edited", "adjusted"].includes(h.action) && <Body>Request {h.action === "adjusted" ? "adjusted" : "edited"} · revision {h.revision}</Body>}
                     {!!h.note && <Body>{h.note}</Body>}
+                    {["edited", "adjusted"].includes(h.action) && <View style={{ gap: 4 }}>
+                      {h.stock_changes?.map((change: any) => <Body key={`${change.product_id}:${change.bin_id}`} style={{ fontSize: 12 }}>{change.name} · {change.bin_code} · stock {change.before} → {change.after} ({change.delta > 0 ? "+" : ""}{change.delta})</Body>)}
+                      <Label>Previous request</Label>
+                      {h.before?.items?.map((line: any) => <Body key={`${line.product_id}:${line.bin_id}`} style={{ fontSize: 12 }}>{line.name} · {line.qty} {line.unit} · {line.bin_code}</Body>)}
+                      <Body style={{ fontSize: 12 }}>{h.before?.driller_name} · {h.before?.rig_number || h.before?.department} · {h.before?.request_date || "No date"}</Body>
+                      {!!h.before?.notes && <Body style={{ fontSize: 12 }}>Previous notes: {h.before.notes}</Body>}
+                    </View>}
                   </View>
                 </Row>
               ))}

@@ -20,7 +20,7 @@ const useStyles = makeStyles((c) => ({
 
 const LABEL: Record<string, string> = {
   equipment_stock_take: "Taken from stock at kit sign-out", equipment_stock_take_rollback: "Cancelled kit stock take restored", kit_issue: "Earlier kit assembly issue", kit_issue_rollback: "Earlier kit assembly restored",
-  stock_location_removed: "Product removed from bin", internal_correction: "Stock correction", transfer_out: "Stock transferred out", transfer_in: "Stock transferred in", opening_balance: "Starting stock", request_take: "Taken by driller", request_return: "Returned", receive: "Received", count_adjust: "Count adjustment", zoho_sync: "Zoho import sync",
+  stock_location_removed: "Product removed from bin", internal_correction: "Stock correction", transfer_out: "Stock transferred out", transfer_in: "Stock transferred in", opening_balance: "Starting stock", request_adjustment: "Approved request adjusted", request_take: "Taken by driller", request_return: "Returned", receive: "Received", count_adjust: "Count adjustment", zoho_sync: "Zoho import sync",
 }
 
 export default function StockHistory() {
