@@ -1,3 +1,4 @@
+from inventory_enquiry import inventory_enquiry
 from warehouse import WarehouseId, WAREHOUSE_IDS, initialize_warehouses
 from pick_list import register_pick_list
 from count_extra import register_count_extra
@@ -1413,6 +1414,11 @@ class TripIn(BaseModel):
 
 
 RESERVING = ["approved", "prepared"]
+
+
+@api.get("/inventory-enquiry")
+async def enquiry(warehouse_id: WarehouseId | None = None, user=Depends(roles("admin", "manager"))):
+    return await inventory_enquiry(db, user, scope_wh(user, warehouse_id), iso, RESERVING)
 
 
 async def reserved_qty(product_id, warehouse_id, exclude_trip=None):

@@ -82,6 +82,12 @@ class RigProfileIn(BaseModel):
     supervisor_id: Optional[str] = None
 
 
+class RigTransferIn(BaseModel):
+    from_warehouse: WarehouseId
+    to_warehouse: WarehouseId
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class PalletIn(BaseModel):
     reference: str = Field(min_length=1, max_length=80)
     description: str = Field(default="", max_length=1000)
@@ -223,8 +229,39 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         changes["updated_at"] = iso()
         if "current_location" in body.model_fields_set and body.current_location.strip() != rig.get("current_location", ""):
             changes["location_updated_at"] = iso()
-        await db.rigs.update_one({"id": rig_id}, {"$set": changes})
+        result = await db.rigs.update_one(
+            {"id": rig_id, "warehouse_id": rig.get("warehouse_id"), "updated_at": rig.get("updated_at")},
+            {"$set": changes},
+        )
+        if not result.matched_count:
+            raise HTTPException(409, "Rig changed. Refresh and try again.")
         await audit(user, "rig.profile", "rig", rig_id, body.model_dump())
+        return await db.rigs.find_one({"id": rig_id}, NOPROJ)
+
+    @api.post("/rig-accounts/{rig_id}/transfer")
+    async def transfer_rig(rig_id: str, body: RigTransferIn, user=Depends(roles("admin"))):
+        rig = await rig_for(rig_id, user)
+        source = rig.get("warehouse_id")
+        if source != body.from_warehouse:
+            raise HTTPException(409, "Rig home warehouse changed. Refresh and review the transfer again.")
+        if source == body.to_warehouse or not body.reason.strip():
+            raise HTTPException(422, "Choose a different home warehouse and enter a reason")
+        _, aliases = await rig_history_aliases(rig)
+        event = {
+            "id": nid(), "at": iso(), "action": "rig.warehouse_transfer",
+            "user_name": user["name"], "user_id": user["id"], "from_warehouse": source,
+            "to_warehouse": body.to_warehouse, "reason": body.reason.strip(), "aliases": aliases,
+        }
+        result = await db.rigs.update_one(
+            {"id": rig_id, "warehouse_id": source, "updated_at": rig.get("updated_at")},
+            {"$set": {
+                "warehouse_id": body.to_warehouse, "updated_at": event["at"],
+                "supervisor_id": None, "senior_driller_id": None,
+                "warehouse_transfers": [*rig.get("warehouse_transfers", []), event],
+            }},
+        )
+        if not result.modified_count:
+            raise HTTPException(409, "Rig changed. Refresh and review the transfer again.")
         return await db.rigs.find_one({"id": rig_id}, NOPROJ)
 
     @api.get("/rig-supervisors")
@@ -234,23 +271,40 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
             query["warehouse_id"] = user.get("warehouse_id")
         return await db.users.find(query, {"_id": 0, "id": 1, "name": 1, "warehouse_id": 1}).sort("name", 1).to_list(200)
 
+    async def rig_history_aliases(rig):
+        linked = await db.equipment.find_one({"rig_id": rig["id"]}, {"identifier": 1, "legion_id": 1})
+        numbers = rig_numbers(rig, linked or {})
+        others = await db.rigs.find({"warehouse_id": rig.get("warehouse_id")}, NOPROJ).to_list(1000)
+        claimed = {value.casefold() for other in others if other["id"] != rig["id"] for value in rig_numbers(other, {})}
+        legacy = [value for value in numbers if value.casefold() not in claimed]
+        return numbers, legacy
+
     @api.get("/rig-accounts/{rig_id}")
     async def rig_account(rig_id: str, user=Depends(current_user)):
         rig = await rig_for(rig_id, user)
-        linked = await db.equipment.find_one({"rig_id": rig_id}, {"identifier": 1, "legion_id": 1})
-        numbers = rig_numbers(rig, linked or {})
-        others = await db.rigs.find({"warehouse_id": rig.get("warehouse_id")}, NOPROJ).to_list(1000)
-        claimed = {value.casefold() for other in others if other["id"] != rig_id for value in rig_numbers(other, {})}
-        legacy = [value for value in numbers if value.casefold() not in claimed]
-        query = {"warehouse_id": rig.get("warehouse_id"), "$or": [{"rig_id": rig_id}, {"rig_id": {"$in": [None, ""]}, "rig_number": {"$in": legacy}}]}
-        trips = await db.trips.find(query, {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", -1).to_list(100)
-        upcoming = await db.trips.find({**query, "end_date": {"$gte": iso()[:10]}, "status": {"$nin": ["cancelled", "rejected"]}}, {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", 1).to_list(100)
-        loans = await db.equipment_loans.find(query, {"_id": 0, "id": 1, "equipment_id": 1, "equipment_code": 1, "equipment_name": 1, "driller_name": 1, "status": 1, "checkout_at": 1, "due_at": 1, "return_at": 1}).sort("checkout_at", -1).to_list(100)
-        requests = await db.stock_requests.find(query, {"_id": 0, "id": 1, "number": 1, "type": 1, "status": 1, "created_at": 1, "submitted_by_id": 1}).sort("created_at", -1).to_list(100)
-        movements = await db.movements.find(query, {"_id": 0, "id": 1, "at": 1, "type": 1, "sku": 1, "bin_code": 1, "delta": 1}).sort("at", -1).to_list(100)
+        numbers, legacy = await rig_history_aliases(rig)
+        transfers = rig.get("warehouse_transfers", [])
+        current = rig.get("warehouse_id")
+        warehouses = list(dict.fromkeys([current, *(entry["from_warehouse"] for entry in transfers)]))
+
+        def history_query(date_field):
+            return {"$or": [
+                {"warehouse_id": {"$in": warehouses}, "rig_id": rig_id},
+                {"warehouse_id": current, "rig_id": {"$in": [None, ""]}, "rig_number": {"$in": legacy}},
+                *({"warehouse_id": entry["from_warehouse"], "rig_id": {"$in": [None, ""]},
+                   "rig_number": {"$in": entry["aliases"]}, date_field: {"$lte": entry["at"]}}
+                  for entry in transfers if entry["aliases"]),
+            ]}
+
+        trips = await db.trips.find(history_query("start_date"), {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", -1).to_list(100)
+        upcoming = await db.trips.find({**history_query("start_date"), "end_date": {"$gte": iso()[:10]}, "status": {"$nin": ["cancelled", "rejected"]}}, {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", 1).to_list(100)
+        loans = await db.equipment_loans.find(history_query("checkout_at"), {"_id": 0, "id": 1, "equipment_id": 1, "equipment_code": 1, "equipment_name": 1, "driller_name": 1, "status": 1, "checkout_at": 1, "due_at": 1, "return_at": 1}).sort("checkout_at", -1).to_list(100)
+        requests = await db.stock_requests.find(history_query("created_at"), {"_id": 0, "id": 1, "number": 1, "type": 1, "status": 1, "created_at": 1, "submitted_by_id": 1}).sort("created_at", -1).to_list(100)
+        movements = await db.movements.find(history_query("at"), {"_id": 0, "id": 1, "at": 1, "type": 1, "sku": 1, "bin_code": 1, "delta": 1}).sort("at", -1).to_list(100)
         pallets = await db.pallet_allocations.find({"rig_id": rig_id}, NOPROJ).sort("updated_at", -1).to_list(200)
         crew = await db.users.find({"$or": [{"rig_id": rig_id}, {"rig_ids": rig_id}], "role": {"$in": list(RIG_ROLES)}, "active": True, "warehouse_id": rig.get("warehouse_id")}, {"_id": 0, "id": 1, "name": 1, "role": 1}).sort("name", 1).to_list(200)
         history = await db.audit_logs.find({"entity": "rig", "entity_id": rig_id}, {"_id": 0, "id": 1, "at": 1, "action": 1, "user_name": 1}).sort("at", -1).to_list(100)
+        history = sorted([*history, *transfers], key=lambda entry: entry.get("at", ""), reverse=True)[:100]
         allocated = await db.equipment.find({"allocation.kind": "rig", "allocation.rig_id": rig_id, "archived": {"$ne": True}}, {"_id": 0, "id": 1, "code": 1, "name": 1, "allocation": 1, "serial_number": 1}).sort("code", 1).to_list(500)
         return {"allocated_equipment": allocated, "rig": rig, "number_history": numbers, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
 
