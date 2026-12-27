@@ -36,22 +36,24 @@ import {
 } from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   root: { flex: 1, backgroundColor: c.surface },
   section: { gap: spacing.sm },
   typeBtn: {
     flex: 1,
-    minHeight: 72,
+    minHeight: d.primary,
+    flexDirection: "row",
     borderRadius: radius.md,
-    borderWidth: 2,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
+    gap: spacing.sm,
   },
   footer: {
     backgroundColor: c.surface,
     borderTopWidth: 1,
     borderTopColor: c.divider,
+    width: "100%", maxWidth: 1080, alignSelf: "center",
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
@@ -59,7 +61,7 @@ const useStyles = makeStyles((c) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    minHeight: 52,
+    minHeight: d.action,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: c.surfaceTertiary,
@@ -348,7 +350,7 @@ export default function NewRequest() {
       <KeyboardAwareScrollView
         bottomOffset={120}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl }}
+        contentContainerStyle={{ width: "100%", maxWidth: 1080, alignSelf: "center", padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl }}
       >
         {!!p.edit_id && <Card><Body>{editable ? (adjusting ? "Adjust this approved request and review the stock difference. Confirmation posts only that difference and keeps the original approval." : "Edit this pending request, then review your changes. Stock will not change until approval.") : "This request is no longer editable. Return to its details to view the latest status."}</Body><Body>Warehouse: {wh} · Type: {type}</Body></Card>}
         <Row>
@@ -362,19 +364,19 @@ export default function NewRequest() {
                 s.typeBtn,
                 {
                   borderColor: type === t ? colors.brandPrimary : colors.border,
-                  backgroundColor: type === t ? colors.brandPrimary : colors.surfaceSecondary,
+                  backgroundColor: type === t ? colors.selection : colors.surfaceSecondary,
                 },
               ]}
             >
               <Icon
                 name={t === "take" ? "arrow-up-bold-box" : "arrow-down-bold-box"}
-                size={28}
-                color={type === t ? colors.onBrandPrimary : colors.onSurface}
+                size={20}
+                color={type === t ? colors.onSelection : colors.onSurface}
               />
               <Body
                 style={{
                   fontWeight: "800",
-                  color: type === t ? colors.onBrandPrimary : colors.onSurface,
+                  color: type === t ? colors.onSelection : colors.onSurface,
                 }}
               >
                 {t === "take" ? "TAKE STOCK" : "RETURN STOCK"}
@@ -591,7 +593,7 @@ export default function NewRequest() {
                   <Body>
                     Bin {loc.bin_code} · {loc.qty} {prod.unit}
                   </Body>
-                  <Icon name="plus-circle" size={28} color={colors.brandPrimary} />
+                  <Icon name="plus-circle" size={20} color={colors.brandPrimary} />
                 </Pressable>
               ))}
             </View>

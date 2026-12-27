@@ -10,10 +10,10 @@ import { DidYouMean }                                                           
 import { Body, Card, ChipRow, EmptyState, ErrorState, H3, Header, Icon, Label, Loading, Mono, Row, StatusPill } from "component/ui"
 import { fonts, makeStyles, radius, spacing, useTheme }                                                         from "design/theme"
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   root  : { flex: 1, backgroundColor: c.surface },
-  search: { flexDirection: "row", alignItems: "center", backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.md, height: 56, gap: spacing.sm },
-  input : { flex: 1, color: c.onSurface, fontFamily: fonts.text, fontSize: 17, height: 56 },
+  search: { flexDirection: "row", alignItems: "center", backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.md, height: d.field, gap: spacing.sm },
+  input : { flex: 1, color: c.onSurface, fontFamily: fonts.text, fontSize: d.input, height: d.field },
   row   : { flexDirection: "row", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: c.divider },
   dot   : { width: 12, height: 12, borderRadius: 6, marginTop: 6 },
 }))

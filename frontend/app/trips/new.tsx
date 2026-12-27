@@ -18,10 +18,10 @@ import { makeStyles, radius, spacing, useTheme } from "design/theme"
 type Item = { product_id: string; sku: string; name: string; unit: string; qty: number }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   root: { flex: 1, backgroundColor: c.surface },
   footer: { backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.divider, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  result: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: c.surfaceTertiary, gap: spacing.md },
+  result: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: d.action, paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: c.surfaceTertiary, gap: spacing.md },
 }))
 
 export default function TripForm() {
