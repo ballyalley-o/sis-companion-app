@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { type ReactNode } from "react"
 import {
-  AccessibilityInfo,
   Animated,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   useWindowDimensions,
@@ -11,6 +9,7 @@ import {
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Button, H3, Label, Row } from "component/ui"
+import { usePanelMotion } from "design/motion"
 import { spacing, useTheme } from "design/theme"
 export function DetailDrawer({
   visible,
@@ -35,30 +34,7 @@ export function DetailDrawer({
   const { width } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const size = Math.min(width, 480)
-  const [progress] = useState(() => new Animated.Value(0))
-  const [mounted, setMounted] = useState(visible)
-  const reduced = useRef(false)
-  if (visible && !mounted) setMounted(true)
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      reduced.current = value
-    })
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
-      reduced.current = value
-    })
-    return () => subscription.remove()
-  }, [])
-  useEffect(() => {
-    const animation = Animated.timing(progress, {
-      toValue: visible ? 1 : 0,
-      duration: reduced.current ? 0 : visible ? 300 : 200,
-      useNativeDriver: Platform.OS !== "web",
-    })
-    animation.start(({ finished }) => {
-      if (finished && !visible) setMounted(false)
-    })
-    return () => animation.stop()
-  }, [visible, progress])
+  const { mounted, progress } = usePanelMotion(visible)
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
       <View style={{ flex: 1, alignItems: "flex-end" }}>

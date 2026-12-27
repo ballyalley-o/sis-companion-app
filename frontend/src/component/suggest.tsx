@@ -4,7 +4,7 @@ import { useApi } from "lib/hook"
 import { Body, Chip, Icon, Label, Row } from "component/ui"
 import { makeStyles, radius, spacing, useTheme } from "design/theme"
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   box: {
     gap: spacing.sm,
     padding: spacing.md,
@@ -15,7 +15,7 @@ const useStyles = makeStyles((c) => ({
   },
   item: {
     width: 150,
-    minHeight: 84,
+    minHeight: d.primary + 8,
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: c.surfaceSecondary,

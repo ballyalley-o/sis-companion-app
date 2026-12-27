@@ -1,6 +1,6 @@
 # Accounts, appearance and settings
 
-Updated 7 December 2026 from the current source.
+Updated 27 December 2026 from the current source.
 
 ## Find your account and rig
 
@@ -24,7 +24,13 @@ or department; they select the rig or department when submitting a stock request
 
 ## Navigation and appearance
 
+Home groups the warehouse selector, shortcuts and key counts near the top. On desktop, low-stock alerts and recent movements sit side by side. On phones, scroll down to read both lists.
+
 On desktop, the left sidebar can collapse to icons. On phones, use the bottom navigation and More. More groups account and notification tools near the top, followed by orders, warehouse tools and settings.
+
+Desktop tables use compact rows. Select a sortable heading to change the order. In Stock, open **Filters & sort** to choose availability or a location, then select **Show results**. Choose **Reset filters** to clear the search and filters.
+
+Touch screens keep larger controls. Desktop dialogs open in the centre, while phone dialogs open from the bottom. Turn on reduced motion in your device settings to skip the transitions for dialogs, drawers and notifications.
 
 The floating notification and appearance controls stay accessible while scrolling Home. Appearance is also available in **More > Settings**. Choose System, Light or Dark; changing appearance does not change warehouse records.
 

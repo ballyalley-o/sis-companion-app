@@ -1,18 +1,7 @@
-import { SortControl } from "component/table/sort-control"
-import type { Sort } from "component/table/sort"
-import { TabStrip } from "component/tab-strip"
-import { OrderTable } from "feature/order/component/order-table"
-import { orderTitle, dispatchLabel, orderAttention } from "feature/order/model/order-list"
 import { HelpLink } from "component/help-link"
-import { useFeatures } from "lib/feature"
-import { useState } from "react"
-import { FlatList, Pressable, View, useWindowDimensions } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useRouter } from "expo-router"
-import { isRegionalManager, isStaff, useAuth } from "state/auth"
-import { useApi, fmtDate } from "lib/hook"
-import { Order, OrderStatus, ORDER_STATUS, orderStatus } from "lib/type/order"
-import { PATH } from "route/path"
+import { TabStrip } from "component/tab-strip"
+import type { Sort } from "component/table/sort"
+import { SortControl } from "component/table/sort-control"
 import {
   Body,
   Button,
@@ -28,8 +17,19 @@ import {
   Row,
   StatusPill,
 } from "component/ui"
-import { spacing, useTheme } from "design/theme"
 import { usesNativeTab } from "config/navigation"
+import { spacing, useTheme } from "design/theme"
+import { useRouter } from "expo-router"
+import { OrderTable } from "feature/order/component/order-table"
+import { dispatchLabel, orderAttention, orderTitle } from "feature/order/model/order-list"
+import { useFeatures } from "lib/feature"
+import { fmtDate, useApi } from "lib/hook"
+import { ORDER_STATUS, Order, OrderStatus, orderStatus } from "lib/type/order"
+import { useState } from "react"
+import { FlatList, Pressable, View, useWindowDimensions } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { PATH } from "route/path"
+import { isRegionalManager, isStaff, useAuth } from "state/auth"
 
 export default function OrderScreen() {
   const features = useFeatures()
@@ -37,7 +37,8 @@ export default function OrderScreen() {
   const { user } = useAuth()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const desktop = useWindowDimensions().width >= 1000
+  const { width } = useWindowDimensions()
+  const desktop = width >= 1000
   const openOrder = (order: Order) =>
     router.push({ pathname: PATH.ORDER_DETAIL, params: { id: order.id } })
   const [search, setSearch] = useState("")
@@ -49,9 +50,13 @@ export default function OrderScreen() {
     setSort(value)
     setPage(1)
   }
-  const path = `/orders?page=${page}&sort=${sort.key}&direction=${sort.direction}&q=${encodeURIComponent(search)}&status=${status}${warehouse ? `&warehouse_id=${warehouse}` : ""}`
+  const path = `/orders?page=${page}&sort=${sort.key}&direction=${
+    sort.direction
+  }&q=${encodeURIComponent(search)}&status=${status}${
+    warehouse ? `&warehouse_id=${warehouse}` : ""
+  }`
   const q = useApi<{ items: Order[]; total: number; has_more: boolean }>(
-    isStaff(user) ? path : null,
+    isStaff(user) ? path : null
   )
   if (!isStaff(user))
     return (
@@ -71,11 +76,11 @@ export default function OrderScreen() {
           paddingBottom: (usesNativeTab ? insets.bottom : 0) + spacing.xl,
           gap: spacing.md,
           width: "100%",
-          maxWidth: 1300,
+          maxWidth: 1520,
           alignSelf: "center",
         }}
         ListHeaderComponent={
-          <View style={{ gap: spacing.lg, marginBottom: spacing.md }}>
+          <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
             <Row style={{ flexWrap: "wrap", justifyContent: "space-between" }}>
               <View>
                 <Row style={{ justifyContent: "space-between" }}>
@@ -85,30 +90,41 @@ export default function OrderScreen() {
               </View>
               <Button title="New order" icon="plus" onPress={() => router.push(PATH.ORDER_NEW)} />
             </Row>
-            <Field
-              label="Find order"
-              value={search}
-              onChangeText={(value) => {
-                setSearch(value)
-                setPage(1)
+            <View
+              style={{
+                flexDirection: desktop ? "row" : "column",
+                alignItems: desktop ? "center" : "stretch",
+                gap: spacing.sm,
               }}
-              placeholder="Order no., customer, rig or manifest"
-            />
-            {!isRegionalManager(user) && (
-              <ChipRow
-                testIDPrefix="order-warehouse"
-                value={warehouse}
-                onChange={(value) => {
-                  setWarehouse(value)
-                  setPage(1)
-                }}
-                options={[
-                  { value: "", label: "All warehouses" },
-                  { value: "QLD", label: "QLD" },
-                  { value: "NSW", label: "NSW" },
-                ]}
-              />
-            )}
+            >
+              <View style={desktop && { flex: 1 }}>
+                <Field
+                  accessibilityLabel="Find order"
+                  value={search}
+                  onChangeText={(value) => {
+                    setSearch(value)
+                    setPage(1)
+                  }}
+                  placeholder="Order no., customer, rig or manifest"
+                />
+              </View>
+              {!isRegionalManager(user) && (
+                <ChipRow
+                  inset={0}
+                  testIDPrefix="order-warehouse"
+                  value={warehouse}
+                  onChange={(value) => {
+                    setWarehouse(value)
+                    setPage(1)
+                  }}
+                  options={[
+                    { value: "", label: width < 380 ? "All" : "All warehouses" },
+                    { value: "QLD", label: "QLD" },
+                    { value: "NSW", label: "NSW" },
+                  ]}
+                />
+              )}
+            </View>
             <TabStrip
               testIDPrefix="order-status"
               value={status}

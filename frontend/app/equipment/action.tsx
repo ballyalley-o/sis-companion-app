@@ -46,12 +46,12 @@ const CONDITIONS = [
   { value: "damaged", label: "Damaged", icon: "hammer-wrench" as const },
 ]
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   root: { flex: 1, backgroundColor: c.surface },
   cond: {
     flex: 1,
     minWidth: 100,
-    minHeight: 72,
+    minHeight: d.primary + 8,
     borderRadius: radius.md,
     borderWidth: 2,
     alignItems: "center",

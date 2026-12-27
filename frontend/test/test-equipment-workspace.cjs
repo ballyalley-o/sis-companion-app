@@ -118,6 +118,8 @@ async function main() {
   find(tree, 'Button', props => props.title === 'Next').onPress()
   render()
   assert.ok(recordUrl.includes('page=2'))
+  find(tree, 'Button', props => props.title === 'Files').onPress()
+  tree = render()
   find(tree, 'Button', props => props.title === 'Export Excel').onPress()
   assert.equal(push.at(-1), PATH.EXPORT)
   find(tree, 'Button', props => props.title === 'Add equipment').onPress()

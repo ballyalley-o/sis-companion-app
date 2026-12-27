@@ -96,7 +96,7 @@ export function EquipmentCreate({
         )}
         <View
           testID="equipment-create-field-grid"
-          style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.lg }}
         >
           {(
             [
@@ -150,7 +150,6 @@ export function EquipmentCreate({
                     testID={`equipment-create-${key}`}
                     label={label}
                     value={draft[key] || ""}
-                    style={desktop ? { minHeight: 44, fontSize: 15 } : undefined}
                     maxLength={key === "code" ? 100 : 160}
                     onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
                   />

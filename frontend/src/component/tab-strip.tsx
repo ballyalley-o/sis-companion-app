@@ -1,6 +1,6 @@
 import { useRef, type ComponentRef } from "react"
 import { Platform, Pressable, ScrollView, Text, View } from "react-native"
-import { fonts, useTheme } from "design/theme"
+import { fonts, radius, useDensity, useTheme } from "design/theme"
 
 type Option<T> = { label: string; value: T; badge?: number }
 export function TabStrip<T extends string>({
@@ -15,6 +15,7 @@ export function TabStrip<T extends string>({
   testIDPrefix: string
 }) {
   const { colors } = useTheme()
+  const d = useDensity()
   const tabs = useRef<Record<string, ComponentRef<typeof View> | null>>({})
   return (
     <View
@@ -27,7 +28,7 @@ export function TabStrip<T extends string>({
         horizontal
         showsHorizontalScrollIndicator={false}
         style={{ flexGrow: 0 }}
-        contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 4, alignItems: "stretch" }}
+        contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 3, alignItems: "stretch" }}
       >
         <View accessibilityRole="tablist" style={{ flexDirection: "row" }}>
           {options.map((option, index) => {
@@ -66,13 +67,13 @@ export function TabStrip<T extends string>({
                     }
                   : {})}
                 style={({ hovered, pressed }) => ({
-                  minHeight: 46,
-                  paddingHorizontal: 20,
+                  minHeight: d.tab,
+                  paddingHorizontal: d.inset,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 8,
-                  borderTopLeftRadius: 8,
-                  borderTopRightRadius: 8,
+                  borderTopLeftRadius: radius.md,
+                  borderTopRightRadius: radius.md,
                   borderWidth: 1,
                   borderColor: selected ? colors.border : "transparent",
                   borderBottomWidth: 0,
@@ -99,9 +100,9 @@ export function TabStrip<T extends string>({
                 <Text
                   style={{
                     fontFamily: fonts.text,
-                    fontSize: 15,
+                    fontSize: d.body,
                     color: selected ? colors.onSurface : colors.muted,
-                    fontWeight: selected ? "600" : "400",
+                    fontWeight: selected ? "700" : "500",
                   }}
                 >
                   {option.label}

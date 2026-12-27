@@ -21,15 +21,15 @@ type PurchaseOrderRecord = {
   warehouse_id: string | null; mode: string; lines: OrderLine[]; remaining_units: number | null
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   root: { flex: 1, backgroundColor: c.surface },
   content: { width: "100%", maxWidth: 1520, alignSelf: "center", padding: spacing.xl, gap: spacing.lg },
   heading: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
   panel: { backgroundColor: c.surfaceSecondary, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, padding: spacing.lg, gap: spacing.md },
   searchRow: { gap: spacing.md },
-  result: { minHeight: 68, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, padding: spacing.md, backgroundColor: c.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border },
+  result: { minHeight: d.action, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, padding: spacing.md, backgroundColor: c.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border },
   tableHeader: { flexDirection: "row", paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: c.border, gap: spacing.sm },
-  tableRow: { flexDirection: "row", alignItems: "center", minHeight: 78, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: c.divider, gap: spacing.sm },
+  tableRow: { flexDirection: "row", alignItems: "center", minHeight: d.primary + 8, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: c.divider, gap: spacing.sm },
   qtyButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: radius.sm, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary },
   count: { minWidth: 44, textAlign: "center", fontFamily: fonts.display, fontSize: 26, color: c.onSurface },
 }))

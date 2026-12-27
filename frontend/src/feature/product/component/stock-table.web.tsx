@@ -1,7 +1,8 @@
+import { useTableStyle } from "design/table"
 import { SortHeader } from "component/table/sort-header"
 import type { Sort } from "component/table/sort"
-import { StockProduct, stockLocation, stockQuantity } from "feature/product/model/stock-list"
-import { fonts, useTheme } from "design/theme"
+import { StockProduct, stockLocation, stockQuantity, stockState } from "feature/product/model/stock-list"
+import { useTheme } from "design/theme"
 
 export function StockTable({
   products,
@@ -16,31 +17,15 @@ export function StockTable({
   warehouse: string
   onOpen: (product: StockProduct) => void
 }) {
+  const { frame, table, header, cell } = useTableStyle()
   const { colors } = useTheme()
-  const cell = {
-    padding: "8px 12px",
-    borderBottom: `1px solid ${colors.border}`,
-    textAlign: "left" as const,
-    verticalAlign: "top" as const,
-    overflowWrap: "anywhere" as const,
-  }
   return (
     <div
       data-testid="stock-table-scroll"
-      style={{ width: "100%", overflow: "auto", maxHeight: "65vh" }}
+      style={{ ...frame, maxHeight: "100%", minHeight: 0 }}
     >
-      <table
-        aria-label="Warehouse stock"
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          tableLayout: "fixed",
-          color: colors.onSurface,
-          fontFamily: `${fonts.text}, sans-serif`,
-          fontSize: 14,
-        }}
-      >
-        <thead style={{ background: colors.surfaceTertiary }}>
+      <table className="sis-grid" aria-label="Warehouse stock" style={{ ...table, minWidth: 720 }}>
+        <thead>
           <tr>
             {["Product", "SKU", "Location", "Available", "Status"].map((label, index) => (
               <th
@@ -54,11 +39,7 @@ export function StockTable({
                     : "none"
                 }
                 style={{
-                  ...cell,
-                  position: "sticky",
-                  top: 0,
-                  zIndex: 1,
-                  background: colors.surfaceTertiary,
+                  ...header,
                   width: ["30%", "15%", "27%", "13%", "15%"][index],
                 }}
               >
@@ -79,6 +60,7 @@ export function StockTable({
         <tbody>
           {products.map((product) => {
             const qty = stockQuantity(product, warehouse)
+            const tone = qty === 0 ? colors.error : qty <= product.reorder_level ? colors.warning : colors.success
             return (
               <tr key={product.id} data-testid={`product-row-${product.sku}`}>
                 <td style={cell}>
@@ -88,11 +70,10 @@ export function StockTable({
                       background: "none",
                       border: 0,
                       padding: 0,
-                      color: colors.onSurface,
                       font: "inherit",
                       fontWeight: 700,
                       textAlign: "left",
-                      textDecoration: "underline",
+                      color: colors.info,
                       cursor: "pointer",
                       overflowWrap: "anywhere",
                     }}
@@ -105,17 +86,11 @@ export function StockTable({
                 <td style={cell}>
                   {qty} {product.unit}
                 </td>
-                <td
-                  style={{
-                    ...cell,
-                    color: qty <= product.reorder_level ? colors.error : colors.onSurface,
-                  }}
-                >
-                  {qty === 0
-                    ? "Out of stock"
-                    : qty <= product.reorder_level
-                      ? "Low stock"
-                      : "In stock"}
+                <td style={cell}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: tone }}>
+                    <span aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: tone }} />
+                    {stockState(product, warehouse)}
+                  </span>
                 </td>
               </tr>
             )

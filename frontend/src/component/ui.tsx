@@ -3,44 +3,45 @@ import { warehouseOptions } from "config/warehouse"
 import { HelpLink } from "component/help-link"
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
-  AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleProp, Text, TextInput, TextInputProps,
+  ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleProp, Text, TextInput, TextInputProps,
   TextStyle, View, ViewStyle, useWindowDimensions,
 } from "react-native"
 import { MaterialDesignIcons }                                       from "@react-native-vector-icons/material-design-icons"
 import * as Haptics                                                  from "expo-haptics"
 import { useRouter }                                                 from "expo-router"
 import { useSafeAreaInsets }                                         from "react-native-safe-area-context"
-import { fonts, makeStyles, radius, spacing, ThemeColors, useTheme } from "design/theme"
+import { transition, usePanelMotion, useReducedMotion } from "design/motion"
+import { breakpoint, fonts, makeStyles, motion, useDensity, radius, spacing, ThemeColors, useTheme } from "design/theme"
 
 export const Icon = MaterialDesignIcons
 export type IconName = React.ComponentProps<typeof MaterialDesignIcons>["name"]
 
-const useStyles = makeStyles((c) => ({
-  h1       : { fontFamily: fonts.display, fontSize: 32, color: c.onSurface, letterSpacing: 0.5, textTransform: "uppercase" },
-  h2       : { fontFamily: fonts.display, fontSize: 24, color: c.onSurface, letterSpacing: 0.5, textTransform: "uppercase" },
-  h3       : { fontFamily: fonts.displaySemi, fontSize: 20, color: c.onSurface, letterSpacing: 0.3 },
-  body     : { fontFamily: fonts.text, fontSize: 15, flexShrink: 1, color: c.onSurfaceSecondary },
-  label    : { fontFamily: fonts.text, fontSize: 12, flexShrink: 1, color: c.muted, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "700" },
-  mono     : { fontFamily: fonts.displaySemi, fontSize: 18, color: c.onSurfaceSecondary, letterSpacing: 1 },
-  btn      : { minHeight: 48, borderRadius: radius.md, paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  btnLg    : { minHeight: 60 },
-  btnText  : { fontFamily: fonts.display, fontSize: 18, flexShrink: 1, textAlign: "center", letterSpacing: 1, textTransform: "uppercase" },
-  card     : { backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: spacing.md },
-  pill     : { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, height: 26, borderRadius: radius.sm, alignSelf: "flex-start" },
-  pillText : { fontFamily: fonts.text, fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
-  chip     : { minHeight: 40, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1.5, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  chipText : { fontFamily: fonts.text, fontSize: 14, fontWeight: "700" },
-  input    : { minHeight: 48, backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.lg, color: c.onSurface, fontFamily: fonts.text, fontSize: 16 },
+const useStyles = makeStyles((c, d) => ({
+  h1       : { fontFamily: fonts.display, fontSize: d.title, color: c.onSurface, letterSpacing: 0.3, textTransform: "uppercase" },
+  h2       : { fontFamily: fonts.display, fontSize: d.heading, color: c.onSurface, letterSpacing: 0.2, textTransform: "uppercase" },
+  h3       : { fontFamily: fonts.displaySemi, fontSize: d.section, color: c.onSurface, letterSpacing: 0.2 },
+  body     : { fontFamily: fonts.text, fontSize: d.body, flexShrink: 1, color: c.onSurfaceSecondary },
+  label    : { fontFamily: fonts.text, fontSize: d.label, flexShrink: 1, color: c.muted, letterSpacing: 0.6, textTransform: "uppercase", fontWeight: "700" },
+  mono     : { fontFamily: fonts.displaySemi, fontSize: d.code, color: c.onSurfaceSecondary, letterSpacing: 0.5, fontVariant: ["tabular-nums"] },
+  btn      : { minHeight: d.action, borderRadius: radius.md, paddingHorizontal: d.inset, paddingVertical: 4, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  btnLg    : { minHeight: d.primary },
+  btnText  : { fontFamily: fonts.text, fontWeight: "700", fontSize: d.body, flexShrink: 1, textAlign: "center" },
+  card     : { backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: d.inset },
+  pill     : { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, paddingVertical: 2, minHeight: d.badge, maxWidth: "100%", borderRadius: radius.md, alignSelf: "flex-start" },
+  pillText : { fontFamily: fonts.text, flexShrink: 1, fontSize: 11, fontWeight: "700" },
+  chip     : { minHeight: d.chip, paddingHorizontal: d.inset, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  chipText : { fontFamily: fonts.text, fontSize: d.body, fontWeight: "600" },
+  input    : { minHeight: d.field, backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, paddingHorizontal: d.inset, paddingVertical: 5, color: c.onSurface, fontFamily: fonts.text, fontSize: d.input },
   header   : { backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.divider, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.md },
-  iconBtn  : { width: 44, height: 44, borderRadius: radius.md, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.border },
+  iconBtn  : { width: d.action, height: d.action, borderRadius: radius.md, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.border },
   center   : { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
-  toast    : { position: "absolute", left: spacing.lg, right: spacing.lg, borderRadius: radius.md, padding: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md },
-  toastText: { flex: 1, fontFamily: fonts.text, fontSize: 15, fontWeight: "700" },
-  sheetBg  : { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
+  toast    : { position: "absolute", alignSelf: "center", width: "94%", maxWidth: 480, borderRadius: radius.md, padding: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md },
+  toastText: { flex: 1, fontFamily: fonts.text, fontSize: d.body, fontWeight: "700" },
+  reveal   : { position: "absolute", right: 0, top: 0, bottom: 0, width: d.field, minHeight: d.field, alignItems: "center", justifyContent: "center" },
   sheet    : { backgroundColor: c.surfaceSecondary, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.lg, gap: spacing.md, borderTopWidth: 1, borderColor: c.borderStrong },
   stepper  : { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  stepBtn  : { width: 52, height: 52, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.borderStrong },
-  stepVal  : { minWidth: 64, height: 52, textAlign: "center", fontFamily: fonts.display, fontSize: 28, color: c.onSurface, backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border },
+  stepBtn  : { width: d.action, height: d.action, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.borderStrong },
+  stepVal  : { minWidth: 56, height: d.action, paddingVertical: 0, textAlign: "center", fontFamily: fonts.text, fontWeight: "700", fontSize: d.input, color: c.onSurface, backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong },
 }))
 
 type   TP          = { children: React.ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number; testID?: string }
@@ -68,6 +69,7 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
 }) {
   const s = useStyles()
   const { colors } = useTheme()
+  const d = useDensity()
   const v = variantColors(colors, variant)
   const off = disabled || loading
   return (
@@ -77,20 +79,21 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
       accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading) }}
       disabled={off}
       onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); onPress() }}
-      style={({ pressed }) => [s.btn, large && s.btnLg, { backgroundColor: v.bg, borderWidth: 2, borderColor: v.bd, opacity: off ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }, compact && { minHeight: 34, paddingVertical: 5, paddingHorizontal: 10, borderWidth: 1, gap: 5 }, style]}
+      style={({ pressed }) => [s.btn, large && s.btnLg, { backgroundColor: v.bg, borderWidth: 1, borderColor: v.bd, opacity: off ? 0.45 : pressed ? 0.76 : 1 }, compact && { minHeight: d.compact, paddingVertical: 2, paddingHorizontal: 7, gap: 4 }, style]}
     >
-      {loading ? <ActivityIndicator color={v.fg} /> : icon ? <Icon name={icon} size={large ? 28 : 22} color={v.fg} /> : null}
-      <Text style={[s.btnText, { color: v.fg }, large && { fontSize: 24 }, compact && { fontSize: 12, fontFamily: fonts.text, letterSpacing: 0 }]}>{title}</Text>
+      {loading ? <ActivityIndicator color={v.fg} /> : icon ? <Icon name={icon} size={compact ? 16 : d.icon} color={v.fg} /> : null}
+      <Text style={[s.btnText, { color: v.fg }, large && { fontSize: d.body + 1 }, compact && { fontSize: 12 }]}>{title}</Text>
     </Pressable>
   )
 }
 
-export function IconButton({ icon, onPress, testID, badge }: { icon: IconName; onPress: () => void; testID?: string; badge?: number }) {
+export function IconButton({ icon, label, onPress, testID, badge }: { icon: IconName; label?: string; onPress: () => void; testID?: string; badge?: number }) {
   const s = useStyles()
+  const d = useDensity()
   const { colors } = useTheme()
   return (
-    <Pressable testID={testID} onPress={event => { event.stopPropagation(); onPress() }} hitSlop={6} style={({ pressed }) => [s.iconBtn, pressed && { opacity: 0.6 }]}>
-      <Icon name={icon} size={24} color={colors.onSurface} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label || icon.replaceAll("-", " ")} testID={testID} onPress={event => { event.stopPropagation(); onPress() }} hitSlop={6} style={({ pressed }) => [s.iconBtn, pressed && { opacity: 0.6 }]}>
+      <Icon name={icon} size={d.icon} color={colors.onSurface} />
       {!!badge && (
         <View style={{ position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
           <Text style={{ color: colors.onError, fontSize: 11, fontWeight: "800" }}>{badge > 99 ? "99+" : badge}</Text>
@@ -104,7 +107,7 @@ export function Card({ children, style, onPress, testID }: { children: React.Rea
   const s = useStyles()
   if (!onPress) return <View testID={testID} style={[s.card, style]}>{children}</View>
   return (
-    <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [s.card, style, pressed && { opacity: 0.75, transform: [{ scale: 0.99 }] }]}>
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={({ pressed }) => [s.card, style, pressed && { opacity: 0.75 }]}>
       {children}
     </Pressable>
   )
@@ -147,10 +150,12 @@ export function StatusPill({ status, label, testID }: { status: string; label?: 
   const s = useStyles()
   const { colors } = useTheme()
   const m = STATUS[status] || STATUS.cancelled
+  const toned = m.on !== "onSurfaceTertiary" && m.on !== "onBrandTertiary"
+  const ink = colors[toned ? m.key : m.on]
   return (
-    <View testID={testID} style={[s.pill, { backgroundColor: colors[m.key] }]}>
-      <Icon name={m.icon} size={13} color={colors[m.on]} />
-      <Text style={[s.pillText, { color: colors[m.on] }]}>{label || m.label || status.replace("_", " ")}</Text>
+    <View testID={testID} style={[s.pill, { backgroundColor: toned ? `${ink}1a` : colors[m.key] }]}>
+      <Icon name={m.icon} size={13} color={ink} />
+      <Text style={[s.pillText, { color: ink }]}>{label || m.label || status.replace("_", " ")}</Text>
     </View>
   )
 }
@@ -160,18 +165,18 @@ export function Chip({ label, selected, onPress, testID }: { label: string; sele
   const { colors } = useTheme()
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }}
-      style={[s.chip, { backgroundColor: selected ? colors.selection : colors.surfaceSecondary, borderColor: selected ? colors.borderStrong : colors.borderStrong }]}>
+      style={[s.chip, { backgroundColor: selected ? colors.selection : colors.surfaceSecondary, borderColor: selected ? colors.borderStrong : colors.border }]}>
       <Text style={[s.chipText, { color: selected ? colors.onSelection : colors.onSurfaceSecondary }]}>{label}</Text>
     </Pressable>
   )
 }
 
-export function ChipRow<T extends string>({ options, value, onChange, testIDPrefix }: {
-  options: { label: string; value: T }[]; value: T; onChange: (v: T) => void; testIDPrefix: string
+export function ChipRow<T extends string>({ options, value, onChange, testIDPrefix, inset = spacing.lg }: {
+  options: { label: string; value: T }[]; value: T; onChange: (v: T) => void; testIDPrefix: string; inset?: number
 }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, minHeight: 48 }}
-      contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, alignItems: "center" }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
+      contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: inset, paddingVertical: 2, alignItems: "center" }}>
       {options.map((o) => (
         <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} testID={`${testIDPrefix}-${o.value}`} />
       ))}
@@ -200,13 +205,13 @@ export function Field({ label, style, passwordToggleTestID, ...props }: TextInpu
     spellCheck={isPassword ? false : props.spellCheck}
     onFocus={(e) => { setFocus(true); props.onFocus?.(e) }}
     onBlur={(e) => { setFocus(false); props.onBlur?.(e) }}
-    style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 80, paddingTop: 10, textAlignVertical: "top" }, style, isPassword && { paddingRight: 64 }]}
+    style={[s.input, focus && { borderColor: colors.brandPrimary }, props.multiline && { minHeight: 68, paddingTop: 8, textAlignVertical: "top" }, style, isPassword && { paddingRight: 48 }]}
   />
-  return <View style={{ gap: spacing.sm }}>
+  return <View style={{ gap: spacing.xs }}>
     {label ? <Label>{label}</Label> : null}
     {isPassword ? <View style={{ position: "relative" }}>
       {input}
-      <Pressable testID={passwordToggleTestID || `${props.testID || label?.toLowerCase().replace(/\s+/g, "-") || "password"}-toggle-password`} accessibilityRole="button" accessibilityLabel={`${revealed ? "Hide" : "Show"} ${label?.toLowerCase() || "password"}`} accessibilityState={{ selected: revealed, disabled: props.editable === false }} disabled={props.editable === false} onPress={event => { event.stopPropagation(); setRevealed(value => !value) }} style={{ position: "absolute", right: 4, top: 0, bottom: 0, minHeight: 44, width: 48, alignItems: "center", justifyContent: "center" }}>
+      <Pressable testID={passwordToggleTestID || `${props.testID || label?.toLowerCase().replace(/\s+/g, "-") || "password"}-toggle-password`} accessibilityRole="button" accessibilityLabel={`${revealed ? "Hide" : "Show"} ${label?.toLowerCase() || "password"}`} accessibilityState={{ selected: revealed, disabled: props.editable === false }} disabled={props.editable === false} onPress={event => { event.stopPropagation(); setRevealed(value => !value) }} style={s.reveal}>
         <Icon name={revealed ? "eye-off" : "eye"} size={22} color={colors.muted} />
       </Pressable>
     </View> : input}
@@ -220,12 +225,12 @@ export function Stepper({ value, onChange, min = 1, max = 9999, testID, fullWidt
   return (
     <View style={[s.stepper, { maxWidth: "100%", flexShrink: 1 }, fullWidth && { width: "100%" }]}>
       <Pressable testID={`${testID}-minus`} style={s.stepBtn} onPress={() => onChange(Math.max(min, value - 1))}>
-        <Icon name="minus" size={26} color={colors.onSurface} />
+        <Icon name="minus" size={20} color={colors.onSurface} />
       </Pressable>
       <TextInput testID={`${testID}-input`} style={[s.stepVal, { width: 64, flexShrink: 1 }, fullWidth && { flex: 1, minWidth: 0 }]} keyboardType="number-pad" value={String(value)}
         onChangeText={(t) => { const n = parseInt(t.replace(/\D/g, ""), 10); onChange(isNaN(n) ? min : Math.min(max, Math.max(min, n))) }} />
       <Pressable testID={`${testID}-plus`} style={s.stepBtn} onPress={() => onChange(Math.min(max, value + 1))}>
-        <Icon name="plus" size={26} color={colors.onSurface} />
+        <Icon name="plus" size={20} color={colors.onSurface} />
       </Pressable>
     </View>
   )
@@ -264,7 +269,7 @@ export function EmptyState({ icon = "check-decagram", title, text, testID = "emp
   const { colors } = useTheme()
   return (
     <View style={[s.center, { paddingVertical: spacing.xxxl }]} testID={testID}>
-      <Icon name={icon} size={56} color={colors.muted} />
+      <Icon name={icon} size={36} color={colors.muted} />
       <H3 style={{ textAlign: "center" }}>{title}</H3>
       {text ? <Body style={{ textAlign: "center", color: colors.muted }}>{text}</Body> : null}
     </View>
@@ -276,7 +281,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   const { colors } = useTheme()
   return (
     <View style={s.center} testID="error-state">
-      <Icon name="alert-octagon" size={56} color={colors.error} />
+      <Icon name="alert-octagon" size={36} color={colors.error} />
       <Body style={{ textAlign: "center" }}>{message}</Body>
       <Button testID="retry-button" title="Retry" icon="refresh" onPress={onRetry} />
     </View>
@@ -288,42 +293,21 @@ export function Sheet({ visible, onClose, children, testID, maxWidth, header, fo
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const { height, width } = useWindowDimensions()
-  const [mounted, setMounted] = useState(visible)
-  const [progress] = useState(() => new Animated.Value(0))
-  const [reduced, setReduced] = useState(false)
-  useEffect(() => {
-    let active = true
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReduced(value) }).catch(() => {})
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced)
-    return () => { active = false; subscription.remove() }
-  }, [])
-
-  if (visible && !mounted) setMounted(true)
-
-  useEffect(() => {
-    const animation = Animated.timing(progress, {
-      toValue: visible ? 1 : 0,
-      duration: reduced ? 0 : visible ? 240 : 180,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: Platform.OS !== "web",
-    })
-    animation.start(({ finished }) => {
-      if (finished && !visible) setMounted(false)
-    })
-    return () => animation.stop()
-  }, [visible, progress, reduced])
+  const { mounted, progress } = usePanelMotion(visible)
+  const desktop = width >= breakpoint.desktop
 
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+      <View style={{ flex: 1, justifyContent: desktop ? "center" : "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.overlay, opacity: progress }}>
           <Pressable accessibilityLabel="Close dialog" onPress={onClose} style={{ flex: 1 }} />
         </Animated.View>
         <Animated.View testID={testID} accessibilityViewIsModal style={[s.sheet, {
-          width: "100%", maxWidth: width >= 1000 ? maxWidth : undefined, alignSelf: "center",
-          maxHeight: height - insets.top,
+          width: "100%", maxWidth: desktop ? maxWidth ?? 620 : undefined, alignSelf: "center",
+          ...(desktop && { borderWidth: 1, borderRadius: radius.lg }), opacity: progress,
+          maxHeight: height - insets.top - (desktop ? spacing.xxxl : 0),
           paddingBottom: insets.bottom + spacing.xl,
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
+          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [motion.offset, 0] }) }],
         }]}>
           {header}
           <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing.md }}>
@@ -347,14 +331,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets()
   const [t, setT] = useState<{ msg: string; kind: ToastKind } | null>(null)
   const [anim] = useState(() => new Animated.Value(0))
+  const reduced = useReducedMotion()
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+    anim.stopAnimation()
+  }, [anim])
   const show = useCallback((msg: string, kind: ToastKind = "success") => {
     setT({ msg, kind })
     Haptics.notificationAsync(kind === "error" ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success).catch(() => {})
-    Animated.spring(anim, { toValue: 1, useNativeDriver: true }).start()
+    transition(anim, true, reduced).start()
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => Animated.timing(anim, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => setT(null)), 3200)
-  }, [anim])
+    timer.current = setTimeout(() => transition(anim, false, reduced).start(({ finished }) => {
+      if (finished) setT(null)
+    }), 3200)
+  }, [anim, reduced])
   const bg = t?.kind === "error" ? colors.error : t?.kind === "info" ? colors.info : colors.success
   const fg = t?.kind === "error" ? colors.onError : t?.kind === "info" ? colors.onInfo : colors.onSuccess
   return (
@@ -362,7 +353,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {t && (
         <Animated.View testID="toast" pointerEvents="none"
-          style={[s.toast, { top: insets.top + spacing.sm, backgroundColor: bg, opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }] }]}>
+          style={[s.toast, { top: insets.top + spacing.sm, backgroundColor: bg, opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-motion.offset, 0] }) }] }]}>
           <Icon name={t.kind === "error" ? "alert-octagon" : "check-circle"} size={24} color={fg} />
           <Text testID="toast-message" style={[s.toastText, { color: fg }]}>{t.msg}</Text>
         </Animated.View>

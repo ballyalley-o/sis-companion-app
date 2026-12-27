@@ -7,9 +7,13 @@ const React=require('react')
 const exported={}
 const bank={}
 let active='',cursor=0,changed=false
+const { density } = require('./support/source.cjs').source('src/design/theme.ts', {
+ 'react-native':{Platform:{OS:'ios'}},'util/storage':{}
+})
 const palette={muted:'#666',brandPrimary:'#999'}
 const source=fs.readFileSync(path.join(__dirname,'../src/component/ui.tsx'),'utf8')
 vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:exported,require:name=>{
+ if(name==='design/motion')return {}
  if(name==='component/reason-suggestion')return {ReasonSuggestion:'ReasonSuggestion'}
  if(name==='component/help-link')return {HelpLink:'HelpLink'}
  if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
@@ -24,7 +28,7 @@ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleK
  if(name==='expo-haptics')return {}
  if(name==='expo-router')return {}
  if(name==='react-native-safe-area-context')return {}
- if(name==='design/theme')return {fonts:{},radius:{},spacing:{sm:8},makeStyles:factory=>()=>factory(palette),useTheme:()=>({colors:palette})}
+ if(name==='design/theme')return {fonts:{},radius:{},spacing:{sm:8},makeStyles:factory=>()=>factory(palette,density.touch),useTheme:()=>({colors:palette})}
  throw Error(name)
 }})
 function nodes(tree){if(Array.isArray(tree))return tree.flatMap(nodes);return React.isValidElement(tree)?[tree,...nodes(tree.props.children)]:[]}

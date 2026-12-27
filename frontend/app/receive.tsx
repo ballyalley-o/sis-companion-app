@@ -39,7 +39,7 @@ type Line = {
   qty: number
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   root: { flex: 1, backgroundColor: c.surface },
   footer: {
     backgroundColor: c.surface,
@@ -52,7 +52,7 @@ const useStyles = makeStyles((c) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    minHeight: 56,
+    minHeight: d.action,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: c.surfaceTertiary,

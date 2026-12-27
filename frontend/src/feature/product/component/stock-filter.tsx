@@ -1,7 +1,7 @@
-import { View } from "react-native"
 import { Button, ChipRow, Field, Label, Row } from "component/ui"
 import { spacing } from "design/theme"
 import { StockFilter as Filter } from "feature/product/model/stock-list"
+import { View } from "react-native"
 
 export function StockFilter({
   value,
@@ -15,6 +15,7 @@ export function StockFilter({
   return (
     <View style={{ gap: spacing.sm }} testID="stock-filter-tools">
       <ChipRow
+        inset={0}
         testIDPrefix="stock-availability"
         value={value.availability}
         onChange={(availability) => onChange({ ...value, availability })}
@@ -26,7 +27,7 @@ export function StockFilter({
         ]}
       />
       <Row style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
-        <View style={{ flex: 1, minWidth: 200 }}>
+        <View style={{ width: "100%" }}>
           <Field
             label="Filter by location"
             placeholder="Bin, yard or container"
@@ -34,9 +35,10 @@ export function StockFilter({
             onChangeText={(location) => onChange({ ...value, location })}
           />
         </View>
-        <View style={{ flex: 1, minWidth: 240, gap: spacing.sm }}>
+        <View style={{ width: "100%", gap: spacing.sm }}>
           <Label>Sort by</Label>
           <ChipRow
+            inset={0}
             testIDPrefix="stock-sort"
             value={value.sort}
             onChange={(sort) => onChange({ ...value, sort })}
@@ -49,9 +51,10 @@ export function StockFilter({
             ]}
           />
         </View>
-        <View style={{ gap: spacing.sm }}>
+        <View style={{ width: "100%", gap: spacing.sm }}>
           <Label>Sort order</Label>
           <ChipRow<"asc" | "desc">
+            inset={0}
             testIDPrefix="stock-direction"
             value={value.direction}
             onChange={(direction) => onChange({ ...value, direction })}

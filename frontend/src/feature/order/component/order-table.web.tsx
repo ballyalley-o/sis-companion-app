@@ -1,9 +1,10 @@
+import { useTableStyle } from "design/table"
 import { SortHeader } from "component/table/sort-header"
 import type { Sort } from "component/table/sort"
 import { Order, orderStatus } from "lib/type/order"
 import { fmtDate } from "lib/hook"
 import { StatusPill } from "component/ui"
-import { fonts, useTheme } from "design/theme"
+import { useTheme } from "design/theme"
 import { dispatchLabel, orderAttention, orderTitle } from "feature/order/model/order-list"
 
 export function OrderTable({
@@ -19,33 +20,16 @@ export function OrderTable({
   onOpen: (order: Order) => void
   onChangeStatus?: (order: Order) => void
 }) {
+  const { frame, table, header, cell } = useTableStyle()
   const { colors } = useTheme()
-  const cell = {
-    padding: "8px 12px",
-    borderBottom: `1px solid ${colors.border}`,
-    textAlign: "left" as const,
-    verticalAlign: "top" as const,
-    overflowWrap: "anywhere" as const,
-  }
-  const secondary = { color: colors.muted, fontSize: 12, marginTop: 5 }
+  const secondary = { color: colors.muted, fontSize: 12, marginTop: 2 }
   return (
     <div
       data-testid="order-table-scroll"
-      style={{ width: "100%", overflow: "auto", maxHeight: "65vh" }}
+      style={{ ...frame, maxHeight: "65vh" }}
     >
-      <table
-        aria-label="Order"
-        style={{
-          width: "100%",
-          minWidth: 1000,
-          tableLayout: "fixed",
-          borderCollapse: "collapse",
-          fontFamily: `${fonts.text}, sans-serif`,
-          fontSize: 14,
-          color: colors.onSurface,
-        }}
-      >
-        <thead style={{ background: colors.surfaceTertiary }}>
+      <table className="sis-grid" aria-label="Order" style={{ ...table, minWidth: 1000 }}>
+        <thead>
           <tr>
             {[
               "Order number",
@@ -76,12 +60,7 @@ export function OrderTable({
                     : "none"
                 }
                 style={{
-                  ...cell,
-                  position: "sticky",
-                  top: 0,
-                  zIndex: 1,
-                  background: colors.surfaceTertiary,
-                  whiteSpace: "nowrap",
+                  ...header,
                   width: ["18%", "18%", "10%", "11%", "17%", "13%", "13%"][index],
                 }}
               >
@@ -120,11 +99,10 @@ export function OrderTable({
                     border: 0,
                     padding: 0,
                     font: "inherit",
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: 800,
-                    color: colors.onSurface,
                     textAlign: "left",
-                    textDecoration: "underline",
+                    color: colors.info,
                     cursor: "pointer",
                   }}
                 >
@@ -153,7 +131,7 @@ export function OrderTable({
                   style={{
                     background: "none",
                     border: 0,
-                    padding: 4,
+                    padding: 0,
                     cursor: "pointer",
                     textAlign: "left",
                   }}
