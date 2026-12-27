@@ -34,7 +34,7 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../s
   if (name === 'expo-router') return { usePathname: () => currentPath }
   if (name === '@react-native-vector-icons/material-design-icons') return { MaterialDesignIcons: 'Icon' }
   if (name === 'config/global.config') return { GLOBAL: { get DOCUMENTATION_URL() { return base } } }
-  if (name === 'design/theme') return { useTheme: () => ({ colors: {} }) }
+  if (name === 'design/theme') return { useDensity: () => ({action: 44, icon: 21}), useTheme: () => ({ colors: {} }) }
   if (name === 'lib/tool/help') return tool
   throw Error(name)
  },
