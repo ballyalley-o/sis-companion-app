@@ -5,7 +5,7 @@ import { AppearanceShortcut } from "component/appearance-shortcut"
 import { PATH } from 'route/path'
 import { useState } from "react"
 import { Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native"
-import { useRouter } from "expo-router"
+import { useRouter, type Href } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { fmtDate, useApi } from "lib/hook"
 import { usesNativeTab } from "config/navigation"
@@ -32,7 +32,7 @@ function Tile({ icon, label, onPress, primary, testID, desktop }: { icon: IconNa
   const { colors } = useTheme()
   const wide = useWindowDimensions().width >= 1320
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={({ pressed }) => [s.tile, { flexBasis: desktop ? wide ? "12%" : "23%" : "46%", flexGrow: 1, minWidth: 0 }, primary && { backgroundColor: colors.selection, borderColor: colors.borderStrong }, pressed && { opacity: 0.75 }]}>
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={({ pressed }) => [s.tile, { flexBasis: desktop ? wide ? "11%" : "23%" : "46%", flexGrow: 1, minWidth: 0 }, primary && { backgroundColor: colors.selection, borderColor: colors.borderStrong }, pressed && { opacity: 0.75 }]}>
       <Icon name={icon} size={20} color={primary ? colors.brandPrimary : colors.onSurfaceSecondary} />
       <Body style={[s.tileText, primary && { color: colors.onSelection }]}>{label}</Body>
     </Pressable>
@@ -80,6 +80,7 @@ export default function Home() {
         <View style={s.grid}>
           <Tile desktop={desktop} testID="quick-scan-bin" icon="qrcode-scan" label="Scan bin" primary onPress={() => router.push(PATH.SCAN)} />
           <Tile desktop={desktop} testID="quick-search-stock" icon="magnify" label="Search stock" onPress={() => router.push(PATH.TAB_STOCK)} />
+          {staff && <Tile desktop={desktop} testID="quick-inventory-enquiry" icon="clipboard-search-outline" label="Inventory enquiry" onPress={() => router.push(PATH.INVENTORY_ENQUIRY as Href)} />}
           <Tile desktop={desktop} testID="quick-equipment" icon="tools" label="Equipment" onPress={() => router.push(PATH.TAB_EQUIPMENT)} />
           {staff && <Tile desktop={desktop} testID="quick-order" icon="clipboard-list-outline" label="Order" onPress={() => router.push(PATH.TAB_ORDER)} />}
           <Tile desktop={desktop} testID="quick-new-stock-request" icon="clipboard-plus-outline" label="New stock request" onPress={() => router.push(PATH.REQUEST_NEW)} />

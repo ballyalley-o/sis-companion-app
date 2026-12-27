@@ -51,6 +51,9 @@ export default function RigAccount() {
   const supervisors = useApi<any[]>(staff ? "/rig-supervisors" : null)
   const [tab, setTab] = useState("overview")
   const [edit, setEdit] = useState(false)
+  const [transfer, setTransfer] = useState(false)
+  const [destination, setDestination] = useState("")
+  const [reason, setReason] = useState("")
   const [location, setLocation] = useState("")
   const [seniorDriller, setSeniorDriller] = useState("")
   const [requestStatus, setRequestStatus] = useState("all")
@@ -67,6 +70,7 @@ export default function RigAccount() {
     try {
       await api(path, { method, body })
       setEdit(false)
+      setTransfer(false)
       await qc.invalidateQueries()
       toast(message)
     } catch (error) {
@@ -336,7 +340,10 @@ export default function RigAccount() {
                     {!d.history.length && empty("No rig account changes recorded yet.")}
                     {d.history.map((h: any) => (
                       <Card key={h.id}>
-                        <Body>{h.action.replaceAll("rig.", "").replaceAll("_", " ")}</Body>
+                        <Body>{h.action === "rig.warehouse_transfer"
+                          ? `Home warehouse moved from ${warehouseLabel(h.from_warehouse)} to ${warehouseLabel(h.to_warehouse)}`
+                          : h.action.replaceAll("rig.", "").replaceAll("_", " ")}</Body>
+                          {h.reason && <Body>{h.reason}</Body>}
                         <Label>
                           {h.user_name} · {fmtDate(h.at)}
                         </Label>
@@ -377,11 +384,18 @@ export default function RigAccount() {
             setWarehouse(value)
             setSupervisor("")
           }}
-          options={(isRegionalManager(user) ? [user?.warehouse_id || "QLD"] : warehouseIds).map(
+          options={(d?.rig.warehouse_id ? [d.rig.warehouse_id] : isRegionalManager(user) ? [user?.warehouse_id || "QLD"] : warehouseIds).map(
             (value) => ({ value, label: warehouseLabel(value) }),
           )}
         />
-        <Body>Existing configured rigs cannot be transferred between warehouses here.</Body>
+        {user?.role === "admin" && d?.rig.warehouse_id && (
+          <Button title="Transfer home warehouse" variant="secondary" disabled={busy} onPress={() => {
+            setDestination("")
+            setReason("")
+            setEdit(false)
+            setTransfer(true)
+          }} />
+        )}
         <Field
           testID="rig-current-location"
           label="Current location / job site"
@@ -460,6 +474,27 @@ export default function RigAccount() {
             )
           }
         />
+      </Sheet>
+      <Sheet visible={transfer} onClose={() => { if (!busy) setTransfer(false) }}>
+        <H3>Transfer {d?.rig ? rigLabel(d.rig) : "rig"}</H3>
+        <Body>Current home warehouse: {warehouseLabel(d?.rig.warehouse_id || "")}</Body>
+        <Label>New home warehouse</Label>
+        <ChipRow testIDPrefix="rig-transfer-destination" value={destination} onChange={setDestination} options={warehouseIds
+          .filter(site => site !== d?.rig.warehouse_id)
+          .map(site => ({ value: site, label: warehouseLabel(site) }))} />
+        <Field label="Reason for transfer" value={reason} onChangeText={setReason} maxLength={500} />
+        <Body>Past records keep their original warehouse. Stock, stored pallets and equipment stay at their recorded locations. Review crew access and reassign the rig’s managers after the move.</Body>
+        <Row>
+          <Button title="Cancel" variant="ghost" disabled={busy} onPress={() => setTransfer(false)} />
+          <Button title={destination ? `Confirm transfer to ${warehouseLabel(destination)}` : "Confirm transfer"}
+            loading={busy} disabled={!destination || !reason.trim()} onPress={() =>
+              mutate(`/rig-accounts/${id}/transfer`, "POST", {
+                from_warehouse: d.rig.warehouse_id,
+                to_warehouse: destination,
+                reason: reason.trim(),
+              }, "Rig home warehouse transferred")
+            } />
+        </Row>
       </Sheet>
     </View>
   )

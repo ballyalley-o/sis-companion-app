@@ -1,0 +1,191 @@
+import {
+  Body,
+  Button,
+  ChipRow,
+  ErrorState,
+  Field,
+  Header,
+  Icon,
+  IconButton,
+  Label,
+  Loading,
+  Row,
+  useToast,
+} from "component/ui"
+import { warehouseLabel, warehouseOptions } from "config/warehouse"
+import { spacing, useTheme } from "design/theme"
+import { Redirect } from "expo-router"
+import { printEnquiry } from "feature/enquiry/print"
+import { describe, reportHtml, types, type Item } from "feature/enquiry/report"
+import { useApi } from "lib/hook"
+import { useMemo, useState } from "react"
+import { FlatList, Pressable, View, useWindowDimensions } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { PATH } from "route/path"
+import { isRegionalManager, isStaff, useAuth } from "state/auth"
+
+const categories = [
+  { value: "", label: "All" },
+  ...Object.entries(types).map(([value, label]) => ({ value, label })),
+]
+
+export default function InventoryEnquiry() {
+  const { user } = useAuth()
+  const { colors } = useTheme()
+  const desktop = useWindowDimensions().width >= 900
+  const toast = useToast()
+  const insets = useSafeAreaInsets()
+  const [warehouse, setWarehouse] = useState("")
+  const [kind, setKind] = useState("")
+  const [text, setText] = useState("")
+  const [selected, setSelected] = useState<string[]>([])
+  const site = isRegionalManager(user) ? user.warehouse_id : warehouse
+  const scope = site ? warehouseLabel(site) : "All warehouses"
+  const path = "/inventory-enquiry" + (site ? "?warehouse_id=" + site : "")
+  const q = useApi<{ rows: Item[]; generated_at: string }>(isStaff(user) ? path : null)
+  const records = useMemo(() => q.data?.rows.map(describe) || [], [q.data])
+  const query = text.trim().toLowerCase()
+  const rows = records.filter((row) => (!kind || row.kind === kind) && row.search.includes(query))
+  const printRows = selected.length ? rows.filter((row) => selected.includes(row.id)) : rows
+  const date = q.data
+    ? new Date(q.data.generated_at).toLocaleString("en-AU", { timeZoneName: "short" })
+    : ""
+  if (!isStaff(user)) return <Redirect href={PATH.TAB_STOCK} />
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <Header
+        title="Inventory enquiry"
+        subtitle={scope}
+        right={
+          <IconButton icon="refresh" label="Refresh inventory" onPress={() => void q.refetch()} />
+        }
+      />
+      <FlatList
+        data={q.isError ? [] : rows}
+        keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl }}
+        ListHeaderComponent={
+          <View style={{ gap: spacing.md, paddingBottom: spacing.lg }}>
+            <Field
+              placeholder="Search name, code, serial, status or location"
+              accessibilityLabel="Search inventory"
+              value={text}
+              onChangeText={(value) => {
+                setText(value)
+                setSelected([])
+              }}
+            />
+            <View style={{ flexDirection: desktop ? "row" : "column", gap: spacing.sm }}>
+              <ChipRow
+                inset={0}
+                testIDPrefix="enquiry-kind"
+                options={categories}
+                value={kind}
+                onChange={(value) => {
+                  setKind(value)
+                  setSelected([])
+                }}
+              />
+              {!isRegionalManager(user) && (
+                <ChipRow
+                  inset={0}
+                  testIDPrefix="enquiry-site"
+                  options={[{ value: "", label: "All warehouses" }, ...warehouseOptions]}
+                  value={warehouse}
+                  onChange={(value) => {
+                    setWarehouse(value)
+                    setSelected([])
+                  }}
+                />
+              )}
+            </View>
+            <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+              <Label>
+                {rows.length} results · {q.isFetching ? "Refreshing…" : date}
+              </Label>
+              {!!selected.length && (
+                <Button title="Clear selection" variant="ghost" onPress={() => setSelected([])} />
+              )}
+            </Row>
+            {desktop && (
+              <Row style={{ paddingHorizontal: spacing.md }}>
+                <View style={{ width: 22 }} />
+                <Label style={{ flex: 3 }}>Item / code / serial</Label>
+                <Label style={{ flex: 4 }}>Location / holder</Label>
+                <Label style={{ flex: 2 }}>Available · status</Label>
+              </Row>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          q.isLoading ? (
+            <Loading />
+          ) : q.isError ? (
+            <ErrorState message={q.error.message} onRetry={q.refetch} />
+          ) : (
+            <Body>No matching inventory.</Body>
+          )
+        }
+        renderItem={({ item }) => {
+          const checked = selected.includes(item.id)
+          return (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              onPress={() =>
+                setSelected((ids) =>
+                  checked ? ids.filter((id) => id !== item.id) : [...ids, item.id]
+                )
+              }
+              style={{
+                flexDirection: "row",
+                gap: spacing.md,
+                padding: spacing.md,
+                borderBottomWidth: 1,
+                borderColor: colors.divider,
+                backgroundColor: checked ? colors.selection : colors.surfaceSecondary,
+              }}
+            >
+              <Icon
+                name={checked ? "checkbox-marked" : "checkbox-blank-outline"}
+                color={checked ? colors.brandPrimary : colors.muted}
+                size={22}
+              />
+              <View style={{ flex: 1, flexDirection: desktop ? "row" : "column", gap: spacing.md }}>
+                <View style={desktop && { flex: 3 }}>
+                  <Body style={{ fontWeight: "800" }}>{item.name}</Body>
+                  <Label>{item.identity}</Label>
+                </View>
+                <View style={desktop && { flex: 4 }}>
+                  <Body>{item.places.join("\n")}</Body>
+                </View>
+                <View style={desktop && { flex: 2 }}>
+                  <Body style={{ fontWeight: "700" }}>
+                    {item.status === "No recorded balance"
+                      ? item.status
+                      : item.status === "Available"
+                        ? `${item.availableText} available`
+                        : `${item.availableText} · ${item.status}`}
+                  </Body>
+                </View>
+              </View>
+            </Pressable>
+          )
+        }}
+      />
+      <View style={{ padding: spacing.lg, paddingBottom: spacing.lg + insets.bottom }}>
+        <Button
+          icon="printer"
+          title={`Print ${selected.length ? "selected" : "results"} (${printRows.length})`}
+          disabled={!printRows.length || q.isFetching || q.isError}
+          onPress={() =>
+            printEnquiry(reportHtml(printRows, scope, date)).catch((error) =>
+              toast(error.message, "error")
+            )
+          }
+        />
+      </View>
+    </View>
+  )
+}
