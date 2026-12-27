@@ -10,10 +10,12 @@ export function SelectedProductList({
   warehouse,
   type,
   onChange,
+  approvedLines = [],
 }: {
   lines: RequestLine[]
   warehouse: string
   type: "take" | "return"
+  approvedLines?: { product_id: string; bin_id: string; qty: number }[]
   onChange: (lines: RequestLine[]) => void
 }) {
   const { colors } = useTheme()
@@ -26,7 +28,9 @@ export function SelectedProductList({
           No products selected for {warehouse}. Use common items or search below to add a product.
         </Body>
       )}
-      {lines.map((line, index) => (
+      {lines.map((line, index) => {
+        const approved = approvedLines.find((row) => row.product_id === line.product_id && row.bin_id === line.bin_id)?.qty || 0
+        return (
         <View
           key={`${line.product_id}:${line.bin_id}`}
           testID={`request-line-${line.sku}`}
@@ -46,6 +50,7 @@ export function SelectedProductList({
               </Label>
               <Body>
                 {line.avail} {line.unit} on hand
+                {approved > 0 && ` · ${approved} already approved`}
               </Body>
             </View>
             <IconButton
@@ -69,14 +74,14 @@ export function SelectedProductList({
           {type === "return" && (
             <ReturnBin line={line} warehouse={warehouse} lines={lines} onChange={onChange} />
           )}
-          {type === "take" && line.qty > line.avail && (
+          {type === "take" && line.qty - approved > line.avail && (
             <Body style={{ color: colors.warning }}>
-              Short by {line.qty - line.avail} {line.unit}. Warehouse staff will review stock and
+              Short by {line.qty - approved - line.avail} {line.unit}. Warehouse staff will review stock and
               arrange a purchase if needed.
             </Body>
           )}
         </View>
-      ))}
+      )})}
     </Card>
   )
 }
