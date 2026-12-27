@@ -24,6 +24,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { PATH } from "route/path"
 import { isRegionalManager, isStaff, useAuth } from "state/auth"
 
+const counts = [
+  { label: "Available", key: "availableText" },
+  { label: "Allocated", key: "allocatedText" },
+  { label: "Total", key: "totalText" },
+] as const
+
 const categories = [
   { value: "", label: "All" },
   ...Object.entries(types).map(([value, label]) => ({ value, label })),
@@ -109,11 +115,15 @@ export default function InventoryEnquiry() {
               )}
             </Row>
             {desktop && (
-              <Row style={{ paddingHorizontal: spacing.md }}>
+              <Row style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
                 <View style={{ width: 22 }} />
                 <Label style={{ flex: 3 }}>Item / code / serial</Label>
+                <Label style={{ flex: 1.6 }}>Type</Label>
                 <Label style={{ flex: 4 }}>Location / holder</Label>
-                <Label style={{ flex: 2 }}>Available · status</Label>
+                <Row style={{ flex: 4, gap: spacing.sm }}>
+                  {counts.map(({ label }) => <Label key={label} style={{ flex: 1 }}>{label}</Label>)}
+                </Row>
+                <Label style={{ flex: 2 }}>Status</Label>
               </Row>
             )}
           </View>
@@ -157,18 +167,19 @@ export default function InventoryEnquiry() {
                   <Body style={{ fontWeight: "800" }}>{item.name}</Body>
                   <Label>{item.identity}</Label>
                 </View>
+                <Body style={desktop ? { flex: 1.6 } : {}}>{types[item.kind]}</Body>
                 <View style={desktop && { flex: 4 }}>
                   <Body>{item.places.join("\n")}</Body>
                 </View>
-                <View style={desktop && { flex: 2 }}>
-                  <Body style={{ fontWeight: "700" }}>
-                    {item.status === "No recorded balance"
-                      ? item.status
-                      : item.status === "Available"
-                        ? `${item.availableText} available`
-                        : `${item.availableText} · ${item.status}`}
-                  </Body>
-                </View>
+                <Row style={{ ...(desktop && { flex: 4 }), gap: spacing.sm }}>
+                  {counts.map(({ label, key }) => (
+                    <View key={key} style={{ flex: 1 }}>
+                      {!desktop && <Label style={{ fontSize: 10 }}>{label}</Label>}
+                      <Body style={{ fontWeight: "700" }}>{item[key]}</Body>
+                    </View>
+                  ))}
+                </Row>
+                <Body style={{ ...(desktop && { flex: 2 }), fontWeight: "700" }}>{item.status}</Body>
               </View>
             </Pressable>
           )

@@ -2,7 +2,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useEffect, useRef, useState, type ComponentProps }           from "react"
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { Image }                                                      from "expo-image"
-import { Redirect, Tabs, useRouter, type Href }                                  from "expo-router"
+import { Redirect, Tabs, useRouter }                                  from "expo-router"
 import { NativeTabs }                                                 from "expo-router/unstable-native-tabs"
 import { SIDEBAR_PREFERENCE_KEY, SIDEBAR_WIDTH, usesNativeTab }       from "config/navigation"
 import { isStaff, useAuth, type User }                                         from "state/auth"
@@ -61,14 +61,6 @@ function DesktopSidebar({ state, descriptors, emitter, navigateToTab, user, coll
             </div>
           )
         })}
-        {isStaff(user) && (
-          <div title={collapsed ? "Inventory enquiry" : undefined}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Inventory enquiry" onPress={() => router.push(PATH.INVENTORY_ENQUIRY as Href)} style={[s.item, collapsed && { justifyContent: "center", paddingHorizontal: 0 }]}>
-              <View style={{ width: 28, alignItems: "center" }}><Icon name="clipboard-search-outline" size={20} color={colors.onSurfaceSecondary} /></View>
-              {!collapsed && <Body style={{ fontWeight: "600", fontSize: 13 }}>Inventory enquiry</Body>}
-            </Pressable>
-          </div>
-        )}
       </ScrollView>
       <View testID="sidebar-footer" style={{ flexShrink: 0, gap: spacing.md }}>
         <View style={{ position: "relative", paddingBottom: 40 }}>
