@@ -1,11 +1,11 @@
+import type { Sort } from "component/table/sort"
+import { Body, Button, Card, Label, Row } from "component/ui"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
+import { RecordTable } from "feature/equipment/component/record-table"
 import { TotalOwned } from "feature/tool/component/total-owned"
+import type { Tool } from "feature/tool/model/inventory-list"
 import { memo } from "react"
 import { View } from "react-native"
-import { Body, Button, Card, Label, Row } from "component/ui"
-import { RecordTable } from "feature/equipment/component/record-table"
-import type { Sort } from "component/table/sort"
-import type { Tool } from "feature/tool/model/inventory-list"
 
 type Props = {
   items: Tool[]
@@ -29,7 +29,7 @@ export const ToolResults = memo(function ToolResults({
 }: Props) {
   const quantityCell = (
     item: Tool,
-    key: "warehouse_quantity" | "all_rig_quantity" | "total_quantity",
+    key: "warehouse_quantity" | "all_rig_quantity" | "total_quantity"
   ) => (
     <Body style={{ fontSize: 13 }}>
       {item.quantity_recorded === false ? "—" : `${item[key]} ${item.unit}`}
@@ -38,21 +38,9 @@ export const ToolResults = memo(function ToolResults({
   const actions = (item: Tool) =>
     staff ? (
       <Row style={{ gap: 4, flexWrap: "wrap" }}>
-        <Button
-          title="Quantity"
-          variant="secondary"
-          compact
-          style={{ minHeight: desktop ? 34 : 44, paddingVertical: 4, paddingHorizontal: 8 }}
-          onPress={() => open("count", item)}
-        />
+        <Button title="Quantity" variant="secondary" compact onPress={() => open("count", item)} />
         {(unrestricted || item.home_warehouse_id === warehouse) && (
-          <Button
-            title="Edit"
-            variant="ghost"
-            compact
-            style={{ minHeight: desktop ? 34 : 44, paddingVertical: 4, paddingHorizontal: 8 }}
-            onPress={() => open("edit", item)}
-          />
+          <Button title="Edit" variant="ghost" compact onPress={() => open("edit", item)} />
         )}
       </Row>
     ) : null
@@ -74,7 +62,7 @@ export const ToolResults = memo(function ToolResults({
               render: (item) => (
                 <View style={{ gap: 2 }}>
                   <Body style={{ fontSize: 13, fontWeight: "700" }}>{item.name}</Body>
-                  <NicknameChip equipment={{nicknames: item.aliases}} compact />
+                  <NicknameChip equipment={{ nicknames: item.aliases }} compact />
                   <Body style={{ fontSize: 11 }}>
                     {item.category || (item.kind === "equipment" ? "Equipment type" : "Tool")}
                   </Body>
@@ -127,7 +115,7 @@ export const ToolResults = memo(function ToolResults({
         items.map((item) => (
           <Card key={item.tool_id} style={{ padding: 12, gap: 6 }}>
             <Body style={{ fontSize: 15, fontWeight: "700" }}>{item.name}</Body>
-                  <NicknameChip equipment={{nicknames: item.aliases}} compact />
+            <NicknameChip equipment={{ nicknames: item.aliases }} compact />
             <Body style={{ fontSize: 12 }}>
               {item.code} · {item.category || "Tool"}
             </Body>

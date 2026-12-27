@@ -1,3 +1,4 @@
+import { InteractionStyle } from "design/interaction"
 import { UpdateNotice } from "component/update-notice"
 import { bindWebViewport } from "lib/tool/web-viewport"
 import { QueryClientProvider } from "@tanstack/react-query"
@@ -50,6 +51,7 @@ export default function RootLayout() {
           <KeyboardProvider>
             <AuthProvider>
               <ToastProvider>
+                <InteractionStyle />
                 <StatusBar style={scheme === "light" ? "dark" : "light"} />
                 <UpdateNotice />
                 <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}><Stack.Screen name="notifications" options={{ presentation: Platform.OS === "web" ? "transparentModal" : "card", animation: "none", contentStyle: { backgroundColor: "transparent" } }} /></Stack>

@@ -13,7 +13,7 @@ export function useDecision() {
   const approve = async (r: any) => {
     setBusy(r.id + "a")
     try {
-      const res = await api(`/requests/${r.id}/approve`, { method: "POST", body: { note: "" } })
+      const res = await api(`/requests/${r.id}/approve`, { method: "POST", body: { note: "", expected_revision: r.revision || 0 } })
       toast(`${r.number} approved · Zoho ${res.zoho_txn_id}`)
       qc.invalidateQueries()
     } catch (e: any) {
@@ -26,7 +26,7 @@ export function useDecision() {
     const r = rejecting
     setBusy(r.id + "r")
     try {
-      await api(`/requests/${r.id}/reject`, { method: "POST", body: { note } })
+      await api(`/requests/${r.id}/reject`, { method: "POST", body: { note, expected_revision: r.revision || 0 } })
       toast(`${r.number} rejected`, "info")
       setRejecting(null)
       setNote("")

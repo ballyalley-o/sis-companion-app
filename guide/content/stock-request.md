@@ -102,3 +102,23 @@ Phones retain compact cards. **Record use** and **Return to warehouse** still
 require a quantity, reason, review and confirmation. Existing balance records
 continue to leave warehouse stock unchanged. Filtering or sorting does not
 change balances or movement history.
+
+## Edit a pending take or return request
+
+Open the request details and choose **Edit request**. The requester can edit their own pending request; an authorised reviewer can edit a request within their normal warehouse and department access. The form loads the existing products, quantities, bins, person, rig/department, date and notes. The request type and warehouse stay fixed.
+
+Change the required details, add a **Reason for change**, then choose **Review changes**. Check the complete item list and total before **Confirm changes**. To change a take source bin, remove that line and select the product from the correct bin again. Returns also have the optional change-bin control. At least one item must remain.
+
+The request keeps its number, original submitter and pending status. No stock is deducted or returned by editing. The audit trail retains the previous and updated details, reason, editor and revision. Save stays disabled until something changes. If another person edits or starts approving it, reopen the request to review the latest version rather than overwriting it. Retry a failed save with the same details.
+
+Pending requests use **Edit request**. Processing, rejected, cancelled and awaiting-purchase records remain protected.
+
+## Adjust an approved request
+
+In internal inventory mode, authorised reviewers can choose **Adjust request** on an approved take or return. Change the item list, quantities, bins, recipient or notes and provide a reason. **Review changes** loads the actual warehouse difference, showing each bin’s before/after quantity. Check that recap before **Confirm stock adjustment**.
+
+Only the difference is posted: increasing an approved take from 2 to 4 deducts 2 more, while reducing it from 4 to 2 adds 2 back. Changing a return destination removes the previously returned quantity from its old bin and credits the new bin. The adjustment is blocked if stock needed for a reversal has already been used or reserved. Every changed product/bin must still be active.
+
+The request stays approved and keeps its number, original approval and prior stock movements. New adjustment movements and a before/after audit event explain the correction. Stock, request and audit are committed together; a failure applies none of them. Retry the same confirmation after a lost response. If stock changed since the preview, review again. Usage reports reflect the corrected request once, without double-counting its adjustment movements.
+
+Approved adjustments require MongoDB Atlas or another replica set, because they use transactions. A standalone local MongoDB cannot commit them. Live Zoho-approved transactions are protected and cannot be adjusted here; this workflow is for internal inventory.

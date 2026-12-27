@@ -10,17 +10,17 @@ import { DidYouMean }                                                           
 import { Body, Card, ChipRow, EmptyState, ErrorState, H3, Header, Icon, Label, Loading, Mono, Row, StatusPill } from "component/ui"
 import { fonts, makeStyles, radius, spacing, useTheme }                                                         from "design/theme"
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((c, d) => ({
   root  : { flex: 1, backgroundColor: c.surface },
-  search: { flexDirection: "row", alignItems: "center", backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.md, height: 56, gap: spacing.sm },
-  input : { flex: 1, color: c.onSurface, fontFamily: fonts.text, fontSize: 17, height: 56 },
+  search: { flexDirection: "row", alignItems: "center", backgroundColor: c.surfaceTertiary, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.border, paddingHorizontal: spacing.md, height: d.field, gap: spacing.sm },
+  input : { flex: 1, color: c.onSurface, fontFamily: fonts.text, fontSize: d.input, height: d.field },
   row   : { flexDirection: "row", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: c.divider },
   dot   : { width: 12, height: 12, borderRadius: 6, marginTop: 6 },
 }))
 
 const LABEL: Record<string, string> = {
   equipment_stock_take: "Taken from stock at kit sign-out", equipment_stock_take_rollback: "Cancelled kit stock take restored", kit_issue: "Earlier kit assembly issue", kit_issue_rollback: "Earlier kit assembly restored",
-  stock_location_removed: "Product removed from bin", internal_correction: "Stock correction", transfer_out: "Stock transferred out", transfer_in: "Stock transferred in", opening_balance: "Starting stock", request_take: "Taken by driller", request_return: "Returned", receive: "Received", count_adjust: "Count adjustment", zoho_sync: "Zoho import sync",
+  stock_location_removed: "Product removed from bin", internal_correction: "Stock correction", transfer_out: "Stock transferred out", transfer_in: "Stock transferred in", opening_balance: "Starting stock", request_adjustment: "Approved request adjusted", request_take: "Taken by driller", request_return: "Returned", receive: "Received", count_adjust: "Count adjustment", zoho_sync: "Zoho import sync",
 }
 
 export default function StockHistory() {

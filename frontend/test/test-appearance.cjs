@@ -5,11 +5,11 @@ const vm = require('node:vm')
 const ts = require('typescript')
 const source = fs.readFileSync(path.join(__dirname,'../src/design/theme.ts'),'utf8')
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText
-function load({saved='dark',getItem,os='web'}={}) {
+function load({saved='dark',getItem,os='web',media={matches:false}}={}) {
   let system='dark'
   const writes=[],native=[]
   const theme={}
-  vm.runInNewContext(compiled,{exports:theme,require:name=> {
+  vm.runInNewContext(compiled,{exports:theme,window:{matchMedia:()=>media},require:name=> {
     if(name==='react') return {useMemo:fn=>fn(),useSyncExternalStore:(_,get)=>get()}
     if(name==='react-native') return {Platform:{OS:os},Appearance:{setColorScheme:value=>native.push(value)},StyleSheet:{create:value=>value},useColorScheme:()=>system}
     if(name==='util/storage') return {storage:{getItem:getItem||(async()=>saved),setItem:async(key,value)=>{writes.push({key,value});return true}}}
@@ -24,6 +24,19 @@ function luminance(hex) {
 }
 function contrast(a,b) {const l=[luminance(a),luminance(b)].sort((a,b)=>b-a);return(l[0]+0.05)/(l[1]+0.05)}
 async function main() {
+  const media = {matches:true}
+  const {theme} = load({media})
+  const useStyle = theme.makeStyles((colors,scale)=>({field:{height:scale.field,fontSize:scale.input,color:colors.onSurface}}))
+  const desktop = useStyle()
+  assert.equal(desktop.field.height,34)
+  assert.equal(useStyle(),desktop)
+  media.matches=false
+  assert.ok(useStyle().field.height>=44 && useStyle().field.fontSize>=16)
+  media.matches=true
+  assert.equal(useStyle(),desktop)
+  assert.equal(load({os:'ios',media}).theme.useDensity().action,44)
+  theme.setColorScheme('light')
+  assert.notEqual(useStyle().field.color,desktop.field.color)
   const h=load({saved:'light'})
   await h.theme.loadColorScheme()
   assert.equal(h.theme.useTheme().scheme,'light')

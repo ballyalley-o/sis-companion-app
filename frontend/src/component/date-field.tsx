@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentRef, type ComponentProps } from "react"
 import { Pressable, View } from "react-native"
 import { Body, Button, Field, H3, Icon, Label, Row } from "component/ui"
 import { CalendarDialog } from "component/calendar-dialog"
-import { useTheme } from "design/theme"
+import { useDensity, useTheme } from "design/theme"
 import { calendarCells, displayDate, monthName, parseDate } from "feature/date/model/date"
 export function DateField({
   label,
@@ -11,6 +11,7 @@ export function DateField({
   testID,
   editable = true,
 }: ComponentProps<typeof Field>) {
+  const d = useDensity()
   const { colors } = useTheme(),
     [open, setOpen] = useState(false),
     [manual, setManual] = useState("")
@@ -47,11 +48,12 @@ export function DateField({
         disabled={!editable}
         onPress={start}
         style={{
-          minHeight: 48,
+          minHeight: d.field,
           borderWidth: 1,
           borderColor: colors.border,
           backgroundColor: colors.surfaceTertiary,
-          padding: 12,
+          paddingVertical: 4,
+          paddingHorizontal: d.inset,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
@@ -59,7 +61,7 @@ export function DateField({
         }}
       >
         <Body>{displayDate(value) || "DD-Mon-YYYY"}</Body>
-        <Icon name="calendar-month-outline" size={22} color={colors.onSurface} />
+        <Icon name="calendar-month-outline" size={d.icon} color={colors.onSurface} />
       </Pressable>
       <CalendarDialog visible={open} position={position} onClose={() => setOpen(false)}>
         <H3>{label?.replace(/,? ?YYYY-MM-DD/g, "").replace(/\(\)/g, "") || "Select date"}</H3>

@@ -10,6 +10,8 @@ import logging
 from account_policy import REGIONAL_ROLES, STATE_ROLES, FIELD_ROLES, RIG_ROLES, Role, account_assignment, role_allowed, session_current
 from account_assignment import assignment_values
 from domain.request.access import request_filter, ensure_request_access
+from domain.request.edit import edit_request, revision_filter
+from domain.request.adjustment import adjust_request, plan_adjustment, permitted as permit_adjustment
 from domain.request.recipient import request_options, resolve_recipient, recipient_label
 from order_api import register_order_routes
 from domain.warehouse.route import register_warehouse_layout
@@ -61,7 +63,7 @@ from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Query, Req
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, Response
 from motor.motor_asyncio import AsyncIOMotorClient
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pymongo.errors import DuplicateKeyError
 from starlette.middleware.cors import CORSMiddleware
 
@@ -282,7 +284,7 @@ async def zoho_adjust(user, reason, warehouse_id, lines, ref):
         raise HTTPException(424, f"Zoho transaction failed: {str(e)[:200]}")
 
 
-from domain.transfer.stock import available_filter
+from domain.transfer.stock import available_filter, available_quantity
 
 
 async def apply_stock(warehouse_id, bin_id, product_id, delta, *, mtype, ref, user, rig=None, driller=None, note=None, department=None, rig_id=None):
@@ -797,7 +799,7 @@ async def create_request(body: StockRequestIn, user=Depends(current_user)):
     doc = {"id": nid(), "number": f"SR-{now().strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}", "type": body.type,
            "warehouse_id": body.warehouse_id, "request_date": body.request_date, "driller_name": body.driller_name, **recipient,
            "submitted_by_id": user["id"], "submitted_by": user["name"], "items": items, "notes": body.notes,
-           "status": "pending", "client_ref": body.client_ref, "created_at": iso(), "decided_at": None,
+           "status": "pending", "revision": 0, "client_ref": body.client_ref, "created_at": iso(), "decided_at": None,
            "decided_by": None, "decision_note": None, "zoho_txn_id": None, "zoho_mode": None,
            "history": [{"at": iso(), "status": "pending", "by": user["name"]}]}
     await db.stock_requests.insert_one(dict(doc))
@@ -822,13 +824,46 @@ async def get_request(rid: str, user=Depends(current_user)):
         raise HTTPException(404, "Request not found")
     ensure_request_access(user, r)
     ensure_wh_access(user, r["warehouse_id"])
+    stock = await db.stock.find({"warehouse_id": r["warehouse_id"], "product_id": {"$in": [it["product_id"] for it in r["items"]]}}, NOPROJ).to_list(10000)
+    r["availability"] = [{"product_id": row["product_id"], "bin_id": row["bin_id"], "available_quantity": available_quantity(row)} for row in stock]
     if r["type"] == "take":
-        stock = await db.stock.find({"warehouse_id": r["warehouse_id"], "product_id": {"$in": [it["product_id"] for it in r["items"]]}}, NOPROJ).to_list(10000)
         r["shortage"] = purchase_shortage(r["items"], stock)
     return r
 
 
+class RequestEditIn(StockRequestIn):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    expected_revision: int = Field(ge=0)
+    preview_hash: Optional[str] = Field(default=None, max_length=64)
+    reason: str = Field(min_length=3, max_length=500)
+    confirm: Literal[True]
+
+
+@api.patch("/requests/{rid}")
+async def update_request(rid: str, body: RequestEditIn, user=Depends(current_user)):
+    request = await get_request(rid, user)
+    edit_identity = hashlib.sha256(f"{user['id']}:{body.client_ref}".encode()).hexdigest()
+    if any(event.get('change_id') == edit_identity and event.get('action') == 'edited' for event in request.get('history', [])):
+        return await edit_request(db, request, body, user, resolve_recipient, iso)
+    if request['status'] == 'approved':
+        result = await adjust_request(db, request, body, user, resolve_recipient, iso, INTERNAL)
+        try:
+            await check_low_stock(request['warehouse_id'], list({line['product_id'] for line in request['items'] + result['items']}))
+        except Exception:
+            logging.exception('Approved request adjustment saved; low-stock alert check failed')
+        return result
+    return await edit_request(db, request, body, user, resolve_recipient, iso)
+
+
+@api.post("/requests/{rid}/adjustment/preview")
+async def preview_request_adjustment(rid: str, body: RequestEditIn, user=Depends(current_user)):
+    request = await get_request(rid, user)
+    permit_adjustment(request, user, INTERNAL)
+    return await plan_adjustment(db, request, body, user, resolve_recipient)
+
+
 class DecisionIn(BaseModel):
+    expected_revision: Optional[int] = Field(default=None, ge=0)
     note: str = ""
 
 
@@ -844,7 +879,7 @@ async def request_purchase(rid: str, user=Depends(roles("manager", "admin", "mai
     draft = {"number": f"PUR-{r['number']}", "status": "draft", "items": r["shortage"],
              "created_at": iso(), "created_by": user["name"], "zoho_stock_changed": False}
     updated = await db.stock_requests.update_one(
-        {"id": rid, "status": "pending", "purchase": {"$exists": False}},
+        {"id": rid, "status": "pending", **revision_filter(r), "purchase": {"$exists": False}},
         {"$set": {"status": "awaiting_purchase", "purchase": draft},
          "$push": {"history": {"at": iso(), "status": "awaiting_purchase", "by": user["name"],
                                 "note": f"Purchase draft {draft['number']} prepared for shortage only"}}})
@@ -879,7 +914,7 @@ async def link_request_purchase(rid: str, body: PurchaseLinkIn, user=Depends(rol
         if quantity < item["qty"]:
             raise HTTPException(409, f"PO does not cover the purchase quantity for {item['sku']}")
     result = await db.stock_requests.update_one(
-        {"id": rid, "status": "awaiting_purchase", "purchase.zoho_id": {"$exists": False}},
+        {"id": rid, "status": "awaiting_purchase", **revision_filter(r), "purchase.zoho_id": {"$exists": False}},
         {"$set": {"purchase.zoho_id": order["id"], "purchase.zoho_number": order["number"], "purchase.status": "linked"},
          "$push": {"history": {"at": iso(), "status": "awaiting_purchase", "by": user["name"], "note": f"Linked Zoho PO {order['number']}"}}})
     if not result.modified_count:
@@ -895,12 +930,14 @@ async def approve_request(rid: str, body: DecisionIn, user=Depends(roles("manage
         raise HTTPException(404, "Request not found")
     ensure_wh_access(user, r["warehouse_id"])
     ensure_request_access(user, r)
+    if body.expected_revision is not None and body.expected_revision != (r.get("revision") or 0):
+        raise HTTPException(409, "Request changed; refresh and review its latest details before approval")
     if not INTERNAL and r["status"] == "awaiting_purchase" and not r.get("purchase", {}).get("zoho_id"):
         raise HTTPException(409, "Link the approved Zoho PO before fulfilling this purchase request")
     if r["status"] not in ("pending", "awaiting_purchase"):
         raise HTTPException(409, f"Request is already {r['status']}")
     # Compare the reviewed state so a concurrent purchase transition cannot be bypassed.
-    locked = await db.stock_requests.find_one_and_update({"id": rid, "status": r["status"]}, {"$set": {"status": "processing"}})
+    locked = await db.stock_requests.find_one_and_update({"id": rid, "status": r["status"], **revision_filter(r)}, {"$set": {"status": "processing"}})
     if not locked:
         raise HTTPException(409, f"Request is already {r['status']}")
     sign = -1 if r["type"] == "take" else 1
@@ -944,7 +981,9 @@ async def reject_request(rid: str, body: DecisionIn, user=Depends(roles("manager
         raise HTTPException(404, "Request not found")
     ensure_wh_access(user, r["warehouse_id"])
     ensure_request_access(user, r)
-    upd = await db.stock_requests.find_one_and_update({"id": rid, "status": "pending"}, {"$set": {
+    if body.expected_revision is not None and body.expected_revision != (r.get("revision") or 0):
+        raise HTTPException(409, "Request changed; refresh before rejecting")
+    upd = await db.stock_requests.find_one_and_update({"id": rid, "status": "pending", **revision_filter(r)}, {"$set": {
         "status": "rejected", "decided_at": iso(), "decided_by": user["name"], "decision_note": body.note},
         "$push": {"history": {"at": iso(), "status": "rejected", "by": user["name"], "note": body.note}}})
     if not upd:

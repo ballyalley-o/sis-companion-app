@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.36.0",
+    "date": "2026-12-27",
+    "title": "More room for stock and daily work",
+    "notes": [
+      "Home shows shortcuts, counts and activity in a tighter layout. More groups related actions across the available width.",
+      "Stock, Tool, Equipment and Order use compact controls and consistent table rows. Use Filters & sort on Stock to narrow results. On phones, tap Files in Equipment for import and export.",
+      "Forms keep larger touch controls on phones. Dialogs, drawers and notifications use shorter transitions and respect reduced motion."
+    ]
+  },
+  {
+    "version": "1.35.0",
+    "date": "2026-12-27",
+    "title": "Edit pending requests and adjust approved stock movements",
+    "notes": [
+      "Requesters and authorised reviewers can edit pending take/return requests using the existing form. It preloads products, quantities, bins, recipient, date and notes while keeping the request type, warehouse and identity.",
+      "A reason and confirmation recap are required. Previous and updated details remain in history and audit. Pending edits do not move stock; version checks prevent stale edits and approvals.",
+      "Authorised reviewers can adjust approved requests in internal inventory mode. A stock-difference preview shows before/after bin quantities; confirmation posts only the difference, atomically with request and audit updates. Original approvals and movements remain intact, reserved stock is protected and retry references prevent double adjustments.",
+      "Approved adjustments require transaction-capable MongoDB (Atlas or a replica set). Live Zoho transactions, processing, rejected, cancelled and awaiting-purchase requests remain protected. Rig usage reflects the corrected request once rather than double-counting adjustment movements."
+    ]
+  },
+  {
     "version": "1.34.0",
     "date": "2026-12-24",
     "title": "Editable rig balances and complete rig inventory reports",
