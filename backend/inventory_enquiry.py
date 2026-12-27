@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from domain.product.location import visible_stock
 from domain.rig.allocation_report import allocation_report
 from domain.transfer.stock import available_quantity
-from equipment_circulation import equipment_status
+from equipment_circulation import equipment_status, permanent_allocation
 from warehouse import WAREHOUSE_IDS
 
 
@@ -56,6 +56,7 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
             locations, terms = [], search_terms(item)
             free = Counter()
             on_hand = 0
+            reserved = 0
             for balance in visible_stock(balances[identity]):
                 wh = balance["warehouse_id"]
                 quantity = balance.get("qty", 0)
@@ -65,23 +66,32 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
                 if location.get("warehouse_id") != wh:
                     location = {}
                 on_hand += quantity
+                remaining = available_quantity(balance)
+                reserved += quantity - remaining
                 if location.get("active"):
-                    free[wh] += available_quantity(balance)
+                    free[wh] += remaining
                 terms.extend(search_terms(location))
                 label = bin_label(location) or "Location unknown"
                 if location and not location.get("active"):
                     label += " (inactive)"
                 locations.append(f"{wh} · {label} × {quantity}")
-            available = sum(max(0, qty - trip_qty[wh, identity]) for wh, qty in free.items()) if kind == "product" else sum(free.values())
+            held = sum(holder["quantity"] for holder in holdings[identity])
+            trip_reserved = 0
+            if kind == "product":
+                trip_reserved = sum(min(qty, trip_qty[wh, identity]) for wh, qty in free.items())
+            available = sum(free.values()) - trip_reserved
+            allocated = held + reserved + trip_reserved
+            total = on_hand + held
             minimum = item.get("reorder_level" if kind == "product" else "minimum_quantity") or 0
             status = "Low stock" if available <= minimum else "Available"
             if not available:
-                status = "Unavailable" if on_hand else "Out of stock"
+                status = "Unavailable" if total else "Out of stock"
             if not locations and not holdings[identity]:
                 status = "No recorded balance"
             rows.append(dict(id=f"{kind}:{identity}", kind=kind, code=item.get("sku") or item.get("code"),
                              name=item["name"], terms=terms, unit=item.get("unit") or "ea", locations=locations,
-                             holders=holdings[identity], available=available, status=status))
+                             holders=holdings[identity], available=available, allocated=allocated,
+                             total=total, status=status))
 
     equipment = await db.equipment.find({**scope, "archived": {"$ne": True}}, {
         "_id": 0, **{field: 1 for field in (
@@ -113,6 +123,8 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
             place = bin_label(location) or item.get("storage_location_text")
         rows.append(dict(id="equipment:" + item["id"], kind="equipment", code=item["code"], name=item["name"],
                          serial=item.get("serial_number"), terms=terms, unit="ea", status=status,
-                         available=int(status == "Available"), holders=[],
+                         available=int(status == "Available"), total=1, holders=[],
+                         allocated=int(permanent_allocation(item) or bool(item.get("current_loan_id"))
+                                       or status in ("Allocated", "Reserved", "Signed out", "Overdue")),
                          locations=[f"Home: {item['warehouse_id']} · {place or 'Location unknown'}"]))
     return {"generated_at": at, "rows": sorted(rows, key=lambda row: row["name"].casefold())}
