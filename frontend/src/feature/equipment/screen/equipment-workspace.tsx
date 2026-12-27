@@ -1,34 +1,5 @@
-import { EquipmentLabelMenu } from "feature/equipment/component/equipment-label-menu"
-import { useState }                                         from "react"
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
-import { Image }                                            from "expo-image"
-import { useRouter, usePathname }                           from "expo-router"
-import { useSafeAreaInsets }                                from "react-native-safe-area-context"
-import { useQueryClient }                                   from "@tanstack/react-query"
-import { warehouseIds, warehouseLabel }                     from "config/warehouse"
-import { PATH }                                             from "route/path"
-import { isRegionalManager, useAuth }                       from "state/auth"
-import { CurrentOwner }                                     from "feature/equipment/component/current-owner"
-import {
-  columns,
-  tone,
-  type ViewKind,
-  type RecordRow,
-  type Result,
-  type Column,
-} from "feature/equipment/model/record"
-import { EquipmentCreate }                                  from "feature/equipment/component/equipment-create"
-import { useEquipmentCreate }                               from "feature/equipment/hook/use-equipment-create"
-import { changeEquipmentPage, equipmentPage }               from "feature/equipment/model/pagination"
-import { NicknameChip }                                     from "feature/equipment/component/nickname-chip"
-import { RecordTable }                                      from "feature/equipment/component/record-table"
-import { MaintenanceStatus }                                from "feature/equipment/component/maintenance-status"
-import { EquipmentLinkedImport }                            from "feature/equipment/component/equipment-linked-import"
-import { EquipmentCsvImport }                               from "feature/equipment/component/equipment-csv-import"
-import { exportRegistryCsv }                                from "feature/equipment/service/equipment-csv"
-import { TabStrip }                                         from "component/tab-strip"
-import { fileUrl }                                          from "lib/api"
-import { useApi }                                           from "lib/hook"
+import { useQueryClient } from "@tanstack/react-query"
+import { TabStrip } from "component/tab-strip"
 import {
   Body,
   Button,
@@ -40,6 +11,7 @@ import {
   H1,
   H3,
   Icon,
+  IconButton,
   Label,
   Loading,
   Row,
@@ -47,43 +19,72 @@ import {
   StatusPill,
   useToast,
 } from "component/ui"
+import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { spacing, useTheme } from "design/theme"
+import { Image } from "expo-image"
+import { usePathname, useRouter } from "expo-router"
+import { CurrentOwner } from "feature/equipment/component/current-owner"
+import { EquipmentCreate } from "feature/equipment/component/equipment-create"
+import { EquipmentCsvImport } from "feature/equipment/component/equipment-csv-import"
+import { EquipmentLabelMenu } from "feature/equipment/component/equipment-label-menu"
+import { EquipmentLinkedImport } from "feature/equipment/component/equipment-linked-import"
+import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
+import { NicknameChip } from "feature/equipment/component/nickname-chip"
+import { RecordTable } from "feature/equipment/component/record-table"
+import { useEquipmentCreate } from "feature/equipment/hook/use-equipment-create"
+import { changeEquipmentPage, equipmentPage } from "feature/equipment/model/pagination"
+import {
+  columns,
+  tone,
+  type Column,
+  type RecordRow,
+  type Result,
+  type ViewKind,
+} from "feature/equipment/model/record"
+import { exportRegistryCsv } from "feature/equipment/service/equipment-csv"
+import { fileUrl } from "lib/api"
+import { useApi } from "lib/hook"
+import { useState } from "react"
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { PATH } from "route/path"
+import { isRegionalManager, useAuth } from "state/auth"
 
 export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: string }) {
-  const { colors }        = useTheme()
-  const { user }          = useAuth()
-  const insets            = useSafeAreaInsets()
+  const { colors } = useTheme()
+  const { user } = useAuth()
+  const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
-  const desktop           = width >= 1000
-  const actionStyle       = desktop
-    ? { minHeight: 40, paddingVertical: 6, paddingHorizontal: 12 }
-    : undefined
-  const router   = useRouter()
-  const focused  = usePathname() === "/equipment"
-  const toast    = useToast()
-  const query    = useQueryClient()
+  const desktop = width >= 1000
+  const router = useRouter()
+  const focused = usePathname() === "/equipment"
+  const toast = useToast()
+  const query = useQueryClient()
   const creation = useEquipmentCreate(user?.warehouse_id || "QLD", {
-    refresh: async () => { void query.invalidateQueries() },
+    refresh: async () => {
+      void query.invalidateQueries()
+    },
     notify: toast,
     open: (id) => router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id } }),
   })
   const [view, setView] = useState<ViewKind>(initialFilter === "all" ? "registry" : "loan")
   const [warehouse, setWarehouse] = useState(
-    isRegionalManager(user) ? user.warehouse_id || "QLD" : "",
+    isRegionalManager(user) ? user.warehouse_id || "QLD" : ""
   )
-  const [search, setSearch]                 = useState("")
-  const [pagination, setPagination]         = useState({ scope: "", page: 1 })
-  const [filter, setFilter]                 = useState(initialFilter)
-  const [tools, setTools]                   = useState(false)
-  const [equipmentType, setEquipmentType]   = useState("")
-  const [maintenance, setMaintenance]       = useState("")
-  const [sort, setSort]                     = useState("code")
-  const [direction, setDirection]           = useState("asc")
-  const [expanded, setExpanded]             = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [pagination, setPagination] = useState({ scope: "", page: 1 })
+  const [filter, setFilter] = useState(initialFilter)
+  const [files, setFiles] = useState(false)
+  const [tools, setTools] = useState(false)
+  const [equipmentType, setEquipmentType] = useState("")
+  const [maintenance, setMaintenance] = useState("")
+  const [sort, setSort] = useState("code")
+  const [direction, setDirection] = useState("asc")
+  const [expanded, setExpanded] = useState<string | null>(null)
   const [locationSearch, setLocationSearch] = useState("")
   const [labelAsset, setLabelAsset] = useState<RecordRow | null>(null)
   const printing = labelAsset?.id || null
-  const scope                               = JSON.stringify([
+  const scope = JSON.stringify([
     view,
     warehouse,
     search.trim(),
@@ -100,14 +101,20 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   // Reset the cursor with the query, never request a new search at an old page.
   if (pagination.scope !== scope) setPagination({ scope, page: 1 })
   const data = useApi<Result>(
-    `/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(search)}&location=${encodeURIComponent(locationSearch)}&page=${page}&status=${encodeURIComponent(filter)}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(maintenance)}&sort=${sort}&direction=${direction}`,
+    `/equipment-record?view=${view}&warehouse_id=${warehouse}&q=${encodeURIComponent(
+      search
+    )}&location=${encodeURIComponent(locationSearch)}&page=${page}&status=${encodeURIComponent(
+      filter
+    )}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(
+      maintenance
+    )}&sort=${sort}&direction=${direction}`
   )
   const options = useApi<{ type: string[]; asset_status: string[]; maintenance: string[] }>(
-    "/equipment-option",
+    "/equipment-option"
   )
   const title = {
     registry: "SIS Equipment Register",
-    loan    : "SIS Equipment Loan Tracker",
+    loan: "SIS Equipment Loan Tracker",
     handover: "SIS Equipment Handover Log",
   }[view]
   const changeView = (value: ViewKind) => {
@@ -138,7 +145,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       >
         <Body
           numberOfLines={2}
-          style={{ color: colors.onSurface, fontWeight: "600", fontSize: 13, lineHeight: 18 }}
+          style={{ color: colors.info, fontWeight: "700", fontSize: 13, lineHeight: 18 }}
         >
           {column.value(row) || "Legacy record"}
         </Body>
@@ -153,7 +160,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       >
         <Body
           numberOfLines={2}
-          style={{ color: colors.onSurface, fontWeight: "600", fontSize: 13, lineHeight: 18 }}
+          style={{ color: colors.info, fontWeight: "700", fontSize: 13, lineHeight: 18 }}
         >
           {column.value(row)}
         </Body>
@@ -182,7 +189,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         status={tone(
           view === "registry"
             ? row.asset_status || "Active"
-            : row.tracker_status || row.display_status,
+            : row.tracker_status || row.display_status
         )}
         label={
           view === "registry"
@@ -314,41 +321,31 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          padding: desktop ? spacing.md : spacing.lg,
+          padding: spacing.lg,
           paddingTop: insets.top + spacing.md,
-          gap: desktop ? spacing.sm : spacing.lg,
-          paddingBottom: insets.bottom + 90,
+          gap: spacing.sm,
+          paddingBottom: spacing.xl,
         }}
       >
         <Row style={{ justifyContent: "space-between", flexWrap: "wrap", gap: spacing.md }}>
-          <View style={{ flex: 1, minWidth: 220, gap: spacing.sm }}>
-            <Row style={{ justifyContent: "space-between" }}>
-              <H1>Equipment</H1>
-            </Row>
-            {!desktop && (
-              <Body>Register the kit → sign it out → record its return. No QR scan required.</Body>
-            )}
+          <View style={{ flexGrow: 1 }}>
+            <H1>Equipment</H1>
           </View>
           <Button
-            title="Add equipment"
-            style={actionStyle}
-            icon="plus"
+            title={width < 360 ? "Add kit" : "Add equipment"}
+            icon={width >= 360 ? "plus" : undefined}
             onPress={() => creation.setCreating(true)}
           />
-          <Button
-            title="Export Excel"
-            style={actionStyle}
-            icon="file-excel"
-            variant="secondary"
-            onPress={() => router.push(PATH.EXPORT)}
-          />
-          <Button
-            title="Scan QR"
-            style={actionStyle}
-            icon="qrcode-scan"
-            variant="ghost"
-            onPress={() => router.push(PATH.SCAN)}
-          />
+          {desktop ? (
+            <Button
+              title="Scan QR"
+              icon="qrcode-scan"
+              variant="ghost"
+              onPress={() => router.push(PATH.SCAN)}
+            />
+          ) : (
+            <IconButton icon="qrcode-scan" label="Scan QR" onPress={() => router.push(PATH.SCAN)} />
+          )}
         </Row>
         <TabStrip
           testIDPrefix="equipment-view"
@@ -360,13 +357,19 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             { label: "Equipment Handover Log", value: "handover" },
           ]}
         />
-        <View style={{ flexDirection: desktop ? "row" : "column", gap: spacing.md }}>
-          <View style={{ flex: 1 }}>
+        <View
+          style={{
+            flexDirection: desktop ? "row" : "column",
+            alignItems: desktop ? "center" : "stretch",
+            gap: spacing.md,
+          }}
+        >
+          <View style={desktop && { flex: 1 }}>
             <Field
-              label={desktop ? undefined : "Find equipment"}
               accessibilityLabel="Find equipment"
-              style={desktop ? { minHeight: 40, height: 40, fontSize: 14 } : undefined}
-              placeholder="Kit ID, equipment name, nickname or serial no. (log: kit, holder or rig)"
+              placeholder={
+                view === "handover" ? "Kit, holder or rig" : "Kit ID, name, nickname or serial no."
+              }
               value={search}
               onChangeText={(value) => {
                 setSearch(value)
@@ -375,7 +378,23 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               maxLength={200}
             />
           </View>
+          {view !== "handover" && (
+            <View style={desktop && { flex: 0.65 }}>
+              <Field
+                testID="equipment-location-search"
+                accessibilityLabel="Search equipment location"
+                placeholder="Bin, yard or storeroom"
+                value={locationSearch}
+                onChangeText={(value) => {
+                  setLocationSearch(value)
+                  setPage(1)
+                }}
+                maxLength={200}
+              />
+            </View>
+          )}
           <ChipRow
+            inset={0}
             testIDPrefix="equipment-warehouse"
             value={warehouse}
             onChange={(value) => {
@@ -385,91 +404,60 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             options={(isRegionalManager(user)
               ? [user.warehouse_id || "QLD"]
               : ["", ...warehouseIds]
-            ).map((value) => ({ value, label: warehouseLabel(value) || "All warehouses" }))}
+            ).map((value) => ({
+              value,
+              label: warehouseLabel(value) || (width < 380 ? "All" : "All warehouses"),
+            }))}
           />
         </View>
-        {view !== "handover" && (
-          <Field
-            testID="equipment-location-search"
-            accessibilityLabel="Search equipment location"
-            placeholder="Location: bin, yard, container or storeroom"
-            value={locationSearch}
-            onChangeText={(value) => {
-              setLocationSearch(value)
-              setPage(1)
-            }}
-            maxLength={200}
-            style={desktop ? { minHeight: 40, height: 40, fontSize: 14 } : undefined}
-          />
-        )}
-        {!desktop && view !== "handover" && (
-          <ChipRow
-            testIDPrefix="equipment-record-filter"
-            value={filter}
-            onChange={(value) => {
-              setFilter(value)
-              setPage(1)
-            }}
-            options={[
-              { label: "All", value: "all" },
-              { label: "Available", value: "available" },
-              { label: "Allocated", value: "allocated" },
-              { label: "Signed out", value: "out" },
-              { label: "Overdue", value: "overdue" },
-              { label: "With me", value: "mine" },
-            ]}
-          />
-        )}
         <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
-          {view !== "handover" && (
+          <Button
+            title={`Filter & sort${
+              view !== "handover" && (equipmentType || maintenance || filter !== "all") ? " •" : ""
+            }`}
+            icon={width < 360 ? undefined : "filter-variant"}
+            variant="secondary"
+            onPress={() => setTools(true)}
+          />
+          {!desktop && (
             <Button
-              style={actionStyle}
-              title={`Filter & sort${equipmentType || maintenance || filter !== "all" ? " •" : ""}`}
-              icon="filter-variant"
+              title="Files"
+              icon={width < 360 ? undefined : "file-swap-outline"}
               variant="secondary"
-              onPress={() => setTools(true)}
+              onPress={() => setFiles((value) => !value)}
             />
           )}
-          {user?.role === "admin" &&
-            (view === "registry" ? (
-              <EquipmentCsvImport compact={desktop} />
-            ) : (
-              <EquipmentLinkedImport compact={desktop} />
-            ))}
-          <Button
-            title="Export CSV"
-            style={actionStyle}
-            icon="download"
-            variant="secondary"
-            onPress={async () => {
-              try {
-                await exportRegistryCsv(warehouse || undefined, view)
-              } catch (error) {
-                toast(error instanceof Error ? error.message : "Could not export CSV", "error")
-              }
-            }}
-          />
-        </Row>
-        {!desktop && (
-          <>
-            <H3>{title}</H3>
-            <Body>
-              {view === "registry"
-                ? "Select an asset for specifications, reference photos, contents and loan history."
-                : view === "loan"
-                  ? "Kit ID links to the register. Latest Record no. (RN) opens the exact handover record. Registry Active/Inactive remains separate from loan availability."
-                  : "Every RN belongs to a registered kit. Confirmed tracking, sign-outs and returns retain their original action and evidence. Click an RN to inspect its details."}
-            </Body>
-          </>
-        )}
-        <Row style={{ justifyContent: "space-between" }}>
+          {(desktop || files) && (
+            <>
+              <Button
+                title="Export Excel"
+                icon="file-excel"
+                variant="secondary"
+                onPress={() => router.push(PATH.EXPORT)}
+              />
+              {user?.role === "admin" &&
+                (view === "registry" ? <EquipmentCsvImport /> : <EquipmentLinkedImport />)}
+              <Button
+                title="Export CSV"
+                icon="download"
+                variant="secondary"
+                onPress={async () => {
+                  try {
+                    await exportRegistryCsv(warehouse || undefined, view)
+                  } catch (error) {
+                    toast(error instanceof Error ? error.message : "Could not export CSV", "error")
+                  }
+                }}
+              />
+            </>
+          )}
+          <View style={{ flex: 1 }} />
           <Label>
             {data.data?.total ?? 0} {view === "handover" ? "events" : "kits"}
           </Label>
-          <Button
-            title="Refresh"
-            style={actionStyle}
-            variant="ghost"
+          <IconButton
+            icon="refresh"
+            label="Refresh"
             onPress={() => {
               void data.refetch()
             }}
@@ -486,10 +474,10 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               search
                 ? "No matching records"
                 : view === "handover"
-                  ? "No handovers recorded"
-                  : view === "loan"
-                    ? "No tracking records yet"
-                    : "No equipment registered"
+                ? "No handovers recorded"
+                : view === "loan"
+                ? "No tracking records yet"
+                : "No equipment registered"
             }
             text={
               view === "handover"
@@ -499,6 +487,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           />
         ) : desktop ? (
           <RecordTable
+            label={title}
             columns={[
               ...columns[view].map((column) => ({
                 label: column.label,
@@ -507,9 +496,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   (
                     {
                       "Kit ID": 112,
-                      "Equipment Name": 240,
+                      "Equipment Name": 204,
                       Notes: 300,
-                      "Serial no.": 170,
+                      "Serial no.": 145,
                       Identifier: 96,
                       "Home Base": 88,
                       Maintenance: 180,
@@ -519,7 +508,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   )[column.label] || 170,
                 render: (row: RecordRow) => cell(row, column),
               })),
-              { label: view === "handover" ? "View record" : "Action", width: 128, render: actions },
+              {
+                label: view === "handover" ? "View record" : "Action",
+                width: 128,
+                render: actions,
+              },
             ]}
             sort={{ key: sort, direction: direction as "asc" | "desc" }}
             onSort={(value) => {
@@ -545,7 +538,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   <Pressable
                     testID={`equipment-toggle-${row.id}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`${isExpanded ? "Collapse" : "Expand"} ${kit}${row.record_number ? ` RN ${row.record_number}` : ""}`}
+                    accessibilityLabel={`${isExpanded ? "Collapse" : "Expand"} ${kit}${
+                      row.record_number ? ` RN ${row.record_number}` : ""
+                    }`}
                     accessibilityState={{ expanded: isExpanded }}
                     onPress={() => setExpanded(isExpanded ? null : key)}
                     style={{ minHeight: 48, gap: spacing.sm }}
@@ -627,7 +622,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           <Button
             title="Previous"
-            style={actionStyle}
             variant="secondary"
             disabled={page === 1 || data.isFetching}
             onPress={() => setPage((value) => value - 1)}
@@ -635,7 +629,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <Body>Page {page}</Body>
           <Button
             title="Next"
-            style={actionStyle}
             variant="secondary"
             disabled={!data.data?.has_more || data.isFetching}
             onPress={() => setPage((value) => value + 1)}
@@ -646,11 +639,18 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           sync to Microsoft Lists automatically.
         </Body>
       </ScrollView>
-      <EquipmentLabelMenu asset={labelAsset ? { ...labelAsset, code: labelAsset.code || "", name: labelAsset.name || "Equipment" } : null} onClose={() => setLabelAsset(null)} />
+      <EquipmentLabelMenu
+        asset={
+          labelAsset
+            ? { ...labelAsset, code: labelAsset.code || "", name: labelAsset.name || "Equipment" }
+            : null
+        }
+        onClose={() => setLabelAsset(null)}
+      />
       <Sheet visible={tools} onClose={() => setTools(false)}>
         <View style={{ gap: spacing.md }}>
           <H3>Filter & sort</H3>
-          {desktop && (
+          {view !== "handover" && (
             <>
               <Label>Loan status</Label>
               <ChipRow
@@ -669,40 +669,40 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   { value: "mine", label: "With me" },
                 ]}
               />
+              <Label>Equipment type</Label>
+              <ChipRow
+                testIDPrefix="asset-type"
+                value={equipmentType}
+                onChange={(value) => {
+                  setEquipmentType(value)
+                  setPage(1)
+                }}
+                options={[
+                  { value: "", label: "All" },
+                  ...(options.data?.type || []).map((value) => ({
+                    value,
+                    label: warehouseLabel(value),
+                  })),
+                ]}
+              />
+              <Label>Maintenance</Label>
+              <ChipRow
+                testIDPrefix="asset-maintenance"
+                value={maintenance}
+                onChange={(value) => {
+                  setMaintenance(value)
+                  setPage(1)
+                }}
+                options={[
+                  { value: "", label: "All" },
+                  ...(options.data?.maintenance || []).map((value) => ({
+                    value,
+                    label: warehouseLabel(value),
+                  })),
+                ]}
+              />
             </>
           )}
-          <Label>Equipment type</Label>
-          <ChipRow
-            testIDPrefix="asset-type"
-            value={equipmentType}
-            onChange={(value) => {
-              setEquipmentType(value)
-              setPage(1)
-            }}
-            options={[
-              { value: "", label: "All" },
-              ...(options.data?.type || []).map((value) => ({
-                value,
-                label: warehouseLabel(value),
-              })),
-            ]}
-          />
-          <Label>Maintenance</Label>
-          <ChipRow
-            testIDPrefix="asset-maintenance"
-            value={maintenance}
-            onChange={(value) => {
-              setMaintenance(value)
-              setPage(1)
-            }}
-            options={[
-              { value: "", label: "All" },
-              ...(options.data?.maintenance || []).map((value) => ({
-                value,
-                label: warehouseLabel(value),
-              })),
-            ]}
-          />
           <Label>Sort by</Label>
           <ChipRow
             testIDPrefix="asset-sort"
@@ -732,7 +732,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                                 "name",
                                 "registration_expiry",
                                 "maintenance_status",
-                              ].includes(column.sortKey),
+                              ].includes(column.sortKey)
                           )
                           .map((column) => ({ value: column.sortKey!, label: column.label }))
                       : []),

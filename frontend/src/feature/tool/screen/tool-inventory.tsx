@@ -1,31 +1,8 @@
-import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
-import { ConversionHistory } from "feature/conversion/component/conversion-history"
-import { GeneratedCodeField } from "component/generated-code-field"
-import { useLocalSearchParams } from "expo-router"
-import { TermEditor } from "component/term-editor"
-import type { Sort } from "component/table/sort"
-import { ToolResults } from "feature/tool/component/tool-results"
-import {
-  EMPTY_TOOLS,
-  indexTools,
-  selectTools,
-  toolPage,
-  type Tool,
-} from "feature/tool/model/inventory-list"
-import { PackingCatalogue } from "feature/tool/component/packing-catalogue"
-import { useCallback, useDeferredValue, useMemo, useState } from "react"
-import { randomUUID } from "expo-crypto"
-import { ScrollView, View, useWindowDimensions } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useQueryClient } from "@tanstack/react-query"
-import { api } from "lib/api"
-import { useApi, fmtDate } from "lib/hook"
-import { isStaff, useAuth } from "state/auth"
-import { warehouseOptions } from "config/warehouse"
-import { useTheme } from "design/theme"
-import { rigLabel } from "feature/rig/model/label"
-import { RigToolInventory } from "feature/rig/component/rig-tool-inventory"
+import { GeneratedCodeField } from "component/generated-code-field"
 import { TabStrip } from "component/tab-strip"
+import type { Sort } from "component/table/sort"
+import { TermEditor } from "component/term-editor"
 import {
   Body,
   Button,
@@ -41,6 +18,29 @@ import {
   Sheet,
   useToast,
 } from "component/ui"
+import { warehouseOptions } from "config/warehouse"
+import { spacing, useTheme } from "design/theme"
+import { randomUUID } from "expo-crypto"
+import { useLocalSearchParams } from "expo-router"
+import { ConversionHistory } from "feature/conversion/component/conversion-history"
+import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
+import { RigToolInventory } from "feature/rig/component/rig-tool-inventory"
+import { rigLabel } from "feature/rig/model/label"
+import { PackingCatalogue } from "feature/tool/component/packing-catalogue"
+import { ToolResults } from "feature/tool/component/tool-results"
+import {
+  EMPTY_TOOLS,
+  indexTools,
+  selectTools,
+  toolPage,
+  type Tool,
+} from "feature/tool/model/inventory-list"
+import { api } from "lib/api"
+import { fmtDate, useApi } from "lib/hook"
+import { useCallback, useDeferredValue, useMemo, useState } from "react"
+import { ScrollView, View, useWindowDimensions } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { isStaff, useAuth } from "state/auth"
 
 type Summary = {
   items: Tool[]
@@ -96,10 +96,10 @@ export function ToolInventoryScreen() {
     [busy, setBusy] = useState(false)
   const q = useApi<Summary>(`/tools?warehouse_id=${encodeURIComponent(warehouse)}`)
   const bins = useApi<{ id: string; code: string; active: boolean }[]>(
-    editor && editor.mode !== "edit" ? `/bins?warehouse_id=${encodeURIComponent(warehouse)}` : null,
+    editor && editor.mode !== "edit" ? `/bins?warehouse_id=${encodeURIComponent(warehouse)}` : null
   )
   const rigs = useApi<{ id: string; number: string; warehouse_id: string }[]>(
-    tab === "rig" ? "/rig-accounts" : null,
+    tab === "rig" ? "/rig-accounts" : null
   )
   const query = useQueryClient(),
     toast = useToast()
@@ -125,7 +125,7 @@ export function ToolInventoryScreen() {
   const index = useMemo(() => indexTools(q.data?.items || EMPTY_TOOLS), [q.data?.items])
   const items = useMemo(
     () => selectTools(index, deferredSearch, kindFilter, availability, sort),
-    [index, deferredSearch, kindFilter, availability, sort],
+    [index, deferredSearch, kindFilter, availability, sort]
   )
   const scope = JSON.stringify([
     warehouse,
@@ -138,7 +138,7 @@ export function ToolInventoryScreen() {
   const [pagination, setPagination] = useState({ scope, page: 1 })
   const page = useMemo(
     () => toolPage(items, pagination.scope === scope ? pagination.page : 1),
-    [items, pagination.scope, pagination.page, scope],
+    [items, pagination.scope, pagination.page, scope]
   )
   if (pagination.scope !== scope) setPagination({ scope, page: 1 })
   const selected = bins.data?.find((row) => row.id === bin)
@@ -214,17 +214,18 @@ export function ToolInventoryScreen() {
       <Header back={false} title="Tool" />
       <ScrollView
         contentContainerStyle={{
-          padding: 16,
+          padding: spacing.lg,
           paddingBottom: insets.bottom + 24,
-          gap: 16,
+          gap: spacing.md,
           width: "100%",
-          maxWidth: 1280,
+          maxWidth: 1520,
           alignSelf: "center",
         }}
         keyboardShouldPersistTaps="handled"
       >
         {unrestricted && (
           <ChipRow
+            inset={0}
             testIDPrefix="tool-warehouse"
             value={warehouse}
             options={warehouseOptions}
@@ -279,7 +280,9 @@ export function ToolInventoryScreen() {
                   {event.tool_name} ·{" "}
                   {event.type === "rig_tool_existing"
                     ? `Recorded with rig · +${event.quantity ?? event.rig_delta ?? 0}`
-                    : `${event.type.replaceAll("_", " ")} · ${event.delta > 0 ? "+" : ""}${event.delta}`}{" "}
+                    : `${event.type.replaceAll("_", " ")} · ${event.delta > 0 ? "+" : ""}${
+                        event.delta
+                      }`}{" "}
                   {event.unit}
                 </Body>
                 <Body>
@@ -291,8 +294,7 @@ export function ToolInventoryScreen() {
           </>
         ) : (
           <>
-            <Body>Total owned = tools in this warehouse + tools allocated to its rigs.</Body>
-            <Row>
+            <Row style={{ flexWrap: "wrap" }}>
               {staff && <Button title="Add tool" icon="plus" onPress={() => open("add")} />}
               <Button
                 title="Refresh"
@@ -301,24 +303,35 @@ export function ToolInventoryScreen() {
                   void q.refetch()
                 }}
               />
+              {user?.role === "admin" && <PackingCatalogue />}
             </Row>
-            {user?.role === "admin" && <PackingCatalogue />}
-            <ChipRow
-              testIDPrefix="tool-kind"
-              value={kindFilter}
-              onChange={setKindFilter}
-              options={[
-                { value: "all", label: "All" },
-                { value: "tool", label: "Tool" },
-                { value: "equipment", label: "Equipment type" },
-              ]}
-            />
-            <Field
-              label="Find tool"
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Tool name or code"
-            />
+            <View
+              style={{
+                flexDirection: desktop ? "row-reverse" : "column",
+                gap: spacing.sm,
+                alignItems: desktop ? "center" : "stretch",
+              }}
+            >
+              <ChipRow
+                inset={0}
+                testIDPrefix="tool-kind"
+                value={kindFilter}
+                onChange={setKindFilter}
+                options={[
+                  { value: "all", label: "All" },
+                  { value: "tool", label: "Tool" },
+                  { value: "equipment", label: "Equipment type" },
+                ]}
+              />
+              <View style={desktop && { flex: 1 }}>
+                <Field
+                  accessibilityLabel="Find tool"
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder="Tool name or code"
+                />
+              </View>
+            </View>
             {search !== deferredSearch && (
               <View accessibilityLiveRegion="polite">
                 <Body style={{ fontSize: 12 }}>Updating results…</Body>
@@ -328,6 +341,11 @@ export function ToolInventoryScreen() {
               <Label>
                 {items.length} of {q.data?.items.length || 0} entries
               </Label>
+              {desktop && (
+                <Body style={{ color: colors.muted, fontSize: 12 }}>
+                  Total owned includes warehouse and rig quantities.
+                </Body>
+              )}
               <Button
                 title="Filter & sort"
                 icon="filter-variant"
@@ -335,6 +353,11 @@ export function ToolInventoryScreen() {
                 onPress={() => setFilterOpen(true)}
               />
             </Row>
+            {!desktop && (
+              <Body style={{ color: colors.muted, fontSize: 12 }}>
+                Total owned includes warehouse and rig quantities.
+              </Body>
+            )}
             <ToolResults
               items={page.rows}
               desktop={desktop}
@@ -392,7 +415,7 @@ export function ToolInventoryScreen() {
           </Row>
         }
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: spacing.lg }}>
           <Label>Availability</Label>
           <ChipRow
             testIDPrefix="tool-availability"
@@ -450,15 +473,15 @@ export function ToolInventoryScreen() {
               {editor?.mode === "add"
                 ? "Add tool"
                 : editor?.mode === "edit"
-                  ? "Edit tool"
-                  : "Manage tool quantity"}
+                ? "Edit tool"
+                : "Manage tool quantity"}
             </H3>
             <Button title="Close" variant="ghost" disabled={busy} onPress={() => setEditor(null)} />
           </Row>
         }
       >
         {editor && (
-          <View style={{ gap: 16 }}>
+          <View style={{ gap: spacing.xl }}>
             {review ? (
               <>
                 <H3>{name}</H3>
@@ -530,7 +553,7 @@ export function ToolInventoryScreen() {
                           generateCode={async () =>
                             (
                               await api<{ code: string }>(
-                                `/tool-code/generate?family=${codeFamily}`,
+                                `/tool-code/generate?family=${codeFamily}`
                               )
                             ).code
                           }
@@ -594,7 +617,7 @@ export function ToolInventoryScreen() {
                       .filter(
                         (row) =>
                           row.active !== false &&
-                          row.code.toLowerCase().includes(binSearch.toLowerCase()),
+                          row.code.toLowerCase().includes(binSearch.toLowerCase())
                       )
                       .slice(0, 8)
                       .map((row) => (
@@ -608,8 +631,8 @@ export function ToolInventoryScreen() {
                               setQuantity(
                                 String(
                                   editor.tool?.locations.find((l) => l.bin_id === row.id)
-                                    ?.warehouse_quantity || 0,
-                                ),
+                                    ?.warehouse_quantity || 0
+                                )
                               )
                           }}
                         />
@@ -688,10 +711,10 @@ export function ToolInventoryScreen() {
                                   ? {
                                       ...current,
                                       items: current.items.filter(
-                                        (item) => item.tool_id !== deletedId,
+                                        (item) => item.tool_id !== deletedId
                                       ),
                                     }
-                                  : current,
+                                  : current
                               )
                               setEditor(null)
                               void query.invalidateQueries()

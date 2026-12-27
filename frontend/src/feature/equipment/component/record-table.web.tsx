@@ -1,5 +1,5 @@
+import { useTableStyle } from "design/table"
 import { SortHeader } from "component/table/sort-header"
-import { fonts, useTheme } from "design/theme"
 import type { RecordTableProps } from "./record-table"
 
 export function RecordTable<T>({
@@ -11,31 +11,14 @@ export function RecordTable<T>({
   onSort,
   label = "Equipment record",
 }: RecordTableProps<T>) {
-  const { colors } = useTheme()
+  const { frame, table, header, cell } = useTableStyle()
   const minimum = columns.reduce((sum, column) => sum + column.width, 0)
   return (
     <div
       data-testid="equipment-table-scroll"
-      style={{
-        width: "100%",
-        overflow: "auto",
-        maxHeight,
-        border: `1px solid ${colors.border}`,
-        borderRadius: 3,
-      }}
+      style={{ ...frame, maxHeight }}
     >
-      <table
-        aria-label={label}
-        style={{
-          width: "100%",
-          minWidth: minimum,
-          tableLayout: "fixed",
-          borderCollapse: "collapse",
-          fontFamily: `${fonts.text}, sans-serif`,
-          color: colors.onSurface,
-          fontSize: 13,
-        }}
-      >
+      <table className="sis-grid" aria-label={label} style={{ ...table, minWidth: minimum }}>
         <colgroup>
           {columns.map((column) => (
             <col key={column.label} style={{ width: `${(column.width / minimum) * 100}%` }} />
@@ -56,18 +39,7 @@ export function RecordTable<T>({
                       ? "none"
                       : undefined
                 }
-                style={{
-                  position: "sticky",
-                  top: 0,
-                  zIndex: 1,
-                  background: colors.surfaceTertiary,
-                  padding: "10px 12px",
-                  textAlign: "left",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: colors.muted,
-                  borderBottom: `1px solid ${colors.border}`,
-                }}
+                style={header}
               >
                 {column.sortKey && sort && onSort ? (
                   <SortHeader
@@ -88,19 +60,11 @@ export function RecordTable<T>({
             <tr
               key={rowKey(row)}
               data-testid={`equipment-record-${rowKey(row)}`}
-              style={{ background: colors.surfaceSecondary }}
             >
               {columns.map((column) => (
                 <td
                   key={column.label}
-                  style={{
-                    padding: "6px 12px",
-                    height: 32,
-                    verticalAlign: "middle",
-                    borderBottom: `1px solid ${colors.divider}`,
-                    overflow: "hidden",
-                    overflowWrap: "anywhere",
-                  }}
+                  style={{ ...cell, overflow: "hidden" }}
                 >
                   <div
                     style={{

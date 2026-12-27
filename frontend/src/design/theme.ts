@@ -1,6 +1,6 @@
 // SIS Companion design tokens. Use useTheme() or makeStyles() in components.
 
-import { useMemo, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
 import { Appearance, Platform, StyleSheet, useColorScheme, type ViewStyle, type TextStyle, type ImageStyle } from "react-native"
 
 import { storage } from "util/storage"
@@ -8,22 +8,22 @@ import { storage } from "util/storage"
 export type ColorScheme = "light" | "dark"
 
 const dark = {
-    surface: "#1C2228",
+    surface: "#191F26",
     onSurface: "#F2F2F2",
-    surfaceSecondary: "#262D35",
+    surfaceSecondary: "#232B34",
     onSurfaceSecondary: "#E0E0E0",
-    surfaceTertiary: "#323841",
+    surfaceTertiary: "#2D3641",
     onSurfaceTertiary: "#CCCCCC",
     surfaceInverse: "#EEEEEE",
-    onSurfaceInverse: "#1C2228",
+    onSurfaceInverse: "#191F26",
     muted: "#A2ACB5",
 
     brand: "#F5AD00",
-    onBrand: "#1C2228",
+    onBrand: "#191F26",
     brandPrimary: "#D2B575",
-    onBrandPrimary: "#1C2228",
+    onBrandPrimary: "#191F26",
     brandSecondary: "#F0BE69",
-    onBrandSecondary: "#1C2228",
+    onBrandSecondary: "#191F26",
     brandTertiary: "#343C43",
     onBrandTertiary: "#D2B575",
 
@@ -43,7 +43,7 @@ const dark = {
 
     border: "#3C4550",
     borderStrong: "#5C6875",
-    divider: "#323841",
+    divider: "#2D3641",
     scrim: "rgba(0,0,0,0.75)",
     overlay: "rgba(0,0,0,0.6)",
 }
@@ -53,15 +53,15 @@ export type ThemeColors = typeof dark
 export const defaultScheme = "dark" satisfies ColorScheme
 
 const light: ThemeColors = {
-    surface: "#F5F4F0",
+    surface: "#F4F5F6",
     onSurface: "#202B34",
-    surfaceSecondary: "#FDFCFA",
+    surfaceSecondary: "#FFFFFF",
     onSurfaceSecondary: "#394651",
-    surfaceTertiary: "#ECEEED",
+    surfaceTertiary: "#EBEEF1",
     onSurfaceTertiary: "#4B5963",
     surfaceInverse: "#25313B",
     onSurfaceInverse: "#FAFAF7",
-    muted: "#606D77",
+    muted: "#576573",
     brand: "#F5AD00",
     onBrand: "#202B34",
     brandPrimary: "#80601C",
@@ -71,8 +71,8 @@ const light: ThemeColors = {
     brandTertiary: "#EAE7DF",
     onBrandTertiary: "#70551E",
     action: "#354452",
-    onAction: "#FDFCFA",
-    selection: "#DDE4E8",
+    onAction: "#FFFFFF",
+    selection: "#DFE8F0",
     onSelection: "#263541",
     success: "#276A4B",
     onSuccess: "#FFFFFF",
@@ -82,9 +82,9 @@ const light: ThemeColors = {
     onError: "#FFFFFF",
     info: "#2D6485",
     onInfo: "#FFFFFF",
-    border: "#D6DBDD",
+    border: "#D4DBE1",
     borderStrong: "#84929C",
-    divider: "#E0E3E2",
+    divider: "#E2E7EB",
     scrim: "rgba(16,24,32,0.5)",
     overlay: "rgba(16,24,32,0.4)",
 }
@@ -138,7 +138,7 @@ export function useTheme(): { scheme: ColorScheme; colors: ThemeColors; preferen
 
 export const colors = dark
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 }
+export const spacing = { xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24, xxxl: 32 }
 export const radius = { sm: 2, md: 3, lg: 5, pill: 3 }
 export const fonts = {
     display: "BarlowCondensed-Bold",
@@ -146,13 +146,56 @@ export const fonts = {
     text: "Manrope",
 }
 
+// The compact scale is for pointer-driven workstations. Large touch screens
+// keep touch-sized controls even when there is room for a table or sidebar.
+export const density = {
+    desktop: {
+        title: 23, heading: 20, section: 17, body: 13, label: 11, code: 15,
+        field: 34, input: 14, action: 34, primary: 40, compact: 28, icon: 18,
+        chip: 30, tab: 34, badge: 20, inset: 10, row: 34,
+    },
+    touch: {
+        title: 26, heading: 22, section: 18, body: 14, label: 11, code: 16,
+        field: 44, input: 16, action: 44, primary: 48, compact: 44, icon: 21,
+        chip: 44, tab: 44, badge: 22, inset: 12, row: 44,
+    },
+} as const
+export const motion = { feedback: 120, enter: 200, exit: 150, offset: 18 } as const
+export const breakpoint = { desktop: 1000, wide: 1280 } as const
+const compactQuery = Platform.OS === "web" && typeof window !== "undefined"
+    ? window.matchMedia?.(`(min-width: ${breakpoint.desktop}px) and (pointer: fine)`) : undefined
+const densityListeners = new Set<() => void>()
+const notifyDensity = () => densityListeners.forEach(listener => listener())
+const observeDensity = (notify: () => void) => {
+    if (!densityListeners.size) compactQuery?.addEventListener("change", notifyDensity)
+    densityListeners.add(notify)
+    return () => {
+        densityListeners.delete(notify)
+        if (!densityListeners.size) compactQuery?.removeEventListener("change", notifyDensity)
+    }
+}
+export function useDensity() {
+    const compact = useSyncExternalStore(observeDensity, () => !!compactQuery?.matches, () => false)
+    return compact ? density.desktop : density.touch
+}
+
+type Scale = typeof density[keyof typeof density]
 type NamedStyles<T> = { [Key in keyof T]: ViewStyle | TextStyle | ImageStyle }
 
 export function makeStyles<T extends NamedStyles<T> | NamedStyles<any>>(
-    factory: (colors: ThemeColors) => T & NamedStyles<any>,
+    factory: (colors: ThemeColors, scale: Scale) => T & NamedStyles<any>,
 ): () => T {
+    // Share immutable sheets between cells, with at most two themes × two densities.
+    const cache = new Map<string, T>()
     return function useStyles(): T {
-        const { colors } = useTheme()
-        return useMemo(() => StyleSheet.create(factory(colors)), [colors])
+        const { colors, scheme } = useTheme()
+        const scale = useDensity()
+        const key = scheme + (scale === density.desktop ? "desktop" : "touch")
+        let styles = cache.get(key)
+        if (!styles) {
+            styles = StyleSheet.create(factory(colors, scale))
+            cache.set(key, styles)
+        }
+        return styles
     }
 }

@@ -1,6 +1,6 @@
 import { SortHeader } from "component/table/sort-header"
 import type { Sort } from "component/table/sort"
-import { Pressable, View } from "react-native"
+import { Pressable, ScrollView, View } from "react-native"
 import { Body, Label, Row } from "component/ui"
 import { StockProduct, stockLocation, stockQuantity } from "feature/product/model/stock-list"
 import { spacing, useTheme } from "design/theme"
@@ -20,7 +20,7 @@ export function StockTable({
 }) {
   const { colors } = useTheme()
   return (
-    <View>
+    <ScrollView stickyHeaderIndices={[0]}>
       <Row style={{ padding: spacing.md, backgroundColor: colors.surfaceTertiary }}>
         <Label style={{ flex: 2 }}>Product / SKU</Label>
         <Label style={{ flex: 2 }}>Location</Label>
@@ -46,6 +46,6 @@ export function StockTable({
           </Row>
         </Pressable>
       ))}
-    </View>
+    </ScrollView>
   )
 }

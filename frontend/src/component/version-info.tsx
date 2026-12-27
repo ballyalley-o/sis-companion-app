@@ -7,6 +7,7 @@ import { fonts, spacing, useTheme } from "design/theme"
 export function VersionInfo({ compact = false }: { compact?: boolean }) {
   const router = useRouter()
   const { colors } = useTheme()
+  const build = RELEASE.build === "development" ? "Development" : `Build ${RELEASE.build.slice(-6)}`
   const revision = RELEASE.commit ? ` · ${RELEASE.commit.slice(0, 7)}` : ""
   return (
     <Pressable
@@ -18,7 +19,7 @@ export function VersionInfo({ compact = false }: { compact?: boolean }) {
     >
       <Text selectable style={{ color: colors.muted, fontSize: 10, fontFamily: fonts.text }}>
         {compact
-          ? `v${RELEASE.version} · Build ${RELEASE.build.slice(-6)}${RELEASE.dirty ? " · local" : ""}`
+          ? `v${RELEASE.version} · ${build}${RELEASE.dirty ? " · local" : ""}`
           : `SIS Companion · v${RELEASE.version} · Build ${RELEASE.build}${revision}${RELEASE.dirty ? " · modified" : ""}`}
       </Text>
       {!compact && RELEASE.builtAt && (

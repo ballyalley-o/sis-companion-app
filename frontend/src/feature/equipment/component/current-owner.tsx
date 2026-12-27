@@ -24,11 +24,11 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
         flexDirection: "row",
         alignItems: "center",
         gap: compact ? 6 : 10,
-        paddingHorizontal: compact ? 8 : 12,
-        paddingVertical: compact ? 5 : 10,
+        paddingHorizontal: compact ? 5 : 12,
+        paddingVertical: compact ? 2 : 10,
         borderLeftWidth: 3,
         borderLeftColor: assigned ? colors.info : colors.border,
-        backgroundColor: colors.surfaceTertiary,
+        backgroundColor: compact ? "transparent" : colors.surfaceTertiary,
         maxWidth: "100%",
         alignSelf: "flex-start",
       }}
@@ -44,7 +44,7 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
         <Body
           style={{
             fontSize: compact ? 13 : 20,
-            lineHeight: compact ? 18 : 26,
+            lineHeight: compact ? 16 : 26,
             fontWeight: "800",
             color: colors.onSurface,
           }}
@@ -52,7 +52,7 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
           {name}
         </Body>
         <Body style={{ fontSize: compact ? 11 : 13 }}>
-          Current holder:{" "}
+          {(!compact || asset.current_loan || asset.current_holder) && "Current holder: "}
           {asset.current_loan
             ? [
                 asset.current_loan.driller_name,
