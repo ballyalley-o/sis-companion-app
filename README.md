@@ -177,7 +177,7 @@ Senior drilling manager is one role with a mandatory regional warehouse assignme
 3. Open **Users & roles → Manage account** to assign each user to a matching warehouse and rig. Access changes invalidate that user's previous sessions; they must sign in again.
 4. The rig account shows crew, current/upcoming and recent trips, equipment loans, stock request summaries, stock movements, and rig-account audit activity.
 
-Legacy rigs are not assigned regions by guessing from rig numbers or historical stock. Administrators or the general manager first configure unassigned rigs. Regional managers can manage rigs already in their warehouse. Cross-warehouse rig transfers require a separate reviewed migration; this screen deliberately refuses them to preserve historical warehouse associations.
+Legacy rigs are not assigned regions by guessing from rig numbers or historical stock. Administrators or the general manager first configure unassigned rigs. Regional managers can manage rigs already in their warehouse. Administrators can use **Transfer home warehouse** in **Manage rig**. The transfer keeps historical warehouse records, clears the rig’s leadership assignments and records the reason in rig history.
 
 ### Operations pallet allocations
 

@@ -177,3 +177,7 @@ by home state or classification and provides sort controls on every device.
 A matching count and a distinct no-results message help identify active filters.
 These controls never expand your assigned rig access. Administrators retain
 **Add rig**; **Material usage** remains available to authorised operational roles.
+
+## Transfer a rig’s home warehouse
+
+An administrator can open **Manage rig > Transfer home warehouse**, choose the destination and enter a reason. Confirm to change the home warehouse and record the transfer in **History**. Past activity keeps its original warehouse. Review crew access and assign the senior driller and senior drilling manager for the new warehouse. Move physical stock and pallets separately if needed.

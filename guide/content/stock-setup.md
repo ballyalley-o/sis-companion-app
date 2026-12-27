@@ -285,3 +285,11 @@ From equipment details, **Convert to stock / tool** lets you create a new catalo
 Conversions use MongoDB transactions: production Atlas supports these; a local MongoDB instance must be a replica set. The app refuses conversion on a standalone database rather than risking a partial inventory update. No balances change when a transaction fails.
 
 Conversions stay within the selected warehouse/state. Complete the normal dispatch/receive transfer before converting an item in another warehouse. Save pending equipment/tool edits before converting. The review shows the source currently recorded by the server and the available quantity before and after conversion.
+
+## Inventory enquiry
+
+Warehouse staff can open **Inventory enquiry** from Home, the desktop sidebar or **More → Warehouse tools**. Search by item, nickname, code, serial number, status, bin or rig. Choose a category and warehouse to narrow the list. Refresh before sharing a report.
+
+Location quantities show recorded holdings. Available quantities exclude rig holdings and reservations. Equipment on loan shows its recorded destination or holder. A missing balance means the quantity is unknown.
+
+Tap rows to select them, then use **Print selected**. With no selection, **Print results** includes every match. Changing a filter clears the selection. In the browser preview, choose **Print / save PDF** or **Back to Inventory enquiry**. The report shows recorded balances at the time shown, not a physical count.
