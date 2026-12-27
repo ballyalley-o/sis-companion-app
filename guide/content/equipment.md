@@ -2,7 +2,7 @@
 
 ## Three linked views
 
-Warehouse staff can switch between the three views on the Equipment page. Tables scroll sideways on desktop; mobile shows the same records as cards. Filter by warehouse, search for a kit and open its name for full details. QR scanning is optional.
+Warehouse staff can switch between the three views on the Equipment page. Tables scroll sideways on desktop; mobile shows the same records as cards. Filter by warehouse, search for a kit and open its name for full details. QR scanning is optional. Use **Filter & sort** to refine the list. On phones, tap **Files** to see the available import and export actions.
 
 - **Equipment Register:** one row per kit, using the same 12 columns as your Microsoft Lists CSV: Kit ID, Legion ID, Home Base, Serial no., Equipment Type, Make / Model, Equipment Name, Status, Storage Location, Registration no., Attachments and Last Serviced. Active/Inactive is separate from loan status. Use Add equipment to register a unit, then upload or capture its photo. Administrators can edit registry details. Manage shared equipment-type/status choices under Settings > Equipment choices.
 - **Equipment Loan Tracker:** one row per tracked kit with your 9 columns, including current holder, confirmed location, condition and Latest Record no. (RN). Select Sign out or Return kit directly from the row. A home bin is not the current physical location of a signed-out kit.
