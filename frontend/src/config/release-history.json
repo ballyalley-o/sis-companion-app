@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.4",
+    "date": "2026-12-28",
+    "title": "Shorter QR links",
+    "notes": ["New equipment, bin, stock and tool labels use simpler QR codes. Scan with your phone and sign in to continue to the same record, even after a name or code change."]
+  },
+  {
     "version": "1.37.3",
     "date": "2026-12-28",
     "title": "Optional rig holdings",

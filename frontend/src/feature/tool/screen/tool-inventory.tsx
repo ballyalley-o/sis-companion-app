@@ -37,7 +37,7 @@ import {
 } from "feature/tool/model/inventory-list"
 import { api } from "lib/api"
 import { fmtDate, useApi } from "lib/hook"
-import { useCallback, useDeferredValue, useMemo, useState } from "react"
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react"
 import { ScrollView, View, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { isStaff, useAuth } from "state/auth"
@@ -70,6 +70,10 @@ export function ToolInventoryScreen() {
   const { code: labelCode } = useLocalSearchParams<{ code?: string }>()
   const [search, setSearch] = useState(typeof labelCode === "string" ? labelCode : ""),
     [binSearch, setBinSearch] = useState("")
+  useEffect(() => {
+    if (typeof labelCode === "string") setSearch(labelCode)
+  }, [labelCode])
+
   const [editor, setEditor] = useState<{
     mode: "add" | "count" | "edit"
     tool?: Tool
