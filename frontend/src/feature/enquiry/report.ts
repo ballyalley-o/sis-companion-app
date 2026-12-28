@@ -60,7 +60,6 @@ export function reportHtml(rows: Result[], scope: string, date: string) {
   </style></head><body>
   <h1>SIS · Inventory</h1>
   <p>${e(scope)} · ${e(date)} · ${rows.length} records</p>
-  <p>Allocated includes rig holdings, reservations and assigned or loaned equipment. Total counts each unit once.</p>
   <table><thead><tr><th>Item / code / serial</th><th>Type</th><th>Location / holder</th><th>Available</th><th>Allocated</th><th>Total</th><th>Status</th></tr></thead>
   <tbody>${rows
     .map(
