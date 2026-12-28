@@ -11,7 +11,7 @@ for (const [route, expected] of Object.entries({
  '/order/123': 'order', '/warehouse-layout': 'warehouse-map', '/bin/123': 'warehouse-map',
  '/account/password': 'workspace', '/rig-account/123': 'workspace', '/setting': 'workspace',
  '/request/new': 'stock-request', '/request/123': 'approval', '/receive': 'receiving',
- '/trips/new': 'calendar', '/users': 'access', '/': 'start',
+ '/trips/new': 'calendar', '/users': 'role', '/inventory-enquiry': 'stock-setup', '/': 'start',
 })) assert.equal(tool.helpTopic(route), expected, route)
 assert.equal(tool.helpUrl('http://127.0.0.1:8090/start/', 'equipment'), 'http://127.0.0.1:8090/equipment/')
 assert.equal(tool.helpUrl('https://docs.example.com/start/?session=private#old', 'order'), 'https://docs.example.com/order/')
