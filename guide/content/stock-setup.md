@@ -286,10 +286,10 @@ Conversions use MongoDB transactions: production Atlas supports these; a local M
 
 Conversions stay within the selected warehouse/state. Complete the normal dispatch/receive transfer before converting an item in another warehouse. Save pending equipment/tool edits before converting. The review shows the source currently recorded by the server and the available quantity before and after conversion.
 
-## Inventory enquiry
+## Inventory
 
-Warehouse staff can open **Inventory enquiry** under **More → Warehouse tools**. Search by item, nickname, code, serial number, status, bin or rig. Choose a category and warehouse to narrow the list. Refresh before sharing a report.
+Warehouse staff can open **Inventory** under **More → Warehouse tools**. Search by item, nickname, code, serial number, status, bin or rig. Choose a category and warehouse to narrow the list. Refresh before sharing a report.
 
 Each item shows its type, location, available quantity, allocated quantity, total and status. **Allocated** includes rig holdings, reservations and assigned or loaned equipment. **Total** counts each unit once, including units unavailable for inspection or in inactive bins. Equipment on loan shows its recorded destination or holder. A missing balance means the quantity is unknown.
 
-Tap rows to select them, then use **Print selected**. With no selection, **Print results** includes every match. Changing a filter clears the selection. In the browser preview, choose **Print / save PDF** or **Back to Inventory enquiry**. The report shows recorded balances at the time shown, not a physical count.
+Tap rows to select them, then use **Print selected**. With no selection, **Print results** includes every match. Changing a filter clears the selection. In the browser preview, choose **Print / save PDF** or **Back to Inventory**. The report shows recorded balances at the time shown, not a physical count.
