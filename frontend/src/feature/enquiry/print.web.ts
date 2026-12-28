@@ -11,6 +11,6 @@ export async function printEnquiry(html: string) {
   const print = preview.document.createElement("button")
   print.textContent = "Print / save PDF"
   print.onclick = () => preview.print()
-  nav.append(printReturnLink(preview, "Back to Inventory enquiry", window), print)
+  nav.append(printReturnLink(preview, "Back to Inventory", window), print)
   preview.document.body.prepend(nav)
 }

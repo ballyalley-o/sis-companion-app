@@ -45,7 +45,7 @@ export type Result = ReturnType<typeof describe>
 
 export function reportHtml(rows: Result[], scope: string, date: string) {
   const e = escapeReport
-  return `<!doctype html><html><head><meta charset="utf-8"><title>SIS Inventory enquiry</title>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>SIS Inventory</title>
   <style>
   @page{size:A4 landscape;margin:12mm}
   body{font:10pt Arial,sans-serif;color:#192732;margin:0}
@@ -58,7 +58,7 @@ export function reportHtml(rows: Result[], scope: string, date: string) {
   @media screen{body{padding:16px}nav{display:flex;gap:20px;align-items:center;margin-bottom:20px}button{padding:10px}}
   @media print{nav{display:none}}
   </style></head><body>
-  <h1>SIS · Inventory enquiry</h1>
+  <h1>SIS · Inventory</h1>
   <p>${e(scope)} · ${e(date)} · ${rows.length} records</p>
   <p>Allocated includes rig holdings, reservations and assigned or loaned equipment. Total counts each unit once.</p>
   <table><thead><tr><th>Item / code / serial</th><th>Type</th><th>Location / holder</th><th>Available</th><th>Allocated</th><th>Total</th><th>Status</th></tr></thead>

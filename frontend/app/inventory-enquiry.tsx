@@ -60,7 +60,7 @@ export default function InventoryEnquiry() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header
-        title="Inventory enquiry"
+        title="Inventory"
         subtitle={scope}
         right={
           <IconButton icon="refresh" label="Refresh inventory" onPress={() => void q.refetch()} />
