@@ -21,6 +21,8 @@ Only delete a product or equipment record when the app permits it and its relate
 
 ## Internal inventory and exports
 
+Look for the **Internal inventory** pill above the app version in the expanded desktop sidebar or on Home on mobile.
+
 Internal inventory is stored by the backend; Zoho is not required for the internal catalogue workflow. Excel and CSV exports are snapshots, not automatic Microsoft Lists synchronisation. For registry and loan export formats, see [Equipment loans](../equipment/). For dispatch deductions and shortage handling, see [Rig & customer orders](../order/).
 
 ## Cannot find a newly added bin
