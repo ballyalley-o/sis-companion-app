@@ -93,6 +93,12 @@ and can be changed in the layout editor.
 A free-text equipment location of Storeroom does not identify which sublocation it
 belongs to. Choose Shelf or Stock storage explicitly instead of assuming a match.
 
+## Scan a short QR link
+
+New bin, equipment, product and tool labels use a short SIS link. Scan with your phone camera and sign in if prompted. The app opens the record, or searches Tool by its current code. The in-app scanner also accepts these links. A printed link stays with the same record if its code or name changes.
+
+Existing long links still work while their original domain and records remain available. If a label is unavailable, check access and confirm the item is still active before printing a replacement. Test one label at actual size before a batch.
+
 ## Choose a printer for QR labels
 
 Print one bin, the matching search results, or all warehouse labels. In a desktop
