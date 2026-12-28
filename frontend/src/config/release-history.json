@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.6",
+    "date": "2026-12-29",
+    "title": "Inventory status in the sidebar",
+    "notes": ["The Internal inventory pill now sits above the app version in the expanded desktop sidebar. On mobile it stays on Home."]
+  },
+  {
     "version": "1.37.5",
     "date": "2026-12-28",
     "title": "Inventory on Home and a role guide",

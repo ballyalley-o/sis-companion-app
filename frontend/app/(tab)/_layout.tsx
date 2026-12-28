@@ -1,3 +1,4 @@
+import { useApi } from "lib/hook"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useEffect, useRef, useState, type ComponentProps }           from "react"
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
@@ -8,7 +9,7 @@ import { SIDEBAR_PREFERENCE_KEY, SIDEBAR_WIDTH, usesNativeTab }       from "conf
 import { isStaff, useAuth, type User }                                         from "state/auth"
 import { PATH }                                                       from 'route/path'
 import { VersionInfo }                                                from "component/version-info"
-import { Body, Icon, Label, Loading }                                 from "component/ui"
+import { Body, Icon, StatusPill, Loading }                                 from "component/ui"
 import { fonts, makeStyles, spacing, useTheme }                       from "design/theme"
 import { storage }                                                    from "util/storage"
 
@@ -22,6 +23,7 @@ const sidebarStyles = makeStyles((c, d) => ({
 type SidebarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0] & { user: User; collapsed: boolean; onToggle: () => void }
 
 function DesktopSidebar({ state, descriptors, emitter, navigateToTab, user, collapsed, onToggle }: SidebarProps) {
+  const mode = useApi<{ provider: string }>("/inventory-mode")
   const router     = useRouter()
   const s          = sidebarStyles()
   const { colors } = useTheme()
@@ -75,7 +77,7 @@ function DesktopSidebar({ state, descriptors, emitter, navigateToTab, user, coll
           </Pressable>
         </View>
         {!collapsed && <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md, paddingHorizontal: spacing.sm, gap: spacing.sm }}>
-          <Label>STOCK OPERATIONS</Label>
+          {mode.data?.provider === "internal" && <StatusPill status="internal" testID="sidebar-inventory-status" />}
           <VersionInfo compact />
         </View>}
       </View>

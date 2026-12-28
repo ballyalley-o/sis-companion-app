@@ -63,9 +63,9 @@ export default function Home() {
       <ScrollView contentContainerStyle={{ paddingBottom: bottomChrome + spacing.xl, gap: spacing.lg, width: "100%", alignSelf: "center" }}
         refreshControl={<RefreshControl tintColor={colors.brandPrimary} refreshing={q.isRefetching} onRefresh={() => { q.refetch(); unread.refetch() }} />}>
         <View style={[s.header, { paddingTop: insets.top + spacing.lg, paddingRight: desktop ? 180 : spacing.lg, flexDirection: desktop ? "row-reverse" : "column", alignItems: desktop ? "center" : "stretch", justifyContent: "flex-end", gap: spacing.lg }]}>
-          <View style={!desktop && { minHeight: 45, paddingRight: 150, justifyContent: "center" }}>
+          {(!desktop || (d?.zoho_mode && d.zoho_mode !== "internal")) && <View style={!desktop && { minHeight: 45, paddingRight: 150, justifyContent: "center" }}>
             <StatusPill status={d?.zoho_mode || "mock"} label={d?.zoho_mode === "internal" ? "Internal inventory" : d?.zoho_mode === "live" ? "Zoho live" : "Zoho mock"} testID="dashboard-zoho-status" />
-          </View>
+          </View>}
           <View style={[s.heading, desktop && { flexShrink: 1 }]}>
             <Label>{`${roleLabel(user?.role)}${isRegionalManager(user) ? ` · ${user.warehouse_id}` : ""}`}</Label>
             <H1 testID="dashboard-user-name">{user?.name}</H1>
