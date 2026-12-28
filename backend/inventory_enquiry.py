@@ -19,7 +19,32 @@ def bin_label(location):
     return " · ".join(filter(None, [location.get("code"), location.get("name")]))
 
 
-async def inventory_enquiry(db, user, warehouse, iso, reserving):
+async def rig_holdings(db, user, kind, warehouse, iso, key):
+    report = await allocation_report(db, user, kind, warehouse, iso)
+    rows = [row for row in report["rows"] if row.get("rig_id")]
+    holdings = defaultdict(list)
+    if not rows:
+        return holdings
+    ledger = db.tool_movements if kind == "tool" else db.movements
+    query = {
+        "rig_id": {"$in": list({row["rig_id"] for row in rows})},
+        key: {"$in": list({row["item_id"] for row in rows})},
+        "rig_delta": {"$exists": True, "$ne": 0},
+    }
+    dates = await ledger.aggregate([
+        {"$match": query},
+        {"$group": {"_id": {"item": "$" + key, "rig": "$rig_id"}, "at": {"$max": "$at"}}},
+    ]).to_list(None)
+    latest = {(date["_id"]["item"], date["_id"]["rig"]): date["at"] for date in dates}
+    for row in rows:
+        holdings[row["item_id"]].append({
+            "rig": row["rig_number"], "quantity": row["quantity"], "warehouse": row["warehouse_id"],
+            "last_movement": latest.get((row["item_id"], row["rig_id"])),
+        })
+    return holdings
+
+
+async def inventory_enquiry(db, user, warehouse, iso, reserving, include_rigs=False):
     scope = {"warehouse_id": warehouse or {"$in": list(WAREHOUSE_IDS)}}
     at = iso()
     bins = {row["id"]: row for row in await db.bins.find(scope, {
@@ -40,13 +65,7 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
             "_id": 0, key: 1, "warehouse_id": 1, "bin_id": 1, "qty": 1, "removed": 1, "transfer_reserved": 1,
         }).to_list(None):
             balances[balance[key]].append(balance)
-        holdings = defaultdict(list)
-        report = await allocation_report(db, user, kind, warehouse, iso)
-        for holder in report["rows"]:
-            if holder.get("rig_id"):
-                holdings[holder["item_id"]].append({
-                    "rig": holder["rig_number"], "quantity": holder["quantity"], "warehouse": holder["warehouse_id"],
-                })
+        holdings = await rig_holdings(db, user, kind, warehouse, iso, key) if include_rigs else defaultdict(list)
         items = await catalogue.find({"archived": {"$ne": True}}, {
             "_id": 0, "id": 1, "name": 1, "code": 1, "sku": 1, "unit": 1, "aliases": 1, "terms": 1,
             "minimum_quantity": 1, "reorder_level": 1,
@@ -94,6 +113,7 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
                              total=total, status=status))
 
     equipment = await db.equipment.find({**scope, "archived": {"$ne": True}}, {
+        **({"allocation_history": {"$slice": -1}} if include_rigs else {}),
         "_id": 0, **{field: 1 for field in (
             "id", "code", "name", "warehouse_id", "serial_number", "nickname", "nicknames", "identifier",
             "registration_number", "allocation", "allocation_label", "home_bin_id", "storage_location_text",
@@ -101,12 +121,22 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
         )},
     }).to_list(None)
     loans = await db.equipment_loans.find({"status": "out", "equipment_id": {"$in": [e["id"] for e in equipment]}},
-        {"equipment_id": 1, "checkout_destination": 1, "rig_number": 1, "driller_name": 1, "due_at": 1, "status": 1}
+        {"equipment_id": 1, "checkout_at": 1, "rig_id": 1, "checkout_destination": 1, "rig_number": 1, "driller_name": 1, "due_at": 1, "status": 1}
     ).sort("checkout_at", 1).to_list(None)
     current = {loan["equipment_id"]: loan for loan in loans}
     for item in equipment:
         loan = current.get(item["id"])
         status = equipment_status(item, loan, at)
+        rig_event = None
+        if loan and (loan.get("rig_id") or loan.get("rig_number")):
+            rig_event = {"label": "Signed out", "at": loan.get("checkout_at")}
+        elif not loan and (item.get("allocation") or {}).get("kind") == "rig":
+            history = item.get("allocation_history") or []
+            rig_event = {"label": "Assigned", "at": history[-1].get("at") if history else None}
+        if rig_event and not include_rigs:
+            continue
+        if rig_event and status == "Available":
+            status = "Allocated"
         location = bins.get(item.get("home_bin_id"), {})
         terms = search_terms(item)
         if loan or item.get("current_loan_id") or status in ("Signed out", "Overdue"):
@@ -114,7 +144,7 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
             place = " · ".join(filter(None, [loan.get("checkout_destination"), loan.get("rig_number"), loan.get("driller_name")]))
             if status == "Available":
                 status = "Check loan"
-        elif status == "Allocated":
+        elif status == "Allocated" or rig_event:
             place = (item.get("allocation") or {}).get("label") or item.get("allocation_label")
         elif status == "In transit":
             place = "In transit"
@@ -123,8 +153,8 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving):
             place = bin_label(location) or item.get("storage_location_text")
         rows.append(dict(id="equipment:" + item["id"], kind="equipment", code=item["code"], name=item["name"],
                          serial=item.get("serial_number"), terms=terms, unit="ea", status=status,
-                         available=int(status == "Available"), total=1, holders=[],
-                         allocated=int(permanent_allocation(item) or bool(item.get("current_loan_id"))
+                         available=int(status == "Available" and not rig_event), rig_event=rig_event, total=1, holders=[],
+                         allocated=int(bool(rig_event) or permanent_allocation(item) or bool(item.get("current_loan_id"))
                                        or status in ("Allocated", "Reserved", "Signed out", "Overdue")),
                          locations=[f"Home: {item['warehouse_id']} · {place or 'Location unknown'}"]))
-    return {"generated_at": at, "rows": sorted(rows, key=lambda row: row["name"].casefold())}
+    return {"include_rigs": include_rigs, "generated_at": at, "rows": sorted(rows, key=lambda row: row["name"].casefold())}

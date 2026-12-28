@@ -1417,8 +1417,8 @@ RESERVING = ["approved", "prepared"]
 
 
 @api.get("/inventory-enquiry")
-async def enquiry(warehouse_id: WarehouseId | None = None, user=Depends(roles("admin", "manager"))):
-    return await inventory_enquiry(db, user, scope_wh(user, warehouse_id), iso, RESERVING)
+async def enquiry(warehouse_id: WarehouseId | None = None, include_rigs: bool = False, user=Depends(roles("admin", "manager"))):
+    return await inventory_enquiry(db, user, scope_wh(user, warehouse_id), iso, RESERVING, include_rigs)
 
 
 async def reserved_qty(product_id, warehouse_id, exclude_trip=None):
