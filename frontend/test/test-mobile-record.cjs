@@ -32,6 +32,8 @@ function harness(file, row, management = false) {
   mocks['feature/equipment/component/nickname-chip']={NicknameChip:'NicknameChip'}
   mocks['feature/product/component/stock-filter']={StockFilter:'StockFilter'}
   mocks['feature/product/component/stock-table']={StockTable:'StockTable'}
+  mocks['component/detail-drawer']={DetailDrawer:'DetailDrawer'}
+  mocks['feature/product/screen/product-detail']={ProductDetail:'ProductDetail'}
   const exported=require('./support/source.cjs').source(file==='stock.tsx'?'src/feature/product/screen/stock-list.tsx':'app/(tab)/equipment.tsx',mocks)
   function render() {
     cursor=0
@@ -68,7 +70,15 @@ for (const [file,row,prefix,first,second] of [['stock.tsx',product,'product','SK
   assert.ok(!nodes(h.render()).some(n=>n.props.testID===`${prefix}-expanded-${second}`))
   h.desktop()
   tree=h.render()
-  if(prefix==='product'){const table=nodes(tree).find(n=>n.type==='StockTable');assert.ok(table,'Desktop stock uses the table');table.props.onOpen(table.props.products[0])}
+  if(prefix==='product'){const table=nodes(tree).find(n=>n.type==='StockTable');assert.ok(table,'Desktop stock uses the table');const before=h.push.length
+    table.props.onOpen(table.props.products[0])
+    assert.equal(h.push.length,before)
+    const drawer=byID(h.render(),'stock-product-drawer')
+    assert.ok(drawer.visible)
+    assert.equal(drawer.children.props.id,row.id)
+    drawer.onClose()
+    assert.equal(byID(h.render(),'stock-product-drawer').visible,false)
+  }
   else {assert.ok(!nodes(tree).some(n=>n.type==='Pressable'));nodes(tree).find(n=>n.type==='Card').props.onPress()}
   assert.equal(h.push.at(-1).params.id,row.id)
 }
