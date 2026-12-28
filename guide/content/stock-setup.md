@@ -290,6 +290,10 @@ Conversions stay within the selected warehouse/state. Complete the normal dispat
 
 Warehouse staff can open **Inventory** under **More → Warehouse tools**. Search by item, nickname, code, serial number, status, bin or rig. Choose a category and warehouse to narrow the list. Refresh before sharing a report.
 
-Each item shows its type, location, available quantity, allocated quantity, total and status. **Allocated** includes rig holdings, reservations and assigned or loaned equipment. **Total** counts each unit once, including units unavailable for inspection or in inactive bins. Equipment on loan shows its recorded destination or holder. A missing balance means the quantity is unknown.
+Each item shows its type, location, available quantity, allocated quantity, total and status. Rig holdings are off by default, including in print. **Allocated** still includes warehouse reservations and equipment assigned or loaned outside rigs. Turn on **Include rig holdings** to include rig quantities in Allocated and Total, and see equipment held by rigs. Available warehouse stock stays the same.
+
+Each rig and item has its own last movement date (Brisbane time). Equipment shows its assignment or sign-out date. Unknown means no date was recorded. These dates show activity, not a verified count. The report timestamp shows when the data was retrieved. Switching rig holdings off excludes selected rig equipment from print until switched back on.
+
+**Total** counts each unit once, including units unavailable for inspection or in inactive bins. Equipment on loan shows its recorded destination or holder. A missing balance means the quantity is unknown.
 
 Tap rows to select them, then use **Print selected**. With no selection, **Print results** includes every match. Search again or change category to add more items. **Print selected** includes items hidden by your current search or category. Use **Clear selection** to start again. Changing warehouse also clears your selection. In the browser preview, choose **Print / save PDF** or **Back to Inventory**. The report shows recorded balances at the time shown, not a physical count.
