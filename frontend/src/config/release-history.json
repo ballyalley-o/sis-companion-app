@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.5",
+    "date": "2026-12-28",
+    "title": "Inventory on Home and a role guide",
+    "notes": ["Open Inventory from Home with warehouse access. Find My account under More and compare all nine roles in Help centre → Getting started → Roles & permissions."]
+  },
+  {
     "version": "1.37.4",
     "date": "2026-12-28",
     "title": "Shorter QR links",

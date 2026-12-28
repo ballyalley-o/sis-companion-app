@@ -1,16 +1,16 @@
-import { warehouseOptions } from "config/warehouse"
-import { isRegionalManager, roleLabel, canReviewRequest, isStaff, useAuth } from "state/auth"
-import { HelpLink } from "component/help-link"
-import { AppearanceShortcut } from "component/appearance-shortcut"
-import { PATH } from 'route/path'
-import { useState } from "react"
-import { Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native"
-import { useRouter } from "expo-router"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { fmtDate, useApi } from "lib/hook"
-import { usesNativeTab } from "config/navigation"
+import { useState }                                                                                                           from "react"
+import { Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions }                                         from "react-native"
+import { useRouter, type Href }                                                                                               from "expo-router"
+import { useSafeAreaInsets }                                                                                                  from "react-native-safe-area-context"
+import { warehouseOptions }                                                                                                   from "config/warehouse"
+import { usesNativeTab }                                                                                                      from "config/navigation"
+import { isRegionalManager, roleLabel, canReviewRequest, isStaff, useAuth }                                                   from "state/auth"
+import { PATH }                                                                                                               from 'route/path'
+import { HelpLink }                                                                                                           from "component/help-link"
+import { AppearanceShortcut }                                                                                                 from "component/appearance-shortcut"
 import { Body, Button, Card, ChipRow, ErrorState, H1, H3, Icon, IconButton, IconName, Label, Loading, Mono, Row, StatusPill } from "component/ui"
-import { fonts, makeStyles, radius, spacing, useTheme } from "design/theme"
+import { fmtDate, useApi }                                                                                                    from "lib/hook"
+import { fonts, makeStyles, radius, spacing, useTheme }                                                                       from "design/theme"
 
 
 const useStyles = makeStyles((c, d) => ({
@@ -40,20 +40,20 @@ function Tile({ icon, label, onPress, primary, testID, desktop }: { icon: IconNa
 }
 
 export default function Home() {
-  const s = useStyles()
-  const { colors } = useTheme()
-  const insets = useSafeAreaInsets()
-  const router = useRouter()
-  const { user } = useAuth()
-  const { width } = useWindowDimensions()
-  const desktop = Platform.OS === "web" && width >= 1000
-  const staff = isStaff(user)
-  const reviewer = canReviewRequest(user)
-  const [wh, setWh] = useState<string>(user?.role === "admin" ? "ALL" : user?.warehouse_id || "ALL")
-  const q = useApi<any>(`/dashboard${wh !== "ALL" && !isRegionalManager(user) ? `?warehouse_id=${wh}` : ""}`)
-  const unread = useApi<{ count: number }>("/notifications/unread-count")
+  const s            = useStyles()
+  const { colors }   = useTheme()
+  const insets       = useSafeAreaInsets()
+  const router       = useRouter()
+  const { user }     = useAuth()
+  const { width }    = useWindowDimensions()
+  const desktop      = Platform.OS === "web" && width >= 1000
+  const staff        = isStaff(user)
+  const reviewer     = canReviewRequest(user)
+  const [wh, setWh]  = useState<string>(user?.role === "admin" ? "ALL" : user?.warehouse_id || "ALL")
+  const q            = useApi<any>(`/dashboard${wh !== "ALL" && !isRegionalManager(user) ? `?warehouse_id=${wh}` : ""}`)
+  const unread       = useApi<{ count: number }>("/notifications/unread-count")
   const bottomChrome = usesNativeTab ? insets.bottom : 0
-  const d = q.data
+  const d            = q.data
 
   return (
     <View style={s.root} testID="dashboard-screen">
@@ -85,7 +85,7 @@ export default function Home() {
           <Tile desktop={desktop} testID="quick-new-stock-request" icon="clipboard-plus-outline" label="New stock request" onPress={() => router.push(PATH.REQUEST_NEW)} />
           {!staff && <Tile desktop={desktop} testID="quick-my-requests" icon="clipboard-list-outline" label="My requests" onPress={() => router.push(PATH.REQUEST)} />}
           <Tile desktop={desktop} testID="quick-trips" icon="calendar-month" label="Trips" onPress={() => router.push(PATH.TRIP)} />
-          <Tile desktop={desktop} testID="quick-account" icon="account-circle-outline" label="My account" onPress={() => router.push(PATH.ACCOUNT)} />
+          {staff && <Tile desktop={desktop} testID="quick-inventory" icon="clipboard-search-outline" label="Inventory" onPress={() => router.push(PATH.INVENTORY_ENQUIRY as Href)} />}
         </View>
 
         {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={(q.error as Error).message} onRetry={q.refetch} /> : d && (

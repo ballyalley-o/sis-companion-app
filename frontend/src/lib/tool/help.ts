@@ -11,7 +11,9 @@ export const helpTopic = (pathname: string) => {
     if (/^\/(purchase-order|reorders|zoho)(\/|$)/.test(path)) return "purchasing"
     if (path === "/receive") return "receiving"
     if (/^\/trips(\/|$)/.test(path)) return "calendar"
-    if (path === "/users" || path === "/login" || path === "/request-access") return "access"
+    if (path === "/users") return "role"
+    if (path === "/inventory-enquiry") return "stock-setup"
+    if (path === "/login" || path === "/request-access") return "access"
     if (/^\/(account|rig-account|setting|notifications)(\/|$)/.test(path)) return "workspace"
     return "start"
 }
