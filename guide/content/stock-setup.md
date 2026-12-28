@@ -1,5 +1,7 @@
 # Add and maintain internal stock
 
+On desktop, select a Stock table row to open product details in a side drawer. Choose a variant to inspect it in the same drawer. Select **Close** to return to your filtered list. On mobile, expand the product and tap **View product**.
+
 Updated 27 December 2026 from the current source.
 
 ## Create a product and starting stock
