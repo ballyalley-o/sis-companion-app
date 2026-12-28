@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.7",
+    "date": "2026-12-29",
+    "title": "Product details beside the stock table",
+    "notes": ["Select a desktop stock row to inspect locations, variants and movement history in a side drawer. Close it to continue from the same list."]
+  },
+  {
     "version": "1.37.6",
     "date": "2026-12-29",
     "title": "Inventory status in the sidebar",

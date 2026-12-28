@@ -62,10 +62,9 @@ export function StockTable({
             const qty = stockQuantity(product, warehouse)
             const tone = qty === 0 ? colors.error : qty <= product.reorder_level ? colors.warning : colors.success
             return (
-              <tr key={product.id} data-testid={`product-row-${product.sku}`}>
+              <tr key={product.id} onClick={() => onOpen(product)} style={{ cursor: "pointer" }} data-testid={`product-row-${product.sku}`}>
                 <td style={cell}>
                   <button
-                    onClick={() => onOpen(product)}
                     style={{
                       background: "none",
                       border: 0,

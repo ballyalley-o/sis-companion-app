@@ -1,3 +1,5 @@
+import { DetailDrawer } from "component/detail-drawer"
+import { ProductDetail } from "feature/product/screen/product-detail"
 import { HelpLink } from "component/help-link"
 import { CommonItems, DidYouMean } from "component/suggest"
 import {
@@ -105,7 +107,13 @@ export default function Stock({ management = false }: { management?: boolean } =
     filter.sort !== "name" ||
     filter.direction !== "asc"
   const filtered = selectStock(res.data || [], effWh, filter)
-  const openProduct = (product: StockProduct) =>
+  const [detail, setDetail] = useState<Pick<StockProduct, "id" | "sku" | "name"> | null>(null)
+  const closeDetail = () => setDetail(null)
+  const openProduct = (product: StockProduct) => {
+    if (!mobile && !management) {
+      setDetail(product)
+      return
+    }
     router.push({
       pathname: management ? PATH.STOCK_EDIT : PATH.PRODUCT_DETAIL,
       params: {
@@ -117,6 +125,7 @@ export default function Stock({ management = false }: { management?: boolean } =
           : {}),
       },
     })
+  }
   const [expanded, setExpanded] = useState<string | null>(null)
   const bottomChrome = usesNativeTab ? insets.bottom : 0
 
@@ -427,6 +436,25 @@ export default function Stock({ management = false }: { management?: boolean } =
           }}
         />
       )}
+      <DetailDrawer
+        visible={!!detail}
+        onClose={closeDetail}
+        label="Product"
+        title={detail?.name || ""}
+        subtitle={detail?.sku || ""}
+        scroll={false}
+        testID="stock-product-drawer"
+      >
+        {detail && (
+          <ProductDetail
+            key={detail.id}
+            id={detail.id}
+            wh={effWh}
+            onClose={closeDetail}
+            onVariant={setDetail}
+          />
+        )}
+      </DetailDrawer>
     </View>
   )
 }
