@@ -48,7 +48,8 @@ export default function Login() {
   const toast                            = useToast()
   const router                           = useRouter()
   const { returnTo }                     = useLocalSearchParams<{ returnTo?: string }>()
-  const destination                      = returnTo?.startsWith("/bin/") && !returnTo.startsWith("//") ? returnTo : PATH.TAB
+  const destination                      = typeof returnTo === "string" &&
+    (returnTo.startsWith("/bin/") || /^\/q\/[A-Za-z0-9_-]{8}$/.test(returnTo)) ? returnTo : PATH.TAB
   const [email, setEmail]                = useState("")
   const [pw, setPw]                      = useState("")
   const [busy, setBusy]                  = useState(false)

@@ -1,6 +1,6 @@
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { isRegionalManager, useAuth } from "state/auth"
-import { PATH } from 'route/path'
+import { labelDestination, type LabelTarget } from "feature/label/model/destination"
 import { useRef, useState } from "react"
 import { Linking, Platform, View } from "react-native"
 import { CameraView, useCameraPermissions } from "expo-camera"
@@ -39,13 +39,10 @@ export default function Scan() {
     lock.current = true
     setBusy(true)
     try {
-      const r = await api<{ type: string; id: string; code: string }>(`/scan/${encodeURIComponent(payload.trim())}?warehouse_id=${encodeURIComponent(warehouse)}`)
+      const r = await api<LabelTarget>(`/scan/${encodeURIComponent(payload.trim())}?warehouse_id=${encodeURIComponent(warehouse)}`)
       setFlash("ok")
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
-      if (r.type === "bin") router.push({ pathname: PATH.BIN_DETAIL, params: { id: r.id, view: "1" } })
-      else if (r.type === "tool") router.push({ pathname: "/tool", params: { code: r.code } })
-      else if (r.type === "equipment") router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: r.id } })
-      else router.push({ pathname: PATH.PRODUCT_DETAIL, params: { id: r.id } })
+      router.push(labelDestination(r))
     } catch (e: any) {
       setFlash("bad")
       toast(e.message, "error")

@@ -67,14 +67,10 @@ export default function BulkLabel({ embedded = false }: { embedded?: boolean }) 
         )
       const labels: LabelData[] = []
       for (const row of rows) {
-        const target =
-          row.kind === "bin"
-            ? `/bin/${encodeURIComponent(row.id)}`
-            : row.kind === "equipment"
-              ? `/equipment/${encodeURIComponent(row.id)}`
-              : row.kind === "product"
-                ? `/product/${encodeURIComponent(row.id)}`
-                : `/tool?code=${encodeURIComponent(row.code)}`
+        // Older servers can still print a working tool link during a rolling update.
+        const target = row.kind === "tool"
+          ? `/tool?code=${encodeURIComponent(row.code)}&id=${encodeURIComponent(row.id)}`
+          : `/${row.kind}/${encodeURIComponent(row.id)}`
         const qr = await api<{ data_uri: string }>(
           `/qr?payload=${encodeURIComponent(origin.replace(/\/$/, "") + target)}${format === "shipping" ? "" : "&compact=true"}`,
         )
