@@ -1,3 +1,4 @@
+import label_link
 from inventory_enquiry import inventory_enquiry
 from warehouse import WarehouseId, WAREHOUSE_IDS, initialize_warehouses
 from pick_list import register_pick_list
@@ -649,14 +650,18 @@ async def get_bin(bid: str, user=Depends(current_user)):
     return {**b, "tools": tools, "equipment": equipment, "pallets": pallets, "title": bin_title(b), "items": sorted(items, key=lambda x: x["sku"]), "qr_payload": bin_qr_payload(b)}
 
 
-def current_qr_payload(payload: str, request: Request):
-    # Only known app resource paths are rewritten, and only to an allowed frontend.
-    parsed = urlparse(payload)
+def label_origin(request: Request):
     origin = request.headers.get("origin", "").rstrip("/")
     if not origin:
         ref = urlparse(request.headers.get("referer", ""))
         origin = f"{ref.scheme}://{ref.netloc}" if ref.netloc else ""
-    if origin in CORS_ORIGINS and re.fullmatch(r"/(?:bin|equipment)/[^/]+", parsed.path):
+    return origin if origin in CORS_ORIGINS else ""
+
+
+def current_qr_payload(payload: str, request: Request):
+    parsed = urlparse(payload)
+    origin = label_origin(request)
+    if origin and re.fullmatch(r"/(?:bin|equipment)/[^/]+", parsed.path):
         return f"{origin}{parsed.path}" + (f"?{parsed.query}" if parsed.query else "")
     return payload
 
@@ -671,6 +676,18 @@ def qr_data_uri(payload: str, compact: bool = False) -> str:
 @api.get("/qr")
 async def qr(request: Request, payload: str, compact: bool = False, user=Depends(current_user)):
     payload = current_qr_payload(payload, request)
+    parsed = urlparse(payload)
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    match = re.fullmatch(r"/(bin|equipment|product|tool)/([^/]+)", parsed.path)
+    if parsed.path == "/tool" and parse_qs(parsed.query).get("id"):
+        kind, identity = "tool", parse_qs(parsed.query)["id"][0]
+    elif match:
+        kind, identity = match[1], unquote(match[2])
+    else:
+        kind, identity = None, None
+    if kind and parsed.scheme in ("https", "http") and (origin in CORS_ORIGINS or origin == PUBLIC_APP_URL):
+        item = await label_link.target(db, kind, identity, user, ensure_wh_access, resolve_bin_id)
+        payload = (await label_link.links(db, origin, kind, [item["id"]]))[item["id"]]
     return {"payload": payload, "data_uri": qr_data_uri(payload, compact)}
 
 
@@ -684,15 +701,20 @@ async def bin_labels(request: Request, warehouse_id: Optional[str] = None, ids: 
     section_color = {}
     for warehouse in {b["warehouse_id"] for b in bins}:
         section_color[warehouse] = {code: section["color"] for code, section in layout_codes((await read_layout(db, warehouse))["sections"]).items()}
+    origin = label_origin(request) or PUBLIC_APP_URL
+    short = await label_link.links(db, origin, "bin", [b["id"] for b in bins]) if origin else {}
     return [{"id": b["id"], "code": b["code"], "title": bin_title(b), "warehouse_id": b["warehouse_id"], "zone": b.get("zone", ""),
              "color": section_color[b["warehouse_id"]].get(b["code"]),
-             "description": b.get("description", ""), "data_uri": qr_data_uri(current_qr_payload(bin_qr_payload(b), request))} for b in bins]
+             "description": b.get("description", ""), "data_uri": qr_data_uri(short.get(b["id"]) or bin_qr_payload(b))} for b in bins]
 
 
 @api.get("/scan/{payload:path}")
 async def resolve_scan(payload: str, warehouse_id: Optional[str] = None, user=Depends(current_user)):
     raw = payload.strip()
     parsed = urlparse(raw)
+    if parsed.path.startswith(("/q/", "q/")):
+        token = parsed.path.lstrip("/").split("/", 1)[1]
+        return await label_link.resolve(db, token, user, ensure_wh_access, resolve_bin_id)
     if parsed.scheme in {"http", "https"}:
         parts = [part for part in unquote(parsed.path).split("/") if part]
         if len(parts) == 2 and parts[0] == "product":
@@ -2607,6 +2629,7 @@ app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=CORS_O
 
 @app.on_event("startup")
 async def startup():
+    await db.label_links.create_index("token", unique=True)
     await db.orders.create_index("id", unique=True)
     await db.orders.create_index("request_key", unique=True)
     await db.orders.create_index("manifest_id", unique=True, sparse=True)
