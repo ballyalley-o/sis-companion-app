@@ -1,5 +1,7 @@
 # Access and sign-in
 
+[Check your role and permissions](../role/) before requesting a change to your access.
+
 ## Request an account
 
 1. Open the public invitation link or scan the invitation QR supplied by your administrator.

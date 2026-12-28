@@ -288,7 +288,7 @@ Conversions stay within the selected warehouse/state. Complete the normal dispat
 
 ## Inventory
 
-Warehouse staff can open **Inventory** under **More → Warehouse tools**. Search by item, nickname, code, serial number, status, bin or rig. Choose a category and warehouse to narrow the list. Refresh before sharing a report.
+Warehouse staff can open **Inventory** from Home or under **More → Warehouse tools**. Search by item, nickname, code, serial number, status, bin or rig. Choose a category and warehouse to narrow the list. Refresh before sharing a report.
 
 Each item shows its type, location, available quantity, allocated quantity, total and status. Rig holdings are off by default, including in print. **Allocated** still includes warehouse reservations and equipment assigned or loaned outside rigs. Turn on **Include rig holdings** to include rig quantities in Allocated and Total, and see equipment held by rigs. Available warehouse stock stays the same.
 

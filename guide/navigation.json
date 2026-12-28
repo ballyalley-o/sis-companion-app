@@ -6,6 +6,12 @@
     "description": "Learn the workspace and choose a guide for your role."
   },
   {
+    "slug": "role",
+    "title": "Roles & permissions",
+    "group": "Getting started",
+    "description": "Compare the nine roles, warehouse access, rig assignments and request approvals."
+  },
+  {
     "slug": "access",
     "title": "Access & sign-in",
     "group": "Getting started",

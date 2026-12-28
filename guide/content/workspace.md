@@ -1,5 +1,7 @@
 # Accounts, appearance and settings
 
+[Check your role and permissions](../role/) before requesting a change to your access.
+
 Updated 27 December 2026 from the current source.
 
 ## Find your account and rig
