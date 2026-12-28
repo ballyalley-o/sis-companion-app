@@ -10,7 +10,8 @@ export type Item = {
   terms: string[]
   unit: string
   locations: string[]
-  holders: { rig: string; quantity: number; warehouse: string }[]
+  holders: { rig: string; quantity: number; warehouse: string; last_movement?: string | null }[]
+  rig_event?: { label: string; at?: string | null } | null
   available: number
   allocated: number
   total: number
@@ -19,10 +20,23 @@ export type Item = {
 
 export const types = { product: "Stock", tool: "Tool", equipment: "Equipment" }
 
+const dateFormat = new Intl.DateTimeFormat("en-AU", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Brisbane",
+})
+
+function activity(label: string, at?: string | null) {
+  return at && Number.isFinite(Date.parse(at))
+    ? `${label} ${dateFormat.format(new Date(at))}`
+    : `${label} date unknown`
+}
+
+export const rigNote = "Rig quantities are recorded balances. Movement dates don’t confirm a physical count."
+
 export function describe(item: Item) {
   const locations = [
     ...item.locations,
-    ...item.holders.map((h) => `${h.warehouse} · ${rigOptionLabel(h.rig)} × ${h.quantity}`),
+    ...(item.rig_event ? [activity(item.rig_event.label, item.rig_event.at)] : []),
+    ...item.holders.map((h) => `${h.warehouse} · ${rigOptionLabel(h.rig)} × ${h.quantity} · ${activity("Last movement", h.last_movement)}`),
   ]
   const identity = [item.code, item.serial].filter(Boolean).join(" · ")
   const quantity = (value: number) =>
@@ -43,7 +57,7 @@ export function describe(item: Item) {
 
 export type Result = ReturnType<typeof describe>
 
-export function reportHtml(rows: Result[], scope: string, date: string) {
+export function reportHtml(rows: Result[], scope: string, date: string, includeRigs: boolean) {
   const e = escapeReport
   return `<!doctype html><html><head><meta charset="utf-8"><title>SIS Inventory</title>
   <style>
@@ -60,6 +74,7 @@ export function reportHtml(rows: Result[], scope: string, date: string) {
   </style></head><body>
   <h1>SIS · Inventory</h1>
   <p>${e(scope)} · ${e(date)} · ${rows.length} records</p>
+  <p>${includeRigs ? "Includes rig holdings. " + rigNote : "Excludes rig holdings. Warehouse reservations are included in Allocated."}</p>
   <table><thead><tr><th>Item / code / serial</th><th>Type</th><th>Location / holder</th><th>Available</th><th>Allocated</th><th>Total</th><th>Status</th></tr></thead>
   <tbody>${rows
     .map(

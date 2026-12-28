@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.3",
+    "date": "2026-12-28",
+    "title": "Optional rig holdings",
+    "notes": ["Inventory and printouts exclude rig holdings by default. Turn on Include rig holdings to see each item’s last recorded movement, assignment or sign-out by rig."]
+  },
+  {
     "version": "1.37.2",
     "date": "2026-12-28",
     "title": "Keep inventory selections across searches",

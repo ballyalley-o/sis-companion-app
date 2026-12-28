@@ -20,7 +20,7 @@ import {
   useToast,
 } from "component/ui"
 import { printEnquiry }                                   from "feature/enquiry/print"
-import { describe, reportHtml, types, type Item }         from "feature/enquiry/report"
+import { describe, reportHtml, rigNote, types, type Item }         from "feature/enquiry/report"
 import { spacing, useTheme }                              from "design/theme"
 import { useApi }                                         from "lib/hook"
 
@@ -44,12 +44,14 @@ export default function InventoryEnquiry() {
   const [warehouse, setWarehouse] = useState("")
   const [kind, setKind]           = useState("")
   const [text, setText]           = useState("")
+  const [includeRigs, setIncludeRigs] = useState(false)
   const [selected, setSelected]   = useState<string[]>([])
   const site                      = isRegionalManager(user) ? user.warehouse_id : warehouse
   const scope                     = site ? warehouseLabel(site) : "All warehouses"
-  const path                      = "/inventory-enquiry" + (site ? "?warehouse_id=" + site : "")
-  const q                         = useApi<{ rows: Item[]; generated_at: string }>(isStaff(user) ? path : null)
-  const records                   = useMemo(() => q.data?.rows.map(describe) || [], [q.data])
+  const path = `/inventory-enquiry?include_rigs=${includeRigs}${site ? "&warehouse_id=" + site : ""}`
+  const q = useApi<{ rows: Item[]; generated_at: string; include_rigs: boolean }>(isStaff(user) ? path : null)
+  const scopeMismatch = !!q.data && q.data.include_rigs !== includeRigs
+  const records = useMemo(() => scopeMismatch ? [] : q.data?.rows.map(describe) || [], [q.data, scopeMismatch])
   const query                     = text.trim().toLowerCase()
   const rows                      = records.filter((row) => (!kind || row.kind === kind) && row.search.includes(query))
   const selectedIds               = useMemo(() => new Set(selected), [selected])
@@ -105,6 +107,20 @@ export default function InventoryEnquiry() {
                 />
               )}
             </View>
+            <Pressable
+              testID="include-rigs"
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: includeRigs }}
+              onPress={() => setIncludeRigs((value) => !value)}
+              style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 }}
+            >
+              <Icon name={includeRigs ? "checkbox-marked" : "checkbox-blank-outline"} size={22} color={colors.brandPrimary} />
+              <Body>Include rig holdings</Body>
+            </Pressable>
+            {includeRigs && <Body>{rigNote}</Body>}
+            {!q.isFetching && !q.isError && !scopeMismatch && selected.length > selectedRows.length && (
+              <Body>{selected.length - selectedRows.length} selected outside this view will be excluded from print.</Body>
+            )}
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <Label>
                 {rows.length} results · {q.isFetching ? "Refreshing…" : date}
@@ -133,7 +149,7 @@ export default function InventoryEnquiry() {
           ) : q.isError ? (
             <ErrorState message={q.error.message} onRetry={q.refetch} />
           ) : (
-            <Body>No matching inventory.</Body>
+            <Body>{scopeMismatch ? "The inventory service needs updating. Refresh after the update." : "No matching inventory."}</Body>
           )
         }
         renderItem={({ item }) => {
@@ -190,7 +206,7 @@ export default function InventoryEnquiry() {
           title={`Print ${selected.length ? "selected" : "results"} (${printRows.length})`}
           disabled={!printRows.length || q.isFetching || q.isError}
           onPress={() =>
-            printEnquiry(reportHtml(printRows, scope, date)).catch((error) =>
+            printEnquiry(reportHtml(printRows, scope, date, includeRigs)).catch((error) =>
               toast(error.message, "error")
             )
           }
