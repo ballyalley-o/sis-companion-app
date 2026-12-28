@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.2",
+    "date": "2026-12-28",
+    "title": "Keep inventory selections across searches",
+    "notes": ["Select items across searches and categories, then print them together. Changing warehouse clears the selection."]
+  },
+  {
     "version": "1.37.1",
     "date": "2026-12-28",
     "title": "Inventory in Warehouse tools",

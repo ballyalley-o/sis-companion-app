@@ -1,3 +1,10 @@
+import { useMemo, useState }                              from "react"
+import { FlatList, Pressable, View, useWindowDimensions } from "react-native"
+import { useSafeAreaInsets }                              from "react-native-safe-area-context"
+import { Redirect }                                       from "expo-router"
+import { warehouseLabel, warehouseOptions }               from "config/warehouse"
+import { PATH }                                           from "route/path"
+import { isRegionalManager, isStaff, useAuth }            from "state/auth"
 import {
   Body,
   Button,
@@ -12,17 +19,10 @@ import {
   Row,
   useToast,
 } from "component/ui"
-import { warehouseLabel, warehouseOptions } from "config/warehouse"
-import { spacing, useTheme } from "design/theme"
-import { Redirect } from "expo-router"
-import { printEnquiry } from "feature/enquiry/print"
-import { describe, reportHtml, types, type Item } from "feature/enquiry/report"
-import { useApi } from "lib/hook"
-import { useMemo, useState } from "react"
-import { FlatList, Pressable, View, useWindowDimensions } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { PATH } from "route/path"
-import { isRegionalManager, isStaff, useAuth } from "state/auth"
+import { printEnquiry }                                   from "feature/enquiry/print"
+import { describe, reportHtml, types, type Item }         from "feature/enquiry/report"
+import { spacing, useTheme }                              from "design/theme"
+import { useApi }                                         from "lib/hook"
 
 const counts = [
   { label: "Available", key: "availableText" },
@@ -36,24 +36,29 @@ const categories = [
 ]
 
 export default function InventoryEnquiry() {
-  const { user } = useAuth()
-  const { colors } = useTheme()
-  const desktop = useWindowDimensions().width >= 900
-  const toast = useToast()
-  const insets = useSafeAreaInsets()
+  const { user }                  = useAuth()
+  const { colors }                = useTheme()
+  const desktop                   = useWindowDimensions().width >= 900
+  const toast                     = useToast()
+  const insets                    = useSafeAreaInsets()
   const [warehouse, setWarehouse] = useState("")
-  const [kind, setKind] = useState("")
-  const [text, setText] = useState("")
-  const [selected, setSelected] = useState<string[]>([])
-  const site = isRegionalManager(user) ? user.warehouse_id : warehouse
-  const scope = site ? warehouseLabel(site) : "All warehouses"
-  const path = "/inventory-enquiry" + (site ? "?warehouse_id=" + site : "")
-  const q = useApi<{ rows: Item[]; generated_at: string }>(isStaff(user) ? path : null)
-  const records = useMemo(() => q.data?.rows.map(describe) || [], [q.data])
-  const query = text.trim().toLowerCase()
-  const rows = records.filter((row) => (!kind || row.kind === kind) && row.search.includes(query))
-  const printRows = selected.length ? rows.filter((row) => selected.includes(row.id)) : rows
-  const date = q.data
+  const [kind, setKind]           = useState("")
+  const [text, setText]           = useState("")
+  const [selected, setSelected]   = useState<string[]>([])
+  const site                      = isRegionalManager(user) ? user.warehouse_id : warehouse
+  const scope                     = site ? warehouseLabel(site) : "All warehouses"
+  const path                      = "/inventory-enquiry" + (site ? "?warehouse_id=" + site : "")
+  const q                         = useApi<{ rows: Item[]; generated_at: string }>(isStaff(user) ? path : null)
+  const records                   = useMemo(() => q.data?.rows.map(describe) || [], [q.data])
+  const query                     = text.trim().toLowerCase()
+  const rows                      = records.filter((row) => (!kind || row.kind === kind) && row.search.includes(query))
+  const selectedIds               = useMemo(() => new Set(selected), [selected])
+  const selectedRows              = useMemo(
+    () => records.filter((row) => selectedIds.has(row.id)),
+    [records, selectedIds]
+  )
+  const printRows = selected.length ? selectedRows : rows
+  const date      = q.data
     ? new Date(q.data.generated_at).toLocaleString("en-AU", { timeZoneName: "short" })
     : ""
   if (!isStaff(user)) return <Redirect href={PATH.TAB_STOCK} />
@@ -77,10 +82,7 @@ export default function InventoryEnquiry() {
               placeholder="Search name, code, serial, status or location"
               accessibilityLabel="Search inventory"
               value={text}
-              onChangeText={(value) => {
-                setText(value)
-                setSelected([])
-              }}
+              onChangeText={setText}
             />
             <View style={{ flexDirection: desktop ? "row" : "column", gap: spacing.sm }}>
               <ChipRow
@@ -88,10 +90,7 @@ export default function InventoryEnquiry() {
                 testIDPrefix="enquiry-kind"
                 options={categories}
                 value={kind}
-                onChange={(value) => {
-                  setKind(value)
-                  setSelected([])
-                }}
+                onChange={setKind}
               />
               {!isRegionalManager(user) && (
                 <ChipRow
@@ -138,7 +137,7 @@ export default function InventoryEnquiry() {
           )
         }
         renderItem={({ item }) => {
-          const checked = selected.includes(item.id)
+          const checked = selectedIds.has(item.id)
           return (
             <Pressable
               accessibilityRole="checkbox"
