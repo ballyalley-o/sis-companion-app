@@ -1,3 +1,4 @@
+import { warehouseLabel } from "config/warehouse"
 import { rigOptionLabel } from "feature/rig/model/label"
 export type AllocationRow = {
   id: string
@@ -77,12 +78,12 @@ export const holderName = (holder: {
   warehouse_id: string
 }) =>
   holder.holder_type === "warehouse"
-    ? `${holder.warehouse_id} warehouse`
+    ? `${warehouseLabel(holder.warehouse_id)} warehouse`
     : rigOptionLabel(holder.rig_number)
 export const heldByRigs = (row: GroupedAllocation) =>
   row.holders
     .map(
-      (holder) => `${holderName(holder)}: ${holder.quantity} ${row.unit} (${holder.warehouse_id})`,
+      (holder) => `${holderName(holder)}: ${holder.quantity} ${row.unit} (${warehouseLabel(holder.warehouse_id)})`,
     )
     .join(" · ")
 export const escapeReport = (text: string) =>
@@ -103,7 +104,7 @@ export function allocationHtml(
   search: string,
 ) {
   const e = escapeReport
-  return `<!doctype html><html><head><meta charset="utf-8"/><title>${e(reportTitle(report.kind))}</title><style>@page{size:A4 landscape;margin:12mm}body{font:11px Arial;color:#17212b}h1{font-size:22px}p{line-height:1.4}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:6px;border-bottom:1px solid #ccd3d8;text-align:left;overflow-wrap:anywhere}th{background:#edf0f2}thead{display:table-header-group}tr{break-inside:avoid}small{color:#58636d}.tools{padding:12px;background:#eef1f3}.tools button,.tools a{padding:10px;display:inline-block}@media print{.tools{display:none}}</style></head><body><h1>${e(reportTitle(report.kind))}</h1><p>${report.rig_number ? e(rigOptionLabel(report.rig_number)) + " · " : ""}${e(report.warehouse_id || "All accessible warehouses")} · Generated ${e(report.generated_at)} · ${rows.length} items${search ? ` · Filter: ${e(search)}` : ""}</p><table><thead><tr><th style="width:14%">Code</th><th style="width:30%">Item / serial</th><th style="width:42%">Held by rigs / warehouses</th><th style="width:14%">Total</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${e(row.code)}</td><td>${e(row.name)}${row.serial ? `<br/><small>${e(row.serial)}</small>` : ""}</td><td>${row.holders.map((holder) => `${e(holderName(holder))}: ${holder.quantity} ${e(row.unit)} (${e(holder.warehouse_id)})`).join("<br/>")}</td><td>${row.quantity} ${e(row.unit)}</td></tr>`).join("")}</tbody></table><p>Totals: ${
+  return `<!doctype html><html><head><meta charset="utf-8"/><title>${e(reportTitle(report.kind))}</title><style>@page{size:A4 landscape;margin:12mm}body{font:11px Arial;color:#17212b}h1{font-size:22px}p{line-height:1.4}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:6px;border-bottom:1px solid #ccd3d8;text-align:left;overflow-wrap:anywhere}th{background:#edf0f2}thead{display:table-header-group}tr{break-inside:avoid}small{color:#58636d}.tools{padding:12px;background:#eef1f3}.tools button,.tools a{padding:10px;display:inline-block}@media print{.tools{display:none}}</style></head><body><h1>${e(reportTitle(report.kind))}</h1><p>${report.rig_number ? e(rigOptionLabel(report.rig_number)) + " · " : ""}${e(warehouseLabel(report.warehouse_id || "All accessible warehouses"))} · Generated ${e(report.generated_at)} · ${rows.length} items${search ? ` · Filter: ${e(search)}` : ""}</p><table><thead><tr><th style="width:14%">Code</th><th style="width:30%">Item / serial</th><th style="width:42%">Held by rigs / warehouses</th><th style="width:14%">Total</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${e(row.code)}</td><td>${e(row.name)}${row.serial ? `<br/><small>${e(row.serial)}</small>` : ""}</td><td>${row.holders.map((holder) => `${e(holderName(holder))}: ${holder.quantity} ${e(row.unit)} (${e(warehouseLabel(holder.warehouse_id))})`).join("<br/>")}</td><td>${row.quantity} ${e(row.unit)}</td></tr>`).join("")}</tbody></table><p>Totals: ${
     Object.entries(allocationTotals(rows))
       .map(([unit, quantity]) => `${quantity} ${e(unit)}`)
       .join(" · ") || "No allocations"

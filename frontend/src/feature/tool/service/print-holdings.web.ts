@@ -1,3 +1,4 @@
+import { warehouseLabel } from "config/warehouse"
 import { holdingsHtml, holdingRows, type ToolHoldings } from "feature/tool/model/holdings"
 import { printReturnLink } from "feature/print/service/preview.web"
 export async function printHoldings(data: ToolHoldings) {
@@ -37,12 +38,12 @@ export async function printHoldings(data: ToolHoldings) {
     }
     write("SIS Companion - Tool holdings", true)
     write(`${data.name} (${data.code})`, true)
-    write(`${data.warehouse_id} | Unit: ${data.unit}`)
+    write(`${warehouseLabel(data.warehouse_id)} | Unit: ${data.unit}`)
     write(`Recorded at: ${data.recorded_at}`)
     y += 4
     for (const row of holdingRows(data)) write(`${row.label}: ${row.quantity} ${data.unit}`)
     y += 4
-    write(`Total owned (${data.warehouse_id}): ${data.total_quantity} ${data.unit}`, true)
+    write(`Total owned (${warehouseLabel(data.warehouse_id)}): ${data.total_quantity} ${data.unit}`, true)
     const blob = pdf.output("blob")
     const url = URL.createObjectURL(blob)
     const link = preview.document.createElement("a")

@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.17",
+    "date": "2026-12-30",
+    "title": "Draft navigation and asset labels",
+    "notes": ["Use the arrows to browse saved drafts while New stays in place. Townsville now displays as TSV. Asset labels show Legion Drilling followed by the warehouse code."]
+  },
+  {
     "version": "1.37.16",
     "date": "2026-12-30",
     "title": "Consistent status chips",

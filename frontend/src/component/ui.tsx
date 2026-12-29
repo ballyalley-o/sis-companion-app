@@ -45,12 +45,16 @@ const useStyles = makeStyles((c, d) => ({
 }))
 
 type   TP          = { children: React.ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number; testID?: string }
-export const H1    = (p: TP) => <Text {...p} style = {[useStyles().h1, p.style]} />
-export const H2    = (p: TP) => <Text {...p} style = {[useStyles().h2, p.style]} />
-export const H3    = (p: TP) => <Text {...p} style = {[useStyles().h3, p.style]} />
-export const Body  = (p: TP) => <Text {...p} style = {[useStyles().body, p.style]} />
-export const Label = (p: TP) => <Text {...p} style = {[useStyles().label, p.style]} />
-export const Mono  = (p: TP) => <Text {...p} style = {[useStyles().mono, p.style]} />
+function displayText(value: React.ReactNode): React.ReactNode {
+  if (Array.isArray(value)) return value.map(displayText)
+  return typeof value === "string" ? value.replace(/\bTOWNSVILLE\b/g, "TSV") : value
+}
+export const H1    = (p: TP) => <Text {...p} children={displayText(p.children)} style = {[useStyles().h1, p.style]} />
+export const H2    = (p: TP) => <Text {...p} children={displayText(p.children)} style = {[useStyles().h2, p.style]} />
+export const H3    = (p: TP) => <Text {...p} children={displayText(p.children)} style = {[useStyles().h3, p.style]} />
+export const Body  = (p: TP) => <Text {...p} children={displayText(p.children)} style = {[useStyles().body, p.style]} />
+export const Label = (p: TP) => <Text {...p} children={displayText(p.children)} style = {[useStyles().label, p.style]} />
+export const Mono  = (p: TP) => <Text {...p} children={displayText(p.children)} style = {[useStyles().mono, p.style]} />
 
 type Variant = "primary" | "secondary" | "success" | "danger" | "ghost"
 function variantColors(c: ThemeColors, v: Variant) {
@@ -82,7 +86,7 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
       style={({ pressed }) => [s.btn, large && s.btnLg, { backgroundColor: v.bg, borderWidth: 1, borderColor: v.bd, opacity: off ? 0.45 : pressed ? 0.76 : 1 }, compact && { minHeight: d.compact, paddingVertical: 2, paddingHorizontal: 7, gap: 4 }, style]}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : icon ? <Icon name={icon} size={compact ? 16 : d.icon} color={v.fg} /> : null}
-      <Text style={[s.btnText, { color: v.fg }, large && { fontSize: d.body + 1 }, compact && { fontSize: 12 }]}>{title}</Text>
+      <Text style={[s.btnText, { color: v.fg }, large && { fontSize: d.body + 1 }, compact && { fontSize: 12 }]}>{displayText(title)}</Text>
     </Pressable>
   )
 }
@@ -179,7 +183,7 @@ export function Chip({ label, selected, onPress, testID }: { label: string; sele
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }}
       style={[s.chip, { backgroundColor: selected ? colors.selection : colors.surfaceSecondary, borderColor: selected ? colors.borderStrong : colors.border }]}>
-      <Text style={[s.chipText, { color: selected ? colors.onSelection : colors.onSurfaceSecondary }]}>{label}</Text>
+      <Text style={[s.chipText, { color: selected ? colors.onSelection : colors.onSurfaceSecondary }]}>{displayText(label)}</Text>
     </Pressable>
   )
 }

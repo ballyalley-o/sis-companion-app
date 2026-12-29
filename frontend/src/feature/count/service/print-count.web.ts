@@ -1,3 +1,4 @@
+import { warehouseLabel } from "config/warehouse"
 import { printReturnLink } from "feature/print/service/preview.web"
 import { CountRecord, countHtml } from "feature/count/model/report"
 export async function printCount(count: CountRecord) {
@@ -38,7 +39,7 @@ export async function printCount(count: CountRecord) {
       }
     }
     write(`${count.number} - ${count.name}`, true)
-    write(`${count.warehouse_id} | ${count.type} | ${count.status}`)
+    write(`${warehouseLabel(count.warehouse_id)} | ${count.type} | ${count.status}`)
     write(`Created by ${count.created_by}`)
     write(count.status === "completed" ? "Completed count" : "IN PROGRESS - not posted")
     y += 4

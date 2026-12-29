@@ -2,7 +2,7 @@ import { Body, Button, H3, IconButton, Label, Row, useToast } from "component/ui
 import { spacing, useDensity, useTheme } from "design/theme"
 import { uid } from "lib/api"
 import { useEffect, useState } from "react"
-import { Pressable, ScrollView, View } from "react-native"
+import { Pressable, View } from "react-native"
 import { useAuth } from "state/auth"
 import { storage } from "util/storage"
 
@@ -92,7 +92,7 @@ export function useCatalogueDraft<T>(kind: "equipment" | "tool" | "consumable", 
   }
   const deleteDraft = async (id: string) => {
     if (!current || current.id !== id) return false
-    const removed = await persist(entries.filter(row => row.id !== id))
+    const removed = await persist(entries.filter((row) => row.id !== id))
     if (removed) {
       setSelection(null)
       toast("Draft deleted")
@@ -171,68 +171,101 @@ export function DraftControls({
     if (id) onResume(id)
     else onNew()
   }
+  const capacity = wide ? 3 : Math.max(1, Math.min(3, Math.floor((width - 156) / 78)))
+  const active = drafts.findIndex((entry) => entry.id === current?.id)
+  const [page, setPage] = useState(0)
+  useEffect(
+    () => setPage(Math.max(0, Math.floor(active / capacity))),
+    [active, capacity, current?.id]
+  )
+  const last = Math.max(0, Math.ceil(drafts.length / capacity) - 1)
+  const start = Math.min(page, last) * capacity
+  function arrow(next: boolean) {
+    if (!last) return null
+    return (
+      <View
+        style={{
+          width: wide ? tabWidth : 40,
+          height: wide ? 32 : 42,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <IconButton
+          compact
+          testID={next ? "draft-next" : "draft-previous"}
+          label={next ? "Next drafts" : "Previous drafts"}
+          icon={
+            wide ? (next ? "chevron-down" : "chevron-up") : next ? "chevron-right" : "chevron-left"
+          }
+          disabled={next ? page >= last : start === 0}
+          onPress={() => setPage(start / capacity + (next ? 1 : -1))}
+        />
+      </View>
+    )
+  }
+  function tab(entry: DraftOption, index: number) {
+    const selected = entry.id === (current?.id || "")
+    const label = index ? `Draft ${index}` : "New +"
+    const title = index ? `${label} · ${entry.title}` : "New draft"
+    return (
+      <Pressable
+        key={entry.id}
+        ref={(node) => {
+          if (node && "setAttribute" in node && typeof node.setAttribute === "function")
+            node.setAttribute("title", title)
+        }}
+        testID={`draft-tab-${index}`}
+        accessibilityRole="tab"
+        accessibilityLabel={title}
+        accessibilityState={{ selected }}
+        disabled={busy}
+        onPress={() => {
+          setDeleting(null)
+          if (selected && index) return
+          if (dirty) setPending(entry.id)
+          else select(entry.id)
+        }}
+        style={({ pressed }) => ({
+          justifyContent: "center",
+          alignItems: "center",
+          width: wide ? tabWidth : index ? 78 : 62,
+          flexShrink: wide ? 0 : 1,
+          height: wide ? 86 : 42,
+          borderWidth: 1,
+          borderColor: colors.border,
+          ...(selected &&
+            (wide
+              ? { borderLeftWidth: 3, borderLeftColor: colors.brandPrimary }
+              : { borderTopWidth: 3, borderTopColor: colors.brandPrimary })),
+          borderTopLeftRadius: 5,
+          borderTopRightRadius: wide ? 0 : 5,
+          borderBottomLeftRadius: wide ? 5 : 0,
+          backgroundColor: pressed || selected ? colors.surfaceSecondary : colors.surfaceTertiary,
+        })}
+      >
+        <Body
+          style={{
+            fontSize: 13,
+            fontWeight: selected ? "700" : "500",
+            color: selected ? colors.onSurface : colors.muted,
+            textAlign: "center",
+            width: wide ? 82 : undefined,
+            transform: [{ rotate: wide ? "-90deg" : "0deg" }],
+          }}
+        >
+          {label}
+        </Body>
+      </Pressable>
+    )
+  }
   const rail = !hidden && (
-    <ScrollView
-      horizontal={!wide}
-      nestedScrollEnabled
-      keyboardShouldPersistTaps="handled"
-      style={
-        wide ? { flexGrow: 0, width: tabWidth, maxHeight: 404, marginTop: 10 } : { flexGrow: 0 }
-      }
-      contentContainerStyle={{ gap: 2 }}
-    >
-      {tabs.map((entry, index) => {
-        const selected = entry.id === (current?.id || "")
-        const label = index ? `Draft ${index}` : "New +"
-        const title = index ? `${label} · ${entry.title}` : "New draft"
-        return (
-          <Pressable
-            key={entry.id}
-            ref={(node) => {
-              if (node && "setAttribute" in node && typeof node.setAttribute === "function")
-                node.setAttribute("title", title)
-            }}
-            testID={`draft-tab-${index}`}
-            accessibilityRole="tab"
-            accessibilityLabel={title}
-            accessibilityState={{ selected }}
-            disabled={busy}
-            onPress={() => {
-              setDeleting(null)
-              if (selected && index) return
-              if (dirty) setPending(entry.id)
-              else select(entry.id)
-            }}
-            style={({ pressed }) => ({
-              justifyContent: "center",
-              alignItems: "center",
-              width: wide ? tabWidth : 88,
-              height: wide ? 86 : 42,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderTopLeftRadius: 5,
-              borderTopRightRadius: wide ? 0 : 5,
-              borderBottomLeftRadius: wide ? 5 : 0,
-              backgroundColor:
-                pressed || selected ? colors.surfaceSecondary : colors.surfaceTertiary,
-            })}
-          >
-            <Body
-              style={{
-                fontSize: 13,
-                fontWeight: selected ? "700" : "500",
-                color: selected ? colors.onSurface : colors.muted,
-                textAlign: "center",
-                width: 82,
-                transform: [{ rotate: wide ? "-90deg" : "0deg" }],
-              }}
-            >
-              {label}
-            </Body>
-          </Pressable>
-        )
-      })}
-    </ScrollView>
+    <View style={{ flexDirection: wide ? "column" : "row", gap: 2, marginTop: wide ? 10 : 0 }}>
+      {tab(tabs[0], 0)}
+      {arrow(false)}
+      {drafts.slice(start, start + capacity).map((entry, i) => tab(entry, start + i + 1))}
+      {arrow(true)}
+    </View>
   )
   return (
     <View
@@ -264,11 +297,19 @@ export function DraftControls({
             </View>
             {!hidden && (
               <Row style={{ gap: 5, marginLeft: "auto" }}>
-                {current && <IconButton compact={wide} icon="trash-can-outline" label="Delete draft"
-                  testID="delete-draft" disabled={busy} onPress={() => {
-                    setPending(null)
-                    setDeleting(current.id)
-                  }} />}
+                {current && (
+                  <IconButton
+                    compact={wide}
+                    icon="trash-can-outline"
+                    label="Delete draft"
+                    testID="delete-draft"
+                    disabled={busy}
+                    onPress={() => {
+                      setPending(null)
+                      setDeleting(current.id)
+                    }}
+                  />
+                )}
                 {onImport && (
                   <IconButton
                     compact={wide}
@@ -303,14 +344,26 @@ export function DraftControls({
           <View style={{ gap: 8, padding: 10, backgroundColor: colors.surfaceTertiary }}>
             <Body>Delete “{current.title}” and any unsaved changes? This cannot be undone.</Body>
             <Row style={{ flexWrap: "wrap" }}>
-              <Button compact title="Cancel" disabled={busy} variant="secondary" onPress={() => setDeleting(null)} />
-              <Button compact title="Delete draft" testID="confirm-delete-draft" variant="danger" disabled={busy}
+              <Button
+                compact
+                title="Cancel"
+                disabled={busy}
+                variant="secondary"
+                onPress={() => setDeleting(null)}
+              />
+              <Button
+                compact
+                title="Delete draft"
+                testID="confirm-delete-draft"
+                variant="danger"
+                disabled={busy}
                 onPress={async () => {
                   if (await onDelete(current.id)) {
                     setDeleting(null)
                     onNew()
                   }
-                }} />
+                }}
+              />
             </Row>
           </View>
         )}

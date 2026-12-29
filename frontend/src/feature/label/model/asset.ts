@@ -1,3 +1,5 @@
+import { warehouseLabel } from "config/warehouse"
+
 export type AssetLabelSize = "38x19" | "50x32"
 export type AssetLabelData = {
   code: string
@@ -60,7 +62,7 @@ export function assetLayout(
   add(asset.code, small ? 10 : 15, small ? 6 : 8, 2, true)
   const titleSize = lines[0].size
   add(asset.name, Math.min(titleSize, small ? 6 : 8), small ? 5.2 : 6.5, 2, true)
-  add(`Base: ${asset.home || "Not recorded"}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 1)
+  add(asset.home ? `Legion Drilling ${warehouseLabel(asset.home)}` : "Base: Not recorded", small ? 5.2 : 6.5, small ? 4.8 : 6, 1)
   if (asset.rego) add(`Rego: ${asset.rego}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 1)
   const serialStart = lines.length
   add(`S/N: ${asset.serial || "Not recorded"}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 2)

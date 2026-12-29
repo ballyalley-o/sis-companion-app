@@ -1,3 +1,4 @@
+import { warehouseLabel } from "config/warehouse"
 import { useTableStyle } from "design/table"
 import { SortHeader } from "component/table/sort-header"
 import type { Sort } from "component/table/sort"
@@ -117,7 +118,7 @@ export function OrderTable({
                 </strong>
                 <div style={secondary}>{order.representative_name}</div>
               </td>
-              <td style={cell}>{order.warehouse_id}</td>
+              <td style={cell}>{warehouseLabel(order.warehouse_id)}</td>
               <td style={cell}>{dispatchLabel(order)}</td>
               <td style={cell}>
                 <button

@@ -1,3 +1,4 @@
+import { warehouseLabel } from "config/warehouse"
 import { recordReportAction } from "./activity"
 import { printReturnLink } from "feature/print/service/preview.web"
 import { rigOptionLabel } from "feature/rig/model/label"
@@ -59,7 +60,7 @@ export async function printAllocations(
       pdf.text(reportTitle(report.kind), 12, 14)
       pdf.setFontSize(8)
       pdf.text(
-        `${report.rig_number ? rigOptionLabel(report.rig_number) + " | " : ""}${report.warehouse_id || "All accessible warehouses"} | ${report.generated_at}`,
+        `${report.rig_number ? rigOptionLabel(report.rig_number) + " | " : ""}${warehouseLabel(report.warehouse_id || "All accessible warehouses")} | ${report.generated_at}`,
         12,
         20,
       )
@@ -76,7 +77,7 @@ export async function printAllocations(
         row.holders
           .map(
             (holder) =>
-              `${holderName(holder)}: ${holder.quantity} ${row.unit} (${holder.warehouse_id})`,
+              `${holderName(holder)}: ${holder.quantity} ${row.unit} (${warehouseLabel(holder.warehouse_id)})`,
           )
           .join("\n"),
         `${row.quantity} ${row.unit}`,
