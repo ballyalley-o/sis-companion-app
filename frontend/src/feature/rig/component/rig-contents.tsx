@@ -342,12 +342,14 @@ export function RigContents({
         <Row style={{ flexWrap: "wrap" }}>
           <Button
             testID="rig-allocate-stock"
-            title="Allocate consumable from warehouse"
+            compact
+            title="Issue stock from warehouse"
             disabled={!warehouse}
             onPress={() => start("allocate")}
           />
           <Button
             testID="rig-add-tool"
+            compact
             title="Add tool / contents"
             variant="secondary"
             onPress={() => start("tool")}
@@ -545,7 +547,7 @@ export function RigContents({
           <>
             <Body>
               {mode === "allocate"
-                ? "Confirm these consumables are being handed to the rig now. Warehouse stock will decrease immediately and the rig’s current balance will increase. For previously issued items, close this form and use Record existing balance instead."
+                ? "Confirm these consumables are being handed to the rig now. Warehouse stock will decrease immediately and the rig’s current balance will increase. For previously issued items, close this form and use Already on the rig."
                 : "Save these tools and contents to the rig list, with each item's details and history."}
             </Body>
             <Body>

@@ -69,7 +69,8 @@ export function ConsumableListEntry({ id, warehouse, balances = [] }: { id: stri
   return (
     <>
       <Button
-        title="Add multiple consumables"
+        compact
+        title="Add multiple items"
         variant="secondary"
         disabled={!warehouse}
         onPress={() => setOpen(true)}

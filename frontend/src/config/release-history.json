@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.12",
+    "date": "2026-12-29",
+    "title": "Draft folder and rig inventory controls",
+    "notes": ["Open saved drafts from the folder beside the form. Use the disk icon to save and the copy icon to keep a separate draft.", "Print from the rig header. Record items already on the rig separately from warehouse issues and hover over table actions for their names."]
+  },
+  {
     "version": "1.37.11",
     "date": "2026-12-29",
     "title": "Multiple catalogue drafts",

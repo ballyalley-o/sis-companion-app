@@ -1,6 +1,6 @@
+import { Field, IconButton, useToast } from "component/ui"
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 import { View } from "react-native"
-import { Button, Field, useToast } from "component/ui"
 
 type Props = Omit<ComponentProps<typeof Field>, "value" | "onChangeText"> & {
   value: string
@@ -55,18 +55,19 @@ export function GeneratedCodeField({
     }
   }
   return (
-    <View style={{ gap: 4 }}>
-      <Field
-        {...props}
-        testID={testID}
-        value={value}
-        onChangeText={onChangeText}
-        editable={editable && !generating}
-      />
-      <Button
-        title={generating ? "Generating…" : generateLabel}
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Field
+          {...props}
+          testID={testID}
+          value={value}
+          onChangeText={onChangeText}
+          editable={editable && !generating}
+        />
+      </View>
+      <IconButton
+        label={generating ? "Generating…" : generateLabel}
         testID={`${testID || "sku"}-generate`}
-        variant="ghost"
         icon="auto-fix"
         disabled={!editable || !canGenerate || generating}
         onPress={generate}

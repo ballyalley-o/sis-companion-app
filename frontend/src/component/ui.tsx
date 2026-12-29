@@ -87,13 +87,24 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
   )
 }
 
-export function IconButton({ icon, label, onPress, testID, badge }: { icon: IconName; label?: string; onPress: () => void; testID?: string; badge?: number }) {
+export function IconButton({ icon, label, onPress, testID, badge, disabled, compact }: { disabled?: boolean; compact?: boolean; icon: IconName; label?: string; onPress: () => void; testID?: string; badge?: number }) {
   const s = useStyles()
   const d = useDensity()
   const { colors } = useTheme()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label || icon.replaceAll("-", " ")} testID={testID} onPress={event => { event.stopPropagation(); onPress() }} hitSlop={6} style={({ pressed }) => [s.iconBtn, pressed && { opacity: 0.6 }]}>
-      <Icon name={icon} size={d.icon} color={colors.onSurface} />
+    <Pressable
+      ref={node => {
+        if (node && label && "setAttribute" in node && typeof node.setAttribute === "function")
+          node.setAttribute("title", label)
+      }}
+      disabled={disabled}
+      accessibilityRole="button" accessibilityLabel={label || icon.replaceAll("-", " ")} testID={testID} onPress={event => { event.stopPropagation(); onPress() }} hitSlop={compact ? 0 : 6} style={(state) => [
+        s.iconBtn,
+        compact && { width: 32, height: 32, borderWidth: 0, backgroundColor: "transparent" },
+        "hovered" in state && !!state.hovered && !disabled && { backgroundColor: colors.surfaceTertiary },
+        (state.pressed || disabled) && { opacity: disabled ? 0.4 : 0.6 },
+      ]}>
+      <Icon name={icon} size={compact ? 18 : d.icon} color={colors.onSurface} />
       {!!badge && (
         <View style={{ position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
           <Text style={{ color: colors.onError, fontSize: 11, fontWeight: "800" }}>{badge > 99 ? "99+" : badge}</Text>

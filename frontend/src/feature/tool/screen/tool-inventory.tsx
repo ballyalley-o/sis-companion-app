@@ -1,5 +1,3 @@
-import { v71Drafts } from "feature/draft/v71"
-import { DraftControls, useCatalogueDraft } from "feature/draft/catalogue"
 import { useQueryClient } from "@tanstack/react-query"
 import { GeneratedCodeField } from "component/generated-code-field"
 import { TabStrip } from "component/tab-strip"
@@ -26,6 +24,8 @@ import { randomUUID } from "expo-crypto"
 import { useLocalSearchParams } from "expo-router"
 import { ConversionHistory } from "feature/conversion/component/conversion-history"
 import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
+import { DraftControls, useCatalogueDraft } from "feature/draft/catalogue"
+import { v71Drafts } from "feature/draft/v71"
 import { RigToolInventory } from "feature/rig/component/rig-tool-inventory"
 import { rigLabel } from "feature/rig/model/label"
 import { PackingCatalogue } from "feature/tool/component/packing-catalogue"
@@ -127,12 +127,41 @@ export function ToolInventoryScreen() {
     setNote("")
     setReview(false)
   }, [])
-  const snapshot = { name, code, unit, minimum, kind, category, codeFamily, aliases, bin, quantity, note, ref: editor?.ref }
+  const snapshot = {
+    name,
+    code,
+    unit,
+    minimum,
+    kind,
+    category,
+    codeFamily,
+    aliases,
+    bin,
+    quantity,
+    note,
+    ref: editor?.ref,
+  }
   const saved = useCatalogueDraft<typeof snapshot>("tool", warehouse)
-  const importDrafts = warehouse === "QLD" ? () => saved.addBatch(v71Drafts("tool", name => ({
-    name, code: "", unit: "ea", minimum: "0", kind: "tool", category: "", codeFamily: "general",
-    aliases: [], bin: "", quantity: "0", note: "", ref: randomUUID(),
-  }))) : undefined
+  const importDrafts =
+    warehouse === "QLD"
+      ? () =>
+          saved.addBatch(
+            v71Drafts("tool", (name) => ({
+              name,
+              code: "",
+              unit: "ea",
+              minimum: "0",
+              kind: "tool",
+              category: "",
+              codeFamily: "general",
+              aliases: [],
+              bin: "",
+              quantity: "0",
+              note: "",
+              ref: randomUUID(),
+            }))
+          )
+      : undefined
   const resumeDraft = (id: string) => {
     const value = saved.load(id)
     if (!value) return
@@ -326,7 +355,16 @@ export function ToolInventoryScreen() {
         ) : (
           <>
             <Row style={{ flexWrap: "wrap" }}>
-              {staff && <Button title="Add tool" icon="plus" onPress={() => { saved.reset(); open("add") }} />}
+              {staff && (
+                <Button
+                  title="Add tool"
+                  icon="plus"
+                  onPress={() => {
+                    saved.reset()
+                    open("add")
+                  }}
+                />
+              )}
               <Button
                 title="Refresh"
                 variant="ghost"
@@ -560,73 +598,81 @@ export function ToolInventoryScreen() {
                         <ConversionHistory kind="tool" id={editor.tool.tool_id} />
                       </>
                     )}
-                    <Field label="Tool name" value={name} onChangeText={setName} />
-                    {editor.mode === "add" && (
-                      <DraftControls drafts={saved.drafts} current={saved.current} busy={busy || !saved.ready || saved.writing} onImport={importDrafts} onSave={separate => void saved.save(snapshot, name, separate)} onResume={resumeDraft} />
-                    )}
-                    {editor.mode === "add" ? (
-                      <>
-                        <Label>Tool code sequence</Label>
-                        <ChipRow
-                          testIDPrefix="tool-code-family"
-                          value={codeFamily}
-                          onChange={setCodeFamily}
-                          options={[
-                            { value: "general", label: "General" },
-                            { value: "sonic", label: "Sonic" },
-                            { value: "geotech", label: "Geotech" },
-                          ]}
-                        />
-                        <GeneratedCodeField
+                    <DraftControls
+                      heading="Tool details"
+                      hidden={editor.mode !== "add"}
+                      drafts={saved.drafts}
+                      current={saved.current}
+                      busy={busy || !saved.ready || saved.writing}
+                      onImport={importDrafts}
+                      onSave={(separate) => void saved.save(snapshot, name, separate)}
+                      onResume={resumeDraft}
+                    >
+                      <Field label="Tool name" value={name} onChangeText={setName} />
+                      {editor.mode === "add" ? (
+                        <>
+                          <Label>Tool code sequence</Label>
+                          <ChipRow
+                            testIDPrefix="tool-code-family"
+                            value={codeFamily}
+                            onChange={setCodeFamily}
+                            options={[
+                              { value: "general", label: "General" },
+                              { value: "sonic", label: "Sonic" },
+                              { value: "geotech", label: "Geotech" },
+                            ]}
+                          />
+                          <GeneratedCodeField
+                            label="Tool code"
+                            value={code}
+                            onChangeText={setCode}
+                            autoCapitalize="characters"
+                            generateLabel="Generate tool code"
+                            generationKey={codeFamily}
+                            generateCode={async () =>
+                              (
+                                await api<{ code: string }>(
+                                  `/tool-code/generate?family=${codeFamily}`
+                                )
+                              ).code
+                            }
+                          />
+                        </>
+                      ) : (
+                        <Field
                           label="Tool code"
                           value={code}
                           onChangeText={setCode}
                           autoCapitalize="characters"
-                          generateLabel="Generate tool code"
-                          generationKey={codeFamily}
-                          generateCode={async () =>
-                            (
-                              await api<{ code: string }>(
-                                `/tool-code/generate?family=${codeFamily}`
-                              )
-                            ).code
-                          }
                         />
-                      </>
-                    ) : (
-                      <Field
-                        label="Tool code"
-                        value={code}
-                        onChangeText={setCode}
-                        autoCapitalize="characters"
+                      )}
+                      <Field label="Unit" value={unit} onChangeText={setUnit} />
+                      {editor.mode === "edit" && (
+                        <Body>Changing the unit label does not convert existing quantities.</Body>
+                      )}
+                      <ChipRow
+                        testIDPrefix="tool-edit-kind"
+                        value={kind}
+                        onChange={setKind}
+                        options={[
+                          { value: "tool", label: "Tool" },
+                          { value: "equipment", label: "Equipment type" },
+                        ]}
                       />
-                    )}
-                    <Field label="Unit" value={unit} onChangeText={setUnit} />
-                    {editor.mode === "edit" && (
-                      <Body>Changing the unit label does not convert existing quantities.</Body>
-                    )}
-                    <ChipRow
-                      testIDPrefix="tool-edit-kind"
-                      value={kind}
-                      onChange={setKind}
-                      options={[
-                        { value: "tool", label: "Tool" },
-                        { value: "equipment", label: "Equipment type" },
-                      ]}
-                    />
-                    <Field label="Category" value={category} onChangeText={setCategory} />
-                    <TermEditor
-                      label="Tool nicknames"
-                      values={aliases}
-                      onChange={setAliases}
-                      disabled={busy}
-                    />
-                    <Field
-                      label="Minimum available quantity"
-                      value={minimum}
-                      onChangeText={setMinimum}
-                      keyboardType="decimal-pad"
-                    />
+                      <Field label="Category" value={category} onChangeText={setCategory} />
+                      <TermEditor
+                        label="Tool nicknames"
+                        values={aliases}
+                        onChange={setAliases}
+                        disabled={busy}
+                      />
+                      <Field
+                        label="Minimum available quantity"
+                        value={minimum}
+                        onChangeText={setMinimum}
+                        keyboardType="decimal-pad"
+                      />
+                    </DraftControls>
                   </>
                 ) : (
                   <>

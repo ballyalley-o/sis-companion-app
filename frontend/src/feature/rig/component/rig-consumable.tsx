@@ -1,15 +1,7 @@
-import { ConsumableListEntry } from "feature/rig/component/consumable-list-entry"
-import { CompactHistory } from "component/compact-history"
-import { RecordTable } from "feature/equipment/component/record-table"
-import { SortControl } from "component/table/sort-control"
-import { sortRows, Sort } from "component/table/sort"
-import { useState } from "react"
-import { randomUUID } from "expo-crypto"
-import { View, useWindowDimensions } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
-import { api } from "lib/api"
-import { useApi, fmtDate } from "lib/hook"
-import { isStaff, useAuth } from "state/auth"
+import { CompactHistory } from "component/compact-history"
+import { Sort, sortRows } from "component/table/sort"
+import { SortControl } from "component/table/sort-control"
 import {
   Body,
   Button,
@@ -17,12 +9,21 @@ import {
   ErrorState,
   Field,
   H3,
+  IconButton,
   Label,
   Loading,
   Row,
   Sheet,
   useToast,
 } from "component/ui"
+import { randomUUID } from "expo-crypto"
+import { RecordTable } from "feature/equipment/component/record-table"
+import { ConsumableListEntry } from "feature/rig/component/consumable-list-entry"
+import { api } from "lib/api"
+import { fmtDate, useApi } from "lib/hook"
+import { useState } from "react"
+import { View, useWindowDimensions } from "react-native"
+import { isStaff, useAuth } from "state/auth"
 
 type Location = {
   source: "warehouse" | "existing"
@@ -83,12 +84,14 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
     [busy, setBusy] = useState(false)
   const products = useApi<{ id: string; name: string; sku: string; unit: string }[]>(
     action?.kind === "opening" && search.trim().length >= 2
-      ? `/products?warehouse_id=${encodeURIComponent(warehouse)}&q=${encodeURIComponent(search.trim())}`
-      : null,
+      ? `/products?warehouse_id=${encodeURIComponent(warehouse)}&q=${encodeURIComponent(
+          search.trim()
+        )}`
+      : null
   )
   const needsBin = action?.kind === "return" && location?.source === "existing"
   const bins = useApi<{ id: string; code: string }[]>(
-    needsBin ? `/bins?warehouse_id=${encodeURIComponent(warehouse)}` : null,
+    needsBin ? `/bins?warehouse_id=${encodeURIComponent(warehouse)}` : null
   )
   const start = (kind: "opening" | "use" | "return" | "edit" | "remove", item?: Product) => {
     setAction({ kind, product: item, ref: randomUUID() })
@@ -97,7 +100,9 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
     setSearch("")
     setBinSearch("")
     setBin(item?.locations[0]?.bin_id || "")
-    setQuantity(kind === "remove" ? "0" : kind === "edit" ? String(item?.locations[0]?.quantity ?? 0) : "1")
+    setQuantity(
+      kind === "remove" ? "0" : kind === "edit" ? String(item?.locations[0]?.quantity ?? 0) : "1"
+    )
     setNote("")
     setReview(false)
   }
@@ -111,7 +116,11 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
     note.trim().length >= 3 &&
     (action?.kind === "opening"
       ? !!product
-      : !!location && (correcting ? (action?.kind === "remove" || Number(quantity) !== location.quantity) : Number(quantity) <= location.quantity) && (!needsBin || !!bin))
+      : !!location &&
+        (correcting
+          ? action?.kind === "remove" || Number(quantity) !== location.quantity
+          : Number(quantity) <= location.quantity) &&
+        (!needsBin || !!bin))
   const save = async () => {
     if (!action || !valid || busy) return
     setBusy(true)
@@ -144,19 +153,51 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
     (q.data?.items || []).filter((item) =>
       `${item.name} ${item.sku} ${item.locations.map((row) => row.bin_code).join(" ")}`
         .toLowerCase()
-        .includes(filter.trim().toLowerCase()),
+        .includes(filter.trim().toLowerCase())
     ),
     sort,
     (item, key) =>
       key === "location"
         ? item.locations.map((row) => row.bin_code).join(" · ")
-        : item[key as "name" | "sku" | "quantity"],
+        : item[key as "name" | "sku" | "quantity"]
   )
   const actions = (item: Product) =>
-    staff ? (
+    !staff ? null : desktop ? (
+      <Row style={{ gap: 2 }}>
+        <IconButton
+          compact
+          icon="minus-circle-outline"
+          label="Record use"
+          disabled={item.quantity <= 0}
+          testID={`rig-consumable-use-${item.product_id}`}
+          onPress={() => start("use", item)}
+        />
+        <IconButton
+          compact
+          icon="warehouse"
+          label="Return to warehouse"
+          disabled={item.quantity <= 0}
+          testID={`rig-consumable-return-${item.product_id}`}
+          onPress={() => start("return", item)}
+        />
+        <IconButton
+          compact
+          icon="pencil-outline"
+          label="Edit balance"
+          testID={`rig-consumable-edit-${item.product_id}`}
+          onPress={() => start("edit", item)}
+        />
+        <IconButton
+          compact
+          icon="trash-can-outline"
+          label="Remove from rig"
+          testID={`rig-consumable-remove-${item.product_id}`}
+          onPress={() => start("remove", item)}
+        />
+      </Row>
+    ) : (
       <Row style={{ flexWrap: "wrap", gap: 4 }}>
         <Button
-          compact={desktop}
           disabled={item.quantity <= 0}
           title="Record use"
           variant="secondary"
@@ -164,34 +205,63 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
           onPress={() => start("use", item)}
         />
         <Button
-          compact={desktop}
           disabled={item.quantity <= 0}
           title="Return to warehouse"
           variant="ghost"
           testID={`rig-consumable-return-${item.product_id}`}
           onPress={() => start("return", item)}
         />
-        <Button compact title="Edit balance" variant="secondary" testID={`rig-consumable-edit-${item.product_id}`} onPress={() => start("edit", item)} />
-        <Button compact title="Remove from rig" variant="ghost" testID={`rig-consumable-remove-${item.product_id}`} onPress={() => start("remove", item)} />
+        <Button
+          compact
+          title="Edit balance"
+          variant="secondary"
+          testID={`rig-consumable-edit-${item.product_id}`}
+          onPress={() => start("edit", item)}
+        />
+        <Button
+          compact
+          title="Remove from rig"
+          variant="ghost"
+          testID={`rig-consumable-remove-${item.product_id}`}
+          onPress={() => start("remove", item)}
+        />
       </Row>
-    ) : null
+    )
   return (
     <View style={{ gap: 12 }}>
-      <H3>Consumable currently with rig</H3>
-      <Body>
-        What the rig still carries. Record use and returns as they happen; past issues are not
-        assumed to be remaining stock.
-      </Body>
-      {staff && <ConsumableListEntry key={`${id}-${warehouse}`} id={id} warehouse={warehouse} balances={q.data?.items || []} />}
       {staff && (
-        <Button
-          disabled={!warehouse}
-          testID="rig-existing-consumable"
-          title="Record existing balance"
-          variant="secondary"
-          onPress={() => start("opening")}
-        />
+        <Card
+          style={{
+            gap: 8,
+            flexDirection: desktop ? "row" : "column",
+            alignItems: desktop ? "center" : "stretch",
+          }}
+        >
+          <View style={{ flexGrow: 1, flexShrink: 1, gap: 3 }}>
+            <H3>Already on the rig</H3>
+            <Body>
+              Enter only quantities missing from this list. Warehouse stock stays unchanged.
+            </Body>
+          </View>
+          <Row style={{ flexWrap: "wrap", gap: 8 }}>
+            <Button
+              compact
+              disabled={!warehouse}
+              testID="rig-existing-consumable"
+              title="Add one item"
+              variant="secondary"
+              onPress={() => start("opening")}
+            />
+            <ConsumableListEntry
+              key={`${id}-${warehouse}`}
+              id={id}
+              warehouse={warehouse}
+              balances={q.data?.items || []}
+            />
+          </Row>
+        </Card>
       )}
+      <H3>Current rig balance</H3>
       {q.isLoading ? (
         <Loading />
       ) : q.isError ? (
@@ -234,7 +304,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                 {
                   label: "Product",
                   sortKey: "name",
-                  width: 280,
+                  width: 222,
                   render: (item) => (
                     <Body style={{ fontSize: 13, fontWeight: "700" }}>{item.name}</Body>
                   ),
@@ -242,13 +312,13 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                 {
                   label: "SKU",
                   sortKey: "sku",
-                  width: 110,
+                  width: 98,
                   render: (item) => <Body style={{ fontSize: 12 }}>{item.sku}</Body>,
                 },
                 {
                   label: "With rig",
                   sortKey: "quantity",
-                  width: 110,
+                  width: 98,
                   render: (item) => (
                     <Body style={{ fontSize: 13, fontWeight: "700" }}>
                       {item.quantity} {item.unit}
@@ -258,7 +328,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                 {
                   label: "Source location",
                   sortKey: "location",
-                  width: 230,
+                  width: 168,
                   render: (item) => (
                     <Body style={{ fontSize: 12 }}>
                       {item.locations
@@ -267,7 +337,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                     </Body>
                   ),
                 },
-                ...(staff ? [{ label: "Action", width: 460, render: actions }] : []),
+                ...(staff ? [{ label: "Action", width: 170, render: actions }] : []),
               ]}
             />
           ) : (
@@ -292,12 +362,14 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                   {event.type === "request_take"
                     ? "Allocated to rig"
                     : event.type === "request_return"
-                      ? "Returned"
-                      : event.type === "rig_consumable_opening"
-                        ? "Existing balance recorded"
-                        : event.type === "rig_consumable_correction"
-                          ? `Balance corrected (${event.before} → ${event.after})`
-                          : event.type === "rig_consumable_remove" ? "Removed from rig" : "Used"}
+                    ? "Returned"
+                    : event.type === "rig_consumable_opening"
+                    ? "Existing balance recorded"
+                    : event.type === "rig_consumable_correction"
+                    ? `Balance corrected (${event.before} → ${event.after})`
+                    : event.type === "rig_consumable_remove"
+                    ? "Removed from rig"
+                    : "Used"}
                 </Body>
                 <Body style={{ fontSize: 11 }}>
                   {fmtDate(event.at)} · {event.user_name} · {event.note}
@@ -318,8 +390,12 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
               {action?.kind === "opening"
                 ? "Existing rig balance"
                 : action?.kind === "use"
-                  ? "Record use"
-                  : action?.kind === "edit" ? "Edit remaining balance" : action?.kind === "remove" ? "Remove recorded balance" : "Return consumable"}
+                ? "Record use"
+                : action?.kind === "edit"
+                ? "Edit remaining balance"
+                : action?.kind === "remove"
+                ? "Remove recorded balance"
+                : "Return consumable"}
             </H3>
             <Button title="Close" variant="ghost" disabled={busy} onPress={() => setAction(null)} />
           </Row>
@@ -331,7 +407,8 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
               <>
                 <H3>{product?.name || action.product?.name}</H3>
                 <Body>
-                  {correcting ? `${location?.quantity} → ${quantity}` : quantity} {product?.unit || action.product?.unit} · {note}
+                  {correcting ? `${location?.quantity} → ${quantity}` : quantity}{" "}
+                  {product?.unit || action.product?.unit} · {note}
                 </Body>
                 <Body>
                   {correcting
@@ -339,10 +416,15 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                     : action.kind === "opening"
                     ? "Only record items already issued to this rig. Warehouse stock will not change; the current rig balance will increase."
                     : action.kind === "use"
-                      ? "Rig balance decreases. Warehouse stock does not change."
-                      : "Rig balance decreases and warehouse stock increases."}
+                    ? "Rig balance decreases. Warehouse stock does not change."
+                    : "Rig balance decreases and warehouse stock increases."}
                 </Body>
-                {action.kind === "opening" && <Body>Already recorded: {existing?.quantity || 0} · Adding: {quantity} · After saving: {(existing?.quantity || 0) + Number(quantity)} {product?.unit}</Body>}
+                {action.kind === "opening" && (
+                  <Body>
+                    Already recorded: {existing?.quantity || 0} · Adding: {quantity} · After saving:{" "}
+                    {(existing?.quantity || 0) + Number(quantity)} {product?.unit}
+                  </Body>
+                )}
                 <Button
                   testID="rig-consumable-confirm"
                   title="Confirm balance update"
@@ -374,17 +456,15 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                     {products.isError && (
                       <ErrorState message={products.error.message} onRetry={products.refetch} />
                     )}
-                    {products.data
-                      ?.slice(0, 10)
-                      .map((item) => (
-                        <Button
-                          key={item.id}
-                          testID={`rig-consumable-product-${item.id}`}
-                          title={`${product?.id === item.id ? "✓ " : ""}${item.name} · ${item.sku}`}
-                          variant="secondary"
-                          onPress={() => setProduct(item)}
-                        />
-                      ))}
+                    {products.data?.slice(0, 10).map((item) => (
+                      <Button
+                        key={item.id}
+                        testID={`rig-consumable-product-${item.id}`}
+                        title={`${product?.id === item.id ? "✓ " : ""}${item.name} · ${item.sku}`}
+                        variant="secondary"
+                        onPress={() => setProduct(item)}
+                      />
+                    ))}
                   </>
                 ) : (
                   <>
@@ -394,18 +474,27 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
                       <Button
                         key={`${row.source}-${row.bin_id}`}
                         testID={`rig-consumable-source-${index}`}
-                        title={`${location === row ? "✓ " : ""}${row.bin_code} · ${row.quantity} ${action.product?.unit}`}
+                        title={`${location === row ? "✓ " : ""}${row.bin_code} · ${row.quantity} ${
+                          action.product?.unit
+                        }`}
                         variant="secondary"
                         onPress={() => {
                           setLocation(row)
                           setBin(row.bin_id)
-                          if (correcting) setQuantity(action.kind === "remove" ? "0" : String(row.quantity))
+                          if (correcting)
+                            setQuantity(action.kind === "remove" ? "0" : String(row.quantity))
                         }}
                       />
                     ))}
                   </>
                 )}
-                {action.kind === "opening" && !!product && <Body testID="rig-consumable-existing-warning">Already with this rig: {existing?.quantity || 0} {product.unit}. This adds another {quantity}; new total: {(existing?.quantity || 0) + Number(quantity)} {product.unit}.</Body>}
+                {action.kind === "opening" && !!product && (
+                  <Body testID="rig-consumable-existing-warning">
+                    Already with this rig: {existing?.quantity || 0} {product.unit}. This adds
+                    another {quantity}; new total: {(existing?.quantity || 0) + Number(quantity)}{" "}
+                    {product.unit}.
+                  </Body>
+                )}
                 {needsBin && (
                   <>
                     <Field label="Find return bin" value={binSearch} onChangeText={setBinSearch} />
