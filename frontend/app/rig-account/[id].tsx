@@ -19,6 +19,7 @@ import { fmtDate, useApi } from "lib/hook"
 import { isStaff, isRegionalManager, roleLabel, useAuth } from "state/auth"
 import { PATH } from "route/path"
 import {
+  IconButton,
   Body,
   Button,
   Card,
@@ -84,6 +85,7 @@ export default function RigAccount() {
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <Header
         title={d?.rig ? rigLabel(d.rig) : "Rig account"}
+        right={d && <IconButton label="Print rig inventory" icon="printer" testID="rig-inventory-report" onPress={() => router.push({ pathname: PATH.RIG_INVENTORY_REPORT as any, params: { rig_id: id } })} />}
         subtitle={d?.rig.warehouse_id || "Configure warehouse assignment"}
       />
       {q.isLoading ? (
@@ -93,7 +95,6 @@ export default function RigAccount() {
       ) : (
         d && (
           <>
-            <Button compact title="Print rig inventory" icon="printer" variant="ghost" testID="rig-inventory-report" onPress={() => router.push({ pathname: PATH.RIG_INVENTORY_REPORT as any, params: { rig_id: id } })} />
             <TabStrip
               testIDPrefix="rig-account-tab"
               value={tab}
