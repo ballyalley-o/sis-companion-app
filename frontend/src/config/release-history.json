@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.15",
+    "date": "2026-12-30",
+    "title": "Compact table actions and rig equipment",
+    "notes": ["Hover over desktop tool and rig table icons for action names. Select equipment from a rig account to allocate it or start a sign-out with the rig filled in."]
+  },
+  {
     "version": "1.37.14",
     "date": "2026-12-30",
     "title": "Manage saved drafts",
