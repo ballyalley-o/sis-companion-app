@@ -108,3 +108,9 @@ Open the rig account and select **Print rig inventory**. The report opens with t
 Reports count remaining recorded holdings rather than historical issues or uncollected pickup reservations. A current equipment loan takes priority over permanent allocation. A report snapshot is saved before the preview opens, so later balance changes do not rewrite it. Use **Report history** to reopen saved snapshots. Print-dialog activity records a request, not proof of physical printing.
 
 Use the printer icon in the rig header to print its inventory. In the desktop balance table, hover over an action to see its name. From left to right the actions record use, return stock, edit the balance and remove the item.
+
+### Allocate or sign out equipment
+
+In the rig account, open Overview or Equipment and choose **Allocate / sign out equipment**. Search the rig’s warehouse by Kit ID, name or serial number. Select the asset and check its current status. Use **Allocate / transfer** to change responsibility, or **Sign out** to record a loan. Check the preselected rig before confirming.
+
+In desktop Tool tables, hover over icons to see each action. In the rig table, use **Add quantity** for tools already carried, **Allocate** to issue warehouse stock and **Return** to send tools back.
