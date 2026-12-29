@@ -11,7 +11,7 @@ import * as Haptics                                                  from "expo-
 import { useRouter }                                                 from "expo-router"
 import { useSafeAreaInsets }                                         from "react-native-safe-area-context"
 import { transition, usePanelMotion, useReducedMotion } from "design/motion"
-import { breakpoint, fonts, makeStyles, motion, useDensity, radius, spacing, ThemeColors, useTheme } from "design/theme"
+import { badgeStyle, breakpoint, fonts, makeStyles, motion, useDensity, radius, spacing, ThemeColors, useTheme } from "design/theme"
 
 export const Icon = MaterialDesignIcons
 export type IconName = React.ComponentProps<typeof MaterialDesignIcons>["name"]
@@ -27,8 +27,8 @@ const useStyles = makeStyles((c, d) => ({
   btnLg    : { minHeight: d.primary },
   btnText  : { fontFamily: fonts.text, fontWeight: "700", fontSize: d.body, flexShrink: 1, textAlign: "center" },
   card     : { backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: d.inset },
-  pill     : { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, paddingVertical: 2, minHeight: d.badge, maxWidth: "100%", borderRadius: radius.md, alignSelf: "flex-start" },
-  pillText : { fontFamily: fonts.text, flexShrink: 1, fontSize: 11, fontWeight: "700" },
+  pill     : { ...badgeStyle, minHeight: d.badge },
+  pillText : { fontFamily: fonts.text, flexShrink: 1, fontSize: 11, lineHeight: 16, fontVariant: ["tabular-nums"], fontWeight: "700" },
   chip     : { minHeight: d.chip, paddingHorizontal: d.inset, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   chipText : { fontFamily: fonts.text, fontSize: d.body, fontWeight: "600" },
   input    : { minHeight: d.field, backgroundColor: c.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, paddingHorizontal: d.inset, paddingVertical: 5, color: c.onSurface, fontFamily: fonts.text, fontSize: d.input },
@@ -157,16 +157,18 @@ const STATUS: Record<string, { key: keyof ThemeColors; on: keyof ThemeColors; ic
   live       : { key: "success", on: "onSuccess", icon: "cloud-check", label: "Live" },
 }
 
-export function StatusPill({ status, label, testID }: { status: string; label?: string; testID?: string }) {
+export function StatusPill({ status, label, testID, numeric }: { numeric?: boolean; status: string; label?: string; testID?: string }) {
   const s = useStyles()
   const { colors } = useTheme()
   const m = STATUS[status] || STATUS.cancelled
   const toned = m.on !== "onSurfaceTertiary" && m.on !== "onBrandTertiary"
   const ink = colors[toned ? m.key : m.on]
   return (
-    <View testID={testID} style={[s.pill, { backgroundColor: toned ? `${ink}1a` : colors[m.key] }]}>
-      <Icon name={m.icon} size={13} color={ink} />
-      <Text style={[s.pillText, { color: ink }]}>{label || m.label || status.replace("_", " ")}</Text>
+    <View style={{ flexDirection: "row", maxWidth: "100%", flexShrink: 1 }}>
+      <View testID={testID} style={[s.pill, numeric && { minWidth: 92 }, { backgroundColor: toned ? `${ink}1a` : colors[m.key] }]}>
+        <Icon name={m.icon} size={13} color={ink} />
+        <Text style={[s.pillText, numeric && { flexGrow: 1, textAlign: "right" }, { color: ink }]}>{label || m.label || status.replace("_", " ")}</Text>
+      </View>
     </View>
   )
 }

@@ -1,6 +1,6 @@
 import { View } from "react-native"
 import { Body } from "component/ui"
-import { spacing, useTheme } from "design/theme"
+import { radius, spacing, useTheme } from "design/theme"
 import { equipmentNicknames, type EquipmentNickname } from "feature/equipment/model/nickname"
 export function NicknameChip({
   equipment,
@@ -20,12 +20,12 @@ export function NicknameChip({
           style={{
             fontSize: compact ? 11 : 13,
             lineHeight: compact ? 15 : 18,
-            paddingHorizontal: compact ? 6 : 10,
+            paddingHorizontal: compact ? spacing.sm : 10,
             paddingVertical: compact ? 2 : 6,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surfaceTertiary,
-            borderRadius: 6,
+            borderRadius: radius.pill,
             flexShrink: 1,
           }}
         >

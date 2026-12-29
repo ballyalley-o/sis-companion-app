@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.16",
+    "date": "2026-12-30",
+    "title": "Consistent status chips",
+    "notes": ["Low-stock quantities line up across warehouses. Status and maintenance chips follow their row alignment and share spacing across the app."]
+  },
+  {
     "version": "1.37.15",
     "date": "2026-12-30",
     "title": "Compact table actions and rig equipment",

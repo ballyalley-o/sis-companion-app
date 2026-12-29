@@ -140,6 +140,11 @@ export const colors = dark
 
 export const spacing = { xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 24, xxxl: 32 }
 export const radius = { sm: 2, md: 3, lg: 5, pill: 3 }
+
+export const badgeStyle = {
+  flexDirection: "row", alignItems: "center", gap: spacing.xs, flexShrink: 1,
+  paddingHorizontal: spacing.sm, paddingVertical: 2, maxWidth: "100%", borderRadius: radius.pill,
+} satisfies ViewStyle
 export const fonts = {
     display: "BarlowCondensed-Bold",
     displaySemi: "BarlowCondensed-SemiBold",
