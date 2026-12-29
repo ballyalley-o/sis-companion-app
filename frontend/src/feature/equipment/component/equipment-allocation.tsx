@@ -38,6 +38,7 @@ type Event = {
   after: Allocation
 }
 type Props = {
+  targetRig?: string
   asset: {
     id: string
     status?: string
@@ -48,7 +49,7 @@ type Props = {
     allocation_history?: Event[]
   }
 }
-export function EquipmentAllocation({ asset }: Props) {
+export function EquipmentAllocation({ asset, targetRig }: Props) {
   const { user } = useAuth()
   const query = useQueryClient()
   const toast = useToast()
@@ -66,8 +67,8 @@ export function EquipmentAllocation({ asset }: Props) {
   const rigs = useApi<RequestRig[]>(open ? "/rig-accounts" : null)
   const groups = useApi<{ groups: string[] }>(open ? "/equipment-allocation/options" : null)
   const start = () => {
-    setKind(asset.allocation?.kind || "rig")
-    setRig(asset.allocation?.rig_id || "")
+    setKind(targetRig ? "rig" : asset.allocation?.kind || "rig")
+    setRig(targetRig || asset.allocation?.rig_id || "")
     setGroup(asset.allocation?.group || "QLD")
     setTenure(asset.allocation?.tenure || "permanent")
     setUntil(asset.allocation?.until || "")

@@ -4,7 +4,7 @@ import { SortControl } from "component/table/sort-control"
 import { sortRows, Sort } from "component/table/sort"
 import { View, useWindowDimensions } from "react-native"
 import { useRouter } from "expo-router"
-import { Body, Button, Field, H3, Label } from "component/ui"
+import { Body, IconButton, Button, Field, H3, Label } from "component/ui"
 import { spacing } from "design/theme"
 import { PATH } from "route/path"
 export type AllocatedAsset = {
@@ -111,12 +111,9 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
             },
             {
               label: "Action",
-              width: 140,
+              width: 76,
               render: (asset) => (
-                <Button
-                  compact
-                  title="View equipment"
-                  variant="ghost"
+                <IconButton compact icon="eye-outline" label="View equipment"
                   onPress={() => open(asset)}
                 />
               ),

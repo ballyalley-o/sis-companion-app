@@ -4,7 +4,7 @@ import { useRouter } from "expo-router"
 import { RecordTable } from "feature/equipment/component/record-table"
 import { sortRows, Sort } from "component/table/sort"
 import { SortControl } from "component/table/sort-control"
-import { Body, Button, Card, Field, Label, StatusPill } from "component/ui"
+import { Body, IconButton, Button, Card, Field, Label, StatusPill } from "component/ui"
 import { fmtDate } from "lib/hook"
 import { PATH } from "route/path"
 
@@ -123,9 +123,9 @@ export function EquipmentLoanTable({ loans }: { loans: Loan[] }) {
             },
             {
               label: "Action",
-              width: 135,
+              width: 76,
               render: (loan) => (
-                <Button compact title="View equipment" variant="ghost" onPress={() => open(loan)} />
+                <IconButton compact icon="eye-outline" label="View equipment" onPress={() => open(loan)} />
               ),
             },
           ]}

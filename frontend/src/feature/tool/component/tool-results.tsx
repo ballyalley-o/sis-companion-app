@@ -1,5 +1,5 @@
 import type { Sort } from "component/table/sort"
-import { Body, Button, Card, Label, Row } from "component/ui"
+import { Body, Button, IconButton, Card, Label, Row } from "component/ui"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { RecordTable } from "feature/equipment/component/record-table"
 import { TotalOwned } from "feature/tool/component/total-owned"
@@ -36,14 +36,21 @@ export const ToolResults = memo(function ToolResults({
     </Body>
   )
   const actions = (item: Tool) =>
-    staff ? (
+    !staff ? null : desktop ? (
+      <Row style={{ gap: 4 }}>
+        <IconButton compact icon="counter" label="Quantity" onPress={() => open("count", item)} />
+        {(unrestricted || item.home_warehouse_id === warehouse) && (
+          <IconButton compact icon="pencil-outline" label="Edit" onPress={() => open("edit", item)} />
+        )}
+      </Row>
+    ) : (
       <Row style={{ gap: 4, flexWrap: "wrap" }}>
         <Button title="Quantity" variant="secondary" compact onPress={() => open("count", item)} />
         {(unrestricted || item.home_warehouse_id === warehouse) && (
           <Button title="Edit" variant="ghost" compact onPress={() => open("edit", item)} />
         )}
       </Row>
-    ) : null
+    )
   return (
     <>
       {desktop ? (
@@ -108,7 +115,7 @@ export const ToolResults = memo(function ToolResults({
                 />
               ),
             },
-            ...(staff ? [{ label: "Manage", width: 200, render: actions }] : []),
+            ...(staff ? [{ label: "Manage", width: 100, render: actions }] : []),
           ]}
         />
       ) : (

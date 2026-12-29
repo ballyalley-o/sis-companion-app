@@ -1,5 +1,5 @@
 import { View } from "react-native"
-import { Body, Button } from "component/ui"
+import { Body, Button, IconButton } from "component/ui"
 import { RecordTable } from "feature/equipment/component/record-table"
 import { useTheme } from "design/theme"
 import { rigLabel } from "feature/rig/model/label"
@@ -89,9 +89,9 @@ export function RigAccountTable({
         },
         {
           label: "Action",
-          width: 130,
+          width: 76,
           render: (rig) => (
-            <Button compact title="View account" variant="ghost" onPress={() => onOpen(rig)} />
+            <IconButton compact icon="eye-outline" label="View account" onPress={() => onOpen(rig)} />
           ),
         },
       ]}

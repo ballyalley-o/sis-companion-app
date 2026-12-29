@@ -1,9 +1,9 @@
-import { useRouter } from "expo-router"
-import { useState } from "react"
-import { randomUUID } from "expo-crypto"
 import { useQueryClient } from "@tanstack/react-query"
+import { Body, Button, Field, H3, IconButton, Sheet, useToast } from "component/ui"
+import { randomUUID } from "expo-crypto"
+import { useRouter } from "expo-router"
 import { api } from "lib/api"
-import { Body, Button, Field, H3, Sheet, useToast } from "component/ui"
+import { useState } from "react"
 
 type Tool = {
   tool_id: string
@@ -12,7 +12,15 @@ type Tool = {
   unit: string
   locations: { bin_id: string; bin_code: string; rig_quantity: number }[]
 }
-export function ToolCorrection({ id, item }: { id: string; item: Tool }) {
+export function ToolCorrection({
+  id,
+  item,
+  compact,
+}: {
+  compact?: boolean
+  id: string
+  item: Tool
+}) {
   const [open, setOpen] = useState(false),
     [bin, setBin] = useState("")
   const [quantity, setQuantity] = useState(""),
@@ -61,19 +69,31 @@ export function ToolCorrection({ id, item }: { id: string; item: Tool }) {
       setBusy(false)
     }
   }
+  const action = ({
+    label,
+    icon,
+    onPress,
+  }: {
+    label: string
+    icon: "pencil-outline" | "counter"
+    onPress: () => void
+  }) =>
+    compact ? (
+      <IconButton compact icon={icon} label={label} onPress={onPress} />
+    ) : (
+      <Button compact title={label} variant="ghost" onPress={onPress} />
+    )
   return (
     <>
-      <Button
-        compact
-        title="Edit tool details"
-        variant="ghost"
-        onPress={() => router.push({ pathname: "/tool", params: { code: item.code } })}
-      />
-      <Button
-        compact
-        title="Edit quantity"
-        variant="ghost"
-        onPress={() => {
+      {action({
+        label: "Edit tool details",
+        icon: "pencil-outline",
+        onPress: () => router.push({ pathname: "/tool", params: { code: item.code } }),
+      })}
+      {action({
+        label: "Edit quantity",
+        icon: "counter",
+        onPress: () => {
           setOpen(true)
           setBin(item.locations[0]?.bin_id || "")
           setExpected(item.locations[0]?.rig_quantity || 0)
@@ -82,8 +102,8 @@ export function ToolCorrection({ id, item }: { id: string; item: Tool }) {
           setReview(false)
           setLocked(false)
           setRef(randomUUID())
-        }}
-      />
+        },
+      })}
       <Sheet
         visible={open}
         onClose={() => {

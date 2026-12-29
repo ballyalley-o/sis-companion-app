@@ -14,6 +14,7 @@ import { isStaff, useAuth } from "state/auth"
 import {
   Body,
   Button,
+  IconButton,
   Card,
   ChipRow,
   ErrorState,
@@ -284,31 +285,25 @@ export function RigToolInventory({ id }: { id: string }) {
               ? [
                   {
                     label: "Action",
-                    width: 290,
+                    width: 198,
                     render: (item: Tool) => (
                       <Row style={{ gap: 2, flexWrap: "wrap" }}>
-                        <Button
-                          title="Add quantity"
+                        <IconButton
+                          icon="plus-circle-outline" label="Add quantity"
                           testID={`tool-existing-${item.tool_id}`}
-                          variant="secondary"
                           compact
-                          style={{ minHeight: 34, paddingVertical: 4, paddingHorizontal: 6 }}
                           onPress={() => start(item, "existing")}
                         />
-                        <Button
-                          title="Allocate"
-                          variant="ghost"
+                        <IconButton
+                          icon="truck-delivery-outline" label="Allocate"
                           compact
-                          style={{ minHeight: 34, paddingVertical: 4, paddingHorizontal: 6 }}
                           disabled={item.available_quantity <= 0}
                           onPress={() => start(item, "allocate")}
                         />
-                        <ToolCorrection id={id} item={item} />
-                        <Button
-                          title="Return"
-                          variant="ghost"
+                        <ToolCorrection compact id={id} item={item} />
+                        <IconButton
+                          icon="warehouse" label="Return"
                           compact
-                          style={{ minHeight: 34, paddingVertical: 4, paddingHorizontal: 6 }}
                           disabled={item.rig_quantity <= 0}
                           onPress={() => start(item, "return")}
                         />
