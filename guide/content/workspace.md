@@ -183,3 +183,7 @@ These controls never expand your assigned rig access. Administrators retain
 ## Transfer a rig’s home warehouse
 
 An administrator can open **Manage rig > Transfer home warehouse**, choose the destination and enter a reason. Confirm to change the home warehouse and record the transfer in **History**. Past activity keeps its original warehouse. Review crew access and assign the senior driller and senior drilling manager for the new warehouse. Move physical stock and pallets separately if needed.
+
+### Reading low stock on Home
+
+The right-aligned chip shows the current quantity followed by the reorder level. The warehouse appears directly below it. For example, **0 / 96** above **NSW** means NSW has none on hand and a reorder level of 96.
