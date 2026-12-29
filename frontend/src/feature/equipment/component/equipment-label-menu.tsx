@@ -1,3 +1,4 @@
+import { useRollOption } from "feature/label/roll-option"
 import { useState } from "react"
 import { Body, Button, ChipRow, H3, Sheet } from "component/ui"
 import { printEquipmentLabel, type EquipmentLabel } from "feature/equipment/service/print-label"
@@ -11,6 +12,7 @@ export function EquipmentLabelMenu({
   onClose: () => void
 }) {
   const [size, setSize] = useState<AssetLabelSize | "wide">("wide")
+  const layout = useRollOption(size, 1)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   return (
@@ -34,6 +36,7 @@ export function EquipmentLabelMenu({
           { value: "50x32", label: "Asset · 50 × 32 mm" },
         ]}
       />
+      {layout.controls}
       <Body>
         Asset labels include Kit ID, equipment name, serial number, home base and registration when
         recorded. Use the larger size for long details. Print at actual size; test one label with
@@ -42,13 +45,14 @@ export function EquipmentLabelMenu({
       {!!error && <Body>{error}</Body>}
       <Button
         title="Print selected label"
+        disabled={!layout.valid}
         loading={busy}
         onPress={async () => {
-          if (!asset || busy) return
+          if (!asset || busy || !layout.valid) return
           setBusy(true)
           setError("")
           try {
-            await printEquipmentLabel(asset, size)
+            await printEquipmentLabel(asset, size, layout.roll)
           } catch (error) {
             setError(error instanceof Error ? error.message : "Could not print label")
           } finally {

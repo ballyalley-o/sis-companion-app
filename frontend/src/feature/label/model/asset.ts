@@ -68,7 +68,11 @@ export function assetLayout(
   return { ...spec, lines, qrX: spec.width - margin - spec.qr, qrY: (spec.height - spec.qr) / 2 }
 }
 
-export function assetLabelsHtml(assets: AssetLabelData[], size: AssetLabelSize) {
+export type DoubleRoll = { gapMm: number; repeat: boolean }
+
+export function assetLabelsHtml(assets: AssetLabelData[], size: AssetLabelSize, roll?: DoubleRoll) {
+  if (roll && (size !== "38x19" || !Number.isFinite(roll.gapMm) || roll.gapMm < 0 || roll.gapMm > 20))
+    throw new Error("Invalid double roll dimensions")
   const spec = assetSizes[size]
   let measure: Measure | undefined
   if (typeof document !== "undefined") {
@@ -79,11 +83,16 @@ export function assetLabelsHtml(assets: AssetLabelData[], size: AssetLabelSize) 
         return (context.measureText(text).width * 25.4) / 96
       }
   }
-  const content = assets
+  const width = roll ? Number((76 + roll.gapMm).toFixed(2)) : spec.width
+  const copies = roll?.repeat && assets.length % 2 ? [...assets, assets[assets.length - 1]] : assets
+  const labels = copies
     .map((asset) => {
       const layout = assetLayout(asset, size, measure)
-      return `<div class="l asset" data-asset="${escape(JSON.stringify(asset))}">${layout.lines.map((line) => `<div style="position:absolute;left:${line.x}mm;top:${line.y - ((line.size * 25.4) / 72) * 0.85}mm;font-size:${line.size}pt;font-weight:${line.bold ? 700 : 400};white-space:pre">${escape(line.text)}</div>`).join("")}<img alt="Equipment QR code" src="${escape(asset.data_uri)}" style="position:absolute;left:${layout.qrX}mm;top:${layout.qrY}mm;width:${layout.qr}mm;height:${layout.qr}mm"/></div>`
+      return `<div class="asset" data-asset="${escape(JSON.stringify(asset))}">${layout.lines.map((line) => `<div style="position:absolute;left:${line.x}mm;top:${line.y - ((line.size * 25.4) / 72) * 0.85}mm;font-size:${line.size}pt;font-weight:${line.bold ? 700 : 400};white-space:pre">${escape(line.text)}</div>`).join("")}<img alt="Equipment QR code" src="${escape(asset.data_uri)}" style="position:absolute;left:${layout.qrX}mm;top:${layout.qrY}mm;width:${layout.qr}mm;height:${layout.qr}mm"/></div>`
     })
-    .join("")
-  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="asset-label" content="${size}" data-width="${spec.width}" data-height="${spec.height}"/><title>SIS asset label</title><style>@page{size:${spec.width}mm ${spec.height}mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#000;background:#fff}.l{position:relative;width:${spec.width}mm;height:${spec.height}mm;background:#fff;break-after:page;page-break-after:always}.l:last-child{break-after:auto;page-break-after:auto}.l img{image-rendering:pixelated}</style></head><body>${content}</body></html>`
+  const columns = roll ? 2 : 1
+  const content = Array.from({ length: Math.ceil(labels.length / columns) }, (_, i) =>
+    `<section class="l">${labels.slice(i * columns, (i + 1) * columns).join("")}</section>`
+  ).join("")
+  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="asset-label" content="${size}" data-columns="${columns}" data-width="${width}" data-height="${spec.height}"/><title>SIS asset label</title><style>@page{size:${width}mm ${spec.height}mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#000;background:#fff}.asset{position:relative;flex:none;width:${spec.width}mm;height:${spec.height}mm;overflow:hidden}.l{display:flex;gap:${roll?.gapMm || 0}mm;width:${width}mm;height:${spec.height}mm;background:#fff;break-after:page;page-break-after:always}.l:last-child{break-after:auto;page-break-after:auto}.l img{image-rendering:pixelated}</style></head><body>${content}</body></html>`
 }

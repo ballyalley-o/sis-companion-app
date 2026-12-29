@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.8",
+    "date": "2026-12-29",
+    "title": "Two labels across",
+    "notes": ["Print 38 × 19 mm equipment labels in pairs. Set the horizontal gap and repeat the last label or leave the final slot blank."]
+  },
+  {
     "version": "1.37.7",
     "date": "2026-12-29",
     "title": "Product details beside the stock table",

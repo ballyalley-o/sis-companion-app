@@ -1,3 +1,4 @@
+import { useRollOption } from "feature/label/roll-option"
 import { assetLabelsHtml, type AssetLabelSize } from "feature/label/model/asset"
 import { warehouseOptions } from "config/warehouse"
 import { useState } from "react"
@@ -44,7 +45,9 @@ export default function BulkLabel({ embedded = false }: { embedded?: boolean }) 
   )
   const records: any[] = Array.isArray(q.data) ? q.data : q.data?.items || []
   const total = rows.reduce((sum, row) => sum + Number(row.copies), 0)
+  const layout = useRollOption(format, total)
   const valid =
+    layout.valid &&
     rows.length > 0 &&
     rows.every((row) => /^\d+$/.test(row.copies) && Number(row.copies) > 0) &&
     total <= 200 &&
@@ -103,6 +106,7 @@ export default function BulkLabel({ embedded = false }: { embedded?: boolean }) 
               }
             }),
             format as AssetLabelSize,
+            layout.roll,
           ),
         )
     } catch (error) {
@@ -154,9 +158,10 @@ export default function BulkLabel({ embedded = false }: { embedded?: boolean }) 
             { value: "50x32", label: "Asset 50 × 32 mm" },
           ]}
         />
+        {layout.controls}
         {format !== "shipping" && (
           <Body>
-            Asset sizes print one equipment label per page. Select equipment only, or choose
+            Select equipment only, or choose
             Shipping sheet for mixed labels.
           </Body>
         )}
@@ -250,10 +255,10 @@ export default function BulkLabel({ embedded = false }: { embedded?: boolean }) 
             />
           </Row>
         ))}
-        <Body>
+        {format === "shipping" ? <Body>
           {Number.isFinite(total) ? total : 0} labels · 100 × {paperHeight} mm paper · {perSheet}{" "}
           stacked labels · horizontal cutting guides
-        </Body>
+        </Body> : !layout.roll && <Body>{total} labels · one per page</Body>}
         {!!error && <Body>{error}</Body>}
         <Button
           title="Preview / print sheet"

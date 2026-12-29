@@ -13,8 +13,11 @@ export async function labelPdf(html: string): Promise<Blob> {
     const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format })
     const assets = Array.from(document.querySelectorAll<HTMLElement>(".asset"))
     if (!assets.length) throw new Error("No asset labels selected")
+    const paired = assetMeta.getAttribute("data-columns") === "2"
     assets.forEach((node, index) => {
-      if (index) pdf.addPage(format, "landscape")
+      const right = paired && index % 2 === 1
+      if (index && !right) pdf.addPage(format, "landscape")
+      const offset = right ? format[0] - 38 : 0
       const asset = JSON.parse(node.dataset.asset!) as AssetLabelData
       const layout = assetLayout(asset, size, (text, font, bold) => {
         pdf.setFont("helvetica", bold ? "bold" : "normal")
@@ -24,9 +27,9 @@ export async function labelPdf(html: string): Promise<Blob> {
       for (const line of layout.lines) {
         pdf.setFont("helvetica", line.bold ? "bold" : "normal")
         pdf.setFontSize(line.size)
-        pdf.text(line.text, line.x, line.y)
+        pdf.text(line.text, offset + line.x, line.y)
       }
-      pdf.addImage(asset.data_uri, "PNG", layout.qrX, layout.qrY, layout.qr, layout.qr)
+      pdf.addImage(asset.data_uri, "PNG", offset + layout.qrX, layout.qrY, layout.qr, layout.qr)
     })
     return pdf.output("blob")
   }

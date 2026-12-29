@@ -1,4 +1,4 @@
-import { assetLabelsHtml, type AssetLabelSize } from "feature/label/model/asset"
+import { assetLabelsHtml, type DoubleRoll, type AssetLabelSize } from "feature/label/model/asset"
 import { api } from "lib/api"
 import { createLabelPrintJob, printLabels } from "lib/tool/label"
 
@@ -15,6 +15,7 @@ export type EquipmentLabel = {
 export async function printEquipmentLabel(
   equipment: EquipmentLabel,
   size: AssetLabelSize | "wide" = "wide",
+  roll?: DoubleRoll,
 ) {
   // Reserve the preview during the tap, before fetching the QR image (iPhone/PWA).
   const job = createLabelPrintJob()
@@ -41,6 +42,7 @@ export async function printEquipmentLabel(
             },
           ],
           size,
+          roll,
         ),
       )
       return
