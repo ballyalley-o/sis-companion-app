@@ -50,6 +50,9 @@ function dependency(name) {
 }
 const mockNames = ['feature/equipment/component/equipment-linked-import','lib/type/equipment-handover','feature/equipment/component/equipment-csv-import','feature/equipment/service/equipment-csv','react/jsx-runtime','react','react-native','expo-image','expo-router','@tanstack/react-query','react-native-safe-area-context','route/path','state/auth','lib/api','lib/hook','component/ui','design/theme']
 const mocks = Object.fromEntries(mockNames.map(name => [name, dependency(name)]))
+mocks["feature/draft/catalogue"] = { useCatalogueDraft: () => ({}), DraftControls: "DraftControls" }
+mocks["util/storage"] = { storage: { getItem: async (_, fallback) => fallback, setItem: async () => {} } }
+mocks.react.useEffect = () => {}
 for (const name of ['term-editor','tab-strip']) mocks['component/' + name] = { [name === 'term-editor' ? 'TermEditor' : 'TabStrip']: name === 'term-editor' ? 'TermEditor' : 'TabStrip' }
 for (const name of ['NicknameChip','SerialField','KitEditor','ProfileOption','MaintenanceStatus','ReferencePhoto','EquipmentLocation','EquipmentCreate']) {
   const file = name.replace(/[A-Z]/g, (letter, index) => (index ? '-' : '') + letter.toLowerCase())

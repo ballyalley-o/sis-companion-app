@@ -33,6 +33,7 @@ vm.runInNewContext(output, {
     if (name === 'component/ui') return { Body: 'Body', Icon: 'Icon', Label: 'Label' }
     if (name === 'design/theme') return { makeStyles: () => () => ({}), useTheme: () => ({ colors: {} }), fonts: {}, spacing: {} }
     if (name.endsWith('.png')) return 1
+    if (name === "lib/hook") return { useApi: () => ({ data: { provider: "internal" } }) }
     throw new Error(`Unexpected dependency: ${name}`)
   },
 })

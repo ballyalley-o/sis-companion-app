@@ -16,6 +16,7 @@ function loadSource(file) {
   return exported
 }
 function resolve(name) {
+  if (name === "feature/draft/catalogue") return { DraftControls: "DraftControls", useCatalogueDraft: () => ({}) }
   if (name === 'lib/tool/bin-search') return helper
   if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
   if (name === 'react/jsx-runtime') return require(name)

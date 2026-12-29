@@ -3,7 +3,8 @@ const { source } = require('./support/source.cjs')
 let state = [], cursor = 0, calls = [], refresh = 0, opened, message
 const { useEquipmentCreate: createModel } = source('src/feature/equipment/hook/use-equipment-create.ts', {
   react: { useState(initial) { const index = cursor++; if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial; return [state[index], value => state[index] = typeof value === 'function' ? value(state[index]) : value] } },
-  'lib/api': { api() { throw Error('Use the injected equipment service') } },
+  'feature/draft/catalogue': {useCatalogueDraft:()=>({})},
+ 'lib/api': { api() { throw Error('Use the injected equipment service') } },
 })
 const callbacks = { refresh: async () => { refresh++ }, open: id => opened = id, notify: text => message = text }
 let fail = false

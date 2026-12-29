@@ -9,6 +9,7 @@ const {useProductForm:productForm}=source('src/feature/product/hook/use-product-
  '@tanstack/react-query':{useQueryClient:()=>({invalidateQueries:async()=>{}})},
  'state/auth':{useAuth:()=>({user:{id:'u',role:'admin'}}),isRegionalManager:()=>false},
  'component/ui':{useToast:()=>()=>{}},
+ 'feature/draft/catalogue': {useCatalogueDraft:()=>({})},
  'lib/api':{uid:()=> 'test-ref'},
  'feature/product/service/product':{productService:service},
  'lib/hook':{useApi(url){let data
