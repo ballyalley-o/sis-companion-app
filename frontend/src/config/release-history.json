@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.9",
+    "date": "2026-12-29",
+    "title": "Separate Excel exports and reusable label gaps",
+    "notes": ["Download Tool, Stock or Equipment separately from More → Warehouse tools → Export Excel workbook.", "Asset labels place the serial number at the bottom. Two-across printing remembers four recent gaps on this device."]
+  },
+  {
     "version": "1.37.8",
     "date": "2026-12-29",
     "title": "Two labels across",

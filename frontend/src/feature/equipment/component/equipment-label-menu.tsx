@@ -53,6 +53,7 @@ export function EquipmentLabelMenu({
           setError("")
           try {
             await printEquipmentLabel(asset, size, layout.roll)
+            layout.remember()
           } catch (error) {
             setError(error instanceof Error ? error.message : "Could not print label")
           } finally {

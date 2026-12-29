@@ -60,11 +60,14 @@ export function assetLayout(
   add(asset.code, small ? 10 : 15, small ? 6 : 8, 2, true)
   const titleSize = lines[0].size
   add(asset.name, Math.min(titleSize, small ? 6 : 8), small ? 5.2 : 6.5, 2, true)
-  add(`S/N: ${asset.serial || "Not recorded"}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 2)
   add(`Base: ${asset.home || "Not recorded"}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 1)
   if (asset.rego) add(`Rego: ${asset.rego}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 1)
+  const serialStart = lines.length
+  add(`S/N: ${asset.serial || "Not recorded"}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 2)
   if (y - 0.3 > spec.height - margin)
     throw new Error("The asset details do not fit this label. Choose a larger size.")
+  const offset = spec.height - margin - lines[lines.length - 1].y
+  for (const line of lines.slice(serialStart)) line.y += offset
   return { ...spec, lines, qrX: spec.width - margin - spec.qr, qrY: (spec.height - spec.qr) / 2 }
 }
 
