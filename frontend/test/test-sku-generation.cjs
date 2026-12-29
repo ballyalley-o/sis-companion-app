@@ -8,11 +8,11 @@ const component = source('src/feature/product/component/sku-field.tsx', {
     useEffect(effect) { if (!effectStarted) { effectStarted = true; cleanup = effect() } },
   },
   'react-native': { View: 'View' },
-  'component/ui': { Field: 'Field', Button: 'Button', useToast: () => (message, type) => notices.push({ message, type }) },
+  'component/ui': { Field: 'Field', IconButton: 'IconButton', useToast: () => (message, type) => notices.push({ message, type }) },
   'feature/product/service/product': { productService: { generateSku: (name, variant) => { calls++; return generate(name, variant) } } },
 })
 function reset() { state = []; cursor = 0; effectStarted = false; calls = 0; changes = []; notices = []; generate = async () => ({ sku: '50MM-PVC-SCREEN-1-5M' }) }
-function render(value = '', editable = true, name = '50mm PVC screen', variant = '1.5m') { cursor = 0; const element = component.SkuField({ name, variant, value, editable, testID: 'test-sku', onChangeText: value => changes.push(value) }); return element.type(element.props).props.children }
+function render(value = '', editable = true, name = '50mm PVC screen', variant = '1.5m') { cursor = 0; const element = component.SkuField({ name, variant, value, editable, testID: 'test-sku', onChangeText: value => changes.push(value) }); const [group, button] = element.type(element.props).props.children; return [group.props.children, button] }
 ;(async () => {
   reset()
   let [field, button] = render('SUPPLIER-EXISTING')

@@ -17,6 +17,9 @@ tree.find(node=>node.props.label==='Find allocated equipment').props.onChangeTex
 state=[]
 const {RigConsumable}=source('src/feature/rig/component/rig-consumable.tsx',mocks)
 tree=render(RigConsumable,{id:'r',warehouse:'QLD'});view=table(tree);assert.equal(view.rows[0].product_id,'p2')
+const controls = nodes(view.columns.find(col => col.label === 'Action').render(products[0])).filter(node => node.type === 'IconButton')
+assert.deepEqual(controls.map(node => node.props.label), ['Record use', 'Return to warehouse', 'Edit balance', 'Remove from rig'])
+assert.ok(controls.every(node => node.props.compact))
 view.onSort({key:'quantity',direction:'desc'});assert.equal(table(render(RigConsumable,{id:'r',warehouse:'QLD'})).rows[0].quantity,10)
 tree.find(node=>node.props.testID==='rig-consumable-filter').props.onChangeText('SEC4-L1');assert.equal(table(render(RigConsumable,{id:'r',warehouse:'QLD'})).rows[0].product_id,'p2')
 state=[];staff=false;assert.equal(table(render(RigConsumable,{id:'r',warehouse:'QLD'})).columns.some(col=>col.label==='Action'),false)

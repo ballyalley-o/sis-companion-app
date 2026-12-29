@@ -17,6 +17,7 @@ const { useCatalogueDraft } = source('src/feature/draft/catalogue.tsx', {
   'react-native': {},
   'component/ui': { useToast: () => () => {} },
   'design/theme': {},
+  'design/motion': {},
   'lib/api': { uid: () => String(++serial) },
   'state/auth': { useAuth: () => ({ user: { id: 'reviewer' } }) },
   'util/storage': { storage: {
