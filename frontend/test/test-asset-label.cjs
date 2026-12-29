@@ -4,6 +4,8 @@ const { assetLayout, assetLabelsHtml } = source('src/feature/label/model/asset.t
 const asset = { code: 'LGN157', name: 'Vehicle', serial: 'VIN123', home: 'QLD', rego: 'ABC123', data_uri: 'data:image/png;base64,AA==' }
 for (const size of ['38x19', '50x32']) {
   const result = assetLayout(asset, size)
+  assert.match(result.lines.at(-1).text, /VIN123/)
+  assert.ok(result.lines.at(-1).y > result.height - 1.5)
   assert.ok(result.lines[0].size > result.lines[1].size)
   assert.ok(result.lines.every(line => line.y < result.height))
   assert.ok(result.lines.every(line => line.x < result.qrX))
