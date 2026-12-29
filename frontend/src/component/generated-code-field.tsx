@@ -1,4 +1,4 @@
-import { Field, IconButton, useToast } from "component/ui"
+import { Button, Field, IconButton, useToast } from "component/ui"
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 import { View } from "react-native"
 
@@ -7,6 +7,7 @@ type Props = Omit<ComponentProps<typeof Field>, "value" | "onChangeText"> & {
   generateCode: () => Promise<string>
   generationKey: string
   generateLabel: string
+  inline?: boolean
   canGenerate?: boolean
   onChangeText: (value: string) => void
 }
@@ -17,6 +18,7 @@ export function GeneratedCodeField({
   generateCode,
   generationKey,
   generateLabel,
+  inline = false,
   canGenerate = true,
   editable = true,
   testID,
@@ -59,19 +61,35 @@ export function GeneratedCodeField({
       <View style={{ flex: 1, minWidth: 0 }}>
         <Field
           {...props}
+          style={[props.style, inline && { paddingRight: 136 }]}
           testID={testID}
           value={value}
           onChangeText={onChangeText}
           editable={editable && !generating}
         />
       </View>
-      <IconButton
-        label={generating ? "Generating…" : generateLabel}
-        testID={`${testID || "sku"}-generate`}
-        icon="auto-fix"
-        disabled={!editable || !canGenerate || generating}
-        onPress={generate}
-      />
+      {inline ? (
+        <View style={{ position: "absolute", right: 3, bottom: 3 }}>
+          <Button
+            compact
+            style={{ minHeight: 28 }}
+            variant="secondary"
+            title={generating ? "Generating…" : generateLabel}
+            testID={`${testID || "sku"}-generate`}
+            icon="auto-fix"
+            disabled={!editable || !canGenerate || generating}
+            onPress={generate}
+          />
+        </View>
+      ) : (
+        <IconButton
+          label={generating ? "Generating…" : generateLabel}
+          testID={`${testID || "sku"}-generate`}
+          icon="auto-fix"
+          disabled={!editable || !canGenerate || generating}
+          onPress={generate}
+        />
+      )}
     </View>
   )
 }

@@ -90,6 +90,8 @@ export function EquipmentCreate({
       <View style={{ gap: spacing.lg }}>
         <DraftControls
           heading="Equipment details"
+          onNew={model.newDraft}
+          dirty={model.draftDirty}
           drafts={model.drafts}
           current={model.selectedDraft}
           busy={!canClose || model.locationPending || model.draftBusy}

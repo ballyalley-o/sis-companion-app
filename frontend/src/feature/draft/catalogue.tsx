@@ -1,9 +1,8 @@
-import { Body, Button, H3, Icon, IconButton, Label, Row, useToast } from "component/ui"
-import { useReducedMotion } from "design/motion"
-import { motion, spacing, useTheme } from "design/theme"
+import { Body, Button, H3, IconButton, Label, Row, useToast } from "component/ui"
+import { spacing, useDensity, useTheme } from "design/theme"
 import { uid } from "lib/api"
 import { useEffect, useState } from "react"
-import { Animated, Pressable, ScrollView, View } from "react-native"
+import { Pressable, ScrollView, View } from "react-native"
 import { useAuth } from "state/auth"
 import { storage } from "util/storage"
 
@@ -76,7 +75,11 @@ export function useCatalogueDraft<T>(kind: "equipment" | "tool" | "consumable", 
       value,
       note: !separate ? current?.note : undefined,
     }
-    if (await persist([entry, ...entries.filter((row) => row.id !== id)])) {
+    const next =
+      !separate && current
+        ? entries.map((row) => (row.id === id ? entry : row))
+        : [entry, ...entries]
+    if (await persist(next)) {
       setSelection({ key, id })
       toast("Draft saved")
     }
@@ -117,6 +120,10 @@ export function DraftControls({
   children,
   heading,
   hidden,
+  panel,
+  onInset,
+  dirty,
+  onNew,
   drafts = [],
   current,
   busy,
@@ -127,6 +134,10 @@ export function DraftControls({
   children: React.ReactNode
   heading: string
   hidden?: boolean
+  panel?: boolean
+  onInset?: (size: number) => void
+  dirty?: boolean
+  onNew: () => void
   drafts?: DraftOption[]
   current?: DraftOption
   busy?: boolean
@@ -134,144 +145,156 @@ export function DraftControls({
   onResume: (id: string) => void
   onImport?: () => void
 }) {
-  const [expanded, setExpanded] = useState(false)
   const [width, setWidth] = useState(0)
-  const [progress] = useState(() => new Animated.Value(0))
-  const reduced = useReducedMotion()
+  const [pending, setPending] = useState<string | null>(null)
   const { colors } = useTheme()
-  const wide = width >= 680
-  useEffect(() => {
-    const slide = Animated.timing(progress, {
-      toValue: expanded ? 1 : 0,
-      duration: reduced ? 0 : expanded ? motion.enter : motion.exit,
-      useNativeDriver: false,
-    })
-    slide.start()
-    return () => slide.stop()
-  }, [expanded, progress, reduced])
-
-  if (hidden) return <>{children}</>
-  const folder = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Drafts (${drafts.length})`}
-      accessibilityState={{ expanded }}
-      testID="draft-folder"
-      onPress={() => setExpanded(!expanded)}
-      style={{
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: wide ? "column" : "row",
-        minHeight: 40,
-        minWidth: 40,
-        gap: 4,
-        padding: 6,
-        backgroundColor: colors.surfaceTertiary,
-      }}
-    >
-      <Icon
-        name={expanded ? "folder-open-outline" : "folder-outline"}
-        color={colors.onSurface}
-        size={20}
-      />
-      <Label>{drafts.length}</Label>
-    </Pressable>
-  )
-  const list = (
+  const density = useDensity()
+  const wide = width >= 580
+  const tabWidth = 38
+  useEffect(() => onInset?.(wide && !hidden ? tabWidth : 0), [wide, hidden, onInset])
+  const tabs = [{ id: "", title: "New" }, ...drafts]
+  function select(id: string) {
+    setPending(null)
+    if (id) onResume(id)
+    else onNew()
+  }
+  const rail = !hidden && (
     <ScrollView
+      horizontal={!wide}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled"
-      style={{ maxHeight: wide ? 420 : 240 }}
+      style={
+        wide ? { flexGrow: 0, width: tabWidth, maxHeight: 404, marginTop: 10 } : { flexGrow: 0 }
+      }
+      contentContainerStyle={{ gap: 2 }}
     >
-      {!drafts.length && <Body style={{ padding: 10 }}>No saved drafts yet.</Body>}
-      {drafts.map((entry) => (
-        <Pressable
-          key={entry.id}
-          accessibilityRole="button"
-          accessibilityState={{ selected: current?.id === entry.id }}
-          disabled={busy}
-          onPress={() => {
-            onResume(entry.id)
-            setExpanded(false)
-          }}
-          style={({ pressed }) => ({
-            padding: 10,
-            gap: 3,
-            borderBottomWidth: 1,
-            borderColor: colors.divider,
-            backgroundColor:
-              pressed || current?.id === entry.id
-                ? colors.surfaceTertiary
-                : colors.surfaceSecondary,
-          })}
-        >
-          <Body style={{ fontWeight: "700" }}>{entry.title}</Body>
-          {!!entry.note && <Label>{entry.note}</Label>}
-        </Pressable>
-      ))}
-      {onImport && (
-        <Button
-          compact
-          title="Add V71 / R23 drafts"
-          variant="ghost"
-          disabled={busy}
-          onPress={onImport}
-        />
-      )}
+      {tabs.map((entry, index) => {
+        const selected = entry.id === (current?.id || "")
+        const label = index ? `Draft ${index}` : "New +"
+        const title = index ? `${label} · ${entry.title}` : "New draft"
+        return (
+          <Pressable
+            key={entry.id}
+            ref={(node) => {
+              if (node && "setAttribute" in node && typeof node.setAttribute === "function")
+                node.setAttribute("title", title)
+            }}
+            testID={`draft-tab-${index}`}
+            accessibilityRole="tab"
+            accessibilityLabel={title}
+            accessibilityState={{ selected }}
+            disabled={busy}
+            onPress={() => {
+              if (selected && index) return
+              if (dirty) setPending(entry.id)
+              else select(entry.id)
+            }}
+            style={({ pressed }) => ({
+              justifyContent: "center",
+              alignItems: "center",
+              width: wide ? tabWidth : 88,
+              height: wide ? 86 : 42,
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderTopLeftRadius: 5,
+              borderTopRightRadius: wide ? 0 : 5,
+              borderBottomLeftRadius: wide ? 5 : 0,
+              backgroundColor:
+                pressed || selected ? colors.surfaceSecondary : colors.surfaceTertiary,
+            })}
+          >
+            <Body
+              style={{
+                fontSize: 13,
+                fontWeight: selected ? "700" : "500",
+                color: selected ? colors.onSurface : colors.muted,
+                textAlign: "center",
+                width: 82,
+                transform: [{ rotate: wide ? "-90deg" : "0deg" }],
+              }}
+            >
+              {label}
+            </Body>
+          </Pressable>
+        )
+      })}
     </ScrollView>
   )
   return (
     <View
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{ flexDirection: "row", gap: spacing.sm }}
+      style={{
+        flexDirection: wide ? "row" : "column",
+        alignItems: wide ? "flex-start" : "stretch",
+      }}
     >
-      {wide && (
-        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-          {folder}
-          <Animated.View
-            style={{
-              width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 224] }),
-              overflow: "hidden",
-            }}
-          >
-            {expanded && (
-              <View style={{ width: 224, borderWidth: 1, borderColor: colors.divider }}>
-                <Label style={{ padding: 10 }}>Saved drafts</Label>
-                {list}
-              </View>
+      {rail}
+      <View
+        style={[
+          { minWidth: 0, gap: spacing.sm },
+          wide && { flex: 1 },
+          panel && {
+            padding: density.inset,
+            borderWidth: 1,
+            borderRadius: 3,
+            borderColor: colors.border,
+            backgroundColor: colors.surfaceSecondary,
+          },
+        ]}
+      >
+        {(!hidden || panel) && (
+          <Row style={{ gap: 5 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <H3>{heading}</H3>
+              {current && <Body style={{ fontSize: 13 }}>{current.title}</Body>}
+            </View>
+            {!hidden && (
+              <>
+                {onImport && (
+                  <IconButton
+                    compact={wide}
+                    icon="file-import-outline"
+                    testID="import-drafts"
+                    label="Add V71 / R23 drafts"
+                    disabled={busy}
+                    onPress={onImport}
+                  />
+                )}
+                {current && (
+                  <IconButton
+                    compact={wide}
+                    icon="content-copy"
+                    label="Save as new"
+                    disabled={busy}
+                    onPress={() => onSave(true)}
+                  />
+                )}
+                <IconButton
+                  icon="content-save-outline"
+                  label={current ? "Update draft" : "Save draft"}
+                  testID="save-draft"
+                  disabled={busy}
+                  onPress={() => onSave()}
+                />
+              </>
             )}
-          </Animated.View>
-        </View>
-      )}
-      <View style={{ flex: 1, minWidth: 0, gap: spacing.md }}>
-        <Row style={{ gap: spacing.sm }}>
-          {!wide && folder}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <H3>{heading}</H3>
-          </View>
-          {current && (
-            <IconButton
-              icon="content-copy"
-              label="Save as new"
-              disabled={busy}
-              onPress={() => onSave(true)}
-            />
-          )}
-          <IconButton
-            icon="content-save-outline"
-            label={current ? "Update draft" : "Save draft"}
-            testID="save-draft"
-            disabled={busy}
-            onPress={() => onSave()}
-          />
-        </Row>
-        {!wide && expanded && list}
-        {!!current && (
-          <Label>
-            Draft · {current.title}
-            {current.note ? ` · ${current.note}` : ""}
-          </Label>
+          </Row>
         )}
+        {pending !== null && (
+          <View style={{ gap: 6, padding: 8, backgroundColor: colors.surfaceTertiary }}>
+            <Body>Discard unsaved changes? Cancel to save them first.</Body>
+            <Row style={{ flexWrap: "wrap" }}>
+              <Button compact title="Cancel" variant="secondary" onPress={() => setPending(null)} />
+              <Button
+                compact
+                title="Discard changes"
+                disabled={busy}
+                onPress={() => select(pending)}
+              />
+            </Row>
+          </View>
+        )}
+        {!!current?.note && <Label>{current.note}</Label>}
         {children}
       </View>
     </View>

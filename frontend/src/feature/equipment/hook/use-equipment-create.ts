@@ -96,6 +96,16 @@ export function useEquipmentCreate(
     }
   }
   return {
+    draftDirty: saved.current ? JSON.stringify(snapshot) !== JSON.stringify(saved.current.value) :
+      Object.keys(draft).some(key => key !== "warehouse_id" && !!draft[key]) || !!(referencePhotos.length || contents.length || nicknames.length),
+    newDraft: () => {
+      saved.reset()
+      setDraft({ warehouse_id: warehouse })
+      setReferencePhotos([])
+      setContents([])
+      setNicknames([])
+      setLocationPending(false)
+    },
     drafts: saved.drafts,
     selectedDraft: saved.current,
     draftBusy: !saved.ready || saved.writing,

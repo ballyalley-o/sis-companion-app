@@ -600,6 +600,27 @@ export function ToolInventoryScreen() {
                     )}
                     <DraftControls
                       heading="Tool details"
+                      dirty={
+                        saved.current
+                          ? JSON.stringify(snapshot) !== JSON.stringify(saved.current.value)
+                          : !!(
+                              name ||
+                              code ||
+                              category ||
+                              aliases.length ||
+                              bin ||
+                              note ||
+                              quantity !== "0" ||
+                              minimum !== "0" ||
+                              unit !== "ea" ||
+                              kind !== "tool" ||
+                              codeFamily !== "general"
+                            )
+                      }
+                      onNew={() => {
+                        saved.reset()
+                        open("add")
+                      }}
                       hidden={editor.mode !== "add"}
                       drafts={saved.drafts}
                       current={saved.current}

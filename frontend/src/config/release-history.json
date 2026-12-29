@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.13",
+    "date": "2026-12-30",
+    "title": "Catalogue draft tabs",
+    "notes": ["Select a numbered tab to resume a draft or New + to start another. The disk icon saves your changes in place. Generate SKU now sits inside the product field."]
+  },
+  {
     "version": "1.37.12",
     "date": "2026-12-29",
     "title": "Draft folder and rig inventory controls",

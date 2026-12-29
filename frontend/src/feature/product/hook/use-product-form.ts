@@ -103,14 +103,14 @@ export function useProductForm(
   const option = product.data?.variant_group_id
     ? product.data.variant_option || optionChoice
     : optionChoice
-  const [variants, setVariants] = useState<VariantDraft[]>(() =>
+  const defaultVariants = () =>
     (id ? [""] : ["1m", "1.5m", "3m"]).map((value) => ({
       key: uid(),
       value,
       sku: "",
       quantity: "0",
-    })),
-  )
+    }))
+  const [variants, setVariants] = useState<VariantDraft[]>(defaultVariants)
   const updateVariant = (key: string, change: Partial<VariantDraft>) =>
     setVariants((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)))
   const [starting, setStarting] = useState("0")
@@ -193,7 +193,7 @@ export function useProductForm(
     if (!value) return
     setDraft(value.field)
     setBin(value.bin)
-    setSearch(null)
+    setSearch(bins.data?.find(row => row.id === value.bin)?.code ?? "")
     setStarting(value.starting)
     setOpening(value.opening)
     setWithVariant(value.withVariant)
@@ -614,6 +614,23 @@ export function useProductForm(
     setStockDraft,
     quantity,
     filtered,
+    draftDirty: saved.current ? JSON.stringify(saved.current.value) !== JSON.stringify(snapshot) :
+      !!draft || !!binChoice || starting !== "0" || !!opening.length || withVariant,
+    newDraft: () => {
+      saved.reset()
+      setDraft(null)
+      setBin(null)
+      setSearch(null)
+      setSuggestionsOpen(true)
+      setStarting("0")
+      setOpening([])
+      setWithVariant(false)
+      setVariants(defaultVariants())
+      setOption("Length")
+      setReference(uid())
+      setCollision(null)
+      setSkuConfirm(false)
+    },
     drafts: saved.drafts,
     selectedDraft: saved.current,
     draftBusy: !saved.ready || saved.writing,

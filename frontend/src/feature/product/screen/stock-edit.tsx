@@ -25,6 +25,7 @@ import { VariantField } from "feature/product/component/variant-field"
 import { useProductForm } from "feature/product/hook/use-product-form"
 import type { ProductFormProps } from "feature/product/model/type"
 import { fmtDate } from "lib/hook"
+import { useState } from "react"
 import { Platform, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { PATH } from "route/path"
@@ -32,6 +33,7 @@ import { isStaff } from "state/auth"
 
 export function StockEditScreen(props: ProductFormProps) {
   const model = useProductForm(props)
+  const [tabInset, setTabInset] = useState(0)
   const {
     user,
     router,
@@ -89,96 +91,97 @@ export function StockEditScreen(props: ProductFormProps) {
             alignSelf: "center",
           }}
         >
-          <Card style={{ gap: spacing.md }}>
-            {!!id && <H3>Product details</H3>}
-            <DraftControls
-              heading="Product details"
-              hidden={!!id}
-              drafts={model.drafts}
-              current={model.selectedDraft}
-              busy={busy || model.draftBusy}
-              onImport={model.importDrafts}
-              onSave={model.saveDraft}
-              onResume={model.resumeDraft}
-            >
-              {!id && (
-                <ChipRow
-                  testIDPrefix="product-mode"
-                  value={withVariant ? "variant" : "single"}
-                  options={[
-                    { value: "single", label: "Single product" },
-                    { value: "variant", label: "Product with variants" },
-                  ]}
-                  onChange={(value) => setWithVariant(value === "variant")}
+          <DraftControls
+            panel
+            onInset={setTabInset}
+            dirty={model.draftDirty}
+            onNew={model.newDraft}
+            heading="Product details"
+            hidden={!!id}
+            drafts={model.drafts}
+            current={model.selectedDraft}
+            busy={busy || model.draftBusy}
+            onImport={model.importDrafts}
+            onSave={model.saveDraft}
+            onResume={model.resumeDraft}
+          >
+            {!id && (
+              <ChipRow
+                testIDPrefix="product-mode"
+                inset={0}
+                value={withVariant ? "variant" : "single"}
+                options={[
+                  { value: "single", label: "Single product" },
+                  { value: "variant", label: "Product with variants" },
+                ]}
+                onChange={(value) => setWithVariant(value === "variant")}
+              />
+            )}
+            {(!withVariant || !!id) && (
+              <SkuField
+                inline
+                testID="product-sku"
+                label="SKU"
+                name={field.name}
+                value={withVariant && id ? product.data?.sku || field.sku : field.sku}
+                onChangeText={(value) => change("sku", value)}
+                editable={!busy && !withVariant}
+                maxLength={80}
+                autoCapitalize="characters"
+              />
+            )}
+            <Field
+              label={withVariant && product.data?.variant_group_id ? "Product family" : "Name"}
+              value={
+                withVariant && product.data?.variant_group_id
+                  ? product.data.variant_group_name || ""
+                  : field.name
+              }
+              editable={!busy && !(withVariant && !!product.data?.variant_group_id)}
+              onChangeText={(value) => change("name", value)}
+              maxLength={withVariant ? 110 : 200}
+            />
+            <TermEditor
+              label="Other names / search terms"
+              values={field.terms || []}
+              onChange={(values) => change("terms", values)}
+              disabled={busy}
+            />
+            <Field
+              label="Description"
+              value={field.description}
+              onChangeText={(value) => change("description", value)}
+              multiline
+              maxLength={2000}
+            />
+            <Field
+              label="Unit"
+              value={field.unit}
+              editable={!busy && !(withVariant && !!id)}
+              onChangeText={(value) => change("unit", value)}
+              maxLength={30}
+            />
+            <Field
+              label="Reorder level"
+              value={field.reorder}
+              onChangeText={(value) => change("reorder", value)}
+              keyboardType="number-pad"
+            />
+            {id && !withVariant && (
+              <View style={{ gap: spacing.sm }}>
+                <Button
+                  testID="product-save-button"
+                  title="Save product"
+                  onPress={() => saveProduct()}
+                  loading={busy}
+                  disabled={!model.productDirty}
                 />
-              )}
-              {(!withVariant || !!id) && (
-                <SkuField
-                  testID="product-sku"
-                  label="SKU"
-                  name={field.name}
-                  value={withVariant && id ? product.data?.sku || field.sku : field.sku}
-                  onChangeText={(value) => change("sku", value)}
-                  editable={!busy && !withVariant}
-                  maxLength={80}
-                  autoCapitalize="characters"
-                />
-              )}
-              <Field
-                label={withVariant && product.data?.variant_group_id ? "Product family" : "Name"}
-                value={
-                  withVariant && product.data?.variant_group_id
-                    ? product.data.variant_group_name || ""
-                    : field.name
-                }
-                editable={!busy && !(withVariant && !!product.data?.variant_group_id)}
-                onChangeText={(value) => change("name", value)}
-                maxLength={withVariant ? 110 : 200}
-              />
-              <TermEditor
-                label="Other names / search terms"
-                values={field.terms || []}
-                onChange={(values) => change("terms", values)}
-                disabled={busy}
-              />
-              <Field
-                label="Description"
-                value={field.description}
-                onChangeText={(value) => change("description", value)}
-                multiline
-                maxLength={2000}
-              />
-              <Field
-                label="Unit"
-                value={field.unit}
-                editable={!busy && !(withVariant && !!id)}
-                onChangeText={(value) => change("unit", value)}
-                maxLength={30}
-              />
-              <Field
-                label="Reorder level"
-                value={field.reorder}
-                onChangeText={(value) => change("reorder", value)}
-                keyboardType="number-pad"
-              />
-              {id && !withVariant && (
-                <View style={{ gap: spacing.sm }}>
-                  <Button
-                    testID="product-save-button"
-                    title="Save product"
-                    onPress={() => saveProduct()}
-                    loading={busy}
-                    disabled={!model.productDirty}
-                  />
-                  {!model.productDirty && (model.savedAt || product.data?.updated_at) && (
-                    <Label>
-                      Just updated · {fmtDate(model.savedAt || product.data?.updated_at)}
-                    </Label>
-                  )}
-                </View>
-              )}
-            </DraftControls>
-          </Card>
+                {!model.productDirty && (model.savedAt || product.data?.updated_at) && (
+                  <Label>Just updated · {fmtDate(model.savedAt || product.data?.updated_at)}</Label>
+                )}
+              </View>
+            )}
+          </DraftControls>
           {!!id && !!product.data?.variant_group_id && (
             <ProductFamilyEditor
               key={id}
@@ -236,7 +239,7 @@ export function StockEditScreen(props: ProductFormProps) {
               )}
             </>
           )}
-          <Card style={{ gap: spacing.md }}>
+          <Card style={{ gap: spacing.md, marginLeft: id ? 0 : tabInset }}>
             <H3>
               {withVariant
                 ? "Default bin for new variants"
