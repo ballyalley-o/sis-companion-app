@@ -1,3 +1,4 @@
+from domain.rig.allocation_report import allocation_report
 from warehouse import WarehouseId
 from search_terms import SearchTerms
 from domain.product.conflict import sku_conflict
@@ -121,7 +122,7 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
         return {"ok": True, "quantity": body.quantity, "changed": True}
 
     @api.get("/export/workbook")
-    async def export_workbook(warehouse_id: WarehouseId | None = None, user=Depends(roles("admin", "manager"))):
+    async def export_workbook(warehouse_id: WarehouseId | None = None, kind: Literal["combined", "stock", "equipment", "tool"] = "combined", user=Depends(roles("admin", "manager"))):
         wh = scope_wh(user, warehouse_id)
         query = {"warehouse_id": wh} if wh else {}
         async def rows(collection, filt):
@@ -129,21 +130,30 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
             if len(data) > 5000:
                 raise HTTPException(413, "Export exceeds 5,000 records; choose a single warehouse or use a managed migration")
             return data
-        equipment = await rows(db.equipment, query)
-        loans = await rows(db.equipment_loans, query)
-        loans.sort(key=lambda l: l.get("checkout_at") or l.get("confirmed_at") or "", reverse=True)
-        stock = visible_stock(await rows(db.stock, query))
+        equipment, loans, stock, products, movements, tools, holdings = [], [], [], [], [], [], []
+        trackers, handovers = [], []
         bins = await rows(db.bins, query)
-        products = await rows(db.products, {"archived": {"$ne": True}})
-        movements = await rows(db.movements, query)
-        try:
+        if kind == "tool":
+            tools = await rows(db.tools, {"archived": {"$ne": True}})
+            stock = await rows(db.tool_stock, query)
+            holdings = (await allocation_report(db, user, "tool", wh, iso))["rows"]
+        if kind in ("stock", "combined"):
+            stock = visible_stock(await rows(db.stock, query))
+            products = await rows(db.products, {"archived": {"$ne": True}})
+            movements = await rows(db.movements, query)
+        if kind in ("equipment", "combined"):
+            equipment = await rows(db.equipment, query)
+            loans = await rows(db.equipment_loans, query)
+            loans.sort(key=lambda l: l.get("checkout_at") or l.get("confirmed_at") or "", reverse=True)
             linked = await EquipmentHandover(db).list(wh, size=5001)
             if linked["total"] > 5000:
                 raise HTTPException(413, "Too many handover records; choose a warehouse")
             recent = await latest_loans(db, [e["id"] for e in equipment])
             trackers = [{**e, **tracker_row(e, recent.get(e["id"]), iso())} for e in equipment if e.get("loan_tracker") or e["id"] in recent]
-            content = build_workbook(equipment, loans, products, stock, bins, movements, iso(), trackers=trackers, handovers=linked["items"])
+            handovers = linked["items"]
+        try:
+            content = build_workbook(equipment, loans, products, stock, bins, movements, iso(), trackers=trackers, handovers=handovers, kind=kind, tools=tools, holdings=holdings)
         except ValueError as exc:
             raise HTTPException(413, str(exc))
-        await audit(user, "workbook.export", "export", nid(), {"warehouse_id": wh, "equipment_count": len(equipment), "loan_count": len(loans)})
-        return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": 'attachment; filename="sis-companion-export.xlsx"', "Cache-Control": "no-store"})
+        await audit(user, "workbook.export", "export", nid(), {"kind": kind, "warehouse_id": wh, "equipment_count": len(equipment), "loan_count": len(loans)})
+        return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="sis-companion-{kind}.xlsx"', "Cache-Control": "no-store"})
