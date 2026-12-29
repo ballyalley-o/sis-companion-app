@@ -38,6 +38,11 @@ function render() {
   await render().save({ quantity: '2' }, 'Hose')
   await render().save({ quantity: '5' }, 'Rod', true)
   assert.deepEqual(Array.from(render().drafts, row => row.title), ['Rod', 'Hose', 'Previous draft'])
+  render().load(render().drafts[1].id)
+  await render().save({ quantity: '7' }, 'Hose')
+  assert.equal(render().drafts[1].value.quantity, '7')
+  render().reset()
+  assert.equal(render().current, undefined)
   const batch = [{ id: 'v71-tool', title: 'Jack', value: { quantity: '0' }, note: 'Rig count 2' }]
   await render().addBatch(batch)
   assert.equal(render().load('v71-tool').quantity, '0')
