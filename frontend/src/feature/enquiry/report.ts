@@ -74,7 +74,7 @@ export function reportHtml(rows: Result[], scope: string, date: string, includeR
   </style></head><body>
   <h1>SIS · Inventory</h1>
   <p>${e(scope)} · ${e(date)} · ${rows.length} records</p>
-  <p>${includeRigs ? "Includes rig holdings. " + rigNote : "Excludes rig holdings. Warehouse reservations are included in Allocated."}</p>
+  <p>${includeRigs ? "Includes rig holdings. " + rigNote : "Excludes rig holdings"}</p>
   <table><thead><tr><th>Item / code / serial</th><th>Type</th><th>Location / holder</th><th>Available</th><th>Allocated</th><th>Total</th><th>Status</th></tr></thead>
   <tbody>${rows
     .map(
