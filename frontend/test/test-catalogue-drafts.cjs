@@ -50,5 +50,11 @@ function render() {
   await new Promise(resolve => setImmediate(resolve))
   await render().addBatch(batch)
   assert.equal(render().drafts.length, 3)
+  const target = render().drafts[1]
+  render().load(target.id)
+  assert.equal(await render().deleteDraft('wrong'), false)
+  assert.equal(await render().deleteDraft(target.id), true)
+  assert.equal(render().current, undefined)
+  assert.deepEqual(Array.from(render().drafts, row => row.title), ['Rod', 'Previous draft'])
   console.log('Multiple drafts retain quantities, migrate legacy data and prevent reimport after publishing.')
 })().catch(error => { console.error(error); process.exitCode = 1 })
