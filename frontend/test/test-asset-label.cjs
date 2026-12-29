@@ -3,6 +3,10 @@ const { source } = require('./support/source.cjs')
 const { assetLayout, assetLabelsHtml } = source('src/feature/label/model/asset.ts')
 const asset = { code: 'LGN157', name: 'Vehicle', serial: 'VIN123', home: 'QLD', rego: 'ABC123', data_uri: 'data:image/png;base64,AA==' }
 for (const size of ['38x19', '50x32']) {
+  for (const home of ['QLD', 'NSW', 'TOWNSVILLE']) {
+    const label = assetLayout({ ...asset, home }, size)
+    assert.ok(label.lines.some(line => line.text === 'Legion Drilling ' + (home === 'TOWNSVILLE' ? 'TSV' : home)))
+  }
   const result = assetLayout(asset, size)
   assert.match(result.lines.at(-1).text, /VIN123/)
   assert.ok(result.lines.at(-1).y > result.height - 1.5)
