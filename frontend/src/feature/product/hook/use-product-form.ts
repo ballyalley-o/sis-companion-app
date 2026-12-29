@@ -631,6 +631,7 @@ export function useProductForm(
       setCollision(null)
       setSkuConfirm(false)
     },
+    deleteDraft: saved.deleteDraft,
     drafts: saved.drafts,
     selectedDraft: saved.current,
     draftBusy: !saved.ready || saved.writing,

@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.14",
+    "date": "2026-12-30",
+    "title": "Manage saved drafts",
+    "notes": ["Delete a selected Product, Equipment or Tool draft with confirmation. Equipment and Tool forms now have space between tabs and fields."]
+  },
+  {
     "version": "1.37.13",
     "date": "2026-12-30",
     "title": "Catalogue draft tabs",

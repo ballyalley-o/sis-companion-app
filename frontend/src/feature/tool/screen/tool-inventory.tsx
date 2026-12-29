@@ -617,6 +617,8 @@ export function ToolInventoryScreen() {
                               codeFamily !== "general"
                             )
                       }
+                      panel={editor.mode === "add"}
+                      onDelete={saved.deleteDraft}
                       onNew={() => {
                         saved.reset()
                         open("add")

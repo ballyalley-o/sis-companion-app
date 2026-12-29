@@ -90,6 +90,8 @@ export function EquipmentCreate({
       <View style={{ gap: spacing.lg }}>
         <DraftControls
           heading="Equipment details"
+          panel
+          onDelete={model.deleteDraft}
           onNew={model.newDraft}
           dirty={model.draftDirty}
           drafts={model.drafts}

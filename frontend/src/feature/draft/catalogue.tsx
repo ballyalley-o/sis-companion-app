@@ -90,6 +90,15 @@ export function useCatalogueDraft<T>(kind: "equipment" | "tool" | "consumable", 
     setSelection({ key, id })
     return entry.value
   }
+  const deleteDraft = async (id: string) => {
+    if (!current || current.id !== id) return false
+    const removed = await persist(entries.filter(row => row.id !== id))
+    if (removed) {
+      setSelection(null)
+      toast("Draft deleted")
+    }
+    return removed
+  }
   const clear = () => {
     if (current) void persist(entries.filter((row) => row.id !== current.id))
   }
@@ -111,6 +120,7 @@ export function useCatalogueDraft<T>(kind: "equipment" | "tool" | "consumable", 
     save,
     load,
     clear,
+    deleteDraft,
     addBatch,
     reset: () => setSelection(null),
   }
@@ -124,6 +134,7 @@ export function DraftControls({
   onInset,
   dirty,
   onNew,
+  onDelete,
   drafts = [],
   current,
   busy,
@@ -137,6 +148,7 @@ export function DraftControls({
   panel?: boolean
   onInset?: (size: number) => void
   dirty?: boolean
+  onDelete: (id: string) => Promise<boolean>
   onNew: () => void
   drafts?: DraftOption[]
   current?: DraftOption
@@ -146,6 +158,7 @@ export function DraftControls({
   onImport?: () => void
 }) {
   const [width, setWidth] = useState(0)
+  const [deleting, setDeleting] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const { colors } = useTheme()
   const density = useDensity()
@@ -185,6 +198,7 @@ export function DraftControls({
             accessibilityState={{ selected }}
             disabled={busy}
             onPress={() => {
+              setDeleting(null)
               if (selected && index) return
               if (dirty) setPending(entry.id)
               else select(entry.id)
@@ -243,13 +257,18 @@ export function DraftControls({
         ]}
       >
         {(!hidden || panel) && (
-          <Row style={{ gap: 5 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
+          <Row style={{ gap: 5, flexWrap: "wrap" }}>
+            <View style={{ flex: 1, minWidth: 132 }}>
               <H3>{heading}</H3>
               {current && <Body style={{ fontSize: 13 }}>{current.title}</Body>}
             </View>
             {!hidden && (
-              <>
+              <Row style={{ gap: 5, marginLeft: "auto" }}>
+                {current && <IconButton compact={wide} icon="trash-can-outline" label="Delete draft"
+                  testID="delete-draft" disabled={busy} onPress={() => {
+                    setPending(null)
+                    setDeleting(current.id)
+                  }} />}
                 {onImport && (
                   <IconButton
                     compact={wide}
@@ -276,9 +295,24 @@ export function DraftControls({
                   disabled={busy}
                   onPress={() => onSave()}
                 />
-              </>
+              </Row>
             )}
           </Row>
+        )}
+        {current && deleting === current.id && (
+          <View style={{ gap: 8, padding: 10, backgroundColor: colors.surfaceTertiary }}>
+            <Body>Delete “{current.title}” and any unsaved changes? This cannot be undone.</Body>
+            <Row style={{ flexWrap: "wrap" }}>
+              <Button compact title="Cancel" disabled={busy} variant="secondary" onPress={() => setDeleting(null)} />
+              <Button compact title="Delete draft" testID="confirm-delete-draft" variant="danger" disabled={busy}
+                onPress={async () => {
+                  if (await onDelete(current.id)) {
+                    setDeleting(null)
+                    onNew()
+                  }
+                }} />
+            </Row>
+          </View>
         )}
         {pending !== null && (
           <View style={{ gap: 6, padding: 8, backgroundColor: colors.surfaceTertiary }}>

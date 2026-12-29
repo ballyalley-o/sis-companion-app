@@ -106,6 +106,7 @@ export function useEquipmentCreate(
       setNicknames([])
       setLocationPending(false)
     },
+    deleteDraft: saved.deleteDraft,
     drafts: saved.drafts,
     selectedDraft: saved.current,
     draftBusy: !saved.ready || saved.writing,

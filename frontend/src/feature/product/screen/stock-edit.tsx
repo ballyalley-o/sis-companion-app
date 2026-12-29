@@ -95,6 +95,7 @@ export function StockEditScreen(props: ProductFormProps) {
             panel
             onInset={setTabInset}
             dirty={model.draftDirty}
+            onDelete={model.deleteDraft}
             onNew={model.newDraft}
             heading="Product details"
             hidden={!!id}
