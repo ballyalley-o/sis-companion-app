@@ -353,3 +353,9 @@ From equipment details, **Convert to stock / tool** lets you create a new catalo
 Conversions use MongoDB transactions: production Atlas supports these; a local MongoDB instance must be a replica set. The app refuses conversion on a standalone database rather than risking a partial inventory update. No balances change when a transaction fails.
 
 Conversions stay within the selected warehouse/state. Complete the normal dispatch/receive transfer before converting an item in another warehouse. Save pending equipment/tool edits before converting. The review shows the source currently recorded by the server and the available quantity before and after conversion.
+
+## Two labels across
+
+For RT3819-2.5MP rolls choose **38 × 19 mm → Two across** in equipment or bulk printing. Measure the gap between the inner edges of the two stickers. Enter it in millimetres. The default of zero assumes touching labels. Set the printer width to 76 mm plus the gap and height to 19 mm. Use actual size, zero margins and no headers or footers. Calibrate the printer for the gap between rows and test one row first.
+
+For an odd quantity, **Repeat last label** fills the right slot with an extra copy of the same asset. Choose **Leave blank** for the exact quantity. Select **Single** for one-across rolls.
