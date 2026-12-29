@@ -1,3 +1,4 @@
+import { v71Drafts } from "feature/draft/v71"
 import { useCatalogueDraft } from "feature/draft/catalogue"
 import { useState } from "react"
 import { useRouter } from "expo-router"
@@ -182,9 +183,14 @@ export function useProductForm(
   }
   const snapshot = { field: form, bin, starting, opening, withVariant, variants, option, reference }
   const saved = useCatalogueDraft<typeof snapshot>("consumable", warehouse)
-  const resumeDraft = () => {
-    if (id || !saved.value) return
-    const value = saved.value
+  const importDrafts = warehouse === "QLD" ? () => saved.addBatch(v71Drafts("consumable", name => ({
+    field: { sku: "", name, description: "", unit: "ea", reorder: "0" },
+    bin: "", starting: "0", opening: [], withVariant: false, variants: [], option: "Length", reference: uid(),
+  }))) : undefined
+  const resumeDraft = (draftId: string) => {
+    if (id) return
+    const value = saved.load(draftId)
+    if (!value) return
     setDraft(value.field)
     setBin(value.bin)
     setSearch(null)
@@ -348,7 +354,7 @@ export function useProductForm(
           ? "Product updated"
           : `Product created with ${opening.reduce((sum, location) => sum + location.quantity, Number(starting))} ${form.unit} starting stock`,
       )
-      if (created && saved.value?.reference === reference) saved.clear()
+      if (created) saved.clear?.()
       if (created)
         router.replace({ pathname: PATH.STOCK_EDIT, params: { id: created.id, wh: warehouse } })
     } catch (error) {
@@ -608,8 +614,11 @@ export function useProductForm(
     setStockDraft,
     quantity,
     filtered,
-    hasDraft: !!saved.value,
-    saveDraft: () => !id && saved.save(snapshot),
+    drafts: saved.drafts,
+    selectedDraft: saved.current,
+    draftBusy: !saved.ready || saved.writing,
+    importDrafts,
+    saveDraft: (separate?: boolean) => !id && saved.save(snapshot, form.name, separate),
     resumeDraft,
     saveProduct,
     saveStock,

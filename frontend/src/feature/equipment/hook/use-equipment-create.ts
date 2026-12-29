@@ -1,3 +1,4 @@
+import { v71Drafts } from "feature/draft/v71"
 import { useCatalogueDraft } from "feature/draft/catalogue"
 import { useState } from "react"
 import { kitDraft, equipmentProfile, validKit, type KitDraft } from "feature/equipment/model/setup"
@@ -25,13 +26,18 @@ export function useEquipmentCreate(
   })
   const saved = useCatalogueDraft<{ draft: typeof draft; photos: string[]; nicknames: string[]; contents: KitDraft[] }>("equipment", warehouse)
   const snapshot = { draft, photos: referencePhotos, nicknames, contents }
-  const saveDraft = () => saved.save(snapshot)
-  const resumeDraft = () => {
-    if (!saved.value) return
-    setDraft(saved.value.draft)
-    setReferencePhotos(saved.value.photos)
-    setNicknames(saved.value.nicknames)
-    setContents(saved.value.contents)
+  const saveDraft = (separate?: boolean) => saved.save(snapshot, draft.name || "", separate)
+  const importDrafts = warehouse === "QLD" ? () => saved.addBatch(v71Drafts("equipment", name => ({
+    draft: { name, warehouse_id: "QLD" },
+    photos: [], nicknames: [], contents: [],
+  }))) : undefined
+  const resumeDraft = (id: string) => {
+    const value = saved.load(id)
+    if (!value) return
+    setDraft(value.draft)
+    setReferencePhotos(value.photos)
+    setNicknames(value.nicknames)
+    setContents(value.contents)
     setLocationPending(false)
   }
   const profile = equipmentProfile({
@@ -52,6 +58,7 @@ export function useEquipmentCreate(
     setDuplicating(true)
     try {
       const preview = await service.duplicate(id)
+      saved.reset?.()
       setDraft(preview.draft)
       setContents(kitDraft({ kit_items: preview.kit_items }))
       setNicknames(preview.nicknames)
@@ -73,7 +80,7 @@ export function useEquipmentCreate(
       const result = await service.create(
         equipmentCreatePayload(draft, referencePhotos, contents, nicknames, profile),
       )
-      if (JSON.stringify(saved.value) === JSON.stringify(snapshot)) saved.clear()
+      saved.clear?.()
       await callbacks.refresh()
       setCreating(false)
       setReferencePhotos([])
@@ -89,7 +96,10 @@ export function useEquipmentCreate(
     }
   }
   return {
-    hasDraft: !!saved.value,
+    drafts: saved.drafts,
+    selectedDraft: saved.current,
+    draftBusy: !saved.ready || saved.writing,
+    importDrafts,
     saveDraft,
     resumeDraft,
     duplicate,

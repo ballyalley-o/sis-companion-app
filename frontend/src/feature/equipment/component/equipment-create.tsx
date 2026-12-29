@@ -88,7 +88,7 @@ export function EquipmentCreate({
       }}
     >
       <View style={{ gap: spacing.lg }}>
-        <DraftControls saved={model.hasDraft} busy={!canClose || model.locationPending} onSave={model.saveDraft} onResume={model.resumeDraft} />
+        <DraftControls drafts={model.drafts} current={model.selectedDraft} busy={!canClose || model.locationPending || model.draftBusy} onImport={model.importDrafts} onSave={model.saveDraft} onResume={model.resumeDraft} />
         {!!draft.duplicate_source_id && (
           <Body>
             Review the new Kit ID, name and generated serial before saving. Photos, assignments,

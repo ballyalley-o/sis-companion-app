@@ -91,7 +91,7 @@ export function StockEditScreen(props: ProductFormProps) {
         >
           <Card style={{ gap: spacing.md }}>
             <H3>Product details</H3>
-            {!id && <DraftControls saved={model.hasDraft} busy={busy} onSave={model.saveDraft} onResume={model.resumeDraft} />}
+            {!id && <DraftControls drafts={model.drafts} current={model.selectedDraft} busy={busy || model.draftBusy} onImport={model.importDrafts} onSave={model.saveDraft} onResume={model.resumeDraft} />}
             {!id && (
               <ChipRow
                 testIDPrefix="product-mode"

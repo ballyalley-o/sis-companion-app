@@ -1,3 +1,4 @@
+import { v71Drafts } from "feature/draft/v71"
 import { DraftControls, useCatalogueDraft } from "feature/draft/catalogue"
 import { useQueryClient } from "@tanstack/react-query"
 import { GeneratedCodeField } from "component/generated-code-field"
@@ -128,8 +129,12 @@ export function ToolInventoryScreen() {
   }, [])
   const snapshot = { name, code, unit, minimum, kind, category, codeFamily, aliases, bin, quantity, note, ref: editor?.ref }
   const saved = useCatalogueDraft<typeof snapshot>("tool", warehouse)
-  const resumeDraft = () => {
-    const value = saved.value
+  const importDrafts = warehouse === "QLD" ? () => saved.addBatch(v71Drafts("tool", name => ({
+    name, code: "", unit: "ea", minimum: "0", kind: "tool", category: "", codeFamily: "general",
+    aliases: [], bin: "", quantity: "0", note: "", ref: randomUUID(),
+  }))) : undefined
+  const resumeDraft = (id: string) => {
+    const value = saved.load(id)
     if (!value) return
     setEditor({ mode: "add", ref: value.ref || randomUUID() })
     setName(value.name)
@@ -225,7 +230,7 @@ export function ToolInventoryScreen() {
             client_ref: editor.ref,
           },
         })
-      if (editor.mode === "add" && saved.value?.ref === editor.ref) saved.clear()
+      if (editor.mode === "add") saved.clear()
       setEditor(null)
       void query.invalidateQueries()
       toast("Tool inventory updated")
@@ -321,7 +326,7 @@ export function ToolInventoryScreen() {
         ) : (
           <>
             <Row style={{ flexWrap: "wrap" }}>
-              {staff && <Button title="Add tool" icon="plus" onPress={() => open("add")} />}
+              {staff && <Button title="Add tool" icon="plus" onPress={() => { saved.reset(); open("add") }} />}
               <Button
                 title="Refresh"
                 variant="ghost"
@@ -557,7 +562,7 @@ export function ToolInventoryScreen() {
                     )}
                     <Field label="Tool name" value={name} onChangeText={setName} />
                     {editor.mode === "add" && (
-                      <DraftControls saved={!!saved.value} busy={busy} onSave={() => void saved.save(snapshot)} onResume={resumeDraft} />
+                      <DraftControls drafts={saved.drafts} current={saved.current} busy={busy || !saved.ready || saved.writing} onImport={importDrafts} onSave={separate => void saved.save(snapshot, name, separate)} onResume={resumeDraft} />
                     )}
                     {editor.mode === "add" ? (
                       <>

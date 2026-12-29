@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.11",
+    "date": "2026-12-29",
+    "title": "Multiple catalogue drafts",
+    "notes": ["Keep multiple named drafts for Equipment, Tool and Consumable. Use Drafts to open saved entries or add the V71 / R23 review batch in QLD."]
+  },
+  {
     "version": "1.37.10",
     "date": "2026-12-29",
     "title": "Catalogue drafts",
