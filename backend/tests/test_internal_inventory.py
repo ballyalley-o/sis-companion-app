@@ -47,6 +47,27 @@ class InternalTest(unittest.TestCase):
         self.client = TestClient(app)
     def stock(self, **change):
         return self.client.put('/api/products/p/stock', json={"warehouse_id": "QLD", "bin_id": "b", "expected_quantity": 5, "quantity": 8, "reason": "Physical count", **change})
+    def test_separate_printable_exports(self):
+        self.db.rigs = Collection()
+        self.db.tools = Collection([dict(id="t", name="Jack", code="T1", unit="ea")])
+        self.db.tool_stock = Collection([
+            dict(tool_id="t", warehouse_id="QLD", bin_id="b", qty=4),
+            dict(tool_id="t", warehouse_id="NSW", bin_id="x", qty=7),
+        ])
+        for kind, sheets in {
+            "tool": ["Tool", "Tool by bin", "Tool by rig"],
+            "stock": ["Stock", "Product", "Stock Movement"],
+            "equipment": ["SIS Equipment Register", "SIS Equipment Loan Tracker", "SIS Equipment Handover Log"],
+        }.items():
+            response = self.client.get("/api/export/workbook?kind=" + kind)
+            self.assertEqual(response.status_code, 200)
+            book = load_workbook(io.BytesIO(response.content))
+            self.assertEqual(book.sheetnames, sheets)
+            self.assertTrue(all(sheet.page_setup.fitToWidth == 1 for sheet in book))
+            if kind == "tool":
+                self.assertEqual(book["Tool by bin"].max_row, 2)
+                self.assertEqual(book["Tool by bin"]["E2"].value, 4)
+
     def test_stock_correction_preserves_bin_and_records_delta(self):
         self.assertEqual(self.stock().status_code, 200)
         self.assertEqual(self.db.stock.rows[0]["qty"], 8)
