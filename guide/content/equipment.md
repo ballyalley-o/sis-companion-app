@@ -359,3 +359,6 @@ Conversions stay within the selected warehouse/state. Complete the normal dispat
 For RT3819-2.5MP rolls choose **38 × 19 mm → Two across** in equipment or bulk printing. Measure the gap between the inner edges of the two stickers. Enter it in millimetres. The default of zero assumes touching labels. Set the printer width to 76 mm plus the gap and height to 19 mm. Use actual size, zero margins and no headers or footers. Calibrate the printer for the gap between rows and test one row first.
 
 For an odd quantity, **Repeat last label** fills the right slot with an extra copy of the same asset. Choose **Leave blank** for the exact quantity. Select **Single** for one-across rolls.
+
+
+The serial number sits at the bottom of the text column. Choose a horizontal gap preset or enter your own measurement. After previewing, the four most recent gaps are saved on this device for individual and bulk labels.

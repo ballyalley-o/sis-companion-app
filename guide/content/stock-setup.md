@@ -301,3 +301,8 @@ Each rig and item has its own last movement date (Brisbane time). Equipment show
 **Total** counts each unit once, including units unavailable for inspection or in inactive bins. Equipment on loan shows its recorded destination or holder. A missing balance means the quantity is unknown.
 
 Tap rows to select them, then use **Print selected**. With no selection, **Print results** includes every match. Search again or change category to add more items. **Print selected** includes items hidden by your current search or category. Use **Clear selection** to start again. Changing warehouse also clears your selection. In the browser preview, choose **Print / save PDF** or **Back to Inventory**. The report shows recorded balances at the time shown, not a physical count.
+
+
+## Separate Excel workbooks
+
+Open **More → Warehouse tools → Export Excel workbook**. Select a warehouse and download **Tool**, **Stock** or **Equipment**. Tool separates bin quantities from rig balances. Catalogues are shared across warehouses. For Microsoft Lists, the combined workbook contains Stock and Equipment. Open the file in Excel and print the sheets you need at one page wide.
