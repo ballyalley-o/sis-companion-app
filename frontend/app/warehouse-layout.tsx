@@ -208,7 +208,7 @@ function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialV
     if (
       removedCodes.length &&
       (!confirmed ||
-        confirmWarehouse.trim() !== layout.warehouse_id ||
+        confirmWarehouse.trim() !== warehouseLabel(layout.warehouse_id) ||
         removalReason.trim().length < 3)
     ) {
       setConfirmSave(true)
@@ -638,7 +638,7 @@ function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialV
           </Body>
           <Field
             testID="layout-removal-warehouse"
-            label={`Type ${layout.warehouse_id} to confirm`}
+            label={`Type ${warehouseLabel(layout.warehouse_id)} to confirm`}
             value={confirmWarehouse}
             onChangeText={setConfirmWarehouse}
             editable={!busy}
@@ -658,7 +658,7 @@ function LayoutForm({ layout, initialView }: { layout: WarehouseLayout; initialV
             variant="danger"
             loading={busy}
             disabled={
-              confirmWarehouse.trim() !== layout.warehouse_id || removalReason.trim().length < 3
+              confirmWarehouse.trim() !== warehouseLabel(layout.warehouse_id) || removalReason.trim().length < 3
             }
             onPress={() => {
               void save(true)
