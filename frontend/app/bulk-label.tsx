@@ -109,6 +109,7 @@ export default function BulkLabel({ embedded = false }: { embedded?: boolean }) 
             layout.roll,
           ),
         )
+      layout.remember()
     } catch (error) {
       job?.close()
       setError(error instanceof Error ? error.message : "Could not print labels")
