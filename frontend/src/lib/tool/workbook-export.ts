@@ -1,11 +1,11 @@
 import { Platform } from "react-native"
 import { File, Paths } from "expo-file-system"
 import * as Sharing from "expo-sharing"
-import { workbookResponse } from "lib/api"
+import { workbookResponse, type WorkbookKind } from "lib/api"
 
-export async function exportWorkbook(warehouse?: string) {
-  const response = await workbookResponse(warehouse)
-  const name = `sis-companion-${warehouse || "all"}-${Date.now()}.xlsx`
+export async function exportWorkbook(warehouse?: string, kind: WorkbookKind = "combined") {
+  const response = await workbookResponse(warehouse, kind)
+  const name = `sis-companion-${kind}-${warehouse || "all"}-${Date.now()}.xlsx`
   if (Platform.OS === "web") {
     const url = URL.createObjectURL(await response.blob())
     const link = document.createElement("a")

@@ -77,8 +77,11 @@ export function uid() {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-export async function workbookResponse(warehouse?: string): Promise<Response> {
-    const response = await fetch(`${BASE}/export/workbook${warehouse ? `?warehouse_id=${encodeURIComponent(warehouse)}` : ""}`, { headers: { Authorization: `Bearer ${token}` } })
+export type WorkbookKind = "combined" | "tool" | "stock" | "equipment"
+
+export async function workbookResponse(warehouse?: string, kind: WorkbookKind = "combined"): Promise<Response> {
+    const params = [warehouse && `warehouse_id=${encodeURIComponent(warehouse)}`, kind !== "combined" && `kind=${kind}`].filter(Boolean).join("&")
+    const response = await fetch(`${BASE}/export/workbook${params ? "?" + params : ""}`, { headers: { Authorization: `Bearer ${token}` } })
     if (!response.ok) {
         const data = await response.json().catch(() => ({}))
         throw new Error(errMessage(data, response.status))
