@@ -3,6 +3,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const ts = require('typescript')
 const qr = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC'
+let paired = false
 let assetMode = null
 let shipping = false
 let sheet = false
@@ -14,7 +15,7 @@ function label(title, code) {
   return {src:qr}
  }}
 }
-class DOMParser {parseFromString(){return {querySelectorAll:()=>rows,querySelector:selector=>selector.includes('asset-label') ? (assetMode ? {getAttribute:key=>key==='content'?assetMode:key==='data-width'?assetMode.split('x')[0]:assetMode.split('x')[1]} : null) : sheet ? { getAttribute:key => key === "content" ? (shipping ? "shipping" : "a4") : key === "data-height" ? "150" : "5" } : null}}}
+class DOMParser {parseFromString(){return {querySelectorAll:()=>rows,querySelector:selector=>selector.includes('asset-label') ? (assetMode ? {getAttribute:key=>key==='content'?assetMode:key==='data-columns'?(paired?'2':'1'):key==='data-width'?(paired?'78':assetMode.split('x')[0]):assetMode.split('x')[1]} : null) : sheet ? { getAttribute:key => key === "content" ? (shipping ? "shipping" : "a4") : key === "data-height" ? "150" : "5" } : null}}}
 
 const exported = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'../src/feature/label/service/label-pdf.web.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exported,require:name=>name==='feature/label/model/asset'?require('./support/source.cjs').source('src/feature/label/model/asset.ts'):require(name),DOMParser,Blob})
@@ -44,6 +45,12 @@ async function main(){
  const assetBox=assetPdf.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)/)
  assert.ok(Math.abs(Number(assetBox[1])-38*72/25.4)<0.01 && Math.abs(Number(assetBox[2])-19*72/25.4)<0.01)
  assert.ok(assetPdf.includes('LGN157') && assetPdf.includes('SN123') && assetPdf.includes('ABC123'))
+ paired=true
+ rows=[rows[0],rows[0],rows[0]]
+ const pair=Buffer.from(await (await exported.labelPdf('asset')).arrayBuffer()).toString('latin1')
+ assert.match(pair,/\/Count 2\b/)
+ assert.ok(Math.abs(Number(pair.match(/\/MediaBox \[0 0 ([\d.]+)/)[1])-78*72/25.4)<0.01)
+ assert.equal(pair.match(/LGN157/g).length,3)
  assetMode=null
  rows=[]
  await assert.rejects(exported.labelPdf(''),/No labels/)

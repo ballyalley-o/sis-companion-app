@@ -16,3 +16,12 @@ assert.throws(() => assetLayout({ ...asset, code: 'LONG'.repeat(25), name: 'Long
 assert.ok(!assetLabelsHtml([{ ...asset, rego: undefined }], '50x32').includes('Rego:'))
 assert.ok(assetLabelsHtml([{ ...asset, name: '<script> & unsafe' }], '50x32').includes('&lt;script&gt;'))
 console.log('Asset labels retain all fields, fit both physical sizes, avoid the QR region and reject content that needs a larger label.')
+for (const repeat of [true,false]) {
+  const batch = ['A','B','C'].map(code=>({...asset,code}))
+  const html = assetLabelsHtml(batch,'38x19',{gapMm:2,repeat})
+  assert.match(html,/@page\{size:78mm 19mm/)
+  assert.equal(html.match(/<section/g).length,2)
+  assert.equal(html.match(/class="asset"/g).length,repeat?4:3)
+  assert.equal(html.match(/>C<\/div>/g).length,repeat?2:1)
+  assert.equal(batch.length,3)
+}
