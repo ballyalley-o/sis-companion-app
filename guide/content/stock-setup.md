@@ -306,3 +306,7 @@ Tap rows to select them, then use **Print selected**. With no selection, **Print
 ## Separate Excel workbooks
 
 Open **More → Warehouse tools → Export Excel workbook**. Select a warehouse and download **Tool**, **Stock** or **Equipment**. Tool separates bin quantities from rig balances. Catalogues are shared across warehouses. For Microsoft Lists, the combined workbook contains Stock and Equipment. Open the file in Excel and print the sheets you need at one page wide.
+
+## Save a catalogue draft
+
+Open Add equipment, Add tool or Add product and starting stock. Enter the details and choose **Save draft**. Reopen the form for the same warehouse and choose **Load saved draft** to review the details and any entered quantities. The app saves one draft per account, warehouse and catalogue on this device. Use the form’s create action when the draft is ready to publish.
