@@ -1,3 +1,4 @@
+import { RigEquipmentAction } from "feature/rig/component/rig-equipment-action"
 import { EquipmentLoanTable } from "feature/rig/component/equipment-loan-table"
 import { warehouseIds, warehouseLabel } from "config/warehouse"
 import { rigClassificationOptions, rigClassificationLabel } from "feature/rig/model/classification"
@@ -199,7 +200,8 @@ export default function RigAccount() {
                         : empty("No crew assigned. An administrator can assign users to this rig.")}
                     </Card>
                     <Card style={{ gap: spacing.sm }}>
-                      <AllocatedEquipment assets={d.allocated_equipment || []} />
+                      {staff && <RigEquipmentAction id={id} rig={d.rig} />}
+                    <AllocatedEquipment assets={d.allocated_equipment || []} />
                       <H3>Equipment on loan</H3>
                       {d.loans
                         .filter((loan: any) => ["out", "import_pending"].includes(loan.status))
@@ -273,6 +275,7 @@ export default function RigAccount() {
                 )}
                 {tab === "loan" && (
                   <>
+                    {staff && <RigEquipmentAction id={id} rig={d.rig} />}
                     <AllocatedEquipment assets={d.allocated_equipment || []} />
                     <H3>Equipment loan history</H3>
                     <EquipmentLoanTable loans={d.loans} />
