@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.10",
+    "date": "2026-12-29",
+    "title": "Catalogue drafts",
+    "notes": ["Save or reload a draft in Add equipment, Add tool or Add product and starting stock before creating catalogue records or opening quantities."]
+  },
+  {
     "version": "1.37.9",
     "date": "2026-12-29",
     "title": "Separate Excel exports and reusable label gaps",

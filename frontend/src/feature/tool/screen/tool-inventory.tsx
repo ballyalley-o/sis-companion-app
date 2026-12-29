@@ -1,3 +1,4 @@
+import { DraftControls, useCatalogueDraft } from "feature/draft/catalogue"
 import { useQueryClient } from "@tanstack/react-query"
 import { GeneratedCodeField } from "component/generated-code-field"
 import { TabStrip } from "component/tab-strip"
@@ -125,6 +126,26 @@ export function ToolInventoryScreen() {
     setNote("")
     setReview(false)
   }, [])
+  const snapshot = { name, code, unit, minimum, kind, category, codeFamily, aliases, bin, quantity, note, ref: editor?.ref }
+  const saved = useCatalogueDraft<typeof snapshot>("tool", warehouse)
+  const resumeDraft = () => {
+    const value = saved.value
+    if (!value) return
+    setEditor({ mode: "add", ref: value.ref || randomUUID() })
+    setName(value.name)
+    setCode(value.code)
+    setUnit(value.unit)
+    setMinimum(value.minimum)
+    setKind(value.kind)
+    setCategory(value.category)
+    setCodeFamily(value.codeFamily)
+    setAliases(value.aliases)
+    setBin(value.bin)
+    setBinSearch("")
+    setQuantity(value.quantity)
+    setNote(value.note)
+    setReview(false)
+  }
   const deferredSearch = useDeferredValue(search)
   const index = useMemo(() => indexTools(q.data?.items || EMPTY_TOOLS), [q.data?.items])
   const items = useMemo(
@@ -204,6 +225,7 @@ export function ToolInventoryScreen() {
             client_ref: editor.ref,
           },
         })
+      if (editor.mode === "add" && saved.value?.ref === editor.ref) saved.clear()
       setEditor(null)
       void query.invalidateQueries()
       toast("Tool inventory updated")
@@ -534,6 +556,9 @@ export function ToolInventoryScreen() {
                       </>
                     )}
                     <Field label="Tool name" value={name} onChangeText={setName} />
+                    {editor.mode === "add" && (
+                      <DraftControls saved={!!saved.value} busy={busy} onSave={() => void saved.save(snapshot)} onResume={resumeDraft} />
+                    )}
                     {editor.mode === "add" ? (
                       <>
                         <Label>Tool code sequence</Label>

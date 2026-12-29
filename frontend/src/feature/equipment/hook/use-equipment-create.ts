@@ -1,3 +1,4 @@
+import { useCatalogueDraft } from "feature/draft/catalogue"
 import { useState } from "react"
 import { kitDraft, equipmentProfile, validKit, type KitDraft } from "feature/equipment/model/setup"
 import { equipmentCreatePayload } from "feature/equipment/model/create"
@@ -22,6 +23,17 @@ export function useEquipmentCreate(
   const [draft, setDraft] = useState<Record<string, string>>({
     warehouse_id: warehouse,
   })
+  const saved = useCatalogueDraft<{ draft: typeof draft; photos: string[]; nicknames: string[]; contents: KitDraft[] }>("equipment", warehouse)
+  const snapshot = { draft, photos: referencePhotos, nicknames, contents }
+  const saveDraft = () => saved.save(snapshot)
+  const resumeDraft = () => {
+    if (!saved.value) return
+    setDraft(saved.value.draft)
+    setReferencePhotos(saved.value.photos)
+    setNicknames(saved.value.nicknames)
+    setContents(saved.value.contents)
+    setLocationPending(false)
+  }
   const profile = equipmentProfile({
     ...draft,
     track_registration:
@@ -61,6 +73,7 @@ export function useEquipmentCreate(
       const result = await service.create(
         equipmentCreatePayload(draft, referencePhotos, contents, nicknames, profile),
       )
+      if (JSON.stringify(saved.value) === JSON.stringify(snapshot)) saved.clear()
       await callbacks.refresh()
       setCreating(false)
       setReferencePhotos([])
@@ -76,6 +89,9 @@ export function useEquipmentCreate(
     }
   }
   return {
+    hasDraft: !!saved.value,
+    saveDraft,
+    resumeDraft,
     duplicate,
     duplicating,
     canClose,

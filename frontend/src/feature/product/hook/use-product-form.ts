@@ -1,3 +1,4 @@
+import { useCatalogueDraft } from "feature/draft/catalogue"
 import { useState } from "react"
 import { useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
@@ -179,6 +180,23 @@ export function useProductForm(
     setStockDraft(null)
     setSuggestionsOpen(false)
   }
+  const snapshot = { field: form, bin, starting, opening, withVariant, variants, option, reference }
+  const saved = useCatalogueDraft<typeof snapshot>("consumable", warehouse)
+  const resumeDraft = () => {
+    if (id || !saved.value) return
+    const value = saved.value
+    setDraft(value.field)
+    setBin(value.bin)
+    setSearch(null)
+    setStarting(value.starting)
+    setOpening(value.opening)
+    setWithVariant(value.withVariant)
+    setVariants(value.variants)
+    setOption(value.option)
+    setReference(value.reference)
+    setCollision(null)
+    setSkuConfirm(false)
+  }
   const saveProduct = async (confirmed = false) => {
     if (busy || (id && !withVariant && !productDirty)) return
     if (id && withVariant && !product.data?.variant_group_id && !baseValue.trim())
@@ -330,6 +348,7 @@ export function useProductForm(
           ? "Product updated"
           : `Product created with ${opening.reduce((sum, location) => sum + location.quantity, Number(starting))} ${form.unit} starting stock`,
       )
+      if (created && saved.value?.reference === reference) saved.clear()
       if (created)
         router.replace({ pathname: PATH.STOCK_EDIT, params: { id: created.id, wh: warehouse } })
     } catch (error) {
@@ -589,6 +608,9 @@ export function useProductForm(
     setStockDraft,
     quantity,
     filtered,
+    hasDraft: !!saved.value,
+    saveDraft: () => !id && saved.save(snapshot),
+    resumeDraft,
     saveProduct,
     saveStock,
     setupLocations,

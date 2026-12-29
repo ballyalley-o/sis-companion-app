@@ -1,3 +1,4 @@
+import { DraftControls } from "feature/draft/catalogue"
 import { SkuField } from "feature/product/component/sku-field"
 import { ExistingVariant } from "feature/product/component/existing-variant"
 import { TermEditor } from "component/term-editor"
@@ -90,6 +91,7 @@ export function StockEditScreen(props: ProductFormProps) {
         >
           <Card style={{ gap: spacing.md }}>
             <H3>Product details</H3>
+            {!id && <DraftControls saved={model.hasDraft} busy={busy} onSave={model.saveDraft} onResume={model.resumeDraft} />}
             {!id && (
               <ChipRow
                 testIDPrefix="product-mode"

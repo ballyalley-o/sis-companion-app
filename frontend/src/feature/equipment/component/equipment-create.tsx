@@ -1,3 +1,4 @@
+import { DraftControls } from "feature/draft/catalogue"
 import { GeneratedCodeField } from "component/generated-code-field"
 import { api } from "lib/api"
 import { DateField } from "component/date-field"
@@ -87,6 +88,7 @@ export function EquipmentCreate({
       }}
     >
       <View style={{ gap: spacing.lg }}>
+        <DraftControls saved={model.hasDraft} busy={!canClose || model.locationPending} onSave={model.saveDraft} onResume={model.resumeDraft} />
         {!!draft.duplicate_source_id && (
           <Body>
             Review the new Kit ID, name and generated serial before saving. Photos, assignments,
