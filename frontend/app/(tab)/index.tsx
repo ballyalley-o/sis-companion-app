@@ -150,8 +150,8 @@ export default function Home() {
                         <Mono>{x.sku}</Mono>
                         <Body numberOfLines={1}>{x.name}</Body>
                       </View>
-                      <View style={{ alignItems: "flex-end", gap: 4 }}>
-                        <StatusPill status="low" label={`${x.qty} / ${x.reorder_level}`} />
+                      <View style={{ alignItems: "flex-end", gap: spacing.xs, maxWidth: "48%" }}>
+                        <StatusPill numeric status="low" label={`${x.qty} / ${x.reorder_level}`} />
                         <Label>{x.warehouse_id}</Label>
                       </View>
                     </View>
