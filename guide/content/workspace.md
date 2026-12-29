@@ -118,8 +118,8 @@ When adding a rig or opening **Manage rig details**, choose **Sonic**, **Geotech
 
 Open **Rig accounts → a rig → Consumable & contents**.
 
-- **Allocate consumable from warehouse** records a physical handover to the rig immediately. Search the product, select its source bin and quantity, add each item to the list, then review and confirm. Warehouse stock decreases and the current rig balance increases; no pickup reservation is created.
-- **Record existing balance** is for previously issued consumables already on the rig/truck. Enter the counted quantity and a note; warehouse stock is not deducted again.
+- **Issue stock from warehouse** records a physical handover to the rig immediately. Search the product, select its source bin and quantity, add each item to the list, then review and confirm. Warehouse stock decreases and the current rig balance increases; no pickup reservation is created.
+- **Already on the rig → Add one item** or **Add multiple items** is for previously issued consumables already on the rig/truck. Enter the counted quantity and a note; warehouse stock is not deducted again.
 - **Record use** reduces the rig balance as consumables are used. **Return to warehouse** reduces the rig balance and restores warehouse stock. Both require quantity, reason/condition note and confirmation. Previous issues are not automatically assumed to remain on the rig.
 - Previous pickup allocations remain separately visible for collection or cancellation. Complete or cancel those original records; they are not silently converted into current holdings. Record an existing balance only for the actual amount still carried after an earlier issue.
 - **Declared contents** lets warehouse staff maintain a named item and unit, or edit its quantity after a check. These declarations do not alter product stock. The singular **Tool** module has its own independent inventory and allocation workflow.

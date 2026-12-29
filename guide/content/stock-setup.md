@@ -309,6 +309,6 @@ Open **More → Warehouse tools → Export Excel workbook**. Select a warehouse 
 
 ## Save a catalogue draft
 
-Open Add equipment, Add tool or Add product and starting stock. Enter the details and choose **Save draft**. Use **Drafts** to open a saved entry. Choose **Update draft** or **Save as new** to keep a separate copy. Drafts are saved for the current account and warehouse on this device.
+Open Add equipment, Add tool or Add product and starting stock. Enter the details and select the disk icon on the right to save. Open the **Drafts** folder on the left and select a name to resume it. The disk updates that draft. Use the copy icon to save a separate draft. Drafts are saved for the current account and warehouse on this device.
 
 For QLD, choose **Drafts → Add V71 / R23 drafts** in each form. The draft list shows the recorded rig count. Check the specification, assign a code or asset ID, and verify any quantity before creating a record. The stocktake counts belong to the rig and the draft starts with zero warehouse opening stock.

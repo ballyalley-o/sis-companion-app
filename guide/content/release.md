@@ -201,7 +201,7 @@ Tool and product saves and equipment creation finish their saving state after th
 
 ### Compact rig balances and Settings (1.25.5)
 
-Settings has separate sections. In a rig’s consumable view, Add multiple consumables records existing balances without deducting warehouse stock again. Search and select products, enter quantities and a shared note, review and confirm. If a row fails, retry the same list; saved rows are skipped. Close retains an unfinished list while the rig view remains mounted; it is not persisted after leaving that view. Rig tool and consumable movement history can be expanded when needed.
+Settings has separate sections. In a rig’s consumable view, **Already on the rig → Add multiple items** records existing balances without deducting warehouse stock again. Search and select products, enter quantities and a shared note, review and confirm. If a row fails, retry the same list; saved rows are skipped. Close retains an unfinished list while the rig view remains mounted; it is not persisted after leaving that view. Rig tool and consumable movement history can be expanded when needed.
 
 
 ### Shared storage bins (1.25.6)

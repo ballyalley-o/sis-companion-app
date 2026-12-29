@@ -73,9 +73,9 @@ Retry a failed response in the same review screen. Durable movement references p
 
 ## Current consumable in rig possession
 
-In **Rig accounts → Consumable & contents**, **Allocate consumable from warehouse** records a physical handover that has happened now. Select the product, source bin and quantity, add each item to the list, then review and confirm. Warehouse stock is deducted immediately and the rig's current consumable balance increases. No pickup reservation is created. If a line fails, saved lines remain; retry the same list to avoid duplication.
+In **Rig accounts → Consumable & contents**, **Issue stock from warehouse** records a physical handover that has happened now. Select the product, source bin and quantity, add each item to the list, then review and confirm. Warehouse stock is deducted immediately and the rig's current consumable balance increases. No pickup reservation is created. If a line fails, saved lines remain; retry the same list to avoid duplication.
 
-For consumables already issued previously, choose **Record existing balance**. Select the product, previously unrecorded quantity and reason. Exclude quantities already shown in the current balance. Confirm only when the warehouse issue has already been recorded: this increases the rig's balance without deducting warehouse stock a second time. Do not also allocate the same quantity from the warehouse.
+For consumables already issued previously, choose **Already on the rig → Add one item** or **Add multiple items**. Select the product, previously unrecorded quantity and reason. Exclude quantities already shown in the current balance. Confirm only when the warehouse issue has already been recorded: this increases the rig's balance without deducting warehouse stock a second time. Do not also allocate the same quantity from the warehouse.
 
 Use **Record use** as the rig consumes material; it reduces the current rig balance without changing warehouse stock. **Return to warehouse** reduces the rig balance and increases warehouse stock. Choose the original balance and quantity, provide a condition/reason note, and review before saving. Opening balances require a destination bin when returning. Quantities cannot exceed the recorded rig balance.
 
@@ -106,3 +106,5 @@ When adding existing consumables or tools, check **Already with rig** and the re
 Open the rig account and select **Print rig inventory**. The report opens with that rig selected and **Complete rig inventory** enabled. Choose Tool, Consumable or Equipment for a separate report. You can also select a rig from the allocation report page. Review the current quantities, identifiers and equipment serial numbers, optionally search to narrow the report, then **Print / save report**.
 
 Reports count remaining recorded holdings rather than historical issues or uncollected pickup reservations. A current equipment loan takes priority over permanent allocation. A report snapshot is saved before the preview opens, so later balance changes do not rewrite it. Use **Report history** to reopen saved snapshots. Print-dialog activity records a request, not proof of physical printing.
+
+Use the printer icon in the rig header to print its inventory. In the desktop balance table, hover over an action to see its name. From left to right the actions record use, return stock, edit the balance and remove the item.
