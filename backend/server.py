@@ -2030,6 +2030,8 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         raise HTTPException(400, "Storage bin must be active and in the equipment warehouse")
     try:
         from equipment_identity import generate_equipment_code
+        if body.category and await db.equipment_options.find_one({"_id": "type:" + body.category.strip().casefold(), "deleted": True}):
+            raise HTTPException(422, "This equipment type was removed. Select another type.")
         code = body.code.strip().upper() or (await generate_equipment_code(db, body.name, body.category, body.identifier))["code"]
     except ValueError as exc:
         raise HTTPException(422, str(exc))

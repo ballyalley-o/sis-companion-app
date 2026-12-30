@@ -1,3 +1,4 @@
+from catalogue_choice import register_choices
 from warehouse import WarehouseId
 """Editable equipment registry fields and administrator-managed choice options."""
 from datetime import date
@@ -114,9 +115,12 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
     async def option_list(kind):
         values = list(DEFAULT_OPTION[kind])
         for row in await db.equipment_options.find({"kind": kind}, {"_id": 0}).to_list(500):
-            values.append(row["name"])
+            if row.get("deleted"):
+                values = [v for v in values if v.casefold() != row["name"].casefold()]
+            else:
+                values.append(row["name"])
         # Preserve existing categories/status labels as selectable legacy choices.
-        for row in await db.equipment.find({}, {"category": 1, "equipment_type": 1, "registry_status": 1, "asset_status": 1, "maintenance_status": 1}).to_list(5000):
+        for row in await db.equipment.find({"archived": {"$ne": True}}, {"category": 1, "equipment_type": 1, "registry_status": 1, "asset_status": 1, "maintenance_status": 1}).to_list(5000):
             value = (row.get("equipment_type") or row.get("category")) if kind == "type" else row.get("maintenance_status" if kind == "maintenance" else "asset_status" if kind == "asset_status" else "registry_status")
             if value:
                 values.append(value)
@@ -124,6 +128,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         for value in values:
             unique.setdefault(value.casefold(), value)
         return list(unique.values())
+
+    register_choices(api, db, current_user, roles, audit, iso, option_list)
 
     @api.get("/equipment-option")
     async def options(user=Depends(current_user)):
@@ -136,7 +142,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
             return {"name": existing}
         key = f"{kind}:{body.name.casefold()}"
         try:
-            await db.equipment_options.update_one({"_id": key}, {"$setOnInsert": {"kind": kind, "name": body.name, "created_by": user["id"], "created_at": iso()}}, upsert=True)
+            await db.equipment_options.update_one({"_id": key}, {"$set": {"deleted": False}, "$setOnInsert": {"kind": kind, "name": body.name, "created_by": user["id"], "created_at": iso()}}, upsert=True)
         except DuplicateKeyError:
             pass
         row = await db.equipment_options.find_one({"_id": key})
