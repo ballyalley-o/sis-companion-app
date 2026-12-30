@@ -17,6 +17,7 @@ let navigated
 const ui=new Proxy({}, {get:(_,key)=>key})
 const {AllocatedEquipment}=source('src/feature/rig/component/allocated-equipment.tsx',{
  react:{useState:initial=>[initial,()=>{}]},
+ 'feature/equipment/component/quick-signout':{QuickSignOut:'QuickSignOut'},
  'feature/equipment/component/record-table':{RecordTable:'RecordTable'},
  'react-native':{View:'View',useWindowDimensions:()=>({width:390})},
  'expo-router':{useRouter:()=>({push:value=>navigated=value})},

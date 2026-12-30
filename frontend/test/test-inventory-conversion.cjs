@@ -21,7 +21,9 @@ function render(){cursor=0;return component.InventoryConversion(props)}
 function all(tree){if(Array.isArray(tree))return tree.flatMap(all);if(!React.isValidElement(tree))return[];return[tree,...all(typeof tree.type==='function'?tree.type(tree.props):tree.props.children)]}
 function find(tree,type,predicate){const node=all(tree).find(node=>node.type===type&&predicate(node.props));assert.ok(node,'Missing '+type);return node.props}
 async function prepare(){
- let tree=render();find(tree,'Button',p=>p.title==='Convert to equipment').onPress()
+ let tree=render();find(tree,'Button',p=>p.title==='Convert to tool / equipment').onPress()
+ const picker=find(render(),'ChipRow',p=>p.testIDPrefix==='conversion-target-kind')
+ assert.deepEqual(Array.from(picker.options,o=>o.value),['tool','equipment'])
  tree=render();find(tree,'Field',p=>p.label.startsWith('Quantity to convert')).onChangeText('3')
  tree=render();find(tree,'Button',p=>p.title==='SEC1-L1-B01').onPress()
  tree=render();find(tree,'Button',p=>p.title==='SEC1-L1-B01').onPress()

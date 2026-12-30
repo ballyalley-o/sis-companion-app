@@ -47,3 +47,9 @@ for (const key of ['equipment_id','tool_id']) {
   assert.equal(payload[0].stock_product_id, undefined)
   assert.equal(kitDraft({kit_items:payload})[0][key], 'id1')
 }
+
+for (const register_state of ["present", "unchecked"]) {
+  const saved = kitPayload([{name:"Ground stakes", quantity:"1", register_state}])
+  assert.equal(kitDraft({kit_items:saved})[0].register_state, register_state)
+  assert.equal(saved[0].missing_quantity, undefined)
+}
