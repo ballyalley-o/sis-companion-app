@@ -312,3 +312,9 @@ Open **More → Warehouse tools → Export Excel workbook**. Select a warehouse 
 Open Add equipment, Add tool or Add product and starting stock. Enter the details and select the disk icon on the right to save. Select a numbered draft tab on the left to resume it. Use the arrows to browse more drafts. On narrow screens the tabs appear above the form. Choose **New +** for a blank form. To remove one saved draft, select its tab, choose the trash icon and confirm **Delete draft**. This discards unsaved edits to that draft and leaves inventory unchanged. The disk updates that draft. Use the copy icon to save a separate draft. Drafts are saved for the current account and warehouse on this device.
 
 For QLD, choose the import icon **Add V71 / R23 drafts** in each form. The selected draft shows the recorded rig count. Check the specification, assign a code or asset ID, and verify any quantity before creating a record. The stocktake counts belong to the rig and the draft starts with zero warehouse opening stock.
+
+## Mark used stock in one bin
+
+Open the product and go to **Bin locations**. Choose **Set used quantity** under the relevant bin, enter the number of used units or choose **All used**, then save. Enter zero to clear it. For example, 3 used bags out of 10 means 10 bags are still on hand. Stock consumed or discarded needs a stock movement instead.
+
+The note applies only to that product in that bin. If the balance changes, check the condition again and update the count before relying on it.

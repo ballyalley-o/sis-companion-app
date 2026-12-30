@@ -258,6 +258,15 @@ appear in separate sections; an allocated vehicle is visible without a loan.
 
 Select a date field to open the calendar, move between months and choose a day. Dates display as **16-Dec-2026**. You can also type that format inside the calendar and select **Use date**. Cancel leaves the previous date unchanged. The app retains standard ISO dates internally for existing records and exports.
 
+## Add a tool or another asset to a kit
+
+In Add or Edit equipment, go to **Kit contents**. Choose **Add from tool** or **Add from equipment** and enter at least two characters of the name or code. Select the item, review it, choose **Add to list** and save the kit.
+
+- For a tool, enter the expected quantity or measurement. Record actual movements in Tool.
+- For equipment, check the Kit ID and serial number. Each asset counts as one. Select each distinct asset separately. Duplicating a kit skips these individual assets.
+- Saving the kit does not move anything. At sign-out, select the equipment leaving with it, or choose **Select all eligible**. One signature and condition cover the selection. Each asset has its own loan and handover record. Assets with their own checklists need individual sign-out.
+- At return, select only assets you received. The parent closes and unchecked assets remain signed out. Return them individually later. Handle different conditions separately. Change permanent allocation only when responsibility changes.
+
 ## Link kit contents to stock
 
 In Add equipment or Edit registry, use **Add from stock** and search by name or SKU. Select the product, then set the expected checklist quantity or measurement. This only links the stock product to the kit definition. Saving a new kit, changing its contents or editing its details does not reserve or deduct inventory.
