@@ -41,3 +41,9 @@ const legacySize = {name:'Hose',quantity:2,measurement_value:1.5,measurement_uni
 const legacyDraft = kitDraft({kit_items:[legacySize]})
 assert.equal(kitPayload(legacyDraft)[0].measurement_value,1.5)
 assert.equal(kitPayload(legacyDraft)[0].measurement_unit,'m')
+for (const key of ['equipment_id','tool_id']) {
+  const item = {name:'A01 · Pump', quantity:'1', [key]:'id1'}
+  const payload = kitPayload([item])
+  assert.equal(payload[0].stock_product_id, undefined)
+  assert.equal(kitDraft({kit_items:payload})[0][key], 'id1')
+}

@@ -38,3 +38,8 @@ console.log('Unfiltered all-warehouse defaults, totals, location scope and stock
 
 assert.equal(moduleValue.exports.stockEditWarehouse(products[0]),'NSW')
 assert.equal(moduleValue.exports.stockEditWarehouse(products[0],'QLD'),'QLD')
+
+const marked = { locations: [{ bin_code: "SEC1-L1-B02", warehouse_id: "QLD", qty: 7, used_qty: 3 }] }
+assert.equal(stockLocation(marked,"QLD"),"SEC1-L1-B02 (7 · 3 used)")
+marked.locations[0].used_review = true
+assert.match(stockLocation(marked,"QLD"), /recheck used count/)
