@@ -9,7 +9,7 @@ for (const size of ['38x19', '50x32']) {
   }
   const result = assetLayout(asset, size)
   assert.match(result.lines.at(-1).text, /VIN123/)
-  assert.ok(result.lines.at(-1).y > result.height - 1.5)
+  assert.ok(result.lines.at(-1).y >= result.height - 2.5 && result.lines.at(-1).y <= result.height - 2)
   assert.ok(result.lines[0].size > result.lines[1].size)
   assert.ok(result.lines.every(line => line.y < result.height))
   assert.ok(result.lines.every(line => line.x < result.qrX))
@@ -31,3 +31,7 @@ for (const repeat of [true,false]) {
   assert.equal(html.match(/>C<\/div>/g).length,repeat?2:1)
   assert.equal(batch.length,3)
 }
+
+const testRow = assetLabelsHtml(['LEFT','RIGHT'].map(code => ({code, calibration:true})), '38x19',{gapMm:3, repeat:false})
+assert.match(testRow,/size:79mm 19mm/)
+assert.equal(testRow.match(/inset:2mm/g).length,2)
