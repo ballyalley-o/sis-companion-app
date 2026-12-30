@@ -2,6 +2,7 @@ import { warehouseLabel } from "config/warehouse"
 
 export type AssetLabelSize = "38x19" | "50x32"
 export type AssetLabelData = {
+  calibration?: boolean
   code: string
   name: string
   serial?: string
@@ -27,7 +28,7 @@ export function assetLayout(
   measure: Measure = (text, font) => (Array.from(text).length * font * 0.65 * 25.4) / 72,
 ) {
   const spec = assetSizes[size]
-  const margin = size === "38x19" ? 0.8 : 1.2
+  const margin = 2
   const textWidth = spec.width - 2 * margin - spec.qr - 1
   const lines: AssetLine[] = []
   let y = margin
@@ -56,19 +57,25 @@ export function assetLayout(
       y += ((font * 25.4) / 72) * 1.08
       lines.push({ text: part, size: font, bold, x: margin, y })
     }
-    y += 0.3
+    y += 0.12
   }
   const small = size === "38x19"
   add(asset.code, small ? 10 : 15, small ? 6 : 8, 2, true)
   const titleSize = lines[0].size
   add(asset.name, Math.min(titleSize, small ? 6 : 8), small ? 5.2 : 6.5, 2, true)
-  add(asset.home ? `Legion Drilling ${warehouseLabel(asset.home)}` : "Base: Not recorded", small ? 5.2 : 6.5, small ? 4.8 : 6, 1)
+  add(asset.home ? `Legion Drilling ${warehouseLabel(asset.home)}` : "Base: Not recorded", small ? 5.2 : 6.5, small ? 4.4 : 5.8, 1)
   if (asset.rego) add(`Rego: ${asset.rego}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 1)
   const serialStart = lines.length
-  add(`S/N: ${asset.serial || "Not recorded"}`, small ? 5.2 : 6.5, small ? 5.2 : 6, 2)
-  if (y - 0.3 > spec.height - margin)
+  add(`S/N: ${asset.serial || "Not recorded"}`, small ? 5.2 : 6.5, small ? 4.5 : 6, 2)
+  const bottom = spec.height - margin - 0.45
+  const scale = Math.min(1, (bottom - margin) / (lines[lines.length - 1].y - margin))
+  if (lines.some(line => line.size * scale < 4))
     throw new Error("The asset details do not fit this label. Choose a larger size.")
-  const offset = spec.height - margin - lines[lines.length - 1].y
+  for (const line of lines) {
+    line.y = margin + (line.y - margin) * scale
+    line.size *= scale
+  }
+  const offset = bottom - lines[lines.length - 1].y
   for (const line of lines.slice(serialStart)) line.y += offset
   return { ...spec, lines, qrX: spec.width - margin - spec.qr, qrY: (spec.height - spec.qr) / 2 }
 }
@@ -92,6 +99,8 @@ export function assetLabelsHtml(assets: AssetLabelData[], size: AssetLabelSize, 
   const copies = roll?.repeat && assets.length % 2 ? [...assets, assets[assets.length - 1]] : assets
   const labels = copies
     .map((asset) => {
+      if (asset.calibration)
+        return `<div class="asset" data-asset="${escape(JSON.stringify(asset))}"><div style="position:absolute;inset:2mm;border:0.2mm solid black;display:flex;align-items:center;justify-content:center;font-size:8pt">${escape(asset.code)} · 2 mm</div></div>`
       const layout = assetLayout(asset, size, measure)
       return `<div class="asset" data-asset="${escape(JSON.stringify(asset))}">${layout.lines.map((line) => `<div style="position:absolute;left:${line.x}mm;top:${line.y - ((line.size * 25.4) / 72) * 0.85}mm;font-size:${line.size}pt;font-weight:${line.bold ? 700 : 400};white-space:pre">${escape(line.text)}</div>`).join("")}<img alt="Equipment QR code" src="${escape(asset.data_uri)}" style="position:absolute;left:${layout.qrX}mm;top:${layout.qrY}mm;width:${layout.qr}mm;height:${layout.qr}mm"/></div>`
     })

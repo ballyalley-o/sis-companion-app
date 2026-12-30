@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.20",
+    "date": "2026-12-30",
+    "title": "Asset labels and catalogue maintenance",
+    "notes": ["Test label alignment with 2 mm margins. Find Edit beside Print and Duplicate. Reuse equipment identifiers and tool categories, and review affected records before replacing or deleting choices.", "General tool codes start with PK-GEN-. Duplicates prefill identifiers. Multi-unit equipment conversions preview numbered names, Kit IDs and serials."]
+  },
+  {
     "version": "1.37.19",
     "date": "2026-12-30",
     "title": "Selective kit handovers and used stock",

@@ -1,3 +1,4 @@
+import { CatalogueSuggestion } from "component/catalogue-choice"
 import { DateField } from "component/date-field"
 import { GeneratedCodeField } from "component/generated-code-field"
 import { TermEditor } from "component/term-editor"
@@ -176,6 +177,7 @@ export function EquipmentCreate({
                       }
                     />
                   )}
+                  {key === "identifier" && <CatalogueSuggestion kind="identifier" value={draft.identifier || ""} onSelect={identifier => setDraft(current => ({ ...current, identifier }))} />}
                 </View>
               )
             })}

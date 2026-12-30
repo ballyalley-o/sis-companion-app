@@ -235,7 +235,7 @@ export function InventoryConversion({
               </Body>
               {preview.targets.map((target) => (
                 <Body key={target.id}>
-                  {target.code} · {target.name}
+                  {target.code} · {target.name}{target.serial_number && ` · S/N ${target.serial_number}`}
                 </Body>
               ))}
               <Body>{reason}</Body>

@@ -19,6 +19,14 @@ export async function labelPdf(html: string): Promise<Blob> {
       if (index && !right) pdf.addPage(format, "landscape")
       const offset = right ? format[0] - 38 : 0
       const asset = JSON.parse(node.dataset.asset!) as AssetLabelData
+      if (asset.calibration) {
+        const width = paired ? 38 : format[0]
+        pdf.setLineWidth(0.2)
+        pdf.rect(offset + 2.1, 2.1, width - 4.2, format[1] - 4.2)
+        pdf.setFontSize(8)
+        pdf.text(asset.code + " · 2 mm", offset + width / 2, format[1] / 2 + 1, { align: "center" })
+        return
+      }
       const layout = assetLayout(asset, size, (text, font, bold) => {
         pdf.setFont("helvetica", bold ? "bold" : "normal")
         pdf.setFontSize(font)

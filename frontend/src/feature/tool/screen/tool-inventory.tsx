@@ -1,3 +1,4 @@
+import { CatalogueSuggestion } from "component/catalogue-choice"
 import { useQueryClient } from "@tanstack/react-query"
 import { GeneratedCodeField } from "component/generated-code-field"
 import { TabStrip } from "component/tab-strip"
@@ -683,6 +684,7 @@ export function ToolInventoryScreen() {
                         ]}
                       />
                       <Field label="Category" value={category} onChangeText={setCategory} />
+                      <CatalogueSuggestion kind="tool_category" value={category} onSelect={setCategory} />
                       <TermEditor
                         label="Tool nicknames"
                         values={aliases}

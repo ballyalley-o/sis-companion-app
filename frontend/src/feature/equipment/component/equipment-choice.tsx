@@ -1,3 +1,4 @@
+import { CatalogueManager } from "component/catalogue-choice"
 import { useState } from "react"
 import { View } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
@@ -39,6 +40,7 @@ export function EquipmentChoice() {
     try {
       await api(`/equipment-option/${kind}`, { method: "POST", body: { name: name.trim() } })
       await query.invalidateQueries({ queryKey: ["/equipment-option"] })
+      await query.invalidateQueries({ queryKey: ["/catalogue-choice/type"] })
       setName("")
       toast("Equipment choice added")
     } catch (error) {
@@ -109,6 +111,7 @@ export function EquipmentChoice() {
         Only Active equipment with Available loan status can be loaned. Signed out and Overdue are
         automatic.
       </Body>
+      <CatalogueManager />
     </Card>
   )
 }

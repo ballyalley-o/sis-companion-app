@@ -1,7 +1,7 @@
 import { PATH } from "route/path"
 
 export type ConversionKind = "stock" | "tool" | "equipment"
-export type ConversionTarget = { id: string; kind: ConversionKind; name: string; code: string }
+export type ConversionTarget = { id: string; kind: ConversionKind; name: string; code: string; serial_number?: string }
 
 export function targetPath(item: ConversionTarget) {
   if (item.kind === "equipment")
