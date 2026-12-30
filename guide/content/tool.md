@@ -150,7 +150,7 @@ After a confirmed successful deletion, the tool is removed from active tool and 
 
 ### Generate the next tool code
 
-When adding a tool, choose its **Tool code sequence** (General, Sonic or Geotech) and select **Generate tool code**. Sonic continues the existing `PK-SNC-` sequence; Geotech continues `PK-GEO-`. General starts at `TL-001` if no numbered general code exists. Existing custom numbered formats continue from their latest sequence. Codes remain editable; archived and previously reserved identities are not reused. Generating a suggestion creates no stock or rig allocation, and saving still validates uniqueness.
+When adding a tool, choose its **Tool code sequence** (General, Sonic or Geotech) and select **Generate tool code**. Sonic continues the existing `PK-SNC-` sequence; Geotech continues `PK-GEO-`. General starts at `PK-GEN-001` and continues above the highest numbered `TL-` or `PK-GEN-` code. Existing codes stay unchanged. Codes remain editable; archived and previously reserved identities are not reused. Generating a suggestion creates no stock or rig allocation, and saving still validates uniqueness.
 
 
 ### Convert an item between inventory modules
@@ -164,3 +164,7 @@ From equipment details, **Convert to stock / tool** lets you create a new catalo
 Conversions use MongoDB transactions: production Atlas supports these; a local MongoDB instance must be a replica set. The app refuses conversion on a standalone database rather than risking a partial inventory update. No balances change when a transaction fails.
 
 Conversions stay within the selected warehouse/state. Complete the normal dispatch/receive transfer before converting an item in another warehouse. Save pending equipment/tool edits before converting. The review shows the source currently recorded by the server and the available quantity before and after conversion.
+
+### Reuse a category
+
+In Add tool or Edit tool, type part of a category and select a suggestion, or enter a new category. Administrators can open **Equipment choices → Reassign or delete choices → Tool category** to review and replace a category across warehouses. Confirm deletion separately once the count reaches zero.

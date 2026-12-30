@@ -290,7 +290,7 @@ Earlier recorded stock movements and any saved source snapshots are retained. Th
 
 Open the equipment and choose **Duplicate equipment**. The new draft increments the visible Kit ID and name, preserving numeric padding where present. For example, PKRTUK01 / Packer kit 01 becomes PKRTUK02 / Packer kit 02. Names or IDs without a trailing number receive a 2 suffix. Occupied IDs and names, including archived ones, are skipped. Legion category prefixes stay unchanged; the app stops if that category has no remaining two-digit asset numbers.
 
-Review the generated serial in Serial no., then choose **Create duplicate equipment**. Generate creates an internal SIS reference, not a manufacturer VIN. Type, make/model, home warehouse, nicknames and checklist definitions carry over. Upload the new unit's photos and enter its own location, registration, identifier and service details as needed. Loans, signatures, allocations, rig-account relationships, previous missing-content records and historical stock issues are not copied.
+Review the generated serial in Serial no., then choose **Create duplicate equipment**. Generate creates an internal SIS reference, not a manufacturer VIN. Type, make/model, home warehouse, nicknames and checklist definitions carry over. Review the copied identifier and Legion ID. For a numbered LGN asset, the Legion ID follows the new Kit ID. Upload the new unit’s photos and enter its own location, registration and service details as needed. Loans, signatures, allocations, rig-account relationships, previous missing-content records and historical stock issues are not copied.
 
 A preview does not save anything. Saving creates a separate internal record and QR destination and leaves the source untouched. It does not deduct stock. If another user takes the suggested Kit ID before saving, change the Kit ID or reopen Duplicate equipment to get the next available suggestion.
 
@@ -371,3 +371,17 @@ For an odd quantity, **Repeat last label** fills the right slot with an extra co
 
 
 The serial number sits at the bottom of the text column. Choose a horizontal gap preset or enter your own measurement. After previewing, the four most recent gaps are saved on this device for individual and bulk labels.
+
+### Maintain identifiers and types
+
+Choose **Edit equipment** beside the print and duplicate actions. When adding or editing, type part of an identifier to reuse a suggestion. Check that the identifier belongs to the new asset before saving.
+
+In admin settings, open **Equipment choices → Reassign or delete choices**. Choose an equipment type or identifier. Check the active count across all warehouses and up to five examples. Choose an existing replacement type or enter a replacement identifier and confirm reassignment. Once no active records use the old choice, confirm deletion. Archived records retain their original details.
+
+### Check printer alignment
+
+Select 38 × 19 mm or 50 × 32 mm and choose **Print alignment test**. Use the actual paper size at 100% scale with printer margins off. The printed frame should sit 2 mm inside each label. For two across, set paper width to 76 mm plus the measured gap. If only the right frame is off, check the gap. If both frames shift together, adjust the printer offset.
+
+### Convert several units
+
+Enter the first Kit ID and name with a padded number, for example **PGAZ3X3M01** and **Portable 3X3m Gazebo Kit 01**. Check the numbered items and generated internal serials in the preview before confirming. Use a manufacturer serial where required.
