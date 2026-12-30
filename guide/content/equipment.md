@@ -395,10 +395,10 @@ Open **Rig accounts → Equipment → Allocated equipment**. Administrators can 
 Open **Edit equipment → Kit contents**. Add or edit one accessory and choose how it appears in the register.
 
 - **Checklist only** keeps routine items off the register.
-- **Present** shows a tick beside a physically confirmed item.
+- **Present** shows the accessory icon in green.
 - **Unchecked** means the item has not been verified. It does not count as missing.
 - **Missing from kit** records a known shortage. Enter the missing quantity and a note.
 
-Save the equipment. The register shows highlighted items under the equipment name, including on collapsed mobile cards. Search by content name to find matching kits, then check the chip before choosing one. A search for a hammer can also match an unchecked or missing hammer. Duplicated kits start with highlighted items unchecked.
+Save the equipment. The **Accessories** row shows highlighted items as icons, even on collapsed mobile cards. Hover, focus with Tab or tap an icon to see its name, recorded SKU or code when available, status and quantity. A question mark means unchecked and an alert means missing. Search by content name to find matching kits, then check the icon before choosing one. A search for a hammer can also match an unchecked or missing hammer. Duplicated kits start with highlighted items unchecked.
 
 For example, use one equipment record per gazebo. Add “Standard bag” or “Polyester wheeled bag” and highlight the actual bag as present. Mark “Rubber hammer” and “Ground stakes” separately. Keep them unchecked until someone verifies them. Register highlights do not replace checks at sign-out or return.
