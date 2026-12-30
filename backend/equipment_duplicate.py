@@ -17,12 +17,21 @@ async def duplicate_draft(db, source, user, secret):
     if not secret: raise HTTPException(503,'Serial generation is not configured')
     original=source['code']
     legion=re.fullmatch(r'LGN[0-5](\d{2})',original)
+    previous = (source.get("legion_id") or "").strip().upper()
+    if legion and not re.search(r"\d+$", previous):
+        previous = original
+    category = re.fullmatch(r"LGN[0-5](\d{2})", previous)
     for offset in range(1,1001):
-        if legion and int(legion[1])+offset>99:
+        if any(match and int(match[1]) + offset > 99 for match in (legion, category)):
             raise HTTPException(409,'No further asset numbers remain in this Legion category. Add equipment with a confirmed Kit ID instead')
         code=increment(original,offset,100)
         name=increment(source['name'],offset,160,' ')
-        if not await db.equipment.find_one({'$or':[{'code':code},{'name':{'$regex':'^'+re.escape(name)+'$','$options':'i'}}]}):break
+        legion_id = increment(previous, offset, 100) if previous else ""
+        conflicts = [{"code": code}, {"name": re.compile("^" + re.escape(name) + "$", re.I)}]
+        if legion_id:
+            conflicts.extend([{"legion_id": re.compile("^" + re.escape(legion_id) + "$", re.I)}, {"code": legion_id}])
+        if not await db.equipment.find_one({"$or": conflicts}):
+            break
     else:raise HTTPException(409,'No unused equipment ID was found. Add equipment with a manual ID')
     for _ in range(10):
         serial=preview_serial(user['id'],secret)
@@ -32,7 +41,7 @@ async def duplicate_draft(db, source, user, secret):
     rows=source.get('kit_items')
     if rows is None: rows=[{'name':name,'quantity':1} for name in source.get('kit_contents') or []]
     fields=('name','quantity','quantity_mode','measurement_value','measurement_unit','stock_product_id','stock_sku','tool_id')
-    return {'source_id':source['id'],'draft':{'code':code,'name':name,'category':source.get('equipment_type') or source.get('category') or '', 'make_model':source.get('make_model') or '', 'warehouse_id':source['warehouse_id'],'asset_status':'Active','legion_id':code if legion else source.get('legion_id') or '', 'identifier':source.get('identifier') or '', 'serial_number':serial['serial_number'],'serial_reference_token':serial['serial_reference_token'],'generate_serial':'yes','track_registration':'yes' if profile['track_registration'] else 'no','track_service':'yes' if profile['track_service'] else 'no','duplicate_source_id':source['id']},'kit_items':[{key:row[key] for key in fields if row.get(key) is not None} for row in rows if not row.get("equipment_id")],'nicknames':source.get('nicknames') if source.get('nicknames') is not None else ([source['nickname']] if source.get('nickname') else [])}
+    return {'source_id':source['id'],'draft':{'code':code,'name':name,'category':source.get('equipment_type') or source.get('category') or '', 'make_model':source.get('make_model') or '', 'warehouse_id':source['warehouse_id'],'asset_status':'Active','legion_id':legion_id, 'identifier':source.get('identifier') or '', 'serial_number':serial['serial_number'],'serial_reference_token':serial['serial_reference_token'],'generate_serial':'yes','track_registration':'yes' if profile['track_registration'] else 'no','track_service':'yes' if profile['track_service'] else 'no','duplicate_source_id':source['id']},'kit_items':[{key:row[key] for key in fields if row.get(key) is not None} | ({"register_state":"unchecked"} if row.get("register_state") else {}) for row in rows if not row.get("equipment_id")],'nicknames':source.get('nicknames') if source.get('nicknames') is not None else ([source['nickname']] if source.get('nickname') else [])}
 
 def register_equipment_duplicate(api,db,roles,ensure_wh_access,secret):
     @api.post('/equipment/{eid}/duplicate-preview')

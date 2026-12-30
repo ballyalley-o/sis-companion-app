@@ -31,6 +31,7 @@ class KitMeasurement(BaseModel):
 
 
 class KitContent(KitMeasurement):
+    register_state: Literal["present", "unchecked"] | None = None
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     tool_id: str | None = Field(default=None, min_length=1, max_length=100)
     equipment_id: str | None = Field(default=None, min_length=1, max_length=100)
@@ -46,7 +47,7 @@ class KitContent(KitMeasurement):
     missing_note: str = Field(default="", max_length=1000)
 
     def record(self):
-        return {**self.model_dump(include={"tool_id", "equipment_id"}, exclude_none=True), "name": self.name, "quantity": self.quantity, **({"stock_product_id": self.stock_product_id, "stock_sku": self.stock_sku, **{key: getattr(self,key) for key in ("stock_bin_id","stock_bin_code","stock_unit","stock_issued_quantity") if getattr(self,key) is not None}} if self.stock_product_id else {}), **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
+        return {**self.model_dump(include={"tool_id", "equipment_id", "register_state"}, exclude_none=True), "name": self.name, "quantity": self.quantity, **({"stock_product_id": self.stock_product_id, "stock_sku": self.stock_sku, **{key: getattr(self,key) for key in ("stock_bin_id","stock_bin_code","stock_unit","stock_issued_quantity") if getattr(self,key) is not None}} if self.stock_product_id else {}), **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
 
     @model_validator(mode="after")
     def shortage(self):
@@ -135,4 +136,15 @@ def kit_shortage(equipment, loan=None):
         for item in snapshot or []:
             count = max(0, (item.get("expected_quantity") or 1) - (item.get("counted_quantity") if item.get("counted_quantity") is not None else (0 if item.get("status") == "missing" else item.get("expected_quantity") or 1)))
             missing[item["name"].casefold()] = max(missing.get(item["name"].casefold(), 0), count)
-    return {"kit_missing_total": sum(missing.values()), "kit_incomplete": any(missing.values())}
+    result = {"kit_missing_total": sum(missing.values()), "kit_incomplete": any(missing.values())}
+    highlights = []
+    for item in equipment.get("kit_items") or []:
+        state = item.get("register_state")
+        if state:
+            shortage = missing.get(item["name"].casefold(), 0)
+            highlights.append({"name": item["name"], "state": "missing" if shortage else state,
+                               "quantity": shortage or item.get("quantity", 1),
+                               "unit": item.get("measurement_unit") if item.get("quantity_mode") == "measurement" else None})
+    if highlights:
+        result["kit_highlights"] = highlights
+    return result

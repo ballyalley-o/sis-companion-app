@@ -305,7 +305,7 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         crew = await db.users.find({"$or": [{"rig_id": rig_id}, {"rig_ids": rig_id}], "role": {"$in": list(RIG_ROLES)}, "active": True, "warehouse_id": rig.get("warehouse_id")}, {"_id": 0, "id": 1, "name": 1, "role": 1}).sort("name", 1).to_list(200)
         history = await db.audit_logs.find({"entity": "rig", "entity_id": rig_id}, {"_id": 0, "id": 1, "at": 1, "action": 1, "user_name": 1}).sort("at", -1).to_list(100)
         history = sorted([*history, *transfers], key=lambda entry: entry.get("at", ""), reverse=True)[:100]
-        allocated = await db.equipment.find({"allocation.kind": "rig", "allocation.rig_id": rig_id, "archived": {"$ne": True}}, {"_id": 0, "id": 1, "code": 1, "name": 1, "allocation": 1, "serial_number": 1}).sort("code", 1).to_list(500)
+        allocated = await db.equipment.find({"allocation.kind": "rig", "allocation.rig_id": rig_id, "archived": {"$ne": True}}, {"_id": 0, "id": 1, "code": 1, "name": 1, "allocation": 1, "serial_number": 1, "allocation_version": 1, "status": 1, "asset_status": 1, "registry_status": 1, "current_loan_id": 1, "stock_operation_id": 1}).sort("code", 1).to_list(500)
         return {"allocated_equipment": allocated, "rig": rig, "number_history": numbers, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
 
     @api.post("/rig-accounts/{rig_id}/pallet")
