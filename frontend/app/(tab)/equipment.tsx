@@ -204,7 +204,6 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                   <Body style={{ fontSize: 12 }}>Serial: {e.serial_number || "Not recorded"}</Body>
                   <CurrentOwner asset={e} compact />
                   <NicknameChip equipment={e} />
-                  <KitHighlight row={e} />
                   <View style={{ alignItems: "flex-start" }}>
                     <StatusPill
                       status={e.overdue ? "overdue" : e.status}
@@ -220,6 +219,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                     {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
                   </View>
                 </Pressable>
+                <KitHighlight row={e} />
                 {isExpanded && (
                   <View
                     testID={`equipment-expanded-${e.id}`}
