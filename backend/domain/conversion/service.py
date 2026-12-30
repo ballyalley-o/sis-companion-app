@@ -13,6 +13,17 @@ from equipment_handover import EquipmentHandover
 COLLECTION = {'stock': 'products', 'tool': 'tools', 'equipment': 'equipment'}
 COUNT_UNITS = {'ea', 'each', 'unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'set', 'sets', 'kit', 'kits', 'no', 'nos'}
 
+def numbered(value, index, limit, separator):
+    match = re.search(r'(\d+)$', value)
+    if match:
+        result = value[:match.start()] + str(int(match[1]) + index).zfill(len(match[1]))
+    else:
+        result = f"{value}{separator}{index+1:02d}"
+    if len(result) > limit:
+        raise HTTPException(422, "Shorten the first Kit ID or name to leave room for numbering")
+    return result
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
 
@@ -101,7 +112,8 @@ class InventoryConversion:
             allowed = set(DEFAULT_OPTION['type']) | {row['name'] for row in await self.rows('equipment_options', {'kind': 'type'}, session)}
             allowed.update(await self.db.equipment.distinct('equipment_type', **{'session': session} if session else {}))
             allowed.update(await self.db.equipment.distinct('category', **{'session': session} if session else {}))
-            if body.equipment_type not in allowed:
+            removed = {row["name"].casefold() for row in await self.rows("equipment_options", {"kind": "type", "deleted": True}, session)}
+            if body.equipment_type not in allowed or body.equipment_type.casefold() in removed:
                 raise HTTPException(422, 'Choose an existing equipment type')
             from equipment_compliance import legion_code
             if not body.code:
@@ -117,9 +129,23 @@ class InventoryConversion:
         legion = re.fullmatch('LGN[0-5](\\d{2})', base) if body.target_kind == 'equipment' else None
         if legion and int(legion[1]) + body.quantity - 1 > 99:
             raise HTTPException(422, 'The Legion category has no room for this many sequential asset numbers')
+        used = {str(value).upper() for value in used}
+        sequence = 0
         for index in range(body.quantity if body.target_kind == 'equipment' else 1):
             tid = target['id'] if target else stable(f'conversion:{identity}:{index}')
-            if target:
+            name = target['name'] if target else body.name
+            if body.target_kind == 'equipment' and body.quantity > 1:
+                while True:
+                    code = numbered(base, sequence, 80, '-')
+                    name = numbered(body.name, sequence, 160, ' ')
+                    if code not in used:
+                        break
+                    if legion or (body.code and not index):
+                        raise HTTPException(409, f'{code} already exists. Choose another starting Kit ID.')
+                    sequence += 1
+                sequence += 1
+                used.add(code)
+            elif target:
                 code = target.get('code') or target['sku']
             else:
                 number = 1
@@ -131,7 +157,10 @@ class InventoryConversion:
                     suffix = f'-{number}'
                     code = base[:80 - len(suffix)] + suffix
                 used.add(code)
-            targets.append({'id': tid, 'kind': body.target_kind, 'code': code, 'name': target['name'] if target else body.name})
+            item = {'id': tid, 'kind': body.target_kind, 'code': code, 'name': name}
+            if body.target_kind == 'equipment':
+                item['serial_number'] = 'SIS-EQ-' + datetime.now(timezone.utc).strftime('%Y') + '-' + stable(f'{identity}:serial:{index}')[:12].upper()
+            targets.append(item)
         reviewed = {'source': {k: v for k, v in source.items() if k != '_id'}, 'debits': debits, 'targets': targets, 'target_existing': target, 'source_rig': source_rig, 'source_bin': source_bin, 'available_total': available_total, 'target_rig': target_rig, 'target_bin': target_bin}
         return {**reviewed, 'preview_hash': digest(reviewed), 'id': identity}
 
@@ -187,7 +216,7 @@ class InventoryConversion:
                     common = {'id': item['id'], 'name': item['name'], 'warehouse_id': body.target_warehouse, 'created_at': at, 'created_by': user['name'], 'created_by_id': user['id'], 'conversion_id': identity, 'converted_from': {'kind': body.source_kind, 'id': body.source_id}, 'archived': False, 'conversion_history': [identity]}
                     if body.target_kind == 'equipment':
                         code = item['code']
-                        serial = 'SIS-EQ-' + datetime.now(timezone.utc).strftime('%Y') + '-' + stable(f'{identity}:serial:{index}')[:12].upper()
+                        serial = item['serial_number']
                         allocation = {'kind': 'rig', 'rig_id': plan['target_rig']['id'], 'label': plan['target_rig']['number'], 'state': body.target_warehouse, 'tenure': 'permanent'} if plan['target_rig'] else None
                         number = number_map[identity + ':' + str(index)]
                         event = self.equipment_event(identity + ':' + str(index), number, item, body, at, user, 'Converted from ' + body.source_kind)
