@@ -30,7 +30,7 @@ from domain.preset.route import register_preset
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
-from equipment_setup import configured_contents, equipment_profile, resolve_serial, kit_shortage
+from equipment_setup import validate_kit_links, configured_contents, equipment_profile, resolve_serial, kit_shortage
 from equipment_checklist import KitCheck, check_contents, return_contents
 from equipment_record import register_equipment_record
 from equipment_csv import register_equipment_csv
@@ -39,6 +39,7 @@ from equipment_handover import EquipmentHandover, next_record_number
 from bin_content import bin_content_counts, stored_equipment_query
 from internal_inventory import register_inventory_routes
 from inventory_mode import INTERNAL, PROVIDER
+from stock_condition import UsedCount, condition_fields, mark_used
 from inventory_workbook import equipment_status
 from equipment_circulation import overdue as equipment_overdue
 from purchase_shortage import purchase_shortage
@@ -438,11 +439,18 @@ async def product_with_stock(p, warehouse_id=None):
     match = {"product_id": p["id"], **({"warehouse_id": warehouse_id} if warehouse_id else {})}
     rows = visible_stock(await db.stock.find(match, NOPROJ).to_list(500))
     bins = {b["id"]: b for b in await db.bins.find({"id": {"$in": [r["bin_id"] for r in rows]}}, NOPROJ).to_list(500)}
-    locs = [{"bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "warehouse_id": r["warehouse_id"], "qty": r["qty"], "reserved_qty": r.get("transfer_reserved", 0), "available_qty": max(0, r["qty"] - r.get("transfer_reserved", 0))} for r in rows]
+    locs = [{**condition_fields(r), "bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "warehouse_id": r["warehouse_id"], "qty": r["qty"], "reserved_qty": r.get("transfer_reserved", 0), "available_qty": max(0, r["qty"] - r.get("transfer_reserved", 0))} for r in rows]
     totals = {}
     for loc in locs:
         totals[loc["warehouse_id"]] = totals.get(loc["warehouse_id"], 0) + loc["qty"]
     return {**p, "locations": locs, "totals": totals}
+
+
+@api.patch("/products/{pid}/bin/{bid}/condition")
+async def set_used_count(pid: str, bid: str, body: UsedCount, user=Depends(roles("admin", "manager"))):
+    if not INTERNAL:
+        raise HTTPException(409, "Condition editing requires internal inventory")
+    return await mark_used(db, pid, bid, body, user, ensure_wh_access, audit, iso)
 
 
 @api.get("/products")
@@ -639,7 +647,7 @@ async def get_bin(bid: str, user=Depends(current_user)):
         raise HTTPException(404, "Bin not found")
     rows = await db.stock.find({"bin_id": b["id"]}, NOPROJ).to_list(1000)
     prods = {p["id"]: p for p in await db.products.find({"id": {"$in": [r["product_id"] for r in rows]}, "archived": {"$ne": True}}, NOPROJ).to_list(1000)}
-    items = [{"product_id": r["product_id"], "sku": prods[r["product_id"]]["sku"], "name": prods[r["product_id"]]["name"],
+    items = [{**condition_fields(r), "product_id": r["product_id"], "sku": prods[r["product_id"]]["sku"], "name": prods[r["product_id"]]["name"],
               "description": prods[r["product_id"]]["description"], "unit": prods[r["product_id"]]["unit"], "qty": r["qty"]}
              for r in rows if r["product_id"] in prods and r["qty"] > 0]
     equipment = await db.equipment.find(stored_equipment_query([b["id"]]), {"_id": 0, "id": 1, "code": 1, "name": 1, "serial_number": 1}).to_list(1000)
@@ -2012,6 +2020,7 @@ async def suggest_equipment_code(name: str = Query(min_length=1, max_length=160)
 @api.post("/equipment")
 async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manager"))):
     ensure_wh_access(user, body.warehouse_id)
+    await validate_kit_links(db, body.kit_items, body.warehouse_id)
     if body.duplicate_source_id:
         source = await db.equipment.find_one({"id": body.duplicate_source_id, "archived": {"$ne": True}})
         if not source: raise HTTPException(422, "The source equipment no longer exists")
@@ -2069,6 +2078,7 @@ async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(cu
     loan = next((h for h in hist if h["id"] == e.get("current_loan_id")), None)
     location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
     handovers = await EquipmentHandover(db).list(equipment_id=eid, warehouse=scope_wh(user, None), size=100)
+    e["kit_choices"] = await equipment_group.choices(db, e, loan)
     return {**e, **kit_shortage(e, loan or latest_loan), **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("status")=="out" and equipment_overdue(loan,iso())), "history": hist}
 
 
@@ -2134,9 +2144,11 @@ register_conversion(api, db, roles, ensure_wh_access, iso)
 from equipment_quick_checkout import register_quick_checkout
 register_quick_checkout(api, db, roles, ensure_wh_access, iso)
 
+import equipment_group
 from equipment_checkout_stock import CheckoutStockField, EquipmentCheckoutStock
 
 class CheckoutIn(CheckoutStockField):
+    kit_equipment_ids: list[str] = Field(default_factory=list, max_length=100)
     contents_confirmed: bool = False
     kit_checklist: list[KitCheck] = Field(default_factory=list, max_length=100)
     collector_signature: list[SignatureStroke] = Field(min_length=1, max_length=32)
@@ -2177,7 +2189,7 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     ensure_wh_access(user, candidate["warehouse_id"])
     if not body.contents_confirmed:
         raise HTTPException(422, "Confirm the equipment contents checklist before signing out")
-    accessory_summary, missing_note = check_contents(configured_contents(candidate), body.kit_checklist, body.missing_items_damage)
+    accessory_summary, missing_note = check_contents([row for row in configured_contents(candidate) if isinstance(row,str) or not row.get("equipment_id")], body.kit_checklist, body.missing_items_damage)
     rn = await next_record_number(db, f"{loan_id}:Sign out", eid)
     e = candidate
     loan = {"id": loan_id, "equipment_id": eid, "equipment_code": e["code"], "equipment_name": e["name"], "warehouse_id": e["warehouse_id"],
@@ -2186,6 +2198,9 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
             "checkout_condition": body.condition, "checkout_notes": body.notes, "checkout_photos": body.photos, "reference_photos_at_checkout": reference_paths(e),
             "return_at": None, "return_condition": None, "return_notes": None, "return_photos": [], "status": "out",
             "checked_out_by": user["name"], "collector_signature": body.collector_signature, "checkout_record_number": rn, "checkout_handed_over_by": body.handed_over_by or user["name"], "checkout_received_by": body.driller_name, "checkout_destination": body.destination, "checkout_contents_confirmed": True, "checkout_kit_checklist": [item.model_dump(exclude_none=True) for item in body.kit_checklist], "checkout_accessory_check": accessory_summary or "No separate kit contents", "checkout_missing_items_damage": missing_note}
+    if body.kit_equipment_ids:
+        return await equipment_group.group_checkout(db, body, user, candidate, loan,
+            lambda database, session: EquipmentCheckoutStock(database, iso, session))
     if body.stock_takes:
         return await stock_service.save(body, user, candidate, loan)
     e = await db.equipment.find_one_and_update({"stock_operation_id": None, "id": eid, "kit_contents": candidate.get("kit_contents"), "kit_items": candidate.get("kit_items"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
@@ -2198,6 +2213,8 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
 
 
 class ReturnIn(BaseModel):
+    expected_loan_id: str | None = None
+    kit_equipment_ids: list[str] = Field(default_factory=list, max_length=100)
     contents_confirmed: bool = False
     kit_checklist: list[KitCheck] = Field(default_factory=list, max_length=100)
     handed_over_by: str = Field(default="", max_length=160)
@@ -2225,18 +2242,28 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     missing = any(item.status == "missing" for item in body.kit_checklist)
     needs_inspection = body.condition == "damaged" or missing
     rn = await next_record_number(db, f"{e['current_loan_id']}:Return", eid)
-    loan = await db.equipment_loans.find_one_and_update({"id": e["current_loan_id"], "status": "out"}, {"$set": {
+    if body.expected_loan_id and current["id"] != body.expected_loan_id:
+        raise HTTPException(409, "The current loan changed. Refresh before returning.")
+    fields = {
         "status": "returned", "return_at": iso(), "return_condition": body.condition, "return_notes": body.notes,
-        "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_contents_confirmed": True, "return_kit_checklist": [item.model_dump(exclude_none=True) for item in body.kit_checklist], "return_accessory_check": accessory_summary or "No separate kit contents", "return_missing_items_damage": missing_note}})
-    if not loan:
-        raise HTTPException(409, "Loan already closed")
+        "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_contents_confirmed": True, "return_kit_checklist": [item.model_dump(exclude_none=True) for item in body.kit_checklist], "return_accessory_check": accessory_summary or "No separate kit contents", "return_missing_items_damage": missing_note}
     new_status = "maintenance" if needs_inspection or e.get("asset_status", "Active") != "Active" else "available"
-    await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if needs_inspection else "Available", "current_loan_id": None}})
-    await audit(user, "equipment.return", "equipment", eid, {"code": e["code"], "condition": body.condition})
+    if current.get("kit_loans"):
+        if body.expected_loan_id != current["id"]:
+            raise HTTPException(409, "Refresh to select equipment being returned.")
+        await equipment_group.group_return(db, body, user, e, current, fields, new_status)
+    else:
+        if body.kit_equipment_ids:
+            raise HTTPException(409, "No linked assets on this loan")
+        loan = await db.equipment_loans.find_one_and_update({"id": current["id"], "status": "out"}, {"$set": fields})
+        if not loan:
+            raise HTTPException(409, "Loan already closed")
+        await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if needs_inspection else "Available", "current_loan_id": None}})
+        await audit(user, "equipment.return", "equipment", eid, {"code": e["code"], "condition": body.condition})
     if body.condition == "damaged":
         await notify(f"{e['code']} returned damaged", f"{e['name']} returned by {loan['driller_name']}: {body.notes or 'no notes'}",
                      kind="error", roles_=["manager", "admin"], warehouse_id=e["warehouse_id"], ref={"type": "equipment", "id": eid})
-    return await db.equipment_loans.find_one({"id": loan["id"]}, NOPROJ)
+    return await db.equipment_loans.find_one({"id": current["id"]}, NOPROJ)
 
 
 @api.post("/equipment/{eid}/available")

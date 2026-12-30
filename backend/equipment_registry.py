@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pymongo.errors import DuplicateKeyError
 from inventory_workbook import equipment_status
-from equipment_setup import KitContent, preview_serial, resolve_serial
+from equipment_setup import validate_kit_links, KitContent, preview_serial, resolve_serial
 from equipment_compliance import COMPLIANCE_FIELD, MAINTENANCE_STATUS
 
 DEFAULT_OPTION = {
@@ -187,6 +187,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
                 names=([body.nickname] if body.nickname else [])+remaining
                 changes.update(nicknames=names,nickname=names[0] if names else "")
         if body.kit_items is not None:
+            await validate_kit_links(db, body.kit_items, body.warehouse_id, eid)
             previous = {item["name"].casefold(): item for item in equipment.get("kit_items") or []}
             changes["kit_items"] = []
             for item in body.kit_items:

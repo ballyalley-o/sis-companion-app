@@ -32,6 +32,8 @@ class KitMeasurement(BaseModel):
 
 class KitContent(KitMeasurement):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    tool_id: str | None = Field(default=None, min_length=1, max_length=100)
+    equipment_id: str | None = Field(default=None, min_length=1, max_length=100)
     stock_product_id: str | None = Field(default=None, min_length=1, max_length=100)
     stock_sku: str = Field(default="", max_length=160)
     stock_bin_id: str | None = Field(default=None, max_length=100)
@@ -44,10 +46,14 @@ class KitContent(KitMeasurement):
     missing_note: str = Field(default="", max_length=1000)
 
     def record(self):
-        return {"name": self.name, "quantity": self.quantity, **({"stock_product_id": self.stock_product_id, "stock_sku": self.stock_sku, **{key: getattr(self,key) for key in ("stock_bin_id","stock_bin_code","stock_unit","stock_issued_quantity") if getattr(self,key) is not None}} if self.stock_product_id else {}), **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
+        return {**self.model_dump(include={"tool_id", "equipment_id"}, exclude_none=True), "name": self.name, "quantity": self.quantity, **({"stock_product_id": self.stock_product_id, "stock_sku": self.stock_sku, **{key: getattr(self,key) for key in ("stock_bin_id","stock_bin_code","stock_unit","stock_issued_quantity") if getattr(self,key) is not None}} if self.stock_product_id else {}), **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
 
     @model_validator(mode="after")
     def shortage(self):
+        if sum(bool(key) for key in (self.tool_id, self.equipment_id, self.stock_product_id)) > 1:
+            raise ValueError("Choose one catalogue source per kit item")
+        if self.equipment_id and (self.quantity != 1 or self.measurement_unit):
+            raise ValueError("Each equipment ID represents one asset")
         if self.quantity_mode != "measurement" and (self.quantity > 10000 or not float(self.quantity).is_integer() or not float(self.missing_quantity).is_integer()):
             raise ValueError("Quantity must use whole pieces; choose Measurement for a measured amount")
         if self.missing_quantity > self.quantity:
@@ -55,6 +61,25 @@ class KitContent(KitMeasurement):
         if self.missing_quantity and not self.missing_note.strip():
             raise ValueError("Explain which kit contents are missing")
         return self
+
+
+async def validate_kit_links(db, items, warehouse, parent_id=None):
+    """Check catalogue references without changing custody or inventory."""
+    if not items:
+        return
+    for field, collection in (("tool_id", "tools"), ("equipment_id", "equipment")):
+        ids = [getattr(item, field) for item in items if getattr(item, field)]
+        if not ids:
+            continue
+        if len(set(ids)) != len(ids):
+            raise HTTPException(422, "A catalogue item can only appear once in a kit")
+        query = {"id": {"$in": ids}, "archived": {"$ne": True}}
+        if field == "equipment_id":
+            if parent_id in ids:
+                raise HTTPException(422, "A kit cannot contain itself")
+            query["warehouse_id"] = warehouse
+        if await db[collection].count_documents(query) != len(ids):
+            raise HTTPException(422, f"Check the selected {collection} in this warehouse before saving")
 
 
 def internal_serial():
