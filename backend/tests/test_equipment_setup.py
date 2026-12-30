@@ -42,3 +42,29 @@ class EquipmentSetupTest(unittest.TestCase):
     def test_number_history_keeps_explicit_previous_values(self):
         values=rig_numbers({'number':'RIG-21','legion_id':'LGN021','previous_numbers':['R05']},{'identifier':'R21'})
         self.assertIn('LGN021',values);self.assertIn('R21',values);self.assertIn('R05',values)
+
+class KitLinkTest(unittest.IsolatedAsyncioTestCase):
+    async def test_catalogue_links(self):
+        from equipment_setup import KitContent, validate_kit_links
+        from unittest.mock import AsyncMock
+        db = {"tools": AsyncMock(), "equipment": AsyncMock()}
+        for table in db.values():
+            table.count_documents.return_value = 1
+        tool = KitContent(name="Wrench", tool_id="t", quantity=3)
+        asset = KitContent(name="Pump", equipment_id="a")
+        self.assertEqual(tool.record()["tool_id"], "t")
+        self.assertEqual(asset.record()["equipment_id"], "a")
+        await validate_kit_links(db, [tool, asset], "QLD", "parent")
+        self.assertEqual(db["equipment"].count_documents.call_args.args[0]["warehouse_id"], "QLD")
+        for items in ([asset, asset], [tool, tool]):
+            with self.assertRaises(HTTPException):
+                await validate_kit_links(db, items, "QLD")
+        with self.assertRaises(HTTPException):
+            await validate_kit_links(db, [asset], "QLD", "a")
+        with self.assertRaises(ValueError):
+            KitContent(name="Pump", equipment_id="a", quantity=2)
+        with self.assertRaises(ValueError):
+            KitContent(name="Pump", equipment_id="a", tool_id="t")
+        db["equipment"].count_documents.return_value = 0
+        with self.assertRaises(HTTPException):
+            await validate_kit_links(db, [asset], "QLD")

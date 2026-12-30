@@ -59,6 +59,22 @@ class DuplicateTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(preview['draft']['code'],'LGN199')
         self.assertEqual(preview['draft']['legion_id'],'LGN199')
         with self.assertRaises(HTTPException):await duplicate_draft(self.db,{**source,'code':'LGN199'},self.user,server.JWT_SECRET)
+    async def test_kit_references_do_not_move_inventory_or_copy_unique_assets(self):
+        await self.db.tools.insert_one({"id": "t", "name": "Spanner", "quantity": 5})
+        body = server.EquipmentIn(code="SET01", name="Test set 01", warehouse_id="QLD", kit_items=[
+            {"name": "Spanner", "quantity": 2, "tool_id": "t"},
+            {"name": "PKRTUK01", "quantity": 1, "equipment_id": "source"},
+        ])
+        with patch.object(server, "db", self.db), patch.object(server, "audit", AsyncMock()):
+            new = await server.create_equipment(body, self.user)
+        saved = await self.db.equipment.find_one({"id": new["id"]})
+        self.assertEqual(saved["kit_items"][1]["equipment_id"], "source")
+        self.assertEqual(await self.db.equipment.find_one({"id": "source"}, {"_id": 0}), self.source)
+        self.assertEqual((await self.db.tools.find_one({}))["quantity"], 5)
+        self.assertEqual(await self.db.equipment_loans.count_documents({}), 0)
+        preview = await duplicate_draft(self.db, saved, self.user, server.JWT_SECRET)
+        self.assertEqual([item["tool_id"] for item in preview["kit_items"]], ["t"])
+
     async def test_saving_creates_separate_record_and_keeps_source_and_stock(self):
         preview=await self.preview(); fields=preview['draft']
         body=server.EquipmentIn(code=fields['code'],name=fields['name'],category=fields['category'],warehouse_id=fields['warehouse_id'],serial_number=fields['serial_number'],serial_reference_token=fields['serial_reference_token'],generate_serial=True,duplicate_source_id='source',kit_items=preview['kit_items'])

@@ -45,6 +45,47 @@ class CheckoutStockTest(unittest.IsolatedAsyncioTestCase):
         return server.CheckoutIn(contents_confirmed=True,kit_checklist=[{'name':row['name'],'expected_quantity':row['quantity'],'counted_quantity':row['quantity'],'status':'present','reviewed':True,**({key:row[key] for key in ('quantity_mode','measurement_unit') if key in row})} for row in e['kit_items']],collector_signature=[[(1,1),(20,20)]],driller_name='Collector',rig_number='R21',condition='good',**({'client_ref':uuid.uuid4().hex,'stock_takes_confirmed':True,'stock_takes':takes} if takes is not None else {}))
     async def qty(self,pid='p'):
         return (await self.db.stock.find_one({'product_id':pid}))['qty']
+    async def test_used_count_is_scoped_and_does_not_change_physical_stock(self):
+        body = server.UsedCount(expected_qty=10, used_qty=10, revision=0)
+        await server.set_used_count("p", "b", body, self.user)
+        with self.assertRaises(HTTPException):
+            await server.set_used_count("p", "b", body, self.user)
+        await server.set_used_count("p", "b", server.UsedCount(expected_qty=10, used_qty=3, revision=1), self.user)
+        row = (await server.product_with_stock({"id":"p"}))["locations"][0]
+        self.assertEqual((row["qty"], row["used_qty"], row["available_qty"]), (10, 3, 8))
+        await self.db.stock.update_one({"product_id":"p"}, {"$inc":{"qty":-1}})
+        self.assertTrue((await server.product_with_stock({"id":"p"}))["locations"][0]["used_review"])
+        self.assertEqual(await self.db.movements.count_documents({}), 0)
+
+    async def test_partial_group_checkout_and_return(self):
+        if not (await self.client.admin.command("hello")).get("setName"):
+            self.skipTest("Requires replica set")
+        ids = ["a", "b", "c"]
+        await self.db.equipment.insert_many([{"id": k, "code": k, "name": k, "warehouse_id":"QLD",
+            "allocation":{"rig_id":"original"}, "status":"available"} for k in ids])
+        eid = self.e["id"]
+        await self.db.equipment.update_one({"id": eid}, {"$push":{"kit_items":{"$each":[
+            {"equipment_id": k,"name":k,"quantity":1} for k in ids]}}})
+        body = self.body([{"name":"Hose","product_id":"p","bin_id":"b","quantity":2}])
+        body.kit_equipment_ids = ["a","b"]
+        await self.db.equipment.update_one({"id":"b"},{"$set":{"status":"maintenance"}})
+        with self.assertRaises(HTTPException):
+            await server.checkout(eid, body, self.user)
+        self.assertEqual(await self.db.equipment_loans.count_documents({}), 0)
+        self.assertEqual(await self.qty(), 10)
+        await self.db.equipment.update_one({"id":"b"},{"$set":{"status":"available"}})
+        loan = await server.checkout(eid, body, self.user)
+        self.assertEqual((await server.checkout(eid, body, self.user))["id"], loan["id"])
+        self.assertEqual(await self.qty(), 8)
+        self.assertEqual(await self.db.equipment_loans.count_documents({"status":"out"}), 3)
+        returned = await server.return_equipment(eid, server.ReturnIn(condition="good", contents_confirmed=True,
+            kit_checklist=body.kit_checklist, kit_equipment_ids=["a"], expected_loan_id=loan["id"]), self.user)
+        self.assertEqual(returned["returned_kit_equipment_ids"], ["a"])
+        self.assertEqual(await self.db.equipment_loans.distinct("equipment_id", {"status":"out"}), ["b"])
+        self.assertEqual((await self.db.equipment.find_one({"id":"a"}))["allocation"]["rig_id"], "original")
+        await server.return_equipment("b",server.ReturnIn(condition="good", contents_confirmed=True), self.user)
+        self.assertEqual(await self.db.equipment_loans.count_documents({"status":"out"}),0)
+
     async def test_create_edit_and_ordinary_signout_never_deduct(self):
         self.assertEqual(await self.qty(),10)
         router=APIRouter()
