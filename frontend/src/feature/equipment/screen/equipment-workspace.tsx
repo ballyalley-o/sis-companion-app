@@ -154,23 +154,25 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     ) : column.label === "Kit ID / equipment" ||
       column.label === "Kit ID" ||
       column.label === "Equipment Name" ? (
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`Open ${row.code || row.equipment_code}`}
-        onPress={() => open(row)}
-      >
-        <Body
-          numberOfLines={2}
-          style={{ color: colors.info, fontWeight: "700", fontSize: 13, lineHeight: 18 }}
+      <View>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Open ${row.code || row.equipment_code}`}
+          onPress={() => open(row)}
         >
-          {column.value(row)}
-        </Body>
-        {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
-        {column.label === "Equipment Name" && <KitHighlight row={row} />}
+          <Body
+            numberOfLines={2}
+            style={{ color: colors.info, fontWeight: "700", fontSize: 13, lineHeight: 18 }}
+          >
+            {column.value(row)}
+          </Body>
+          {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
+        </Pressable>
+        {desktop && column.label === "Equipment Name" && <KitHighlight row={row} />}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
-      </Pressable>
+      </View>
     ) : column.label === "Permanent allocation" && view === "registry" ? (
       <CurrentOwner asset={row} compact />
     ) : column.label === "Maintenance" ? (
@@ -572,7 +574,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                       <View style={{ gap: 4 }}>
                         <CurrentOwner asset={row} compact />
                         <NicknameChip equipment={row} />
-                        {view === "registry" && <KitHighlight row={row} />}
                         <Body style={{ fontSize: 12 }}>
                           Serial: {row.serial_number || "Not recorded"}
                         </Body>
@@ -591,6 +592,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                       )}
                     </View>
                   </Pressable>
+                  {view === "registry" && <KitHighlight row={row} />}
                   {isExpanded && (
                     <View
                       testID={`equipment-expanded-${row.id}`}

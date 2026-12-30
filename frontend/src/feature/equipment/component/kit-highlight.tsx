@@ -1,5 +1,7 @@
-import { Body } from "component/ui"
-import { radius, spacing, useTheme } from "design/theme"
+import { Body, Icon } from "component/ui"
+import { spacing, useTheme } from "design/theme"
+import { AccessoryTip } from "feature/equipment/component/accessory-tip"
+import { accessory } from "feature/equipment/model/accessory"
 import type { RecordRow } from "feature/equipment/model/record"
 import { View } from "react-native"
 
@@ -7,32 +9,58 @@ export function KitHighlight({ row }: { row: RecordRow }) {
   const { colors } = useTheme()
   if (!row.kit_highlights?.length) return null
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: 4 }}>
-      {row.kit_highlights.map(({ name, state, quantity, unit }) => (
-        <Body
-          key={name}
-          style={{
-            color:
-              state === "missing"
-                ? colors.error
-                : state === "unchecked"
-                ? colors.warning
-                : colors.success,
-            backgroundColor: colors.surfaceTertiary,
-            borderRadius: radius.pill,
-            paddingHorizontal: spacing.sm,
-            paddingVertical: 2,
-            fontSize: 11,
-            lineHeight: 16,
-            fontWeight: "700",
-            flexShrink: 1
-          }}
-        >
-          {state === "present" ? "✓ " : state === "unchecked" ? "Unchecked · " : "Missing · "}
-          {name}
-          {unit ? ` · ${quantity} ${unit}` : quantity > 1 ? ` × ${quantity}` : ""}
-        </Body>
-      ))}
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: spacing.xs,
+        marginTop: 4
+      }}
+    >
+      <Body style={{ fontSize: 12, color: colors.muted }}>Accessories</Body>
+      {row.kit_highlights.map((item) => {
+        const { icon, name, detail } = accessory(item, row.kit_items)
+        const color =
+          item.state === "missing"
+            ? colors.error
+            : item.state === "unchecked"
+            ? colors.warning
+            : colors.success
+        return (
+          <AccessoryTip key={item.name} name={name} detail={detail}>
+            <View
+              style={{
+                width: 32,
+                height: 32,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.surfaceTertiary,
+                borderRadius: 4
+              }}
+            >
+              <Icon name={icon} size={19} color={color} />
+              {item.state !== "present" && (
+                <View
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    bottom: 0,
+                    borderRadius: 7,
+                    backgroundColor: colors.surfaceTertiary
+                  }}
+                >
+                  <Icon
+                    name={item.state === "missing" ? "alert-circle" : "help-circle"}
+                    size={13}
+                    color={color}
+                  />
+                </View>
+              )}
+            </View>
+          </AccessoryTip>
+        )
+      })}
     </View>
   )
 }

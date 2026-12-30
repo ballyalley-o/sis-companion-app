@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.23",
+    "date": "2026-12-30",
+    "title": "Compact accessory icons",
+    "notes": ["Hover, focus or tap an accessory icon to see its name, recorded code or SKU, status and quantity. Question marks indicate unchecked items and alerts indicate missing items."]
+  },
+  {
     "version": "1.37.22",
     "date": "2026-12-30",
     "title": "Kit contents at a glance",
