@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.37.19",
+    "date": "2026-12-30",
+    "title": "Selective kit handovers and used stock",
+    "notes": ["Select individual assets at kit collection and return. Each has its own loan. Mark some or all units of a product in a bin as used without changing stock totals."]
+  },
+  {
+    "version": "1.37.18",
+    "date": "2026-12-30",
+    "title": "Kit contents from Tool and Equipment",
+    "notes": ["Search for a tool or a specific equipment ID when building a kit. Checklist changes leave inventory, allocation and loan records unchanged."]
+  },
+  {
     "version": "1.37.17",
     "date": "2026-12-30",
     "title": "Draft navigation and asset labels",
