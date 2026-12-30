@@ -635,7 +635,7 @@ export default function EquipmentDetail() {
                           )}
                         />
                       )}
-                      <KitEditor
+                      <KitEditor parentId={e.id}
                         warehouse={registry.warehouse_id || e.warehouse_id}
                         items={kitContents}
                         onChange={setKitContents}

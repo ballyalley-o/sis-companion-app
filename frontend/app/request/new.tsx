@@ -204,7 +204,7 @@ export default function NewRequest() {
                     bin_id: b.id,
                     bin_code: b.code,
                     qty: 1,
-                    avail: it.qty,
+                    avail: it.qty, used_qty: it.used_qty, used_review: it.used_review,
                   },
                 ],
               },
@@ -233,7 +233,7 @@ export default function NewRequest() {
         bin_id: loc.bin_id,
         bin_code: loc.bin_code,
         qty: 1,
-        avail: loc.qty,
+        avail: loc.qty, used_qty: loc.used_qty, used_review: loc.used_review,
       },
     ])
     setSearch("")
@@ -258,7 +258,7 @@ export default function NewRequest() {
         bin_id: it.bin_id,
         bin_code: it.bin_code,
         qty,
-        avail: it.avail,
+        avail: it.avail, used_qty: it.used_qty, used_review: it.used_review,
       }
       if (i >= 0) next[i] = line
       else next.push(line)
@@ -591,7 +591,7 @@ export default function NewRequest() {
                   onPress={() => addLine(prod, loc)}
                 >
                   <Body>
-                    Bin {loc.bin_code} · {loc.qty} {prod.unit}
+                    Bin {loc.bin_code} · {loc.qty} {prod.unit}{loc.used_review ? " · recheck used count" : loc.used_qty ? ` · ${loc.used_qty} used` : ""}
                   </Body>
                   <Icon name="plus-circle" size={20} color={colors.brandPrimary} />
                 </Pressable>

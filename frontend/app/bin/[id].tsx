@@ -226,6 +226,7 @@ export default function BinDetail() {
                               {it.name}
                             </Body>
                             <Mono style={{ fontSize: 16 }}>{it.sku}</Mono>
+                            {it.used_review ? <Body>Recheck used count</Body> : !!it.used_qty && <Body>{it.used_qty} of {it.qty} used</Body>}
                             {!!it.description && (
                               <Body style={{ color: colors.muted, fontSize: 13 }}>
                                 {it.description}

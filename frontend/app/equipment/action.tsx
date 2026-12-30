@@ -1,3 +1,4 @@
+import { KitHandover } from "feature/equipment/component/kit-handover"
 import { StockTake } from "feature/equipment/component/stock-take"
 import { stockTakePayload, type StockTakeDraft } from "feature/equipment/model/stock-take"
 import { kitAmount, type KitContent } from "feature/equipment/model/setup"
@@ -96,8 +97,9 @@ export default function EquipmentAction() {
   const [destination, setDestination] = useState("")
   const [missingItems, setMissingItems] = useState("")
   const [emptyConfirmed, setEmptyConfirmed] = useState(false)
+  const [linked, setLinked] = useState<string[]>([])
   const configured: KitItem[] =
-    eq.data?.kit_items?.map((item: KitContent) => ({
+    eq.data?.kit_items?.filter((item: KitContent) => !item.equipment_id).map((item: KitContent) => ({
       name: item.name,
       expected_quantity: item.quantity,
       quantity_mode: item.quantity_mode,
@@ -204,6 +206,8 @@ export default function EquipmentAction() {
         destination,
         contents_confirmed: contentsConfirmed,
         kit_checklist: kitItems,
+        kit_equipment_ids: linked,
+        ...(!checkout && { expected_loan_id: eq.data?.current_loan?.id }),
         missing_items_damage: missingItems,
         handed_over_by:
           handoverFrom ?? (checkout ? user?.name || "" : eq.data?.current_loan?.driller_name || ""),
@@ -429,8 +433,19 @@ export default function EquipmentAction() {
             <Body>Verify the physical quantities below before confirming this handover.</Body>
           </Card>
         )}
+        <KitHandover
+          choices={e.kit_choices}
+          checkout={checkout}
+          selected={linked}
+          onChange={(ids) => {
+            setLinked(ids)
+            setEmptyConfirmed(false)
+            setSignature([])
+          }}
+        />
         <KitChecklist
           key={`${id}-${mode}`}
+          linked={!!e.kit_choices?.length}
           items={kitItems}
           returning={!checkout}
           emptyConfirmed={emptyConfirmed}
@@ -543,6 +558,18 @@ export default function EquipmentAction() {
               setSignature([])
             }}
           />
+        )}
+        {!!e.kit_choices?.length && (
+          <Card style={{ gap: spacing.sm }}>
+            <H3>{checkout ? "Signing out" : "Returning"} · {1 + linked.length} {linked.length ? "assets" : "asset"}</H3>
+            <Body>{e.code} · {e.name}</Body>
+            {e.kit_choices.map((item: { id: string; name: string }) =>
+              linked.includes(item.id) ? <Body key={item.id}>{item.name}</Body> : null
+            )}
+            {!checkout && e.kit_choices.length > linked.length && (
+              <Body>{e.kit_choices.length - linked.length} will remain signed out.</Body>
+            )}
+          </Card>
         )}
         {checkout && <EquipmentSignature value={signature} onChange={setSignature} />}
       </KeyboardAwareScrollView>
