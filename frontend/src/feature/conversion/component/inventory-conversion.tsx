@@ -1,19 +1,19 @@
+import { useQueryClient } from "@tanstack/react-query"
+import { Body, Button, Card, ChipRow, Field, H3, Label, Sheet, useToast } from "component/ui"
+import { warehouseOptions } from "config/warehouse"
+import { useRouter } from "expo-router"
 import {
   targetPath,
   type ConversionKind as Kind,
   type ConversionTarget as Target,
 } from "feature/conversion/model/identity"
-export { targetPath } from "feature/conversion/model/identity"
-import { useState } from "react"
-import { View } from "react-native"
-import { useRouter } from "expo-router"
-import { useQueryClient } from "@tanstack/react-query"
-import { Body, Button, Card, ChipRow, Field, H3, Label, Sheet, useToast } from "component/ui"
-import { warehouseOptions } from "config/warehouse"
-import { useAuth } from "state/auth"
+import { RigPicker, type RequestRig } from "feature/request/component/rig-picker"
 import { api, uid } from "lib/api"
 import { useApi } from "lib/hook"
-import { RigPicker, type RequestRig } from "feature/request/component/rig-picker"
+import { useState } from "react"
+import { View } from "react-native"
+import { useAuth } from "state/auth"
+export { targetPath } from "feature/conversion/model/identity"
 
 type Item = { id: string; name: string; code?: string; sku?: string; warehouse_id?: string }
 type Preview = {
@@ -172,7 +172,13 @@ export function InventoryConversion({
   return (
     <>
       <Button
-        title={kind === "equipment" ? "Convert to stock / tool" : "Convert to equipment"}
+        title={
+          kind === "equipment"
+            ? "Convert to stock / tool"
+            : kind === "stock"
+            ? "Convert to tool / equipment"
+            : "Convert to equipment / stock"
+        }
         variant="secondary"
         disabled={disabled}
         onPress={() => {
@@ -194,8 +200,9 @@ export function InventoryConversion({
           <>
             <H3>Conversion recorded</H3>
             <Body>
-              Original history is retained and linked. Each equipment unit has its own identity and
-              needs an inspection before issue.
+              Original history is retained and linked.
+              {targetKind === "equipment" &&
+                " Each equipment unit needs an inspection before issue."}
             </Body>
             {result.map((target) => (
               <Button
@@ -235,13 +242,14 @@ export function InventoryConversion({
               </Body>
               {preview.targets.map((target) => (
                 <Body key={target.id}>
-                  {target.code} · {target.name}{target.serial_number && ` · S/N ${target.serial_number}`}
+                  {target.code} · {target.name}
+                  {target.serial_number && ` · S/N ${target.serial_number}`}
                 </Body>
               ))}
               <Body>{reason}</Body>
               <Body>
                 Source quantities decrease and destination quantities increase together. The
-                original history remains linked. Active equipment loans must be returned first.
+                original history remains linked.
               </Body>
             </Card>
             <Button
@@ -298,25 +306,30 @@ export function InventoryConversion({
           </>
         ) : (
           <>
-            {kind === "equipment" && (
-              <ChipRow
-                testIDPrefix="conversion-target-kind"
-                value={targetKind}
-                onChange={(value) => {
-                  setTargetKind(value as Kind)
-                  setTargetId("")
-                  setExisting("new")
-                }}
-                options={[
-                  { value: "stock", label: "Stock" },
-                  { value: "tool", label: "Tool" },
-                ]}
-              />
-            )}
+            <Label>Convert to</Label>
+            <ChipRow
+              testIDPrefix="conversion-target-kind"
+              value={targetKind}
+              onChange={(value) => {
+                setTargetKind(value as Kind)
+                setTargetId("")
+                setCode("")
+                setExisting("new")
+              }}
+              options={[
+                { value: "stock", label: "Stock" },
+                { value: "tool", label: "Tool" },
+                { value: "equipment", label: "Equipment" },
+              ].filter((option) => option.value !== kind)}
+            />
             {kind !== "equipment" && (
               <>
                 <Field
-                  label="Quantity to convert · one equipment record per unit"
+                  label={
+                    targetKind === "equipment"
+                      ? "Quantity to convert · one equipment record per unit"
+                      : "Quantity to convert"
+                  }
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="number-pad"
@@ -431,7 +444,9 @@ export function InventoryConversion({
                     <Button
                       key={row.id || row.tool_id}
                       variant="ghost"
-                      title={`${targetId === (row.id || row.tool_id) ? "✓ " : ""}${row.name} · ${row.code || row.sku}`}
+                      title={`${targetId === (row.id || row.tool_id) ? "✓ " : ""}${row.name} · ${
+                        row.code || row.sku
+                      }`}
                       onPress={() => {
                         setTargetId(row.id || row.tool_id)
                         setName(row.name.slice(0, 160))
@@ -459,8 +474,9 @@ export function InventoryConversion({
                   autoCapitalize="characters"
                 />
                 <Body>
-                  Leave the code blank to suggest an unused code. Multiple equipment units receive
-                  separate Kit IDs and generated serial numbers.
+                  Leave the code blank to suggest an unused code.
+                  {targetKind === "equipment" &&
+                    " Each unit receives a separate Kit ID and serial number."}
                 </Body>
               </>
             )}

@@ -1,18 +1,25 @@
-import { useState } from "react"
-import { RecordTable } from "feature/equipment/component/record-table"
+import { Sort, sortRows } from "component/table/sort"
 import { SortControl } from "component/table/sort-control"
-import { sortRows, Sort } from "component/table/sort"
-import { View, useWindowDimensions } from "react-native"
-import { useRouter } from "expo-router"
-import { Body, IconButton, Button, Field, H3, Label } from "component/ui"
+import { Body, Button, Field, H3, IconButton, Label } from "component/ui"
 import { spacing } from "design/theme"
+import { useRouter } from "expo-router"
+import { QuickSignOut } from "feature/equipment/component/quick-signout"
+import { RecordTable } from "feature/equipment/component/record-table"
+import { useState } from "react"
+import { View, useWindowDimensions } from "react-native"
 import { PATH } from "route/path"
 export type AllocatedAsset = {
   id: string
   code: string
   name: string
   serial_number?: string | null
-  allocation?: { tenure?: string; until?: string | null }
+  allocation?: {
+    kind: string
+    label?: string
+    rig_id?: string
+    tenure?: string
+    until?: string | null
+  }
 }
 export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
   const router = useRouter()
@@ -23,8 +30,8 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
     key === "tenure"
       ? asset.allocation?.tenure || "Permanent"
       : key === "until"
-        ? asset.allocation?.until
-        : asset[key as "name" | "code" | "serial_number"]
+      ? asset.allocation?.until
+      : asset[key as "name" | "code" | "serial_number"]
   const items = sortRows(
     assets.filter((asset) =>
       `${asset.name} ${asset.code} ${asset.serial_number || ""}`
@@ -111,11 +118,17 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
             },
             {
               label: "Action",
-              width: 76,
+              width: 112,
               render: (asset) => (
-                <IconButton compact icon="eye-outline" label="View equipment"
-                  onPress={() => open(asset)}
-                />
+                <View style={{ flexDirection: "row", gap: spacing.xs }}>
+                  <IconButton
+                    compact
+                    icon="eye-outline"
+                    label="View equipment"
+                    onPress={() => open(asset)}
+                  />
+                  <QuickSignOut asset={asset} compact />
+                </View>
               ),
             },
           ]}
@@ -130,6 +143,7 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
             </Label>
             <Body>Serial: {asset.serial_number || "Not recorded"}</Body>
             {!!asset.allocation?.until && <Label>Until {asset.allocation.until}</Label>}
+            <QuickSignOut asset={asset} />
             <Button
               title="View equipment"
               variant="ghost"

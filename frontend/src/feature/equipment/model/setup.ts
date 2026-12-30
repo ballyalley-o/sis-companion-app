@@ -28,6 +28,7 @@ export type KitDraft = {
   quantity_mode?: QuantityMode
   measurement_value?: string
   measurement_unit?: LengthUnit
+  register_state?: "present" | "unchecked"
   missing_quantity?: string
   missing_note?: string
 }
@@ -42,6 +43,7 @@ export type KitContent = Measurement & {
   stock_issued_quantity?: number
   name: string
   quantity: number
+  register_state?: "present" | "unchecked"
   missing_quantity?: number
   missing_note?: string
 }
@@ -65,6 +67,7 @@ export function kitDraft(e: { kit_items?: KitContent[]; kit_contents?: string[] 
         item.quantity_mode === "measurement" || item.measurement_value != null
           ? item.measurement_unit
           : undefined,
+      register_state: item.register_state,
       missing_quantity: String(item.missing_quantity || 0),
       missing_note: item.missing_note || "",
     })
@@ -96,6 +99,7 @@ export const validKit = (items: KitDraft[]) =>
 export const kitPayload = (items: KitDraft[]) =>
   items.map((item) => ({
     name: item.name.trim(),
+    ...(item.register_state ? { register_state: item.register_state } : {}),
     ...(item.tool_id ? { tool_id: item.tool_id } : {}),
     ...(item.equipment_id ? { equipment_id: item.equipment_id } : {}),
     ...(item.stock_product_id

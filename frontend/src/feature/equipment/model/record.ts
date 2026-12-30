@@ -10,6 +10,12 @@ export type RecordRow = {
   name?: string
   kit_missing_total?: number
   kit_incomplete?: boolean
+  kit_highlights?: {
+    name: string
+    state: "present" | "unchecked" | "missing"
+    quantity: number
+    unit?: string | null
+  }[]
   nicknames?: string[]
   nickname?: string
   serial_number?: string

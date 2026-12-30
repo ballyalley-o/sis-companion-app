@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.37.22",
+    "date": "2026-12-30",
+    "title": "Kit contents at a glance",
+    "notes": ["Highlight selected kit contents as present, unchecked or missing in the equipment register. Search by content name. Equipment details now show ownership once."]
+  },
+  {
+    "version": "1.37.21",
+    "date": "2026-12-30",
+    "title": "Inventory conversion and rig sign-out",
+    "notes": ["Admins can convert directly between Stock, Tool and Equipment and quick sign out permanently allocated equipment from a rig account.", "Duplicate equipment suggests the next Legion ID. The V71 / R23 import shortcut has been removed. Saved drafts remain available."]
+  },
+  {
     "version": "1.37.20",
     "date": "2026-12-30",
     "title": "Asset labels and catalogue maintenance",

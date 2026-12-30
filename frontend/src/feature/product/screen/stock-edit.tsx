@@ -102,7 +102,6 @@ export function StockEditScreen(props: ProductFormProps) {
             drafts={model.drafts}
             current={model.selectedDraft}
             busy={busy || model.draftBusy}
-            onImport={model.importDrafts}
             onSave={model.saveDraft}
             onResume={model.resumeDraft}
           >

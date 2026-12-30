@@ -98,7 +98,6 @@ export function EquipmentCreate({
           drafts={model.drafts}
           current={model.selectedDraft}
           busy={!canClose || model.locationPending || model.draftBusy}
-          onImport={model.importDrafts}
           onSave={model.saveDraft}
           onResume={model.resumeDraft}
         >

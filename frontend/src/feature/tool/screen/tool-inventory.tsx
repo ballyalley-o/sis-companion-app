@@ -26,7 +26,6 @@ import { useLocalSearchParams } from "expo-router"
 import { ConversionHistory } from "feature/conversion/component/conversion-history"
 import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
 import { DraftControls, useCatalogueDraft } from "feature/draft/catalogue"
-import { v71Drafts } from "feature/draft/v71"
 import { RigToolInventory } from "feature/rig/component/rig-tool-inventory"
 import { rigLabel } from "feature/rig/model/label"
 import { PackingCatalogue } from "feature/tool/component/packing-catalogue"
@@ -143,26 +142,6 @@ export function ToolInventoryScreen() {
     ref: editor?.ref,
   }
   const saved = useCatalogueDraft<typeof snapshot>("tool", warehouse)
-  const importDrafts =
-    warehouse === "QLD"
-      ? () =>
-          saved.addBatch(
-            v71Drafts("tool", (name) => ({
-              name,
-              code: "",
-              unit: "ea",
-              minimum: "0",
-              kind: "tool",
-              category: "",
-              codeFamily: "general",
-              aliases: [],
-              bin: "",
-              quantity: "0",
-              note: "",
-              ref: randomUUID(),
-            }))
-          )
-      : undefined
   const resumeDraft = (id: string) => {
     const value = saved.load(id)
     if (!value) return
@@ -628,7 +607,6 @@ export function ToolInventoryScreen() {
                       drafts={saved.drafts}
                       current={saved.current}
                       busy={busy || !saved.ready || saved.writing}
-                      onImport={importDrafts}
                       onSave={(separate) => void saved.save(snapshot, name, separate)}
                       onResume={resumeDraft}
                     >

@@ -140,7 +140,6 @@ export function DraftControls({
   busy,
   onSave,
   onResume,
-  onImport,
 }: {
   children: React.ReactNode
   heading: string
@@ -155,7 +154,6 @@ export function DraftControls({
   busy?: boolean
   onSave: (separate?: boolean) => void
   onResume: (id: string) => void
-  onImport?: () => void
 }) {
   const [width, setWidth] = useState(0)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -308,16 +306,6 @@ export function DraftControls({
                       setPending(null)
                       setDeleting(current.id)
                     }}
-                  />
-                )}
-                {onImport && (
-                  <IconButton
-                    compact={wide}
-                    icon="file-import-outline"
-                    testID="import-drafts"
-                    label="Add V71 / R23 drafts"
-                    disabled={busy}
-                    onPress={onImport}
                   />
                 )}
                 {current && (

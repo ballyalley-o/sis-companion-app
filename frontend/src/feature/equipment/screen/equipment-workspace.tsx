@@ -1,3 +1,4 @@
+import { KitHighlight } from "feature/equipment/component/kit-highlight"
 import { useQueryClient } from "@tanstack/react-query"
 import { TabStrip } from "component/tab-strip"
 import {
@@ -165,6 +166,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           {column.value(row)}
         </Body>
         {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
+        {column.label === "Equipment Name" && <KitHighlight row={row} />}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
@@ -368,7 +370,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             <Field
               accessibilityLabel="Find equipment"
               placeholder={
-                view === "handover" ? "Kit, holder or rig" : "Kit ID, name, nickname or serial no."
+                view === "handover" ? "Kit, holder or rig" : "Kit ID, name, nickname, content or serial no."
               }
               value={search}
               onChangeText={(value) => {
@@ -496,7 +498,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                   (
                     {
                       "Kit ID": 112,
-                      "Equipment Name": 204,
+                      "Equipment Name": 264,
                       Notes: 300,
                       "Serial no.": 145,
                       Identifier: 96,
@@ -570,6 +572,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                       <View style={{ gap: 4 }}>
                         <CurrentOwner asset={row} compact />
                         <NicknameChip equipment={row} />
+                        {view === "registry" && <KitHighlight row={row} />}
                         <Body style={{ fontSize: 12 }}>
                           Serial: {row.serial_number || "Not recorded"}
                         </Body>

@@ -1,4 +1,3 @@
-import { v71Drafts } from "feature/draft/v71"
 import { useCatalogueDraft } from "feature/draft/catalogue"
 import { useState } from "react"
 import { kitDraft, equipmentProfile, validKit, type KitDraft } from "feature/equipment/model/setup"
@@ -27,10 +26,6 @@ export function useEquipmentCreate(
   const saved = useCatalogueDraft<{ draft: typeof draft; photos: string[]; nicknames: string[]; contents: KitDraft[] }>("equipment", warehouse)
   const snapshot = { draft, photos: referencePhotos, nicknames, contents }
   const saveDraft = (separate?: boolean) => saved.save(snapshot, draft.name || "", separate)
-  const importDrafts = warehouse === "QLD" ? () => saved.addBatch(v71Drafts("equipment", name => ({
-    draft: { name, warehouse_id: "QLD" },
-    photos: [], nicknames: [], contents: [],
-  }))) : undefined
   const resumeDraft = (id: string) => {
     const value = saved.load(id)
     if (!value) return
@@ -110,7 +105,6 @@ export function useEquipmentCreate(
     drafts: saved.drafts,
     selectedDraft: saved.current,
     draftBusy: !saved.ready || saved.writing,
-    importDrafts,
     saveDraft,
     resumeDraft,
     duplicate,

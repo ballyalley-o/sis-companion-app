@@ -1,14 +1,17 @@
-import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { Body, Button, Card, Field, H3, Sheet, useToast } from "component/ui"
-import { useAuth } from "state/auth"
-import { api, uid } from "lib/api"
+import { Body, Button, Card, Field, H3, IconButton, Sheet, useToast } from "component/ui"
 import { useRouter } from "expo-router"
+import { api, uid } from "lib/api"
+import { useState } from "react"
 import { PATH } from "route/path"
+import { useAuth } from "state/auth"
 
 type Asset = {
   id: string
   status?: string
+  code?: string
+  registry_status?: string
+  stock_operation_id?: string
   asset_status?: string
   current_loan_id?: string
   allocation_version?: number
@@ -16,10 +19,12 @@ type Asset = {
 }
 export function QuickSignOut({
   asset,
+  compact = false,
   suggested = false,
   onDismiss,
 }: {
   asset: Asset
+  compact?: boolean
   suggested?: boolean
   onDismiss?: () => void
 }) {
@@ -34,8 +39,10 @@ export function QuickSignOut({
   const eligible =
     asset.status === "available" &&
     !asset.current_loan_id &&
+    !asset.stock_operation_id &&
+    (asset.registry_status || "Available") === "Available" &&
     asset.allocation?.kind === "rig" &&
-    asset.allocation.tenure !== "temporary" &&
+    (asset.allocation.tenure || "permanent") === "permanent" &&
     (asset.asset_status || "Active") === "Active"
   if (!eligible) return null
   const start = () => {
@@ -66,73 +73,84 @@ export function QuickSignOut({
           <Button title="Not now" variant="ghost" onPress={() => onDismiss?.()} />
         </Card>
       )}
-      {!suggested && user?.role === "admin" && (
-        <Button title="Quick sign-out to allocated rig" variant="secondary" onPress={start} />
-      )}
-      <Sheet
-        visible={open}
-        onClose={() => {
-          if (!busy) setOpen(false)
-        }}
-      >
-        <H3>Confirm admin sign-out</H3>
-        <Body>Allocated rig: {asset.allocation?.label}. The rig cannot be changed here.</Body>
-        <Body>
-          Indefinite return date. No collector signature will be obtained. Equipment condition, kit
-          contents and missing items will be recorded as not checked / to be determined. This does
-          not issue any product stock.
-        </Body>
-        <Field
-          testID="quick-signout-reason"
-          label="Reason for unchecked custody confirmation"
-          value={reason}
-          onChangeText={setReason}
-          editable={!busy}
-          maxLength={1000}
-          multiline
-        />
-        <Button
-          title="Confirm unchecked sign-out"
-          disabled={busy || reason.trim().length < 3}
-          loading={busy}
-          onPress={async () => {
-            if (busy || reason.trim().length < 3) return
-            setBusy(true)
-            try {
-              const result = await api<{ status: string }>(
-                `/equipment/${asset.id}/quick-checkout`,
-                {
-                  method: "POST",
-                  body: {
-                    expected_allocation_version: asset.allocation_version || 0,
-                    reason: reason.trim(),
-                    confirm_unchecked: true,
-                    client_ref: reference,
-                  },
-                },
-              )
-              await query.invalidateQueries()
-              setOpen(false)
-              onDismiss?.()
-              toast(
-                result.status === "out"
-                  ? "Signed out to allocated rig · condition not checked"
-                  : "The original sign-out was already recorded and returned",
-              )
-            } catch (error) {
-              toast(
-                error instanceof Error
-                  ? error.message
-                  : "Could not confirm sign-out; retry the same submission",
-                "error",
-              )
-            } finally {
-              setBusy(false)
-            }
+      {!suggested &&
+        user?.role === "admin" &&
+        (compact ? (
+          <IconButton
+            compact
+            icon="account-arrow-right"
+            label="Quick sign-out to allocated rig"
+            onPress={start}
+          />
+        ) : (
+          <Button title="Quick sign-out to allocated rig" variant="secondary" onPress={start} />
+        ))}
+      {open && (
+        <Sheet
+          visible={open}
+          onClose={() => {
+            if (!busy) setOpen(false)
           }}
-        />
-        <Button title="Cancel" variant="ghost" disabled={busy} onPress={() => setOpen(false)} />
-      </Sheet>
+        >
+          <H3>Confirm admin sign-out{asset.code ? " · " + asset.code : ""}</H3>
+          <Body>Allocated rig: {asset.allocation?.label}. The rig cannot be changed here.</Body>
+          <Body>
+            Indefinite return date. No collector signature will be obtained. Equipment condition,
+            kit contents and missing items will be recorded as not checked / to be determined. This
+            does not issue any product stock.
+          </Body>
+          <Field
+            testID="quick-signout-reason"
+            label="Reason for unchecked custody confirmation"
+            value={reason}
+            onChangeText={setReason}
+            editable={!busy}
+            maxLength={1000}
+            multiline
+          />
+          <Button
+            title="Confirm unchecked sign-out"
+            disabled={busy || reason.trim().length < 3}
+            loading={busy}
+            onPress={async () => {
+              if (busy || reason.trim().length < 3) return
+              setBusy(true)
+              try {
+                const result = await api<{ status: string }>(
+                  `/equipment/${asset.id}/quick-checkout`,
+                  {
+                    method: "POST",
+                    body: {
+                      expected_allocation_version: asset.allocation_version || 0,
+                      reason: reason.trim(),
+                      confirm_unchecked: true,
+                      client_ref: reference,
+                    },
+                  },
+                )
+                await query.invalidateQueries()
+                setOpen(false)
+                onDismiss?.()
+                toast(
+                  result.status === "out"
+                    ? "Signed out to allocated rig · condition not checked"
+                    : "The original sign-out was already recorded and returned",
+                )
+              } catch (error) {
+                toast(
+                  error instanceof Error
+                    ? error.message
+                    : "Could not confirm sign-out; retry the same submission",
+                  "error",
+                )
+              } finally {
+                setBusy(false)
+              }
+            }}
+          />
+          <Button title="Cancel" variant="ghost" disabled={busy} onPress={() => setOpen(false)} />
+        </Sheet>
+      )}
     </>
   )
 }

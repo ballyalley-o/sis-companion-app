@@ -9,7 +9,7 @@ export function KitEditor({
   items,
   onChange,
   warehouse,
-  parentId,
+  parentId
 }: {
   parentId?: string
   warehouse?: string
@@ -35,7 +35,7 @@ export function KitEditor({
               gap: spacing.sm,
               paddingVertical: spacing.sm,
               borderBottomWidth: 1,
-              borderBottomColor: colors.border,
+              borderBottomColor: colors.border
             }}
           >
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -48,6 +48,11 @@ export function KitEditor({
                     Number(item.quantity)
                   )}
                 </Body>
+                {item.register_state && !Number(item.missing_quantity) && (
+                  <Body>
+                    Register · {item.register_state === "present" ? "Present" : "Unchecked"}
+                  </Body>
+                )}
                 {!!Number(item.missing_quantity) && (
                   <Body>
                     Missing: {item.missing_quantity}{" "}
@@ -82,7 +87,7 @@ export function KitEditor({
                 value={item.quantity_mode || "quantity"}
                 options={[
                   { value: "quantity", label: "Quantity" },
-                  { value: "measurement", label: "Measurement" },
+                  { value: "measurement", label: "Measurement" }
                 ]}
                 onChange={(mode) =>
                   onChange(
@@ -94,7 +99,7 @@ export function KitEditor({
                             quantity: mode === "quantity" ? "1" : "",
                             measurement_unit: mode === "measurement" ? "m" : undefined,
                             measurement_value: undefined,
-                            missing_quantity: "0",
+                            missing_quantity: "0"
                           }
                         : value
                     )
@@ -142,9 +147,10 @@ export function KitEditor({
                       i === index
                         ? {
                             ...value,
+                            register_state: "unchecked",
                             missing_quantity:
                               (item.missing_quantity ?? "0") !== "0" ? "0" : item.quantity,
-                            missing_note: value.missing_note || "",
+                            missing_note: value.missing_note || ""
                           }
                         : value
                     )
@@ -175,9 +181,37 @@ export function KitEditor({
                 }
                 options={LENGTH_UNIT.map((unit) => ({
                   value: unit,
-                  label: unit === "in" ? "in (inch)" : unit,
+                  label: unit === "in" ? "in (inch)" : unit
                 }))}
               />
+            )}
+            {!Number(item.missing_quantity) && (
+              <>
+                <Body>Show on equipment register</Body>
+                <ChipRow
+                  testIDPrefix={`kit-register-${index}`}
+                  inset={0}
+                  value={item.register_state || "hidden"}
+                  options={[
+                    { value: "hidden", label: "Checklist only" },
+                    { value: "present", label: "Present" },
+                    { value: "unchecked", label: "Unchecked" }
+                  ]}
+                  onChange={(state) =>
+                    onChange(
+                      items.map((value, i) =>
+                        i === index
+                          ? {
+                              ...value,
+                              register_state:
+                                state === "present" || state === "unchecked" ? state : undefined
+                            }
+                          : value
+                      )
+                    )
+                  }
+                />
+              </>
             )}
             {(item.missing_quantity ?? "0") !== "0" && (
               <View style={{ gap: spacing.sm }}>
