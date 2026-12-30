@@ -27,8 +27,8 @@ class ConversionIn(BaseModel):
 
     @model_validator(mode='after')
     def directions(self):
-        if self.source_kind == self.target_kind or 'equipment' not in (self.source_kind, self.target_kind):
-            raise ValueError('Convert stock or tool to equipment, or equipment to stock or tool')
+        if self.source_kind == self.target_kind:
+            raise ValueError('Select a different destination inventory')
         if self.source_kind == 'equipment' and self.quantity != 1:
             raise ValueError('Each equipment record represents one unit')
         if self.target_kind == 'equipment' and self.target_id:

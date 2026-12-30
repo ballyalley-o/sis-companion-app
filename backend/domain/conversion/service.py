@@ -60,7 +60,7 @@ class InventoryConversion:
             if source.get('current_loan_id') or source.get('status') == 'checked_out' or source.get('stock_operation_id') or await self.read('equipment_loans', {'equipment_id': source['id'], 'status': 'out'}, session):
                 raise HTTPException(409, 'Return the active loan and finish any stock issue before converting equipment')
         elif source.get('unit', 'ea').lower().strip() not in COUNT_UNITS:
-            raise HTTPException(422, 'Only whole countable units can become individually tracked equipment')
+            raise HTTPException(422, 'Only whole countable units can be converted')
         target_rig = await self.read('rigs', {'id': body.target_rig_id, 'warehouse_id': body.target_warehouse, 'active': {'$ne': False}}, session) if body.target_rig_id else None
         target_bin = await self.read('bins', {'id': body.target_bin_id, 'warehouse_id': body.target_warehouse, 'active': True}, session) if body.target_bin_id else None
         if not (target_rig or target_bin):
@@ -91,7 +91,7 @@ class InventoryConversion:
             remaining = body.quantity
             for coll, row, path, available in options:
                 if available and (not float(available).is_integer()):
-                    raise HTTPException(422, 'Correct fractional countable balances before converting to equipment')
+                    raise HTTPException(422, 'Correct fractional countable balances before converting')
                 take = min(remaining, available)
                 if take > 0:
                     debits.append({'collection': coll, 'key': row['_id'], 'path': path, 'take': take, 'before': row.get('qty') if path == 'qty' else available, 'reserved': row.get('transfer_reserved', 0)})
@@ -222,9 +222,9 @@ class InventoryConversion:
                         event = self.equipment_event(identity + ':' + str(index), number, item, body, at, user, 'Converted from ' + body.source_kind)
                         new_equipment.append({**common, 'code': code, 'equipment_type': body.equipment_type, 'category': body.equipment_type, 'make_model': source.get('make_model', ''), 'serial_number': serial, 'serial_source': 'internal', 'home_bin_id': body.target_bin_id or None, 'storage_location_text': 'Rig ' + plan['target_rig']['number'] if plan['target_rig'] else plan['target_bin']['code'], 'asset_status': 'Active', 'status': 'maintenance', 'registry_status': 'Needs inspection', 'maintenance_status': 'Not recorded', 'kit_contents': [], 'kit_items': [], 'reference_photos': [], 'current_loan_id': None, 'allocation': allocation, 'allocation_label': allocation['label'] if allocation else '', 'allocation_version': 1 if allocation else 0, 'registry_events': [event]})
                     elif body.target_kind == 'stock':
-                        await self.db.products.insert_one({**common, 'sku': item['code'], 'description': (source.get('notes', '') + ' Converted from ' + source.get('code', '') + '; original serial ' + source.get('serial_number', 'Not recorded') + '; previous status ' + source.get('registry_status', 'Not recorded'))[:2000], 'unit': 'ea', 'reorder_level': 0}, **kwargs)
+                        await self.db.products.insert_one({**common, 'sku': item['code'], 'description': ((source.get('notes') or '') + ' Converted from ' + source.get('code', '') + (f" · original serial {source.get('serial_number') or 'Not recorded'} · previous status {source.get('registry_status') or 'Not recorded'}" if body.source_kind == 'equipment' else ''))[:2000], 'unit': 'ea', 'reorder_level': 0}, **kwargs)
                     else:
-                        await self.db.tools.insert_one({'_id': item['code'], **common, 'code': item['code'], 'code_family': body.tool_family, 'unit': 'ea', 'kind': 'tool', 'category': body.equipment_type, 'aliases': [], 'minimum_quantity': 0}, **kwargs)
+                        await self.db.tools.insert_one({'_id': item['code'], **common, 'code': item['code'], 'code_family': body.tool_family, 'unit': 'ea', 'kind': 'tool', 'category': body.equipment_type if body.source_kind == 'equipment' else source.get('category') or '', 'aliases': [], 'minimum_quantity': 0}, **kwargs)
                 if body.target_kind != 'equipment':
                     await self.credit(body, plan, item, session)
                 if plan['target_existing']:
