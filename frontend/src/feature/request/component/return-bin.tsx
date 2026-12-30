@@ -89,6 +89,8 @@ export function ReturnBin({
                       bin_id: selected.id,
                       bin_code: selected.code,
                       avail: location?.qty || 0,
+                      used_qty: location?.used_qty,
+                      used_review: location?.used_review,
                     }
                   : item,
               ),

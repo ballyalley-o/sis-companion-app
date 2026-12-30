@@ -47,6 +47,8 @@ export type ProductRecord = {
     bin_code?: string
     warehouse_id?: string
     qty: number
+    used_qty?: number
+    used_review?: boolean
     available_qty?: number
     reserved_qty?: number
   }[]

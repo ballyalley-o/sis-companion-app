@@ -7,6 +7,8 @@ export type RequestLine = {
   bin_code: string
   qty: number
   avail: number
+  used_qty?: number
+  used_review?: boolean
 }
 export type RequestDraft = {
   lines: RequestLine[]

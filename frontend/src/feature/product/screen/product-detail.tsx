@@ -1,3 +1,4 @@
+import { UsedCount } from "feature/product/component/used-count"
 import { InventoryConversion } from "feature/conversion/component/inventory-conversion"
 import { ConversionHistory } from "feature/conversion/component/conversion-history"
 import { warehouseIds } from "config/warehouse"
@@ -152,6 +153,7 @@ export function ProductDetail({ id, wh, onClose, onVariant }: DetailProps) {
                       {l.qty} {p.unit}
                     </Body>
                   </Row>
+                  <UsedCount product={p.id} location={l} editable={isStaff(user) && mode.data?.provider === "internal"} />
                   <Button
                     testID={`product-map-${l.bin_code}`}
                     title="View on warehouse map"

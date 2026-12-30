@@ -66,7 +66,7 @@ export function stockLocation(product: StockProduct, warehouse: string) {
       .filter((bin) => !warehouse || !bin.warehouse_id || bin.warehouse_id === warehouse)
       .map(
         (bin) =>
-          `${!warehouse && bin.warehouse_id ? `${bin.warehouse_id} · ` : ""}${bin.bin_code || "Unlabelled bin"} (${bin.qty})`,
+          `${!warehouse && bin.warehouse_id ? `${bin.warehouse_id} · ` : ""}${bin.bin_code || "Unlabelled bin"} (${bin.qty}${bin.used_review ? " · recheck used count" : bin.used_qty ? ` · ${bin.used_qty} used` : ""})`,
       )
       .join(" · ") || "No bin assigned"
   )

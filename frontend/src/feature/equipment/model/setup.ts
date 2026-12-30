@@ -15,6 +15,8 @@ export const kitAmount = (item: Measurement, amount: number) =>
     ? `${amount} ${item.measurement_unit}`
     : `${amount}${measurementLabel(item)}`
 export type KitDraft = {
+  tool_id?: string
+  equipment_id?: string
   stock_product_id?: string
   stock_sku?: string
   stock_bin_id?: string
@@ -30,6 +32,8 @@ export type KitDraft = {
   missing_note?: string
 }
 export type KitContent = Measurement & {
+  tool_id?: string
+  equipment_id?: string
   stock_product_id?: string
   stock_sku?: string
   stock_bin_id?: string
@@ -45,6 +49,8 @@ export function kitDraft(e: { kit_items?: KitContent[]; kit_contents?: string[] 
   return (e.kit_items || (e.kit_contents || []).map((name) => ({ name, quantity: 1 }))).map(
     (item: KitContent) => ({
       name: item.name,
+      tool_id: item.tool_id,
+      equipment_id: item.equipment_id,
       stock_product_id: item.stock_product_id,
       stock_sku: item.stock_sku,
       stock_bin_id: item.stock_bin_id,
@@ -61,7 +67,7 @@ export function kitDraft(e: { kit_items?: KitContent[]; kit_contents?: string[] 
           : undefined,
       missing_quantity: String(item.missing_quantity || 0),
       missing_note: item.missing_note || "",
-    }),
+    })
   )
 }
 const amountValid = (text: string, measured: boolean, zero = false) =>
@@ -90,6 +96,8 @@ export const validKit = (items: KitDraft[]) =>
 export const kitPayload = (items: KitDraft[]) =>
   items.map((item) => ({
     name: item.name.trim(),
+    ...(item.tool_id ? { tool_id: item.tool_id } : {}),
+    ...(item.equipment_id ? { equipment_id: item.equipment_id } : {}),
     ...(item.stock_product_id
       ? { stock_product_id: item.stock_product_id, stock_sku: item.stock_sku || "" }
       : {}),
@@ -124,7 +132,7 @@ export function equipmentProfile(e: Record<string, any>) {
       Boolean(
         e.registration_number ||
           e.registration_expiry ||
-          /\b(vehicle|truck|trailer|ute)\b/i.test(text),
+          /\b(vehicle|truck|trailer|ute)\b/i.test(text)
       ),
     service:
       e.track_service ??
@@ -132,7 +140,7 @@ export function equipmentProfile(e: Record<string, any>) {
         e.last_serviced ||
           e.next_service_date ||
           e.maintenance_status ||
-          /\b(vehicle|truck|rig|compressor|vacuum|telehandler)\b/i.test(text),
+          /\b(vehicle|truck|rig|compressor|vacuum|telehandler)\b/i.test(text)
       ),
   }
 }

@@ -62,6 +62,7 @@ export function SelectedProductList({
                   </Label>
                   <Body>
                     {line.avail} {line.unit} on hand
+                    {line.used_review ? " · recheck used count" : line.used_qty ? ` · ${line.used_qty} used` : ""}
                     {approved > 0 && ` · ${approved} already approved`}
                   </Body>
                 </View>

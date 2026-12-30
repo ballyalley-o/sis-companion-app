@@ -23,12 +23,14 @@ export function KitChecklist({
   items,
   onChange,
   returning = false,
+  linked = false,
   emptyConfirmed,
   onEmptyConfirm,
 }: {
   items: KitItem[]
   onChange: (items: KitItem[]) => void
   returning?: boolean
+  linked?: boolean
   emptyConfirmed: boolean
   onEmptyConfirm: (checked: boolean) => void
 }) {
@@ -44,7 +46,7 @@ export function KitChecklist({
       </Body>
       {!items.length && (
         <Body>
-          No kit contents configured. Add any tools or accessories supplied with this equipment
+          {linked ? "Equipment is selected above." : "No kit contents configured."} Add any tools or accessories supplied with this equipment
           below.
         </Body>
       )}
@@ -189,7 +191,7 @@ export function KitChecklist({
             size={24}
             color={colors.onSurface}
           />
-          <Body>I confirm there are no separate kit contents to check.</Body>
+          <Body>I confirm there are no other contents to check.</Body>
         </Pressable>
       )}
       <Field
@@ -220,9 +222,11 @@ export function KitChecklist({
 export function KitCheckRecord({
   items,
   returning = false,
+  linked = false,
 }: {
   items?: KitItem[]
   returning?: boolean
+  linked?: boolean
 }) {
   if (!items?.length) return null
   return (

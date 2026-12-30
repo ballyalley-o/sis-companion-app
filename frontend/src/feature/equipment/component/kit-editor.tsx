@@ -1,15 +1,17 @@
+import { Body, Button, ChipRow, Field, H3, Row } from "component/ui"
+import { spacing, useTheme } from "design/theme"
+import { KitCataloguePicker } from "feature/equipment/component/kit-catalogue-picker"
+import { LENGTH_UNIT, kitAmount, validKit, type KitDraft } from "feature/equipment/model/setup"
 import { useState } from "react"
 import { View } from "react-native"
-import { Body, Button, Field, H3, Row, ChipRow } from "component/ui"
-import { KitStockPicker } from "feature/equipment/component/kit-stock-picker"
-import { spacing, useTheme } from "design/theme"
-import { LENGTH_UNIT, kitAmount, validKit, type KitDraft } from "feature/equipment/model/setup"
 
 export function KitEditor({
   items,
   onChange,
   warehouse,
+  parentId,
 }: {
+  parentId?: string
   warehouse?: string
   items: KitDraft[]
   onChange: (items: KitDraft[]) => void
@@ -43,7 +45,7 @@ export function KitEditor({
                 <Body>
                   {kitAmount(
                     { quantity_mode: item.quantity_mode, measurement_unit: item.measurement_unit },
-                    Number(item.quantity),
+                    Number(item.quantity)
                   )}
                 </Body>
                 {!!Number(item.missing_quantity) && (
@@ -74,35 +76,38 @@ export function KitEditor({
           </View>
         ) : (
           <View key={index} style={{ gap: spacing.sm }}>
-            <ChipRow
-              testIDPrefix={`kit-content-mode-${index}`}
-              value={item.quantity_mode || "quantity"}
-              options={[
-                { value: "quantity", label: "Quantity" },
-                { value: "measurement", label: "Measurement" },
-              ]}
-              onChange={(mode) =>
-                onChange(
-                  items.map((value, i) =>
-                    i === index
-                      ? {
-                          ...value,
-                          quantity_mode: mode as KitDraft["quantity_mode"],
-                          quantity: mode === "quantity" ? "1" : "",
-                          measurement_unit: mode === "measurement" ? "m" : undefined,
-                          measurement_value: undefined,
-                          missing_quantity: "0",
-                        }
-                      : value,
-                  ),
-                )
-              }
-            />
+            {!item.equipment_id && (
+              <ChipRow
+                testIDPrefix={`kit-content-mode-${index}`}
+                value={item.quantity_mode || "quantity"}
+                options={[
+                  { value: "quantity", label: "Quantity" },
+                  { value: "measurement", label: "Measurement" },
+                ]}
+                onChange={(mode) =>
+                  onChange(
+                    items.map((value, i) =>
+                      i === index
+                        ? {
+                            ...value,
+                            quantity_mode: mode as KitDraft["quantity_mode"],
+                            quantity: mode === "quantity" ? "1" : "",
+                            measurement_unit: mode === "measurement" ? "m" : undefined,
+                            measurement_value: undefined,
+                            missing_quantity: "0",
+                          }
+                        : value
+                    )
+                  )
+                }
+              />
+            )}
             <Row style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
               <View style={{ flex: 1, minWidth: 170 }}>
                 <Field
                   testID={`kit-content-name-${index}`}
                   label="Item"
+                  editable={!item.equipment_id && !item.tool_id}
                   value={item.name}
                   maxLength={160}
                   onChangeText={(name) =>
@@ -116,9 +121,10 @@ export function KitEditor({
                   label={item.quantity_mode === "measurement" ? "Amount" : "Quantity"}
                   keyboardType={item.quantity_mode === "measurement" ? "decimal-pad" : "number-pad"}
                   value={item.quantity}
+                  editable={!item.equipment_id}
                   onChangeText={(quantity) =>
                     onChange(
-                      items.map((value, i) => (i === index ? { ...value, quantity } : value)),
+                      items.map((value, i) => (i === index ? { ...value, quantity } : value))
                     )
                   }
                 />
@@ -140,8 +146,8 @@ export function KitEditor({
                               (item.missing_quantity ?? "0") !== "0" ? "0" : item.quantity,
                             missing_note: value.missing_note || "",
                           }
-                        : value,
-                    ),
+                        : value
+                    )
                   )
                 }
               />
@@ -163,8 +169,8 @@ export function KitEditor({
                     items.map((value, i) =>
                       i === index
                         ? { ...value, measurement_unit: unit as KitDraft["measurement_unit"] }
-                        : value,
-                    ),
+                        : value
+                    )
                   )
                 }
                 options={LENGTH_UNIT.map((unit) => ({
@@ -187,8 +193,8 @@ export function KitEditor({
                   onChangeText={(missing_quantity) =>
                     onChange(
                       items.map((value, i) =>
-                        i === index ? { ...value, missing_quantity } : value,
-                      ),
+                        i === index ? { ...value, missing_quantity } : value
+                      )
                     )
                   }
                 />
@@ -199,7 +205,7 @@ export function KitEditor({
                   maxLength={1000}
                   onChangeText={(missing_note) =>
                     onChange(
-                      items.map((value, i) => (i === index ? { ...value, missing_note } : value)),
+                      items.map((value, i) => (i === index ? { ...value, missing_note } : value))
                     )
                   }
                 />
@@ -212,31 +218,36 @@ export function KitEditor({
               onPress={() => setActive(null)}
             />
           </View>
-        ),
+        )
       )}
-      <KitStockPicker
+      <KitCataloguePicker
         warehouse={warehouse}
+        parentId={parentId}
         disabled={items.length >= 100 || active !== null}
-        onSelect={(product) => {
+        onSelect={(product, source) => {
+          const link =
+            source === "equipment"
+              ? { equipment_id: product.id }
+              : source === "tool"
+              ? { tool_id: product.id }
+              : { stock_product_id: product.id, stock_sku: product.sku }
+          const name =
+            source === "stock" ? product.name : `${product.sku} · ${product.name}`.slice(0, 160)
           if (
             items.some(
               (item) =>
-                item.stock_product_id === product.id ||
-                item.name.trim().toLowerCase() === product.name.trim().toLowerCase(),
+                item.name.trim().toLowerCase() === name.trim().toLowerCase() ||
+                (source === "equipment"
+                  ? item.equipment_id
+                  : source === "tool"
+                  ? item.tool_id
+                  : item.stock_product_id) === product.id
             )
           )
             return false
           setAdding(true)
           setActive(items.length)
-          onChange([
-            ...items,
-            {
-              name: product.name,
-              quantity: "1",
-              stock_product_id: product.id,
-              stock_sku: product.sku,
-            },
-          ])
+          onChange([...items, { name, quantity: "1", ...link }])
           return true
         }}
       />
