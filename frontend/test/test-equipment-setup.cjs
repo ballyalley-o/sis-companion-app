@@ -53,3 +53,15 @@ for (const register_state of ["present", "unchecked"]) {
   assert.equal(kitDraft({kit_items:saved})[0].register_state, register_state)
   assert.equal(saved[0].missing_quantity, undefined)
 }
+
+const { accessory } = require('./support/source.cjs').source('src/feature/equipment/model/accessory.ts')
+const accessoryInfo = (name, link = {}) => accessory({ name, state: 'unchecked', quantity: 1 }, [{ name, ...link }])
+assert.equal(accessoryInfo('Polyester wheeled bag').icon, 'bag-carry-on')
+assert.equal(accessoryInfo('Standard bag').icon, 'bag-personal-outline')
+assert.equal(accessoryInfo('Gazebo groundstakes kit').icon, 'nail')
+const hammer = accessoryInfo('PK-GEN-012 · Rubber hammer', {tool_id:'internal'})
+assert.equal(hammer.icon, 'hammer')
+assert.equal(hammer.name, 'Rubber hammer')
+assert.equal(hammer.detail, 'PK-GEN-012 · Unchecked · × 1')
+assert.equal(accessoryInfo('Cable', {stock_sku:'M007'}).detail, 'M007 · Unchecked · × 1')
+assert.equal(accessoryInfo('LGN112 · Ute', {equipment_id:'id'}).detail, 'LGN112 · Unchecked · × 1')
