@@ -1,3 +1,4 @@
+import { CatalogueSuggestion } from "component/catalogue-choice"
 import { useRef, useState, useCallback, useEffect }     from "react"
 import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets }                            from "react-native-safe-area-context"
@@ -369,6 +370,9 @@ export default function EquipmentDetail() {
             }}
           >
             <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
+              {canEdit && !editing && (
+                <Button title="Edit equipment" icon="pencil" disabled={busy} onPress={beginEdit} />
+              )}
               {isStaff(user) && !e.archived && (
                 <Button
                   testID="equipment-duplicate"
@@ -537,8 +541,7 @@ export default function EquipmentDetail() {
                     />
                   </Row>
                 )}
-                {canEdit &&
-                  (editing ? (
+                {canEdit && editing && (
                     <View style={{ gap: spacing.sm }}>
                       {(
                         [
@@ -566,8 +569,8 @@ export default function EquipmentDetail() {
                           ? DateField
                           : Field
                         return (
+                          <View key={key}>
                           <Input
-                            key={key}
                             label={label}
                             value={registry[key] || ""}
                             onChangeText={(value) =>
@@ -575,6 +578,8 @@ export default function EquipmentDetail() {
                             }
                             maxLength={key === "nickname" ? 80 : key === "last_serviced" ? 10 : 100}
                           />
+                          {key === "identifier" && <CatalogueSuggestion kind="identifier" value={registry.identifier || ""} onSelect={identifier => setRegistry(current => ({ ...current, identifier }))} />}
+                          </View>
                         )
                       })}
                       <TermEditor
@@ -769,14 +774,7 @@ export default function EquipmentDetail() {
                         />
                       </Row>
                     </View>
-                  ) : (
-                    <Button
-                      title="Edit equipment"
-                      icon="pencil"
-                      variant="ghost"
-                      onPress={beginEdit}
-                    />
-                  ))}
+                  )}
               </Card>
 
               <View
