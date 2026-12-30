@@ -175,3 +175,26 @@ class CheckoutStockTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.qty(),8)
         self.assertEqual(loan['status'],'out')
         self.assertEqual(await self.db.equipment_loans.count_documents({}),1)
+
+    async def test_review_reassign_and_delete(self):
+        router = APIRouter()
+        register_equipment_registry(router, self.db, lambda: self.user, lambda *_: lambda: self.user, AsyncMock(), server.iso, server.nid)
+        from catalogue_choice import ChoiceChange
+        route = {r.name: r.endpoint for r in router.routes}
+        await self.db.equipment.update_one({}, {"$set": {"category":"Cable reel", "equipment_type":"Cable reel","identifier":"Unit"}})
+        await self.db.tools.insert_one({"id":"t","category":"Misc","code":"T1","name":"Test"})
+        for kind, old, new in [("identifier","Unit","Set"),("tool_category","Misc","General"),("type","Cable reel","Air compressor")]:
+            preview = await route["impact"](kind, old, self.user)
+            self.assertEqual(preview["count"], 1)
+            change = ChoiceChange(name=old, action="delete", review=preview["review"])
+            with self.assertRaises(HTTPException):
+                await route["manage"](kind, change, self.user)
+            await route["manage"](kind, change.model_copy(update={"action":"reassign","replacement":new}), self.user)
+            with self.assertRaises(HTTPException):
+                await route["manage"](kind, change, self.user)
+            refreshed = await route["impact"](kind, old, self.user)
+            self.assertEqual(refreshed["count"], 0)
+            await route["manage"](kind, change.model_copy(update={"review":refreshed["review"]}), self.user)
+            values = await route["choices"](kind, self.user)
+            self.assertNotIn(old, values)
+            self.assertIn(new, values)

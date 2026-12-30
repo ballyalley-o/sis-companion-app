@@ -40,7 +40,9 @@ class DuplicateTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(draft['draft']['name'],'Packer kit 02')
         self.assertNotEqual(draft['draft']['serial_number'],self.source['serial_number'])
         self.assertEqual(resolve_serial(True,draft['draft']['serial_number'],draft['draft']['serial_reference_token'],'u',server.JWT_SECRET),draft['draft']['serial_number'])
-        for key in ('registration_number','identifier','last_serviced','next_service_date','current_loan_id','home_bin_id','reference_photos','allocation'):
+        self.assertEqual(draft['draft']['identifier'], 'OLD')
+        self.assertEqual(draft['draft']['legion_id'], 'OLD')
+        for key in ('registration_number','last_serviced','next_service_date','current_loan_id','home_bin_id','reference_photos','allocation'):
             self.assertNotIn(key,draft['draft'])
         self.assertNotIn('missing_quantity',draft['kit_items'][0])
         self.assertNotIn('stock_issued_quantity',draft['kit_items'][0])

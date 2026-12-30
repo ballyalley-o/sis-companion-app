@@ -47,6 +47,14 @@ class ConversionTest(unittest.IsolatedAsyncioTestCase):
         preview = await self.service.preview(body, self.user)
         return await self.service.commit(body.model_copy(update={'preview_hash': preview['preview_hash'], 'confirm': True}), self.user)
 
+    async def test_numbered_gazebo(self):
+        result = await self.convert(self.body(quantity=3, name="Portable 3X3m Gazebo Kit 01", code="PGAZ3X3M01"))
+        for number, item in enumerate(result["targets"], 1):
+            saved = await self.db.equipment.find_one({"id": item["id"]})
+            self.assertEqual(saved["name"], f"Portable 3X3m Gazebo Kit {number:02d}")
+            self.assertEqual(saved["code"], f"PGAZ3X3M{number:02d}")
+            self.assertEqual(saved["serial_number"], item["serial_number"])
+
     async def test_stock_to_individual_equipment_is_atomic_and_preserves_history(self):
         result = await self.convert(self.body(quantity=3))
         self.assertEqual((await self.db.stock.find_one({'id': 'stock'}))['qty'], 7)

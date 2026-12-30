@@ -23,7 +23,7 @@ class IdentityGenerationTest(unittest.IsolatedAsyncioTestCase):
         db = SimpleNamespace(tools=SimpleNamespace(find=lambda *args:SimpleNamespace(to_list=AsyncMock(return_value=rows))))
         self.assertEqual((await generate_tool_code(db,'sonic'))['code'],'PK-SNC-012')
         self.assertEqual((await generate_tool_code(db,'geotech'))['code'],'PK-GEO-100')
-        self.assertEqual((await generate_tool_code(db,'general'))['code'],'TL-006')
+        self.assertEqual((await generate_tool_code(db,'general'))['code'],'PK-GEN-006')
 
     async def test_empty_tool_family_starts_from_one(self):
         db = SimpleNamespace(tools=SimpleNamespace(find=lambda *args:SimpleNamespace(to_list=AsyncMock(return_value=[]))))
