@@ -14,7 +14,6 @@ import { ConversionHistory }                            from "feature/conversion
 import { HandoverLink }                                 from "feature/equipment/component/handover-link"
 import { RecordTable }                                  from "feature/equipment/component/record-table"
 import { EquipmentLabelMenu }                           from "feature/equipment/component/equipment-label-menu"
-import { CurrentOwner }                                 from "feature/equipment/component/current-owner"
 import { EquipmentCreate }                              from "feature/equipment/component/equipment-create"
 import { useEquipmentCreate }                           from "feature/equipment/hook/use-equipment-create"
 import { EquipmentAllocation }                          from "feature/equipment/component/equipment-allocation"
@@ -483,7 +482,6 @@ export default function EquipmentDetail() {
               status={displayedStatus}
               qr={qr.data?.data_uri}
             />
-            <CurrentOwner asset={e} />
             <EquipmentAllocation asset={e} />
             {!e.archived && (
               <InventoryConversion
@@ -831,6 +829,7 @@ export default function EquipmentDetail() {
                         quantity_mode?: "quantity" | "measurement"
                         measurement_value?: number
                         measurement_unit?: "m" | "cm" | "mm" | "in" | "ft"
+                        register_state?: "present" | "unchecked"
                         missing_quantity?: number
                         missing_note?: string
                       }) => (
@@ -838,6 +837,7 @@ export default function EquipmentDetail() {
                           • {item.name}
                           {" — "}
                           {kitAmount(item, item.quantity)}
+                          {!item.missing_quantity && item.register_state === "unchecked" && " · Unchecked"}
                           {item.missing_quantity
                             ? ` — ${kitAmount(item, item.missing_quantity)} missing: ${item.missing_note || "Review required"}`
                             : ""}

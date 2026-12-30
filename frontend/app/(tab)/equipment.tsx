@@ -1,3 +1,4 @@
+import { KitHighlight } from "feature/equipment/component/kit-highlight"
 import { CurrentOwner } from "feature/equipment/component/current-owner"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { HelpLink } from "component/help-link"
@@ -143,6 +144,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                       <Body>Serial: {e.serial_number || "Not recorded"}</Body>
                       <CurrentOwner asset={e} compact />
                       <NicknameChip equipment={e} />
+                      <KitHighlight row={e} />
                       {e.current_loan && (
                         <Body style={{ fontSize: 13 }}>
                           {e.current_loan.driller_name} · {e.current_loan.rig_number} · due{" "}
@@ -202,6 +204,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                   <Body style={{ fontSize: 12 }}>Serial: {e.serial_number || "Not recorded"}</Body>
                   <CurrentOwner asset={e} compact />
                   <NicknameChip equipment={e} />
+                  <KitHighlight row={e} />
                   <View style={{ alignItems: "flex-start" }}>
                     <StatusPill
                       status={e.overdue ? "overdue" : e.status}
