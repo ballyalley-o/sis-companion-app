@@ -280,7 +280,7 @@ Enter the product name, then select **Generate SKU**. A product such as 50mm PVC
 
 ### Convert an item between inventory modules
 
-Administrators can select **Convert to equipment** from product details or Edit tool. Select a source warehouse/bin or rig, a whole quantity (maximum 50), and a destination. Every selected unit becomes a separate equipment record with its own Kit ID and generated serial number. New equipment starts **Needs inspection**; conversion does not claim that it was inspected or signed out. For established Legion asset categories, enter a confirmed first Kit ID; category numbering cannot overflow.
+Administrators can choose **Convert to tool / equipment** from product details or **Convert to equipment / stock** from Edit tool. For direct Stock ↔ Tool conversions, choose a new or existing destination item. The app deducts the selected quantity at the source, credits it at the destination and links both movement histories. Select a source warehouse/bin or rig, a whole quantity (maximum 50), and a destination. When converting to equipment, every selected unit becomes a separate equipment record with its own Kit ID and generated serial number. New equipment starts **Needs inspection**; conversion does not claim that it was inspected or signed out. For established Legion asset categories, enter a confirmed first Kit ID; category numbering cannot overflow.
 
 From equipment details, **Convert to stock / tool** lets you create a new catalogue entry or choose an existing one. Choose a warehouse/bin for on-hand quantity, or a rig for that rig's consumable/tool holding. Rig quantities do not also increase warehouse stock. Return any active equipment loan first. Enter a reason, review the source/destination/identities and confirm. No conversion takes place during preview. Reserved quantities cannot be converted.
 
@@ -310,8 +310,6 @@ Open **More → Warehouse tools → Export Excel workbook**. Select a warehouse 
 ## Save a catalogue draft
 
 Open Add equipment, Add tool or Add product and starting stock. Enter the details and select the disk icon on the right to save. Select a numbered draft tab on the left to resume it. Use the arrows to browse more drafts. On narrow screens the tabs appear above the form. Choose **New +** for a blank form. To remove one saved draft, select its tab, choose the trash icon and confirm **Delete draft**. This discards unsaved edits to that draft and leaves inventory unchanged. The disk updates that draft. Use the copy icon to save a separate draft. Drafts are saved for the current account and warehouse on this device.
-
-For QLD, choose the import icon **Add V71 / R23 drafts** in each form. The selected draft shows the recorded rig count. Check the specification, assign a code or asset ID, and verify any quantity before creating a record. The stocktake counts belong to the rig and the draft starts with zero warehouse opening stock.
 
 ## Mark used stock in one bin
 

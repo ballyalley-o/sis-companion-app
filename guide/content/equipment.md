@@ -290,7 +290,7 @@ Earlier recorded stock movements and any saved source snapshots are retained. Th
 
 Open the equipment and choose **Duplicate equipment**. The new draft increments the visible Kit ID and name, preserving numeric padding where present. For example, PKRTUK01 / Packer kit 01 becomes PKRTUK02 / Packer kit 02. Names or IDs without a trailing number receive a 2 suffix. Occupied IDs and names, including archived ones, are skipped. Legion category prefixes stay unchanged; the app stops if that category has no remaining two-digit asset numbers.
 
-Review the generated serial in Serial no., then choose **Create duplicate equipment**. Generate creates an internal SIS reference, not a manufacturer VIN. Type, make/model, home warehouse, nicknames and checklist definitions carry over. Review the copied identifier and Legion ID. For a numbered LGN asset, the Legion ID follows the new Kit ID. Upload the new unit’s photos and enter its own location, registration and service details as needed. Loans, signatures, allocations, rig-account relationships, previous missing-content records and historical stock issues are not copied.
+Review the generated serial in Serial no., then choose **Create duplicate equipment**. Generate creates an internal SIS reference, not a manufacturer VIN. Type, make/model, home warehouse, nicknames and checklist definitions carry over. Review the copied identifier and the next suggested Legion ID. Numbered Legion IDs increment with the draft, preserving leading zeroes and skipping occupied IDs. For an LGN Kit ID without a separate Legion number, the new Legion ID follows the new Kit ID. Upload the new unit’s photos and enter its own location, registration and service details as needed. Loans, signatures, allocations, rig-account relationships, previous missing-content records and historical stock issues are not copied.
 
 A preview does not save anything. Saving creates a separate internal record and QR destination and leaves the source untouched. It does not deduct stock. If another user takes the suggested Kit ID before saving, change the Kit ID or reopen Duplicate equipment to get the next available suggestion.
 
@@ -353,7 +353,7 @@ The equipment's handover section is a compact table. Hover or keyboard-focus its
 
 ### Convert an item between inventory modules
 
-Administrators can select **Convert to equipment** from product details or Edit tool. Select a source warehouse/bin or rig, a whole quantity (maximum 50), and a destination. Every selected unit becomes a separate equipment record with its own Kit ID and generated serial number. New equipment starts **Needs inspection**; conversion does not claim that it was inspected or signed out. For established Legion asset categories, enter a confirmed first Kit ID; category numbering cannot overflow.
+Administrators can choose **Convert to tool / equipment** from product details or **Convert to equipment / stock** from Edit tool. For direct Stock ↔ Tool conversions, choose a new or existing destination item. The app deducts the selected quantity at the source, credits it at the destination and links both movement histories. Select a source warehouse/bin or rig, a whole quantity (maximum 50), and a destination. When converting to equipment, every selected unit becomes a separate equipment record with its own Kit ID and generated serial number. New equipment starts **Needs inspection**; conversion does not claim that it was inspected or signed out. For established Legion asset categories, enter a confirmed first Kit ID; category numbering cannot overflow.
 
 From equipment details, **Convert to stock / tool** lets you create a new catalogue entry or choose an existing one. Choose a warehouse/bin for on-hand quantity, or a rig for that rig's consumable/tool holding. Rig quantities do not also increase warehouse stock. Return any active equipment loan first. Enter a reason, review the source/destination/identities and confirm. No conversion takes place during preview. Reserved quantities cannot be converted.
 
@@ -385,3 +385,20 @@ Select 38 × 19 mm or 50 × 32 mm and choose **Print alignment test**. Use the a
 ### Convert several units
 
 Enter the first Kit ID and name with a padded number, for example **PGAZ3X3M01** and **Portable 3X3m Gazebo Kit 01**. Check the numbered items and generated internal serials in the preview before confirming. Use a manufacturer serial where required.
+
+### Quick sign-out from a rig account
+
+Open **Rig accounts → Equipment → Allocated equipment**. Administrators can choose **Quick sign-out to allocated rig** on the asset row or mobile card. After saving a permanent rig allocation, you can also choose **Quick admin sign-out** in the confirmation panel. Check the Kit ID and rig, enter the reason and confirm. The loan has no due date or collector signature and records the condition as unchecked. Use standard sign-out for a signed handover. Temporary allocations, active loans and unavailable assets are excluded.
+
+### Compare kits before collection
+
+Open **Edit equipment → Kit contents**. Add or edit one accessory and choose how it appears in the register.
+
+- **Checklist only** keeps routine items off the register.
+- **Present** shows a tick beside a physically confirmed item.
+- **Unchecked** means the item has not been verified. It does not count as missing.
+- **Missing from kit** records a known shortage. Enter the missing quantity and a note.
+
+Save the equipment. The register shows highlighted items under the equipment name, including on collapsed mobile cards. Search by content name to find matching kits, then check the chip before choosing one. A search for a hammer can also match an unchecked or missing hammer. Duplicated kits start with highlighted items unchecked.
+
+For example, use one equipment record per gazebo. Add “Standard bag” or “Polyester wheeled bag” and highlight the actual bag as present. Mark “Rubber hammer” and “Ground stakes” separately. Keep them unchecked until someone verifies them. Register highlights do not replace checks at sign-out or return.
