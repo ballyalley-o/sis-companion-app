@@ -4,6 +4,16 @@ from fastapi import HTTPException
 from equipment_setup import KitContent, preview_serial, resolve_serial, kit_shortage
 
 class EquipmentFollowupTest(unittest.TestCase):
+    def test_register_highlights(self):
+        kit = {"kit_items": [KitContent(name=name, register_state=state).record()
+            for name, state in [("Bag","present"), ("Stakes","unchecked"), ("Manual",None)]]}
+        summary = kit_shortage(kit)
+        self.assertFalse(summary["kit_incomplete"])
+        self.assertEqual([v["state"] for v in summary["kit_highlights"]], ["present","unchecked"])
+        loan = {"checkout_kit_checklist":[{"name":"Bag","status":"missing"}]}
+        self.assertEqual(kit_shortage(kit, loan)["kit_highlights"][0]["state"], "missing")
+
+
     def test_preview_value_is_the_saved_value_and_user_bound(self):
         secret='test-key-for-reference-generation'
         preview=preview_serial('admin',secret)

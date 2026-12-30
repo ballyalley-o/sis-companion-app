@@ -41,7 +41,7 @@ class DuplicateTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotEqual(draft['draft']['serial_number'],self.source['serial_number'])
         self.assertEqual(resolve_serial(True,draft['draft']['serial_number'],draft['draft']['serial_reference_token'],'u',server.JWT_SECRET),draft['draft']['serial_number'])
         self.assertEqual(draft['draft']['identifier'], 'OLD')
-        self.assertEqual(draft['draft']['legion_id'], 'OLD')
+        self.assertEqual(draft['draft']['legion_id'], 'OLD-2')
         for key in ('registration_number','last_serviced','next_service_date','current_loan_id','home_bin_id','reference_photos','allocation'):
             self.assertNotIn(key,draft['draft'])
         self.assertNotIn('missing_quantity',draft['kit_items'][0])
@@ -55,6 +55,12 @@ class DuplicateTest(unittest.IsolatedAsyncioTestCase):
         preview=await self.preview()
         self.assertEqual(preview['draft']['code'],'PKRTUK04')
         self.assertEqual(preview['draft']['name'],'Packer kit 04')
+    async def test_independent_legion_number(self):
+        await self.db.equipment.insert_one({"code":"OTHER", "legion_id":"LGN202"})
+        draft = await duplicate_draft(self.db, {**self.source, "legion_id":"LGN201"}, self.user, server.JWT_SECRET)
+        self.assertEqual(draft["draft"]["legion_id"], "LGN203")
+        self.assertEqual(draft["draft"]["code"], "PKRTUK03")
+
     async def test_legion_category_never_crosses_boundary(self):
         source={**self.source,'code':'LGN198','name':'Vehicle 98'}
         preview=await duplicate_draft(self.db,source,self.user,server.JWT_SECRET)

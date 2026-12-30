@@ -47,6 +47,25 @@ class ConversionTest(unittest.IsolatedAsyncioTestCase):
         preview = await self.service.preview(body, self.user)
         return await self.service.commit(body.model_copy(update={'preview_hash': preview['preview_hash'], 'confirm': True}), self.user)
 
+    async def test_stock_tool_round_trip(self):
+        result = await self.convert(self.body(target_kind="tool", target_id="t", target_bin_id="b"))
+        self.assertEqual((await self.db.stock.find_one({"id":"stock"}))["qty"], 8)
+        self.assertEqual((await self.db.tool_stock.find_one({"id":"ts"}))["qty"], 7)
+        for collection, delta in [("movements", -2), ("tool_movements", 2)]:
+            event = await self.db[collection].find_one({"ref.id":result["id"]})
+            self.assertEqual(event["delta"], delta)
+        await self.convert(self.body(source_kind="tool", source_id="t", target_kind="stock", target_id="p", target_bin_id="b"))
+        self.assertEqual((await self.db.stock.find_one({"id":"stock"}))["qty"], 10)
+        self.assertEqual((await self.db.tool_stock.find_one({"id":"ts"}))["qty"], 5)
+        self.assertEqual(await self.db.equipment_record_numbers.count_documents({}), 0)
+
+    async def test_new_tool_and_stock(self):
+        result = await self.convert(self.body(target_kind="tool"))
+        tool = result["targets"][0]
+        self.assertTrue(tool["code"].startswith("PK-GEN-"))
+        result = await self.convert(self.body(source_kind="tool", source_id=tool["id"], source_bin_id="c", target_kind="stock"))
+        self.assertEqual((await self.db.stock.find_one({"product_id":result["targets"][0]["id"]}))["qty"], 2)
+
     async def test_numbered_gazebo(self):
         result = await self.convert(self.body(quantity=3, name="Portable 3X3m Gazebo Kit 01", code="PGAZ3X3M01"))
         for number, item in enumerate(result["targets"], 1):
