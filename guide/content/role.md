@@ -44,3 +44,9 @@ General manager and Administrator 2 both have cross-warehouse operational access
 1. Check your role and assignments under **More → My account**.
 2. Check the selected warehouse. Townsville has its own inventory.
 3. Ask an administrator to check your role, warehouse, rig membership and whether the feature is enabled. Include the screen name and the action you were trying to take.
+
+## Custom permissions
+
+In **Users**, edit a non-administrator account and open **Custom permissions**. The role and warehouse set the maximum access. Search for an action and switch on its restriction to deny it. Viewing a list, opening details, exporting and making changes are separate actions. Review all related actions when restricting access.
+
+Name the policy and choose **Save permissions**. The server checks it on the next authenticated request. An action may still appear on screen. Copy a named policy to another user to start from the same restrictions. Each copy is independent. To remove restrictions, select **Use role defaults** and save permissions. Save any changes to role or warehouse separately.

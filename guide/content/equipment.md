@@ -402,3 +402,9 @@ Open **Edit equipment → Kit contents**. Add or edit one accessory and choose h
 Save the equipment. The **Accessories** row shows highlighted items as icons, even on collapsed mobile cards. Hover, focus with Tab or tap an icon to see its name, recorded SKU or code when available, status and quantity. A question mark means unchecked and an alert means missing. Search by content name to find matching kits, then check the icon before choosing one. A search for a hammer can also match an unchecked or missing hammer. Duplicated kits start with highlighted items unchecked.
 
 For example, use one equipment record per gazebo. Add “Standard bag” or “Polyester wheeled bag” and highlight the actual bag as present. Mark “Rubber hammer” and “Ground stakes” separately. Keep them unchecked until someone verifies them. Register highlights do not replace checks at sign-out or return.
+
+## Focus the handover log
+
+Open **Equipment → Equipment Handover Log → Filter & sort**. Choose **Hide registry updates** to skip routine edits while keeping allocations, collections and returns. Choose one action to see only that type or **All actions** to clear it. Filters apply across pages. Hiding a record preserves the log.
+
+In **Rig accounts → Equipment**, permanent allocations and current loans appear separately. Select **Include returned equipment** to see previous loans.

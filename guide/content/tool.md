@@ -135,9 +135,9 @@ Tool and product saves and equipment creation finish their saving state after th
 Add or Edit a tool and enter optional Tool nicknames as chips. Search by any nickname to find the same inventory entry without creating duplicates.
 
 
-### Delete a tool
+### Archive a tool
 
-Only an administrator can use Edit → Delete tool. Type the current tool code and confirm, or cancel. All warehouse and rig quantities must be zero first. Deletion removes the active entry while retaining history.
+Only an administrator can use Edit → Archive tool. Type the current tool code and confirm, or cancel. All warehouse and rig quantities must be zero first. Restore it from **Settings → Archive** if needed.
 
 
 ### Correct a saved rig quantity
@@ -145,7 +145,12 @@ Only an administrator can use Edit → Delete tool. Type the current tool code a
 In Rig accounts → Tool, select Edit quantity on the affected item. Choose its recorded source, enter the correct final quantity (zero is allowed), provide a correction reason, review the before/after quantities and confirm. Correct warehouse allocations restore or consume the difference at their source bin; correcting an already-carried balance changes only the rig quantity. The original movement remains in history with a separate correction event. Retry the same confirmation after a connection failure. If the balance has changed, close and reopen to review current values. Edit tool details opens the catalogue entry to change name, code, unit, category, minimum and nicknames.
 
 
-After a confirmed successful deletion, the tool is removed from active tool and rig lists. Zero-balance ledger rows and historical movements are retained for audit purposes but do not restore the deleted catalogue item. Both the backend and frontend fixes must be deployed for this behaviour on the live app.
+### Check for duplicate tools
+
+Select **Review tool quantity** to compare the proposed code, name and nicknames with existing tools. Review up to five possible matches. A matching code requires an edit. If the names are similar but the tools are different, confirm **Create as a separate tool**.
+
+In **Rig accounts → Tool**, searches stay within the rig’s holdings. Choose **Browse whole catalogue** to look for other tools. Use **Show this rig’s tools** to return to the rig list.
+
 
 
 ### Generate the next tool code

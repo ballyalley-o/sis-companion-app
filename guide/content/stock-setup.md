@@ -19,7 +19,7 @@ Starting stock is an opening balance, not a purchase-order receipt. Do not enter
 
 Use the available stock-edit controls to record corrections and moves with the correct location. Review stock history after a change. Product details and bin quantities are different records; changing a product name does not move its stock.
 
-Only delete a product or equipment record when the app permits it and its related records have been reviewed. Historical stock and loan evidence should remain traceable. Do not reset the database to remove an individual record.
+Only archive a product or equipment record when the app permits it and its related records have been reviewed. Historical stock and loan evidence should remain traceable. Do not reset the database to remove an individual record.
 
 ## Internal inventory and exports
 
@@ -316,3 +316,5 @@ Open Add equipment, Add tool or Add product and starting stock. Enter the detail
 Open the product and go to **Bin locations**. Choose **Set used quantity** under the relevant bin, enter the number of used units or choose **All used**, then save. Enter zero to clear it. For example, 3 used bags out of 10 means 10 bags are still on hand. Stock consumed or discarded needs a stock movement instead.
 
 The note applies only to that product in that bin. If the balance changes, check the condition again and update the count before relying on it.
+
+In **Rig accounts → Consumable & contents**, select **Show zero balances** to review depleted items or correct an earlier entry. Warehouse search is available when allocating stock.

@@ -187,3 +187,9 @@ An administrator can open **Manage rig > Transfer home warehouse**, choose the d
 ### Reading low stock on Home
 
 The right-aligned chip shows the current quantity followed by the reorder level. The warehouse appears directly below it. For example, **0 / 96** above **NSW** means NSW has none on hand and a reorder level of 96.
+
+## Table controls and archive
+
+Use the page numbers to jump through results. Choose **Recently added** to see newer records first on dated lists. Administrators can toggle **Audit dates** on supported tables. Dates on rig catalogue items refer to the item record. Handover and loan rows use event and collection dates. A dash means no date was recorded.
+
+In **Settings → Archive**, administrators can filter by catalogue, search by name or code, and sort by archive date, name or type. The newest archives appear first. Check the entry and confirm **Restore** to bring it back under the original ID. Restoration preserves history and does not reverse stock movements. Converted assets and replaced SKUs are for review only. Resolve conflicting identifiers and restore a rig kit’s products first.
