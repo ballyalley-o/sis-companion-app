@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict")
 const { source } = require("./support/source.cjs")
-const { indexTools, selectTools, toolPage, TOOL_PAGE_SIZE } = source(
+const { possibleDuplicates, indexTools, selectTools, toolPage, TOOL_PAGE_SIZE } = source(
   "src/feature/tool/model/inventory-list.ts",
 )
 const tools = Array.from({ length: 184 }, (_, i) => ({
@@ -45,3 +45,14 @@ assert.equal(tools[0].tool_id, "t0", "Preparing and sorting must not mutate API 
 console.log(
   "Bounded Tool inventory pages, whole-catalogue search/sort, availability filters and empty/last pages passed.",
 )
+const sample = [{name:"Rubber hammer",code:"PK-GEN-001",aliases:["Tent mallet"]}]
+assert.equal(possibleDuplicates(sample,"Hammer, rubber","",[]).length,1)
+assert.equal(possibleDuplicates(sample,"tent-mallet","",[]).length,1)
+assert.equal(possibleDuplicates(sample,"Stake","pk-gen-001",[])[0].exact,true)
+assert.equal(possibleDuplicates(sample,"Stake","",[]).length,0)
+
+const { mismatchedCode } = source("src/feature/tool/model/code-sequence.ts")
+assert.equal(mismatchedCode("PK-GEN-014", "geotech"), true)
+assert.equal(mismatchedCode(" pk-geo-014 ", "general"), true)
+assert.equal(mismatchedCode("PK-SNC-015", "sonic"), false)
+assert.equal(mismatchedCode("CUSTOM-123", "geotech"), false)

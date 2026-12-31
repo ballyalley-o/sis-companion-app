@@ -37,6 +37,7 @@ function load(file){
   if(name==='design/theme')return {fonts:{},radius:{},spacing:{sm:8,md:12,lg:16,xl:24},makeStyles:()=>()=>({}),useTheme:()=>({colors:{}})}
   if(name==='feature/directory/component/department-setting')return {DepartmentSetting:'DepartmentSetting'}
   if(name==='feature/equipment/component/equipment-choice')return {EquipmentChoice:'EquipmentChoice'}
+  if(name==='component/catalogue-archive')return {CatalogueArchive:'CatalogueArchive'}
   throw Error(name)
  }})
  return output

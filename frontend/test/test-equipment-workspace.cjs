@@ -26,7 +26,7 @@ function dependency(name) {
       if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial
       return [state[i], value => { state[i] = typeof value === 'function' ? value(state[i]) : value }]
     } }
-    if (name === 'react-native') return { View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width, height: 900 }) }
+    if (name === 'react-native') return { Text: 'Text', View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width, height: 900 }) }
     if (name === 'expo-image') return { Image: 'Image' }
     if (name === 'expo-router') return { usePathname: () => '/equipment', useRouter: () => ({ push: value => push.push(value) }) }
     if (name === '@tanstack/react-query') return { useQueryClient: () => ({ invalidateQueries: async () => { refreshed++ } }) }
@@ -118,7 +118,7 @@ async function main() {
   assert.equal(push.at(-1).params.id, event.id, 'Truncated notes must open their complete record')
   width = 390
   tree = render()
-  find(tree, 'Button', props => props.title === 'Next').onPress()
+  find(tree, 'Pressable', props => props.accessibilityLabel === 'Page 2 of 2').onPress()
   render()
   assert.ok(recordUrl.includes('page=2'))
   find(tree, 'Button', props => props.title === 'Files').onPress()
