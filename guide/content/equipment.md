@@ -344,7 +344,7 @@ In Add equipment, enter the equipment name and choose **Generate Kit ID**, or le
 
 ### Allocation and unchecked admin sign-out
 
-An allocation records ownership, not a signed handover. After a permanent rig allocation, the app offers to record custody. Use **Sign out with collector** for the normal checked, signed workflow. Only an Administrator can use **Quick admin sign-out** against the permanently allocated rig. It requires a reason and explicit confirmation, fixes the destination rig, sets an indefinite return period, and records no collector signature and no inspection. Condition and missing contents are **To be determined**. Stock-linked contents are not issued by this shortcut. The original allocation remains unchanged. An existing active loan, inactive equipment or an unavailable rig must be resolved first. If saving is interrupted, retry the same submission; it reuses the loan and log rather than creating another.
+An allocation records ownership, not a signed handover. After a permanent or temporary rig allocation, the app offers to record custody. Use **Sign out with collector** for the normal checked, signed workflow. Only an Administrator can use **Quick admin sign-out** against the allocated rig. It requires a reason and explicit confirmation, fixes the destination rig, uses the temporary end date when supplied and otherwise sets an indefinite return period, and records no collector signature and no inspection. Condition and missing contents are **To be determined**. Stock-linked contents are not issued by this shortcut. The original allocation remains unchanged. An existing active loan, inactive equipment or an unavailable rig must be resolved first. If saving is interrupted, retry the same submission; it reuses the loan and log rather than creating another.
 
 Normal sign-out also offers **Indefinite** alongside day-based return suggestions. Its checklist and signature are still required. An indefinite loan stays **Signed out**, without becoming overdue; confirm a normal inspected return to close it.
 
@@ -388,7 +388,7 @@ Enter the first Kit ID and name with a padded number, for example **PGAZ3X3M01**
 
 ### Quick sign-out from a rig account
 
-Open **Rig accounts → Equipment → Allocated equipment**. Administrators can choose **Quick sign-out to allocated rig** on the asset row or mobile card. After saving a permanent rig allocation, you can also choose **Quick admin sign-out** in the confirmation panel. Check the Kit ID and rig, enter the reason and confirm. The loan has no due date or collector signature and records the condition as unchecked. Use standard sign-out for a signed handover. Temporary allocations, active loans and unavailable assets are excluded.
+Open **Rig accounts → Equipment → Allocated equipment**. Administrators can choose **Quick sign-out to allocated rig** on the asset row or mobile card. After saving a permanent or temporary rig allocation, you can also choose **Quick admin sign-out** in the confirmation panel. Check the Kit ID and rig, enter the reason and confirm. The loan requires no collector signature and records the condition as unchecked. Use standard sign-out for a signed handover. A temporary loan falls due at the end of the allocation date in the rig’s time zone. Update expired allocations first. Active loans and unavailable assets are excluded.
 
 ### Compare kits before collection
 
@@ -407,4 +407,6 @@ For example, use one equipment record per gazebo. Add “Standard bag” or “P
 
 Open **Equipment → Equipment Handover Log → Filter & sort**. Choose **Hide registry updates** to skip routine edits while keeping allocations, collections and returns. Choose one action to see only that type or **All actions** to clear it. Filters apply across pages. Hiding a record preserves the log.
 
-In **Rig accounts → Equipment**, permanent allocations and current loans appear separately. Select **Include returned equipment** to see previous loans.
+In **Rig accounts → Equipment**, select **Not signed out** to review allocated assets without an active loan. The loan total includes equipment borrowed by this rig regardless of ownership. Select **Include returned equipment** to see previous loans.
+
+**Next due** shows the earlier tracked service or registration date. Hover or tap an icon in **Accessories** to identify the item.
