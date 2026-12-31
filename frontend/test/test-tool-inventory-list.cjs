@@ -56,3 +56,13 @@ assert.equal(mismatchedCode("PK-GEN-014", "geotech"), true)
 assert.equal(mismatchedCode(" pk-geo-014 ", "general"), true)
 assert.equal(mismatchedCode("PK-SNC-015", "sonic"), false)
 assert.equal(mismatchedCode("CUSTOM-123", "geotech"), false)
+
+const recentTools = indexTools([
+  { name: "Earlier", created_at: "2026-12-31T12:00:00+10:00" },
+  { name: "Washbore bits", created_at: "2026-12-31T02:00:00.100000Z" },
+  { name: "Earlier fraction", created_at: "2026-12-31T02:00:00.099999Z" },
+  { name: "Unknown" },
+])
+assert.deepEqual(Array.from(selectTools(recentTools, "", "all", "all", {
+  key: "created_at", direction: "desc",
+}), item => item.name), ["Washbore bits", "Earlier fraction", "Earlier", "Unknown"])

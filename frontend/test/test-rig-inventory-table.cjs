@@ -33,3 +33,23 @@ view=table(render(EquipmentLoanTable,{loans}));assert.equal(view.rows[0].id,'l2'
 view.columns.find(col=>col.label==='Action').render(loans[0]).props.onPress();assert.equal(navigation.params.id,'a2')
 assert.deepEqual(assets.map(row=>row.id),['a10','a2'])
 console.log('Rig equipment/consumable tables: sorting, serial/location search, overdue display, permissions and mobile actions passed.')
+
+state = []
+const custodyProps = {
+  assets,
+  loans: [
+    { id: "l1", equipment_id: "a10", status: "out" },
+    { id: "l2", equipment_id: "a2", status: "returned" },
+  ],
+}
+const summary = render(AllocatedEquipment, custodyProps)
+const pending = summary.find(node => node.props.title === "Not signed out · 1")
+assert.ok(pending)
+pending.props.onPress()
+assert.deepEqual(Array.from(table(render(AllocatedEquipment, custodyProps)).rows, row => row.id), ["a2"])
+
+const { nextDue } = source("src/feature/equipment/model/record.ts")
+const dates = { registration_expiry: "2027-03-11", next_service_date: "2027-02-01" }
+assert.equal(nextDue(dates), "Service · 2027-02-01")
+assert.equal(nextDue({ ...dates, track_service: false }), "Rego · 2027-03-11")
+assert.equal(nextDue({}), "—")
