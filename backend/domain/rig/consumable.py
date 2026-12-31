@@ -93,7 +93,7 @@ class RigConsumable:
         for row in stock+opening:
             product=products.get(row['product_id'])
             if not product:continue
-            item=totals.setdefault(product['id'],{'product_id':product['id'],'name':product['name'],'sku':product['sku'],'unit':product.get('unit','ea'),'quantity':0,'locations':[]})
+            item=totals.setdefault(product['id'],{'created_at':product.get('created_at'),'updated_at':product.get('updated_at'),'product_id':product['id'],'name':product['name'],'sku':product['sku'],'unit':product.get('unit','ea'),'quantity':0,'locations':[]})
             existing='quantity' in row
             quantity=row['quantity'] if existing else row['rig_consumable_holdings'][holding]
             item['quantity']+=quantity

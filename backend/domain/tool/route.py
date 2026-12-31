@@ -10,7 +10,7 @@ from account_policy import FIELD_ROLES
 from .inventory import ToolInventory
 from .packing import register_packing
 from .holdings import tool_holdings
-from .code import generate_tool_code
+from .code import PREFIX, code_family, generate_tool_code
 from fastapi.responses import JSONResponse
 
 class ToolCreate(BaseModel):
@@ -62,10 +62,13 @@ class ToolCatalogue:
     def __init__(self, db, iso): self.db, self.iso = db, iso
 
     async def create(self, body, user):
+        family = code_family(body.code)
+        if family and 'code_family' in body.model_fields_set and family != body.code_family:
+            raise HTTPException(422, f'Choose a {PREFIX[body.code_family]} code or change the tool sequence')
         bin_ = await self.db.bins.find_one({'id': body.bin_id, 'warehouse_id': body.warehouse_id, 'active': True})
         if not bin_: raise HTTPException(422, 'Choose an active tool storage bin in this warehouse')
         request = body.model_dump()
-        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'code_family':body.code_family,'aliases':body.aliases,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
+        doc = {'_id': body.code, 'id': uuid4().hex, 'code': body.code, 'name': body.name, 'kind':body.kind,'category':body.category,'code_family':family or body.code_family,'aliases':body.aliases,'unit': body.unit, 'minimum_quantity': body.minimum_quantity, 'warehouse_id': body.warehouse_id, 'created_at': self.iso(), 'created_by': user['name'], 'created_by_id': user['id'], 'creation_request': request}
         try: await self.db.tools.insert_one(dict(doc))
         except DuplicateKeyError:
             doc = await self.db.tools.find_one({'code': body.code})
@@ -127,6 +130,8 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
         if not tool: raise HTTPException(404, 'Tool not found')
         access(user, tool['warehouse_id'])
         changes = body.model_dump(exclude_unset=True)
+        if 'code' in changes and (family := code_family(changes['code'])):
+            changes['code_family'] = family
         if 'code' in changes and await db.tools.find_one({'code': changes['code'], 'id': {'$ne': tid}}):
             raise HTTPException(409, 'Tool code already exists; choose a different code')
         try:
