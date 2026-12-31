@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.32",
+    "date": "2027-01-01",
+    "title": "Equipment and tool identification",
+    "notes": ["Kit ID and Legion ID now match on new equipment. Search the register and tool inventory using previous codes. Existing LGN fleet codes stay unchanged."]
+  },
+  {
     "version": "1.37.31",
     "date": "2026-12-31",
     "title": "Short stock codes",

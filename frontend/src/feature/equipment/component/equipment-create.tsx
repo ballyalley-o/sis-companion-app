@@ -115,7 +115,6 @@ export function EquipmentCreate({
               [
                 ["code", "Kit ID (optional for ordinary equipment)"],
                 ["name", "Equipment name"],
-                ["legion_id", "Legion ID"],
                 ["make_model", "Make / Model"],
                 ["identifier", "Identifier (optional)"],
                 ...(profile.registration
@@ -140,7 +139,7 @@ export function EquipmentCreate({
               return (
                 <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
                   {key === "code" ? (
-                    <AssetCode name={draft.name || ""} category={draft.category} identifier={draft.identifier} legion={draft.legion_id}
+                    <AssetCode name={draft.name || ""} category={draft.category} identifier={draft.identifier}
                     value={draft.code || ""} onChangeText={code=>setDraft(current=>({...current,code}))} />
                   ) : (
                     <Input

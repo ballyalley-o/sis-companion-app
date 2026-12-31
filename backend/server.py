@@ -2073,8 +2073,7 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         doc["kit_items"] = [item.record() for item in body.kit_items]
     if body.generate_serial:
         doc.update(serial_number=serial, serial_source="internal")
-    if not doc.get("legion_id") and re.fullmatch(r"LGN[0-5]\d{2}", code):
-        doc["legion_id"] = code
+    doc["legion_id"] = code
     if body.duplicate_source_id:
         doc["duplicated_from_equipment_id"] = body.duplicate_source_id
     from equipment_events import registry_event

@@ -170,7 +170,6 @@ export default function EquipmentDetail() {
 
   const beginEdit = useCallback(() => {
     setRegistry({
-      legion_id            : e.legion_id || "",
       registration_number  : e.registration_number || "",
       storage_location_text: e.storage_location_text || "",
       last_serviced        : e.last_serviced || "",
@@ -546,7 +545,6 @@ export default function EquipmentDetail() {
                     <View style={{ gap: spacing.sm }}>
                       {(
                         [
-                          ["legion_id", "Legion ID"],
                           ["identifier", "Identifier (optional)"],
                           ...(trackRegistration
                             ? [
@@ -648,7 +646,7 @@ export default function EquipmentDetail() {
                       />
                       <Field
                         testID="equipment-edit-kit-id"
-                        label="Kit ID"
+                        label="Kit ID / Legion ID"
                         value={kitId}
                         onChangeText={setKitId}
                         autoCapitalize="characters"

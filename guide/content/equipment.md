@@ -1,5 +1,9 @@
 # Equipment Register, Loan Tracker and Handover Log
 
+## Equipment IDs
+
+The Kit ID also supplies the Legion ID. Use the existing LGN code for fleet assets. For a new CSV row, leave Legion ID blank or match the Kit ID. You can search for a previous Kit ID after renumbering.
+
 ## Personal columns
 
 On desktop, Accessories appears directly after Equipment Name when visible. Open **Equipment Register → Columns** next to **Filter & sort**. Tick the columns you want and choose **Save layout**. Your preferences follow your account across devices. Identifier, Maintenance and Next due are hidden by default. To undo your changes, choose **Reset to defaults → Save layout**. Mobile cards, other users, exports and the underlying records stay unchanged.
