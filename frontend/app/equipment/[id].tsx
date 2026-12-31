@@ -1,3 +1,4 @@
+import { AssetCode } from "component/asset-code"
 import { CatalogueSuggestion } from "component/catalogue-choice"
 import { useRef, useState, useCallback, useEffect }     from "react"
 import { Modal, ScrollView, View, useWindowDimensions } from "react-native"
@@ -644,14 +645,8 @@ export default function EquipmentDetail() {
                         items={kitContents}
                         onChange={setKitContents}
                       />
-                      <Field
-                        testID="equipment-edit-kit-id"
-                        label="Kit ID / Legion ID"
-                        value={kitId}
-                        onChangeText={setKitId}
-                        autoCapitalize="characters"
-                        maxLength={100}
-                      />
+                      <AssetCode name={name} category={equipmentType} identifier={registry.identifier}
+                        value={kitId} onChangeText={setKitId} />
                       {kitId.trim().toUpperCase() !== e.code && <Field label="Reason for changing Kit ID" value={codeReason} onChangeText={setCodeReason} maxLength={240} />}
                       <Body style={{ fontSize: 12 }}>
                         Changing the Kit ID updates its QR code. Reprint and replace the old QR
