@@ -27,6 +27,7 @@ from domain.allocation.service import register_allocation
 from domain.storage.route import register_storage
 from domain.rig.route import register_rig_content
 from domain.preset.route import register_preset
+from catalogue_admin import enforce_policy, register_catalogue_admin
 from catalogue_delete import register_delete_routes
 from equipment_compliance import COMPLIANCE_FIELD, compliance_indicator, legion_code, name_code
 from equipment_registry import RegistryField, register_equipment_registry
@@ -137,6 +138,7 @@ async def current_user(request: Request):
     user = await db.users.find_one({"id": payload.get("sub"), "active": True}, NOPROJ)
     if not user or not session_current(payload, user):
         raise HTTPException(401, "Invalid or expired token")
+    enforce_policy(request, user)
     return user
 
 
@@ -347,7 +349,7 @@ async def add_rig(body: RigIn, user=Depends(roles("admin", "manager"))):
         raise HTTPException(422, str(exc))
     if await db.rigs.find_one({"legion_id": rig_legion_id}):
         raise HTTPException(409, "This Legion rig already exists")
-    doc = {"id": nid(), "legion_id": rig_legion_id, "number": num, "warehouse_id": warehouse, "base_area": body.base_area.strip(), "classification": body.classification, "supervisor_id": None}
+    doc = {"id": nid(), "legion_id": rig_legion_id, "created_at": iso(), "number": num, "warehouse_id": warehouse, "base_area": body.base_area.strip(), "classification": body.classification, "supervisor_id": None}
     try:
         await db.rigs.insert_one({"_id": f"rig-legion:{rig_legion_id}", **doc})
     except DuplicateKeyError:
@@ -439,6 +441,10 @@ async def product_with_stock(p, warehouse_id=None):
     match = {"product_id": p["id"], **({"warehouse_id": warehouse_id} if warehouse_id else {})}
     rows = visible_stock(await db.stock.find(match, NOPROJ).to_list(500))
     bins = {b["id"]: b for b in await db.bins.find({"id": {"$in": [r["bin_id"] for r in rows]}}, NOPROJ).to_list(500)}
+    return stock_summary(p, rows, bins)
+
+
+def stock_summary(p, rows, bins):
     locs = [{**condition_fields(r), "bin_id": r["bin_id"], "bin_code": bins.get(r["bin_id"], {}).get("code"), "warehouse_id": r["warehouse_id"], "qty": r["qty"], "reserved_qty": r.get("transfer_reserved", 0), "available_qty": max(0, r["qty"] - r.get("transfer_reserved", 0))} for r in rows]
     totals = {}
     for loc in locs:
@@ -460,8 +466,16 @@ async def list_products(q: str = "", warehouse_id: Optional[str] = None, user=De
     if q.strip():
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
         filt["$or"] = [{"sku": rx}, {"name": rx}, {"description": rx}, {"terms": rx}]
-    prods = await db.products.find(filt, NOPROJ).sort("sku", 1).to_list(200)
-    return [await product_with_stock(p, wh) for p in prods]
+    prods = await db.products.find(filt, NOPROJ).sort("sku", 1).to_list(None)
+    match = {"product_id": {"$in": [p["id"] for p in prods]}}
+    if wh:
+        match["warehouse_id"] = wh
+    rows = visible_stock(await db.stock.find(match, NOPROJ).to_list(None))
+    bins = {b["id"]: b for b in await db.bins.find({"id": {"$in": list({r["bin_id"] for r in rows})}}, {"id": 1, "code": 1}).to_list(None)}
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row["product_id"], []).append(row)
+    return [stock_summary(p, grouped.get(p["id"], []), bins) for p in prods]
 
 
 def _vocab(p):
@@ -582,7 +596,7 @@ async def create_bin(body: BinIn, user=Depends(roles("admin"))):
     if await db.bins.find_one({"code": code, "warehouse_id": body.warehouse_id}):
         raise HTTPException(409, "Bin code already exists, including archived locations. Keep the existing location ID.")
     doc = {"id": nid(), "code": code, "warehouse_id": body.warehouse_id, "zone": body.zone, "description": body.description,
-           "name": body.name.strip(), "active": True}
+           "name": body.name.strip(), "active": True, "created_at": iso()}
     await db.bins.insert_one(dict(doc))
     await db.location_preferences.update_one({"_id": f"{user['id']}:{body.warehouse_id}"}, {"$set": {"warehouse_id": body.warehouse_id, "bin_id": doc["id"], "updated_at": iso()}}, upsert=True)
     await audit(user, "bin.create", "bin", doc["id"], {"code": code})
@@ -1381,13 +1395,13 @@ async def enrich_kit(k):
 async def list_kits(rig: Optional[str] = None, warehouse_id: Optional[str] = None, user=Depends(current_user)):
     wh = scope_wh(user, warehouse_id)
     filt = {**({"warehouse_id": wh} if wh else {}), **({"rig_number": rig} if rig else {})}
-    kits = await db.rig_kits.find(filt, NOPROJ).sort([("rig_number", 1), ("name", 1)]).to_list(500)
+    kits = await db.rig_kits.find({**filt, "archived": {"$ne": True}}, NOPROJ).sort([("rig_number", 1), ("name", 1)]).to_list(500)
     return [await enrich_kit(k) for k in kits]
 
 
 @api.get("/kits/{kid}")
 async def get_kit(kid: str, user=Depends(current_user)):
-    k = await db.rig_kits.find_one({"id": kid}, NOPROJ)
+    k = await db.rig_kits.find_one({"id": kid, "archived": {"$ne": True}}, NOPROJ)
     if not k:
         raise HTTPException(404, "Kit not found")
     ensure_wh_access(user, k["warehouse_id"])
@@ -1404,24 +1418,24 @@ async def create_kit(body: KitIn, user=Depends(roles("manager", "admin"))):
 
 @api.put("/kits/{kid}")
 async def update_kit(kid: str, body: KitIn, user=Depends(roles("manager", "admin"))):
-    k = await db.rig_kits.find_one({"id": kid}, NOPROJ)
+    k = await db.rig_kits.find_one({"id": kid, "archived": {"$ne": True}}, NOPROJ)
     if not k:
         raise HTTPException(404, "Kit not found")
     ensure_wh_access(user, k["warehouse_id"])
     upd = await kit_doc(body, user)
-    await db.rig_kits.update_one({"id": kid}, {"$set": upd})
+    await db.rig_kits.update_one({"id": kid, "archived": {"$ne": True}}, {"$set": {**upd, "updated_at": iso()}})
     await audit(user, "kit.update", "kit", kid, {"name": upd["name"]})
-    return await db.rig_kits.find_one({"id": kid}, NOPROJ)
+    return await db.rig_kits.find_one({"id": kid, "archived": {"$ne": True}}, NOPROJ)
 
 
 @api.delete("/kits/{kid}")
 async def delete_kit(kid: str, user=Depends(roles("manager", "admin"))):
-    k = await db.rig_kits.find_one({"id": kid}, NOPROJ)
+    k = await db.rig_kits.find_one({"id": kid, "archived": {"$ne": True}}, NOPROJ)
     if not k:
         raise HTTPException(404, "Kit not found")
     ensure_wh_access(user, k["warehouse_id"])
-    await db.rig_kits.delete_one({"id": kid})
-    await audit(user, "kit.delete", "kit", kid, {"name": k["name"]})
+    await db.rig_kits.update_one({"id": kid}, {"$set": {"archived": True, "deleted_at": iso(), "deleted_by": user["id"]}})
+    await audit(user, "kit.archive", "kit", kid, {"name": k["name"]})
     return {"ok": True}
 
 
@@ -2650,6 +2664,7 @@ async def integration_guard(request: Request, call_next):
     return await call_next(request)
 
 
+register_catalogue_admin(api, db, roles, audit, iso)
 app.include_router(api)
 app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=CORS_ORIGINS,
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

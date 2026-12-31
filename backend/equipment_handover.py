@@ -145,7 +145,7 @@ class EquipmentHandover:
     def __init__(self, db):
         self.db = db
 
-    async def list(self, warehouse=None, equipment_id=None, search="", page=1, size=50, sort=None, direction="asc"):
+    async def list(self, warehouse=None, equipment_id=None, search="", page=1, size=50, sort=None, direction="asc", action="", hide_registry=False):
         match = {**({"warehouse_id": warehouse} if warehouse else {}), **({"equipment_id": equipment_id} if equipment_id else {})}
         pipeline = [{"$match": match}, {"$project": {"_id": 0}}, {"$unionWith": {"coll": "equipment_loans", "pipeline": [{"$match": match}, *native_projection()]}}]
         registry_match={'id':equipment_id} if equipment_id else {}
@@ -154,14 +154,24 @@ class EquipmentHandover:
             import re
             query = {"$regex": re.escape(search), "$options": "i"}
             pipeline.append({"$match": {"$or": [{key: query} for key in ("record_number", "equipment_code", "equipment_name", "rig_number", "driller_name", "received_by", "handed_over_by")]}})
+        if hide_registry:
+            pipeline.append({"$match": {"action": {"$ne": "Registry updated"}}})
+        if sort == "created_at":
+            sort = "event_time"
         fields = {"equipment_code", "action", "event_time", "handed_over_by", "received_by", "rig_number", "destination", "warehouse_id", "due_back", "condition", "accessory_check", "missing_items_damage", "photo_reference", "notes"}
         ordering = {"event_time": -1, "_seq": -1, "id": -1}
         if sort == "record_number" or sort in fields:
             ordering = {"_seq" if sort == "record_number" else sort: 1 if direction == "asc" else -1, "id": 1}
-        pipeline.extend([{"$addFields": {"_seq": {"$convert": {"input": "$record_number", "to": "int", "onError": 0, "onNull": 0}}}}, {"$sort": ordering}, {"$project": {"_seq": 0}}, {"$facet": {"items": [{"$skip": (page - 1) * size}, {"$limit": size}], "count": [{"$count": "total"}]}}])
+        selected = [{"$match": {"action": action}}] if action else []
+        pipeline.append({"$facet": {
+            "items": [*selected, {"$addFields": {"_seq": {"$convert": {"input": "$record_number", "to": "int", "onError": 0, "onNull": 0}}}},
+                      {"$sort": ordering}, {"$skip": (page - 1) * size}, {"$limit": size}, {"$project": {"_seq": 0}}],
+            "count": [*selected, {"$count": "total"}],
+            "actions": [{"$group": {"_id": "$action"}}, {"$sort": {"_id": 1}}]
+        }})
         result = (await self.db.equipment_handovers.aggregate(pipeline).to_list(1))[0]
         total = result["count"][0]["total"] if result["count"] else 0
-        return {"items": result["items"], "total": total, "page": page, "has_more": page * size < total}
+        return {"actions": [a["_id"] for a in result.get("actions", []) if a["_id"]], "items": result["items"], "total": total, "page": page, "has_more": page * size < total}
 
     async def get(self, identifier, warehouse=None):
         if identifier.isdecimal():
