@@ -490,7 +490,7 @@ export function RigContents({
               )}
             </View>
           ))}
-          <AllocatedEquipment assets={equipment} />
+          <AllocatedEquipment assets={equipment} loans={q.data?.loans || loans} />
           <H3>Current equipment loans</H3>
           {(q.data?.loans || loans)
             .filter(

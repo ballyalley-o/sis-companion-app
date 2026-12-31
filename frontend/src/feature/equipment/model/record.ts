@@ -85,6 +85,15 @@ export type Column = {
   label: string
   value: (row: RecordRow) => string | undefined
 }
+export function nextDue(row: RecordRow) {
+  const service = row.track_service !== false && row.next_service_date
+  const rego = row.track_registration !== false && row.registration_expiry
+  if (service && (!rego || service <= rego))
+    return (service === rego ? "Service + rego" : "Service") + " · " + service
+  if (rego) return "Rego · " + rego
+  return row.registration_expired ? "Rego expired" : "—"
+}
+
 export const columns: Record<ViewKind, Column[]> = {
   registry: [
     { sortKey: "code", label: "Kit ID", value: (r) => r.code },
@@ -102,7 +111,7 @@ export const columns: Record<ViewKind, Column[]> = {
       label: "Maintenance",
       value: (r) => r.maintenance_status || "Not recorded",
     },
-    { sortKey: "registration_expiry", label: "Rego expiry", value: (r) => r.registration_expiry },
+    { label: "Next due", value: nextDue },
     { label: "Loan status", value: (r) => r.display_status },
   ],
   loan: [

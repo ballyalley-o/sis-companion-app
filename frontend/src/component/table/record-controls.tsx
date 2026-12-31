@@ -3,15 +3,20 @@ import type { RecordTableProps } from "feature/equipment/component/record-table"
 import { useState } from "react"
 import { View } from "react-native"
 import { useAuth } from "state/auth"
+import { compareAudit } from "component/table/sort"
 import { PageNumber } from "./page-number"
 
 export function auditDate(row: unknown, key: "created_at" | "updated_at") {
   const value = (row as Record<string, unknown>)[key]
   return typeof value === "string" && Number.isFinite(Date.parse(value))
-    ? new Date(value).toLocaleDateString("en-AU", {
+    ? new Date(value).toLocaleString("en-AU", {
         day: "2-digit",
         month: "short",
         year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
       })
     : "—"
 }
@@ -33,7 +38,7 @@ export function useRecordControls<T>({
   const show = user?.role === "admin" && dates
   const localRecent = recent && !remote && !onSort
   const ordered = localRecent
-    ? [...rows].sort((a, b) => created(b).localeCompare(created(a)))
+    ? [...rows].sort((a, b) => compareAudit(created(a), created(b), "desc"))
     : rows
   const scope = JSON.stringify([sort, ordered.length, ordered.length && rowKey(ordered[0]), recent])
   const page = cursor.scope === scope ? cursor.page : 1
@@ -45,7 +50,7 @@ export function useRecordControls<T>({
           ...columns,
           ...(["created_at", "updated_at"] as const).map((key) => ({
             label: key === "created_at" ? "Created date" : "Updated date",
-            width: 126,
+            width: 194,
             render: (row: T) => <Body>{auditDate(row, key)}</Body>,
           })),
         ]

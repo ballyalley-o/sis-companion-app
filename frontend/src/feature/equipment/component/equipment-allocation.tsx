@@ -98,7 +98,7 @@ export function EquipmentAllocation({ asset, targetRig }: Props) {
       await query.invalidateQueries()
       setOpen(false)
       setSaved({ ...asset, ...result })
-      setSuggested(kind === "rig" && tenure === "permanent")
+      setSuggested(kind === "rig")
       toast("Equipment allocation updated")
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not allocate equipment", "error")

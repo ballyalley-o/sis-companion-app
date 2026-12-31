@@ -5,7 +5,7 @@ import { accessory } from "feature/equipment/model/accessory"
 import type { RecordRow } from "feature/equipment/model/record"
 import { View } from "react-native"
 
-export function KitHighlight({ row }: { row: RecordRow }) {
+export function KitHighlight({ row, compact = false }: { row: RecordRow; compact?: boolean }) {
   const { colors } = useTheme()
   if (!row.kit_highlights?.length) return null
   return (
@@ -15,10 +15,10 @@ export function KitHighlight({ row }: { row: RecordRow }) {
         flexWrap: "wrap",
         alignItems: "center",
         gap: spacing.xs,
-        marginTop: 4
+        marginTop: compact ? 0 : 4
       }}
     >
-      <Body style={{ fontSize: 12, color: colors.muted }}>Accessories</Body>
+      {!compact && <Body style={{ fontSize: 12, color: colors.muted }}>Accessories</Body>}
       {row.kit_highlights.map((item) => {
         const { icon, name, detail } = accessory(item, row.kit_items)
         const color =
@@ -31,15 +31,15 @@ export function KitHighlight({ row }: { row: RecordRow }) {
           <AccessoryTip key={item.name} name={name} detail={detail}>
             <View
               style={{
-                width: 32,
-                height: 32,
+                width: compact ? 26 : 32,
+                height: compact ? 26 : 32,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: colors.surfaceTertiary,
                 borderRadius: 4
               }}
             >
-              <Icon name={icon} size={19} color={color} />
+              <Icon name={icon} size={compact ? 16 : 19} color={color} />
               {item.state !== "present" && (
                 <View
                   style={{
