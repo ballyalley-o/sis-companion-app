@@ -5,6 +5,7 @@ import { api } from "lib/api"
 import { useApi } from "lib/hook"
 import { useState } from "react"
 import { View } from "react-native"
+import { useAuth } from "state/auth"
 
 type Group = Record<string, string>
 type Dictionary = { equipment: Group; tool: Group; attribute: Record<string, Group> }
@@ -30,12 +31,18 @@ export function AssetCode({
   value,
   onChangeText,
 }: Props) {
+  const { user } = useAuth()
+  const [manage, setManage] = useState(false)
+  const [search, setSearch] = useState("")
   const { data, error } = useApi<Dictionary>(path)
   const prefix = toolSequence.find((entry) => entry.value === family)?.prefix || "EQ-"
   const segments = value.startsWith(prefix) ? value.slice(prefix.length).split("-") : []
   const parts = segments.slice(0, -1)
   const [type, ...attributes] = parts
   const kind = family ? "tool" : "equipment"
+  const types = choices(data?.[kind]).filter((o) =>
+    o.label.toLowerCase().includes(search.trim().toLowerCase())
+  )
   const stem = parts.join("-")
   const options = choices(data?.attribute?.[type])
   const change = (next: string[]) => {
@@ -60,11 +67,52 @@ export function AssetCode({
     <View style={{ gap: 6, minWidth: 0 }}>
       {!legion && (
         <>
-          <Label>Code type</Label>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <View style={{ flex: 1, minWidth: 140 }}>
+              <Field
+                label={family ? "Find tool ID type" : "Find equipment ID type"}
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Type name or abbreviation"
+              />
+            </View>
+            {user?.role === "admin" && (
+              <Button
+                compact
+                variant="secondary"
+                title={manage ? "Close" : "Add ID type"}
+                onPress={() => setManage(!manage)}
+              />
+            )}
+          </View>
+          {manage && user?.role === "admin" && (
+            <AssetSetting
+              initialKind={kind}
+              examplePrefix={prefix}
+              onAdded={(key) => {
+                setSearch("")
+                setManage(false)
+                change([key])
+              }}
+            />
+          )}
+          {data && !types.length && (
+            <Body>
+              No matching ID type.{" "}
+              {user?.role === "admin"
+                ? "Use Add ID type to register one."
+                : "Ask an administrator to add it."}
+            </Body>
+          )}
+          {!!type && (
+            <Label>
+              Selected · {type} · {data?.[kind]?.[type] || "Unknown type"}
+            </Label>
+          )}
           <ChipRow
             inset={0}
             testIDPrefix="asset-type"
-            options={[{ label: "From name", value: "" }, ...choices(data?.[kind])]}
+            options={[{ label: "From name", value: "" }, ...types]}
             value={type || ""}
             onChange={(key) => change(key ? [key] : [])}
           />
@@ -116,15 +164,23 @@ export function AssetCode({
   )
 }
 
-export function AssetSetting() {
+export function AssetSetting({
+  initialKind = "equipment",
+  examplePrefix,
+  onAdded,
+}: { initialKind?: string; examplePrefix?: string; onAdded?: (key: string) => void } = {}) {
   const { data, refetch } = useApi<Dictionary>(path)
-  const [kind, setKind] = useState("equipment")
+  const [kind, setKind] = useState(initialKind)
   const [parent, setParent] = useState("")
   const [token, setToken] = useState("")
   const [label, setLabel] = useState("")
   const [busy, setBusy] = useState(false)
   const toast = useToast()
   const attribute = kind === "attribute"
+  const valid = (attribute ? /^[A-Z0-9]{1,6}$/ : /^[A-Z]{3}$/).test(token)
+  const existing = attribute
+    ? data?.attribute?.[parent]?.[token]
+    : data?.equipment?.[token] || data?.tool?.[token]
   async function add() {
     setBusy(true)
     try {
@@ -135,7 +191,8 @@ export function AssetSetting() {
       setToken("")
       setLabel("")
       await refetch()
-      toast("Abbreviation added")
+      onAdded?.(token)
+      toast(onAdded ? "Type added. Generate the code before saving." : "Abbreviation added")
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not add abbreviation", "error")
     } finally {
@@ -144,38 +201,42 @@ export function AssetSetting() {
   }
   return (
     <Card>
-      <H3>Identification dictionary</H3>
+      <H3>{onAdded ? "New " + kind + " ID type" : "Identification dictionary"}</H3>
       <Body>
         Each combination has its own sequence from 001 to 999. Approved codes are permanent.
       </Body>
-      <ChipRow
-        testIDPrefix="dictionary"
-        value={kind}
-        onChange={(v) => {
-          setKind(v)
-          setToken("")
-        }}
-        options={[
-          { value: "equipment", label: "Equipment" },
-          { value: "tool", label: "Tool" },
-          { value: "attribute", label: "Attribute" },
-        ]}
-      />
-      {attribute && (
-        <ChipRow
-          testIDPrefix="parent"
-          value={parent}
-          onChange={setParent}
-          options={choices({ ...data?.equipment, ...data?.tool })}
-        />
+      {!onAdded && (
+        <>
+          <ChipRow
+            testIDPrefix="dictionary"
+            value={kind}
+            onChange={(v) => {
+              setKind(v)
+              setToken("")
+            }}
+            options={[
+              { value: "equipment", label: "Equipment" },
+              { value: "tool", label: "Tool" },
+              { value: "attribute", label: "Attribute" },
+            ]}
+          />
+          {attribute && (
+            <ChipRow
+              testIDPrefix="parent"
+              value={parent}
+              onChange={setParent}
+              options={choices({ ...data?.equipment, ...data?.tool })}
+            />
+          )}
+          <Body>
+            {choices(
+              attribute ? data?.attribute?.[parent] : kind === "tool" ? data?.tool : data?.equipment
+            )
+              .map((o) => o.label)
+              .join("   /   ")}
+          </Body>
+        </>
       )}
-      <Body>
-        {choices(
-          attribute ? data?.attribute?.[parent] : kind === "tool" ? data?.tool : data?.equipment
-        )
-          .map((o) => o.label)
-          .join("   /   ")}
-      </Body>
       <Field
         label={attribute ? "Attribute · up to six letters or digits" : "Type · three letters"}
         value={token}
@@ -183,10 +244,24 @@ export function AssetSetting() {
         onChangeText={(v) => setToken(v.toUpperCase())}
       />
       <Field label="Description" value={label} maxLength={60} onChangeText={setLabel} />
+      {!!token && !valid && (
+        <Body>{attribute ? "Use letters and digits only." : "Use exactly three letters."}</Body>
+      )}
+      {!!existing && (
+        <Body>
+          {token} already belongs to {existing}.
+        </Body>
+      )}
+      {valid && !attribute && !existing && (
+        <Body>
+          Example · {examplePrefix || (kind === "equipment" ? "EQ-" : "PK-GEN-")}
+          {token}-001
+        </Body>
+      )}
       <Button
-        title="Add abbreviation"
+        title={onAdded ? "Add and select type" : "Add abbreviation"}
         loading={busy}
-        disabled={busy || !token || !label.trim() || (attribute && !parent)}
+        disabled={busy || !valid || !!existing || !label.trim() || (attribute && !parent)}
         onPress={add}
       />
     </Card>

@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.33",
+    "date": "2027-01-01",
+    "title": "Add ID types while entering equipment",
+    "notes": ["Search ID types by name or abbreviation. Admins can add and select a missing type directly in equipment and tool forms."]
+  },
+  {
     "version": "1.37.32",
     "date": "2027-01-01",
     "title": "Equipment and tool identification",
