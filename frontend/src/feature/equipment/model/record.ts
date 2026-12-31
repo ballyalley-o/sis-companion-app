@@ -81,6 +81,7 @@ export type RecordRow = {
 }
 export type Result = { actions?:string[]; items: RecordRow[]; total: number; page: number; has_more: boolean }
 export type Column = {
+  id?: string
   sortKey?: string
   label: string
   value: (row: RecordRow) => string | undefined
@@ -111,8 +112,8 @@ export const columns: Record<ViewKind, Column[]> = {
       label: "Maintenance",
       value: (r) => r.maintenance_status || "Not recorded",
     },
-    { label: "Next due", value: nextDue },
-    { label: "Loan status", value: (r) => r.display_status },
+    { id: "next_due", label: "Next due", value: nextDue },
+    { id: "loan_status", label: "Loan status", value: (r) => r.display_status },
   ],
   loan: [
     { sortKey: "code", label: "Kit ID", value: (r) => r.code },

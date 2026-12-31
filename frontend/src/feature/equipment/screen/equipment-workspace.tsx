@@ -1,3 +1,4 @@
+import { RegisterColumns, registerColumns, useRegisterColumns } from "feature/equipment/component/register-columns"
 import { useQueryClient } from "@tanstack/react-query"
 import { TabStrip } from "component/tab-strip"
 import { PageNumber } from "component/table/page-number"
@@ -77,6 +78,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
   const [action, setAction] = useState("")
   const [hideRegistry, setHideRegistry] = useState(false)
   const [pagination, setPagination] = useState({ scope: "", page: 1 })
+  const layout = useRegisterColumns(desktop && view === "registry" ? user?.id : undefined)
   const [filter, setFilter] = useState(initialFilter)
   const [files, setFiles] = useState(false)
   const [tools, setTools] = useState(false)
@@ -437,6 +439,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             variant="secondary"
             onPress={() => setTools(true)}
           />
+          {desktop && view === "registry" && <RegisterColumns key={user?.id} setting={layout} />}
           {!desktop && (
             <Button
               title="Files"
@@ -508,7 +511,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             remote
             label={title}
             columns={[
-              ...columns[view].map((column) => ({
+              ...(view === "registry" ? registerColumns.filter(layout.visible) : columns[view]).map((column) => ({
                 label: column.label,
                 sortKey: column.sortKey,
                 width:
@@ -516,6 +519,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                     {
                       "Kit ID": 112,
                       "Equipment Name": 264,
+                      Accessories: 142,
                       Notes: 300,
                       "Serial no.": 145,
                       Identifier: 96,
@@ -525,13 +529,10 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                       "Loan status": 128,
                     } as Record<string, number>
                   )[column.label] || 170,
-                render: (row: RecordRow) => cell(row, column),
+                render: (row: RecordRow) => column.id === "accessories"
+                  ? <KitHighlight row={row} compact />
+                  : cell(row, column),
               })),
-              ...(view === "registry" ? [{
-                label: "Accessories",
-                width: 142,
-                render: (row: RecordRow) => <KitHighlight row={row} compact />,
-              }] : []),
               {
                 label: view === "handover" ? "View record" : "Action",
                 width: 128,
