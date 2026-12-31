@@ -465,7 +465,7 @@ async def list_products(q: str = "", warehouse_id: Optional[str] = None, user=De
     filt = {"archived": {"$ne": True}}
     if q.strip():
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
-        filt["$or"] = [{"sku": rx}, {"name": rx}, {"description": rx}, {"terms": rx}]
+        filt["$or"] = [{"sku": rx}, {"name": rx}, {"description": rx}, {"terms": rx}, {"previous_skus": rx}]
     prods = await db.products.find(filt, NOPROJ).sort("sku", 1).to_list(None)
     match = {"product_id": {"$in": [p["id"] for p in prods]}}
     if wh:
@@ -776,6 +776,8 @@ async def resolve_scan(payload: str, warehouse_id: Optional[str] = None, user=De
     if e:
         return {"type": "equipment", "id": e["id"], "code": e["code"]}
     p = await db.products.find_one({"sku": code, "archived": {"$ne": True}}, NOPROJ)
+    if not p:
+        p = await db.products.find_one({"previous_skus": code.upper(), "archived": {"$ne": True}}, NOPROJ)
     if p:
         return {"type": "product", "id": p["id"], "code": p["sku"]}
     raise HTTPException(404, f"No bin, equipment or SKU matches '{code}'")
