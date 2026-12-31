@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.30",
+    "date": "2026-12-31",
+    "title": "Equipment and tool identification",
+    "notes": ["Choose approved types and attributes when generating IDs. Administrators can add abbreviations in Settings. Existing records and stock SKUs keep their codes."]
+  },
+  {
     "version": "1.37.29",
     "date": "2026-12-31",
     "title": "Accessories beside equipment names",

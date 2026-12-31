@@ -339,7 +339,7 @@ Desktop table cells show up to two lines so lengthy history notes do not stretch
 
 ### Generate a Kit ID
 
-In Add equipment, enter the equipment name and choose **Generate Kit ID**, or leave an ordinary Kit ID blank to generate one on save. For example, Packer testing unit becomes `PACKER-TESTING-UNIT`; a used ordinary ID gets a numeric suffix. Rigs, vehicles, rod presenters, compressors, vac units and telehandlers retain their established Legion category/identifier rules. Enter the correct identifier for these assets. Existing Kit IDs and serial numbers are unchanged.
+Choose a code type and up to two attributes, then **Generate Kit ID**. For example, a 3 × 3 m gazebo uses `EQ-GAZ-3X3-001`. Each combination has its own sequence from 001 to 999. From name suggests a recognised type. For Legion assets use the confirmed Legion ID as the Kit ID, for example `LGN157` for V57. Administrators can add three-letter types and type-specific attributes under **Settings → Identification**. New codes are limited to 24 characters. Existing records retain their previous IDs until explicitly edited.
 
 
 ### Small asset labels

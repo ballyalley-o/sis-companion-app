@@ -10,6 +10,7 @@ from account_policy import FIELD_ROLES
 from .inventory import ToolInventory
 from .packing import register_packing
 from .holdings import tool_holdings
+from domain.asset_code import check
 from .code import PREFIX, code_family, generate_tool_code
 from fastapi.responses import JSONResponse
 
@@ -32,6 +33,7 @@ class ToolCreate(BaseModel):
     def uppercase(cls, value): return value.upper()
 
 class ToolEdit(BaseModel):
+    code_reason: str = Field(default="",max_length=240)
     code: str = Field(default=None, min_length=1, max_length=80)
     unit: str = Field(default=None, min_length=1, max_length=20)
     @field_validator("code")
@@ -65,6 +67,7 @@ class ToolCatalogue:
         family = code_family(body.code)
         if family and 'code_family' in body.model_fields_set and family != body.code_family:
             raise HTTPException(422, f'Choose a {PREFIX[body.code_family]} code or change the tool sequence')
+        await check(self.db,body.code,family or body.code_family)
         bin_ = await self.db.bins.find_one({'id': body.bin_id, 'warehouse_id': body.warehouse_id, 'active': True})
         if not bin_: raise HTTPException(422, 'Choose an active tool storage bin in this warehouse')
         request = body.model_dump()
@@ -107,8 +110,8 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
         ensure_wh_access(user, warehouse)
         if user['role'] in FIELD_ROLES and user.get('warehouse_id') != warehouse: raise HTTPException(403, 'Tools outside your warehouse')
     @api.get('/tool-code/generate')
-    async def suggest_code(family: Literal['general','sonic','geotech'] = 'general', user=Depends(roles('manager', 'admin'))):
-        return JSONResponse(await generate_tool_code(db, family), headers={'Cache-Control': 'no-store'})
+    async def suggest_code(stem: str = '', name: str = '', family: Literal['general','sonic','geotech'] = 'general', user=Depends(roles('manager', 'admin'))):
+        return JSONResponse(await generate_tool_code(db, family, stem, name), headers={'Cache-Control': 'no-store'})
 
     @api.get('/tools')
     async def tools(warehouse_id: WarehouseId, user=Depends(current_user)):
@@ -130,12 +133,26 @@ def register_tools(api, db, current_user, roles, ensure_wh_access, iso):
         if not tool: raise HTTPException(404, 'Tool not found')
         access(user, tool['warehouse_id'])
         changes = body.model_dump(exclude_unset=True)
+        reason = changes.pop('code_reason','')
+        renamed = changes.get('code',tool['code']) != tool['code']
+        if renamed:
+            if user['role'] != 'admin':
+                raise HTTPException(403,'Only an administrator can change a tool code')
+            if not reason:
+                raise HTTPException(422,'Enter a reason for changing the tool code')
+            await check(db,changes['code'],code_family(changes['code']) or 'general')
         if 'code' in changes and (family := code_family(changes['code'])):
             changes['code_family'] = family
         if 'code' in changes and await db.tools.find_one({'code': changes['code'], 'id': {'$ne': tid}}):
             raise HTTPException(409, 'Tool code already exists; choose a different code')
         try:
-            await db.tools.update_one({'id': tid}, {'$set': {**changes, 'updated_at': iso(), 'updated_by': user['name']}})
+            update = {'$set': {**changes, 'updated_at': iso(), 'updated_by': user['name']}}
+            if renamed:
+                update['$push'] = {'code_history':{'from':tool['code'],'to':changes['code'],'reason':reason,'at':iso(),'by':user['id']}}
+                update['$addToSet'] = {'previous_codes': tool['code']}
+            result = await db.tools.update_one({'id': tid,'code':tool['code']},update)
+            if not result.matched_count:
+                raise HTTPException(409,'Tool changed. Refresh before editing.')
         except DuplicateKeyError:
             raise HTTPException(409, 'Tool code already exists; choose a different code')
         return {'ok': True}

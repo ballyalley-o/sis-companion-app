@@ -123,6 +123,16 @@ class EquipmentCsvService:
         plan = []
         for row in rows:
             existing = await self.db.equipment.find_one({"code": {"$regex": "^" + re.escape(row["code"]) + "$", "$options": "i"}}, {"_id": 0, "id": 1, "code": 1})
+            if not existing:
+                from domain.asset_code import check, confirm_legion
+                try:
+                    await check(self.db,row["code"],legion=row.get("legion_id",""))
+                    confirm_legion(row["code"],row.get("equipment_type",""),row["name"])
+                    if row["code"].startswith("LGN"):
+                        row["legion_id"] = row["code"]
+                except HTTPException as exc:
+                    errors.append({"row":row["row"],"kit_id":row["code"],"message":exc.detail})
+                    continue
             plan.append({**row, "home_bin_id": locations.get((row["warehouse_id"], row["storage_location_text"].casefold())), "action": "skip" if existing else "create", "existing_id": existing.get("id") if existing else None})
         digest = hashlib.sha256(json.dumps({"user": user["id"], "text": body.csv_text, "plan": plan}, sort_keys=True).encode()).hexdigest()
         return {"preview_hash": digest, "items": plan, "errors": errors, "create_count": sum(r["action"] == "create" for r in plan), "skip_count": sum(r["action"] == "skip" for r in plan), "attachment_note": "Attachments are counts only. The CSV does not contain photo files; upload those separately."}

@@ -1,6 +1,6 @@
 import { CatalogueSuggestion } from "component/catalogue-choice"
 import { DateField } from "component/date-field"
-import { GeneratedCodeField } from "component/generated-code-field"
+import { AssetCode } from "component/asset-code"
 import { TermEditor } from "component/term-editor"
 import { Body, Button, ChipRow, ErrorState, Field, H3, Label, Row, Sheet } from "component/ui"
 import { spacing } from "design/theme"
@@ -11,7 +11,6 @@ import { ProfileOption } from "feature/equipment/component/profile-option"
 import { ReferencePhoto } from "feature/equipment/component/reference-photo"
 import { SerialField } from "feature/equipment/component/serial-field"
 import type { EquipmentCreateModel } from "feature/equipment/hook/use-equipment-create"
-import { api } from "lib/api"
 import type { useApi } from "lib/hook"
 import { View } from "react-native"
 
@@ -141,29 +140,8 @@ export function EquipmentCreate({
               return (
                 <View key={key} style={{ width: desktop ? "48%" : "100%", minWidth: 0 }}>
                   {key === "code" ? (
-                    <GeneratedCodeField
-                      testID="equipment-create-code"
-                      label={label}
-                      value={draft.code || ""}
-                      maxLength={100}
-                      onChangeText={(code) => setDraft((current) => ({ ...current, code }))}
-                      generateLabel="Generate Kit ID"
-                      generationKey={`${draft.name || ""}\n${draft.category || ""}\n${
-                        draft.identifier || ""
-                      }`}
-                      canGenerate={!!draft.name?.trim()}
-                      generateCode={async () =>
-                        (
-                          await api<{ code: string }>(
-                            `/equipment-code/generate?name=${encodeURIComponent(
-                              draft.name || ""
-                            )}&category=${encodeURIComponent(
-                              draft.category || ""
-                            )}&identifier=${encodeURIComponent(draft.identifier || "")}`
-                          )
-                        ).code
-                      }
-                    />
+                    <AssetCode name={draft.name || ""} category={draft.category} identifier={draft.identifier} legion={draft.legion_id}
+                    value={draft.code || ""} onChangeText={code=>setDraft(current=>({...current,code}))} />
                   ) : (
                     <Input
                       key={key}

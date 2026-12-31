@@ -123,6 +123,7 @@ export default function EquipmentDetail() {
   const [editing, setEditing]                     = useState(false)
   const [kitContents, setKitContents]             = useState<KitDraft[]>([])
   const [name, setName]                           = useState("")
+  const [codeReason, setCodeReason] = useState("")
   const [kitId, setKitId]                         = useState("")
   const [serialNumber, setSerialNumber]           = useState("")
   const [equipmentType, setEquipmentType]         = useState("")
@@ -185,6 +186,7 @@ export default function EquipmentDetail() {
     setTrackRegistration(profile.registration)
     setTrackService(profile.service)
     setGenerateSerial(false)
+    setCodeReason("")
     setKitId(e.code)
     setName(e.name)
     setSerialNumber(e.serial_number || "")
@@ -233,6 +235,7 @@ export default function EquipmentDetail() {
           serial_reference_token: serialToken || null,
           code                  : kitId.trim().toUpperCase(),
           expected_code         : e.code,
+          code_reason           : codeReason.trim(),
           name                  : name.trim(),
           serial_number         : serialNumber.trim(),
           equipment_type        : equipmentType,
@@ -651,6 +654,7 @@ export default function EquipmentDetail() {
                         autoCapitalize="characters"
                         maxLength={100}
                       />
+                      {kitId.trim().toUpperCase() !== e.code && <Field label="Reason for changing Kit ID" value={codeReason} onChangeText={setCodeReason} maxLength={240} />}
                       <Body style={{ fontSize: 12 }}>
                         Changing the Kit ID updates its QR code. Reprint and replace the old QR
                         labels.

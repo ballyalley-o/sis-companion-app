@@ -1,5 +1,6 @@
 """Conservative, catalogue-only comparison of the supplied R17 stocktake."""
 import hashlib
+from domain.asset_code import packing_item, check
 import json
 import re
 import unicodedata
@@ -19,7 +20,10 @@ def normalize(value):
     return ' '.join(SINGULAR.get(word,word) for word in words)
 
 def names(row):return [row.get('name',''),*(row.get('aliases') or []),*(row.get('nicknames') or [])]
-def source():return json.loads(SOURCE.read_text())
+def source():
+    data=json.loads(SOURCE.read_text())
+    data['items']=[packing_item(item,'geotech') for item in data['items']]
+    return data
 def similar(left,right):
     a,b=normalize(left),normalize(right)
     families=lambda text:set(re.findall(r'\b(?:hq|pq|pwt|hwt|nmlc|spt|remet)\b',text))
@@ -55,8 +59,9 @@ async def apply(db,plan,user):
         # Check once more immediately before inserting, as other writers may add records.
         existing=await db.tools.find_one({'catalogue_key':item['key']})
         if existing:results.append({'name':item['name'],'status':'existing','id':existing['id']});continue
+        await check(db,item["code"],"geotech")
         at=datetime.now(timezone.utc).isoformat()
-        row={'_id':item['code'],'id':uuid4().hex,**{key:item[key] for key in ['name','code','unit','kind','category','aliases','note']},'catalogue_key':item['key'],'source_document':current['source'],'source_sha256':current['source_sha256'],'source_page':item['source_page'],'warehouse_id':'QLD','minimum_quantity':0,'created_at':at,'created_by':user['name'],'created_by_id':user['id']}
+        row={'code_family':'geotech','_id':item['code'],'id':uuid4().hex,**{key:item[key] for key in ['name','code','unit','kind','category','aliases','note']},'catalogue_key':item['key'],'source_document':current['source'],'source_sha256':current['source_sha256'],'source_page':item['source_page'],'warehouse_id':'QLD','minimum_quantity':0,'created_at':at,'created_by':user['name'],'created_by_id':user['id']}
         try:await db.tools.insert_one(dict(row))
         except DuplicateKeyError:
             results.append({'name':item['name'],'status':'conflict'});continue

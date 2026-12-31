@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError, OperationFailure
 from domain.identity import name_identity
-from domain.tool.code import generate_tool_code
+from domain.asset_code import asset_class, check, generate, confirm_legion
 from domain.transfer.stock import available_filter, available_quantity
 from equipment_handover import EquipmentHandover
 COLLECTION = {'stock': 'products', 'tool': 'tools', 'equipment': 'equipment'}
@@ -118,12 +118,15 @@ class InventoryConversion:
             from equipment_compliance import legion_code
             if not body.code:
                 try:
-                    legion_code(body.equipment_type + ' ' + body.name, '')
+                    legion_code(asset_class(body.equipment_type,body.name), '')
                 except ValueError:
                     raise HTTPException(422, 'Enter a confirmed first Legion Kit ID for this asset category')
         identity = digest([user['id'], body.client_ref])
         targets = []
-        base = body.code.upper() if body.code else (await generate_tool_code(self.db, body.tool_family))['code'] if body.target_kind == 'tool' else name_identity(body.name)
+        family = body.tool_family if body.target_kind == 'tool' else ''
+        base = body.code.upper() if body.code else name_identity(body.name)
+        if not target and body.target_kind != 'stock' and not body.code:
+            base = await generate(self.db,body.name,family,category=body.equipment_type or '',session=session)
         field = 'sku' if body.target_kind == 'stock' else 'code'
         used = set(await self.db[COLLECTION[body.target_kind]].distinct(field, **{'session': session} if session else {}))
         legion = re.fullmatch('LGN[0-5](\\d{2})', base) if body.target_kind == 'equipment' else None
@@ -157,6 +160,10 @@ class InventoryConversion:
                     suffix = f'-{number}'
                     code = base[:80 - len(suffix)] + suffix
                 used.add(code)
+            if not target and body.target_kind != 'stock':
+                await check(self.db,code,family,session=session)
+                if body.target_kind == 'equipment':
+                    confirm_legion(code,body.equipment_type,body.name)
             item = {'id': tid, 'kind': body.target_kind, 'code': code, 'name': name}
             if body.target_kind == 'equipment':
                 item['serial_number'] = 'SIS-EQ-' + datetime.now(timezone.utc).strftime('%Y') + '-' + stable(f'{identity}:serial:{index}')[:12].upper()
@@ -220,7 +227,7 @@ class InventoryConversion:
                         allocation = {'kind': 'rig', 'rig_id': plan['target_rig']['id'], 'label': plan['target_rig']['number'], 'state': body.target_warehouse, 'tenure': 'permanent'} if plan['target_rig'] else None
                         number = number_map[identity + ':' + str(index)]
                         event = self.equipment_event(identity + ':' + str(index), number, item, body, at, user, 'Converted from ' + body.source_kind)
-                        new_equipment.append({**common, 'code': code, 'equipment_type': body.equipment_type, 'category': body.equipment_type, 'make_model': source.get('make_model', ''), 'serial_number': serial, 'serial_source': 'internal', 'home_bin_id': body.target_bin_id or None, 'storage_location_text': 'Rig ' + plan['target_rig']['number'] if plan['target_rig'] else plan['target_bin']['code'], 'asset_status': 'Active', 'status': 'maintenance', 'registry_status': 'Needs inspection', 'maintenance_status': 'Not recorded', 'kit_contents': [], 'kit_items': [], 'reference_photos': [], 'current_loan_id': None, 'allocation': allocation, 'allocation_label': allocation['label'] if allocation else '', 'allocation_version': 1 if allocation else 0, 'registry_events': [event]})
+                        new_equipment.append({**common, 'code': code, 'legion_id':code if code.startswith('LGN') else '', 'equipment_type': body.equipment_type, 'category': body.equipment_type, 'make_model': source.get('make_model', ''), 'serial_number': serial, 'serial_source': 'internal', 'home_bin_id': body.target_bin_id or None, 'storage_location_text': 'Rig ' + plan['target_rig']['number'] if plan['target_rig'] else plan['target_bin']['code'], 'asset_status': 'Active', 'status': 'maintenance', 'registry_status': 'Needs inspection', 'maintenance_status': 'Not recorded', 'kit_contents': [], 'kit_items': [], 'reference_photos': [], 'current_loan_id': None, 'allocation': allocation, 'allocation_label': allocation['label'] if allocation else '', 'allocation_version': 1 if allocation else 0, 'registry_events': [event]})
                     elif body.target_kind == 'stock':
                         await self.db.products.insert_one({**common, 'sku': item['code'], 'description': ((source.get('notes') or '') + ' Converted from ' + source.get('code', '') + (f" · original serial {source.get('serial_number') or 'Not recorded'} · previous status {source.get('registry_status') or 'Not recorded'}" if body.source_kind == 'equipment' else ''))[:2000], 'unit': 'ea', 'reorder_level': 0}, **kwargs)
                     else:

@@ -47,7 +47,7 @@ export function useEquipmentCreate(
   const [busy, setBusy] = useState(false)
   const canClose = !busy && !photoBusy && !serialBusy && !duplicating
   const canSave =
-    canClose && !locationPending && validKit(contents) && !!draft.name?.trim() && !!draft.category
+    canClose && !draft.code?.endsWith("-") && !locationPending && validKit(contents) && !!draft.name?.trim() && !!draft.category
   const duplicate = async (id: string) => {
     if (!canClose) return
     setDuplicating(true)
