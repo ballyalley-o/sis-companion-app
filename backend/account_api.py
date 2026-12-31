@@ -16,6 +16,12 @@ from account_assignment import assignment_values
 NOPROJ = {"_id": 0}
 
 
+class EquipmentColumns(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hidden: list[Literal["allocation_label", "serial_number", "identifier", "warehouse_id",
+                         "maintenance_status", "next_due", "loan_status", "accessories"]] = Field(max_length=8)
+
+
 class ProfileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=100)
@@ -133,6 +139,16 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
         rig = rigs[0] if len(rigs) == 1 else None
         return {"user": public_user(user), "rig": rig, "rigs": rigs, "supervisor": await supervisor_for(rig) if rig else None}
 
+
+    @api.get("/account/equipment-columns")
+    async def equipment_columns(user=Depends(current_user)):
+        return {"hidden": user.get("hidden_equipment_columns")}
+
+    @api.put("/account/equipment-columns")
+    async def save_equipment_columns(body: EquipmentColumns, user=Depends(current_user)):
+        hidden = sorted(set(body.hidden))
+        await db.users.update_one({"id": user["id"]}, {"$set": {"hidden_equipment_columns": hidden}})
+        return {"hidden": hidden}
 
     @api.patch("/account")
     async def update_profile(body: ProfileIn, user=Depends(current_user)):

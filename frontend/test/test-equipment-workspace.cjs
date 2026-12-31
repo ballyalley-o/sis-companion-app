@@ -60,6 +60,9 @@ for (const name of ['NicknameChip','SerialField','KitEditor','ProfileOption','Ma
 }
 mocks['feature/equipment/service/print-label'] = { printEquipmentLabel: async () => {} }
 mocks['feature/equipment/component/record-table'] = { RecordTable: ({ rows, columns }) => React.createElement(React.Fragment, null, rows.map(row => React.createElement('Card', { key: row.id, testID: 'equipment-record-' + row.id }, columns.map((column, index) => React.createElement(React.Fragment, { key: index }, column.render(row)))))) }
+const chooser = loadSource('src/feature/equipment/component/register-columns.tsx', mocks)
+// The workspace harness shares a single hook cursor. Exercise the child in isolation.
+mocks['feature/equipment/component/register-columns'] = { ...chooser, RegisterColumns: 'RegisterColumns' }
 const exported = loadSource('src/feature/equipment/screen/equipment-workspace.tsx', mocks)
 function render(props = {}) { cursor = 0; return exported.EquipmentWorkspace(props) }
 function all(tree) {
@@ -73,6 +76,23 @@ function find(tree, type, predicate = () => true) {
   return element.props
 }
 async function main() {
+  const setting = chooser.useRegisterColumns('a')
+  assert.deepEqual(Array.from(chooser.registerColumns.filter(setting.visible).slice(0, 3), column => column.label),
+    ['Kit ID', 'Equipment Name', 'Accessories'])
+  assert.deepEqual(Array.from(setting.hidden), ['identifier', 'maintenance_status', 'next_due'])
+  assert.equal(setting.visible({sortKey: 'identifier'}), false)
+  assert.equal(setting.visible({id: 'next_due'}), false)
+  assert.equal(setting.visible({sortKey: 'serial_number'}), true)
+  function picker() {
+    cursor = 0
+    return chooser.RegisterColumns({setting})
+  }
+  find(picker(), 'Button', p => p.title === 'Columns').onPress()
+  find(picker(), 'Button', p => p.title === 'Maintenance').onPress()
+  assert.equal(find(picker(), 'Button', p => p.title === 'Maintenance').icon, 'checkbox-marked')
+  find(picker(), 'Button', p => p.title === 'Reset to defaults').onPress()
+  assert.equal(find(picker(), 'Button', p => p.title === 'Maintenance').icon, 'checkbox-blank-outline')
+  state = []
   let tree = render()
   assert.ok(all(tree).some(node => node.props.testID === 'equipment-record-e1'))
   find(tree, 'Pressable', props => props.accessibilityRole === 'link').onPress()

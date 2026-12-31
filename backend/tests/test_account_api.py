@@ -123,6 +123,16 @@ class AccountTest(unittest.TestCase):
         app.include_router(api)
         self.client = TestClient(app)
 
+    def test_equipment_columns_are_personal(self):
+        path = "/api/account/equipment-columns"
+        self.assertIsNone(self.client.get(path).json()["hidden"])
+        for hidden in [["serial_number"], []]:
+            self.assertEqual(self.client.put(path, json={"hidden": hidden}).status_code, 200)
+            self.assertEqual(self.client.get(path).json()["hidden"], hidden)
+            self.assertIsNone(self.client.get(path, headers={"x-test-user": "a"}).json()["hidden"])
+        for body in [{"hidden": ["code"]}, {"hidden": [], "id": "a"}]:
+            self.assertEqual(self.client.put(path, json=body).status_code, 422)
+
     def test_self_account_hides_password_hash(self):
         response = self.client.get("/api/account")
         self.assertEqual(response.status_code, 200)

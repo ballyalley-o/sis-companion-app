@@ -1,5 +1,9 @@
 # Equipment Register, Loan Tracker and Handover Log
 
+## Personal columns
+
+On desktop, Accessories appears directly after Equipment Name when visible. Open **Equipment Register → Columns** next to **Filter & sort**. Tick the columns you want and choose **Save layout**. Your preferences follow your account across devices. Identifier, Maintenance and Next due are hidden by default. To undo your changes, choose **Reset to defaults → Save layout**. Mobile cards, other users, exports and the underlying records stay unchanged.
+
 ## Three linked views
 
 Warehouse staff can switch between the three views on the Equipment page. Tables scroll sideways on desktop; mobile shows the same records as cards. Filter by warehouse, search for a kit and open its name for full details. QR scanning is optional. Use **Filter & sort** to refine the list. On phones, tap **Files** to see the available import and export actions.

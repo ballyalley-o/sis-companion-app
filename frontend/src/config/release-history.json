@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.37.29",
+    "date": "2026-12-31",
+    "title": "Accessories beside equipment names",
+    "notes": ["Accessories now appear directly after Equipment Name in the desktop register. Your saved column choices still apply."]
+  },
+  {
+    "version": "1.37.28",
+    "date": "2026-12-31",
+    "title": "Personal equipment columns",
+    "notes": ["Choose Columns in the desktop Equipment Register to save your layout across devices. Identifier, Maintenance and Next due start hidden."]
+  },
+  {
     "version": "1.37.27",
     "date": "2026-12-31",
     "title": "Rig balances and equipment custody",
