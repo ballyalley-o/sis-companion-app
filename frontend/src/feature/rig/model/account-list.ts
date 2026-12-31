@@ -12,6 +12,7 @@ export type RigAccount = {
   base_area?: string
 }
 export const rigSortOptions = [
+  {value:"created_at",label:"Recently added"},
   { value: "number", label: "Rig" },
   { value: "nicknames", label: "Nickname" },
   { value: "classification", label: "Classification" },

@@ -1,6 +1,6 @@
-import { KitHighlight } from "feature/equipment/component/kit-highlight"
 import { useQueryClient } from "@tanstack/react-query"
 import { TabStrip } from "component/tab-strip"
+import { PageNumber } from "component/table/page-number"
 import {
   Body,
   Button,
@@ -29,6 +29,7 @@ import { EquipmentCreate } from "feature/equipment/component/equipment-create"
 import { EquipmentCsvImport } from "feature/equipment/component/equipment-csv-import"
 import { EquipmentLabelMenu } from "feature/equipment/component/equipment-label-menu"
 import { EquipmentLinkedImport } from "feature/equipment/component/equipment-linked-import"
+import { KitHighlight } from "feature/equipment/component/kit-highlight"
 import { MaintenanceStatus } from "feature/equipment/component/maintenance-status"
 import { NicknameChip } from "feature/equipment/component/nickname-chip"
 import { RecordTable } from "feature/equipment/component/record-table"
@@ -73,6 +74,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     isRegionalManager(user) ? user.warehouse_id || "QLD" : ""
   )
   const [search, setSearch] = useState("")
+  const [action, setAction] = useState("")
+  const [hideRegistry, setHideRegistry] = useState(false)
   const [pagination, setPagination] = useState({ scope: "", page: 1 })
   const [filter, setFilter] = useState(initialFilter)
   const [files, setFiles] = useState(false)
@@ -90,6 +93,8 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
     warehouse,
     search.trim(),
     locationSearch.trim(),
+    action,
+    hideRegistry,
     filter,
     equipmentType,
     maintenance,
@@ -108,7 +113,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       filter
     )}&equipment_type=${encodeURIComponent(equipmentType)}&maintenance=${encodeURIComponent(
       maintenance
-    )}&sort=${sort}&direction=${direction}`
+    )}&sort=${sort}&direction=${direction}&action=${encodeURIComponent(
+      action
+    )}&hide_registry=${hideRegistry}`
   )
   const options = useApi<{ type: string[]; asset_status: string[]; maintenance: string[] }>(
     "/equipment-option"
@@ -372,7 +379,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             <Field
               accessibilityLabel="Find equipment"
               placeholder={
-                view === "handover" ? "Kit, holder or rig" : "Kit ID, name, nickname, content or serial no."
+                view === "handover"
+                  ? "Kit, holder or rig"
+                  : "Kit ID, name, nickname, content or serial no."
               }
               value={search}
               onChangeText={(value) => {
@@ -417,7 +426,13 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
           <Button
             title={`Filter & sort${
-              view !== "handover" && (equipmentType || maintenance || filter !== "all") ? " •" : ""
+              view === "handover"
+                ? action || hideRegistry
+                  ? " •"
+                  : ""
+                : equipmentType || maintenance || filter !== "all"
+                ? " •"
+                : ""
             }`}
             icon={width < 360 ? undefined : "filter-variant"}
             variant="secondary"
@@ -491,6 +506,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           />
         ) : desktop ? (
           <RecordTable
+            remote
             label={title}
             columns={[
               ...columns[view].map((column) => ({
@@ -523,7 +539,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
               setSort(value.key)
               setDirection(value.direction)
             }}
-            rows={data.data.items}
+            rows={
+              view === "handover"
+                ? data.data.items.map((row) => ({ ...row, created_at: row.event_time }))
+                : data.data.items
+            }
             rowKey={(row) => row.id}
             maxHeight={Math.max(280, height * 0.65)}
           />
@@ -624,21 +644,12 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             })}
           </View>
         )}
-        <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-          <Button
-            title="Previous"
-            variant="secondary"
-            disabled={page === 1 || data.isFetching}
-            onPress={() => setPage((value) => value - 1)}
-          />
-          <Body>Page {page}</Body>
-          <Button
-            title="Next"
-            variant="secondary"
-            disabled={!data.data?.has_more || data.isFetching}
-            onPress={() => setPage((value) => value + 1)}
-          />
-        </Row>
+        <PageNumber
+          page={page}
+          pages={Math.ceil((data.data?.total || 0) / 50)}
+          busy={data.isFetching}
+          onChange={setPage}
+        />
         <Body>
           Excel export contains all three tables for Microsoft Lists staging imports. It does not
           sync to Microsoft Lists automatically.
@@ -655,6 +666,30 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       <Sheet visible={tools} onClose={() => setTools(false)}>
         <View style={{ gap: spacing.md }}>
           <H3>Filter & sort</H3>
+          {view === "handover" && (
+            <>
+              <Button
+                title={hideRegistry ? "Show registry updates" : "Hide registry updates"}
+                variant="secondary"
+                onPress={() => {
+                  if (action === "Registry updated") setAction("")
+                  setHideRegistry(!hideRegistry)
+                }}
+              />
+              <Label>Action</Label>
+              <ChipRow
+                testIDPrefix="handover-action"
+                value={action}
+                onChange={setAction}
+                options={[
+                  { value: "", label: "All actions" },
+                  ...Array.from(new Set([...(data.data?.actions || []), action]))
+                    .filter(Boolean)
+                    .map((value) => ({ value, label: value })),
+                ]}
+              />
+            </>
+          )}
           {view !== "handover" && (
             <>
               <Label>Loan status</Label>
@@ -714,14 +749,19 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             value={sort}
             onChange={(value) => {
               setSort(value)
+              if (value === "created_at") setDirection("desc")
               setPage(1)
             }}
             options={
               view === "handover"
-                ? columns.handover
-                    .filter((column) => column.sortKey)
-                    .map((column) => ({ value: column.sortKey!, label: column.label }))
+                ? [
+                    { value: "created_at", label: "Recently added" },
+                    ...columns.handover
+                      .filter((column) => column.sortKey)
+                      .map((column) => ({ value: column.sortKey!, label: column.label })),
+                  ]
                 : [
+                    { value: "created_at", label: "Recently added" },
                     { value: "code", label: "Kit ID" },
                     { value: "name", label: "Name" },
                     { value: "registration_expiry", label: "Rego expiry" },

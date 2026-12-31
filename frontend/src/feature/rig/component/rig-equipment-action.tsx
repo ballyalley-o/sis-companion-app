@@ -1,3 +1,4 @@
+import {PageNumber} from "component/table/page-number"
 import { Body, Button, Card, ErrorState, Field, H3, Loading, Row } from "component/ui"
 import { useRouter } from "expo-router"
 import { EquipmentAllocation } from "feature/equipment/component/equipment-allocation"
@@ -38,7 +39,7 @@ function EquipmentPicker({ id, rig, close }: { id: string; rig: Rig; close: () =
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState("")
-  const results = useApi<{ items: Asset[]; has_more: boolean }>(
+  const results = useApi<{ items: Asset[]; total:number; has_more: boolean }>(
     selected
       ? null
       : `/equipment-record?view=registry&warehouse_id=${encodeURIComponent(
@@ -65,7 +66,7 @@ function EquipmentPicker({ id, rig, close }: { id: string; rig: Rig; close: () =
         />
       ) : (
         <Field
-          label="Find equipment"
+          label="Find warehouse equipment to assign"
           placeholder="Kit ID, name or serial number"
           maxLength={200}
           value={search}
@@ -121,12 +122,7 @@ function EquipmentPicker({ id, rig, close }: { id: string; rig: Rig; close: () =
               onPress={() => setSelected(item.id)}
             />
           ))}
-          <Row>
-            {page > 1 && <Button compact title="Previous" onPress={() => setPage(page - 1)} />}
-            {results.data?.has_more && (
-              <Button compact title="Next" onPress={() => setPage(page + 1)} />
-            )}
-          </Row>
+          <PageNumber page={page} pages={Math.ceil((results.data?.total||0)/50)} onChange={setPage}/>
         </>
       )}
     </Card>

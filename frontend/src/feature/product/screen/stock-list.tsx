@@ -1,3 +1,4 @@
+import {PageNumber} from "component/table/page-number"
 import { DetailDrawer } from "component/detail-drawer"
 import { ProductDetail } from "feature/product/screen/product-detail"
 import { HelpLink } from "component/help-link"
@@ -107,6 +108,12 @@ export default function Stock({ management = false }: { management?: boolean } =
     filter.sort !== "name" ||
     filter.direction !== "asc"
   const filtered = selectStock(res.data || [], effWh, filter)
+  const scope=JSON.stringify([filter,effWh,q])
+  const [cursor,setCursor]=useState({scope,page:1})
+  const pages=Math.ceil(filtered.length/30)
+  const page=cursor.scope===scope?Math.max(1,Math.min(cursor.page,pages)):1
+  const visible=filtered.slice((page-1)*30,page*30)
+  const pager=<PageNumber page={page} pages={pages} onChange={page=>setCursor({scope,page})}/>
   const [detail, setDetail] = useState<Pick<StockProduct, "id" | "sku" | "name"> | null>(null)
   const closeDetail = () => setDetail(null)
   const openProduct = (product: StockProduct) => {
@@ -309,8 +316,9 @@ export default function Stock({ management = false }: { management?: boolean } =
         <ErrorState message={(res.error as Error).message} onRetry={res.refetch} />
       ) : !mobile && filtered.length > 0 ? (
         <View style={{ flex: 1, minHeight: 0, padding: spacing.lg }}>
+          {pager}
           <StockTable
-            products={filtered}
+            products={visible}
             warehouse={effWh}
             onOpen={openProduct}
             sort={{ key: filter.sort, direction: filter.direction }}
@@ -321,7 +329,8 @@ export default function Stock({ management = false }: { management?: boolean } =
         </View>
       ) : (
         <FlatList
-          data={filtered}
+          data={visible}
+          ListFooterComponent={pager}
           keyExtractor={(p) => p.id}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{

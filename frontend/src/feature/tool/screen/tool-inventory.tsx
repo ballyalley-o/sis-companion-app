@@ -1,7 +1,9 @@
-import { CatalogueSuggestion } from "component/catalogue-choice"
+import { mismatchedCode, toolSequence } from "feature/tool/model/code-sequence"
 import { useQueryClient } from "@tanstack/react-query"
+import { CatalogueSuggestion } from "component/catalogue-choice"
 import { GeneratedCodeField } from "component/generated-code-field"
 import { TabStrip } from "component/tab-strip"
+import { PageNumber } from "component/table/page-number"
 import type { Sort } from "component/table/sort"
 import { TermEditor } from "component/term-editor"
 import {
@@ -33,6 +35,7 @@ import { ToolResults } from "feature/tool/component/tool-results"
 import {
   EMPTY_TOOLS,
   indexTools,
+  possibleDuplicates,
   selectTools,
   toolPage,
   type Tool,
@@ -161,6 +164,13 @@ export function ToolInventoryScreen() {
     setReview(false)
   }
   const deferredSearch = useDeferredValue(search)
+  const duplicates = useMemo(
+    () =>
+      review && editor?.mode === "add"
+        ? possibleDuplicates(q.data?.items || [], name, code, aliases)
+        : [],
+    [review, editor, q.data, name, code, aliases]
+  )
   const index = useMemo(() => indexTools(q.data?.items || EMPTY_TOOLS), [q.data?.items])
   const items = useMemo(
     () => selectTools(index, deferredSearch, kindFilter, availability, sort),
@@ -183,6 +193,7 @@ export function ToolInventoryScreen() {
   const selected = bins.data?.find((row) => row.id === bin)
   const expected =
     editor?.tool?.locations.find((row) => row.bin_id === bin)?.warehouse_quantity || 0
+  const wrongSequence = editor?.mode === "add" && mismatchedCode(code, codeFamily)
   const valid =
     editor?.mode === "edit"
       ? !!name.trim() &&
@@ -194,7 +205,8 @@ export function ToolInventoryScreen() {
         Number.isFinite(Number(quantity)) &&
         Number(quantity) >= 0 &&
         (editor?.mode === "add"
-          ? !!name.trim() &&
+          ? !wrongSequence &&
+            !!name.trim() &&
             !!code.trim() &&
             !!unit.trim() &&
             Number.isFinite(Number(minimum)) &&
@@ -417,31 +429,11 @@ export function ToolInventoryScreen() {
               onSort={setSort}
               open={open}
             />
-            {page.pages > 1 && (
-              <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-                <Label>
-                  Showing {page.from}–{page.to} · Page {page.page} of {page.pages}
-                </Label>
-                <Row>
-                  <Button
-                    testID="tool-page-previous"
-                    title="Previous"
-                    variant="ghost"
-                    compact={desktop}
-                    disabled={page.page <= 1}
-                    onPress={() => setPagination({ scope, page: page.page - 1 })}
-                  />
-                  <Button
-                    testID="tool-page-next"
-                    title="Next"
-                    variant="ghost"
-                    compact={desktop}
-                    disabled={page.page >= page.pages}
-                    onPress={() => setPagination({ scope, page: page.page + 1 })}
-                  />
-                </Row>
-              </Row>
-            )}
+            <PageNumber
+              page={page.page}
+              pages={page.pages}
+              onChange={(page) => setPagination({ scope, page })}
+            />
             {!items.length && !!q.data?.items.length && (
               <Body>No matching tool. Adjust the search or filter.</Body>
             )}
@@ -481,8 +473,9 @@ export function ToolInventoryScreen() {
           <ChipRow
             testIDPrefix="tool-sort"
             value={sort.key}
-            onChange={(key) => setSort({ ...sort, key })}
+            onChange={(key) => setSort({ key, direction: key === "created_at" ? "desc" : "asc" })}
             options={[
+              { value: "created_at", label: "Recently added" },
               { value: "name", label: "Name" },
               { value: "code", label: "Code" },
               { value: "warehouse_quantity", label: "Warehouse" },
@@ -542,7 +535,30 @@ export function ToolInventoryScreen() {
                   {unit}
                 </Body>
                 <Body>{note || "Opening tool inventory"}. Product stock will not change.</Body>
-                <Button title="Confirm tool quantity" loading={busy} onPress={save} />
+                {!!duplicates.length && (
+                  <Card>
+                    <H3>Possible duplicate</H3>
+                    {duplicates.map(({ item }) => (
+                      <Body key={item.tool_id}>
+                        {item.code} · {item.name} · {item.category || item.unit}
+                      </Body>
+                    ))}
+                    <Body>
+                      {duplicates.some((d) => d.exact)
+                        ? "This code is already in use. Edit the code to continue."
+                        : "Check these matches before creating a separate tool."}
+                    </Body>
+                  </Card>
+                )}
+                <Button
+                  title={duplicates.length ? "Create as a separate tool" : "Confirm tool quantity"}
+                  disabled={
+                    duplicates.some((d) => d.exact) ||
+                    (editor.mode === "add" && (q.isFetching || !q.data))
+                  }
+                  loading={busy}
+                  onPress={save}
+                />
                 <Button
                   title="Edit"
                   variant="ghost"
@@ -617,12 +633,12 @@ export function ToolInventoryScreen() {
                           <ChipRow
                             testIDPrefix="tool-code-family"
                             value={codeFamily}
-                            onChange={setCodeFamily}
-                            options={[
-                              { value: "general", label: "General" },
-                              { value: "sonic", label: "Sonic" },
-                              { value: "geotech", label: "Geotech" },
-                            ]}
+                            onChange={(family) => {
+                              if (family === codeFamily) return
+                              if (mismatchedCode(code, family)) setCode("")
+                              setCodeFamily(family)
+                            }}
+                            options={toolSequence}
                           />
                           <GeneratedCodeField
                             label="Tool code"
@@ -639,6 +655,9 @@ export function ToolInventoryScreen() {
                               ).code
                             }
                           />
+                          {wrongSequence && (
+                            <Body>Code does not match the selected sequence. Generate a new code or change the sequence.</Body>
+                          )}
                         </>
                       ) : (
                         <Field
@@ -662,7 +681,11 @@ export function ToolInventoryScreen() {
                         ]}
                       />
                       <Field label="Category" value={category} onChangeText={setCategory} />
-                      <CatalogueSuggestion kind="tool_category" value={category} onSelect={setCategory} />
+                      <CatalogueSuggestion
+                        kind="tool_category"
+                        value={category}
+                        onSelect={setCategory}
+                      />
                       <TermEditor
                         label="Tool nicknames"
                         values={aliases}
@@ -749,7 +772,7 @@ export function ToolInventoryScreen() {
                   <>
                     {deleteCode === null ? (
                       <Button
-                        title="Delete tool"
+                        title="Archive tool"
                         variant="ghost"
                         disabled={busy}
                         onPress={() => setDeleteCode("")}
@@ -757,7 +780,7 @@ export function ToolInventoryScreen() {
                     ) : (
                       <>
                         <Body>
-                          Delete {name}? History is retained. All warehouse and rig quantities must
+                          Archive {name}? History is retained. All warehouse and rig quantities must
                           be zero. Type {editor.tool?.code} to confirm.
                         </Body>
                         <Field
@@ -766,7 +789,7 @@ export function ToolInventoryScreen() {
                           onChangeText={setDeleteCode}
                         />
                         <Button
-                          title="Confirm delete tool"
+                          title="Confirm archive tool"
                           disabled={busy || deleteCode !== editor.tool?.code}
                           loading={busy}
                           onPress={async () => {
@@ -801,10 +824,10 @@ export function ToolInventoryScreen() {
                               )
                               setEditor(null)
                               void query.invalidateQueries()
-                              toast("Tool deleted")
+                              toast("Tool archived")
                             } catch (error) {
                               const message =
-                                error instanceof Error ? error.message : "Could not delete tool"
+                                error instanceof Error ? error.message : "Could not archive tool"
                               setDeleteError(message)
                               toast(message, "error")
                             } finally {
@@ -827,7 +850,25 @@ export function ToolInventoryScreen() {
                   title={editor.mode === "edit" ? "Save tool details" : "Review tool quantity"}
                   disabled={!valid || busy}
                   loading={busy}
-                  onPress={editor.mode === "edit" ? save : () => setReview(true)}
+                  onPress={
+                    editor.mode === "edit"
+                      ? save
+                      : async () => {
+                          if (editor.mode === "add") {
+                            setBusy(true)
+                            try {
+                              const latest = await q.refetch()
+                              if (latest.isError || !latest.data) {
+                                toast("Could not check the tool catalogue. Try again.", "error")
+                                return
+                              }
+                            } finally {
+                              setBusy(false)
+                            }
+                          }
+                          setReview(true)
+                        }
+                  }
                 />
               </>
             )}

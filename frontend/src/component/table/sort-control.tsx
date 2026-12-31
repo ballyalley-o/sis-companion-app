@@ -34,7 +34,7 @@ export function SortControl({
             testIDPrefix={`${prefix}-sort`}
             value={value.key}
             options={options}
-            onChange={(key) => onChange({ ...value, key })}
+            onChange={(key) => onChange({ ...value, key, direction:key==="created_at"?"desc":value.direction })}
           />
           <ChipRow
             testIDPrefix={`${prefix}-direction`}

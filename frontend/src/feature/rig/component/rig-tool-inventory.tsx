@@ -167,7 +167,7 @@ export function RigToolInventory({ id }: { id: string }) {
   if (q.isError) return <ErrorState message={q.error.message} onRetry={q.refetch} />
   const items = (q.data?.items || []).filter(
     (item) =>
-      (browse || search.trim() || item.rig_quantity > 0) &&
+      (browse || item.rig_quantity > 0) &&
       `${item.name} ${item.code} ${item.category || ""} ${(item.aliases || []).join(" ")}`
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -185,7 +185,7 @@ export function RigToolInventory({ id }: { id: string }) {
   }
   return (
     <View style={{ gap: 16 }}>
-      <H3>Tool inventory</H3>
+      <H3>{browse?"Warehouse tool catalogue":"Tools with this rig"}</H3>
       <Body>
         Recorded warehouse quantities and rig holdings in {q.data?.warehouse_id}. Record with rig is
         for previously unrecorded items already carried; it does not deduct warehouse inventory.
@@ -206,21 +206,22 @@ export function RigToolInventory({ id }: { id: string }) {
       )}
       {staff && <ToolListEditor key={id} rigId={id} tools={q.data?.items || []} />}
       <Field
-        label="Find tool or equipment type"
+        label={browse?"Search whole catalogue":"Find tool on this rig"}
         value={search}
         onChangeText={setSearch}
         testID="rig-tool-search"
       />
       <Button
-        title={browse ? "Show this rig’s tools" : "Browse tool inventory"}
+        title={browse ? "Show this rig’s tools" : "Browse whole catalogue"}
         variant="secondary"
         onPress={() => setBrowse(!browse)}
       />
+      {!items.length&&<Body>{browse?"No matching tools in the catalogue.":"No matching tools with this rig."}</Body>}
       <SortControl
         prefix="rig-tool"
         value={sort}
         onChange={setSort}
-        options={[
+        options={[{value:"created_at",label:"Recently added"},
           { value: "name", label: "Name" },
           { value: "available_quantity", label: "Available" },
           { value: "rig_quantity", label: "With this rig" },

@@ -54,7 +54,7 @@ export const ToolResults = memo(function ToolResults({
   return (
     <>
       {desktop ? (
-        <RecordTable<Tool>
+        <RecordTable<Tool> remote
           label="Tool inventory"
           rows={items}
           rowKey={(item) => item.tool_id}

@@ -35,7 +35,7 @@ export function EquipmentLoanTable({ loans }: { loans: Loan[] }) {
         .includes(filter.trim().toLowerCase()),
     ),
     sort,
-    (loan, key) => (key === "status" ? status(loan) : loan[key as keyof Loan]),
+    (loan, key) => (key === "created_at"?loan.checkout_at:key === "status" ? status(loan) : loan[key as keyof Loan]),
   )
   const open = (loan: Loan) =>
     router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: loan.equipment_id } })
@@ -65,7 +65,7 @@ export function EquipmentLoanTable({ loans }: { loans: Loan[] }) {
       {desktop ? (
         <RecordTable<Loan>
           label="Rig equipment loan history"
-          rows={items}
+          rows={items.map(loan=>({...loan,created_at:loan.checkout_at,updated_at:loan.return_at}))}
           rowKey={(loan) => loan.id}
           maxHeight={560}
           sort={sort}

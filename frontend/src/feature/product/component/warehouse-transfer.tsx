@@ -1,3 +1,4 @@
+import {PageNumber} from "component/table/page-number"
 import { ArchiveEmptyAllocation, type EmptyAllocation } from "feature/product/component/archive-empty-allocation"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
@@ -233,21 +234,7 @@ export function WarehouseTransferList({ productId }: { productId: string }) {
         </Card>
       ))}
       {!!transfers.data?.total && (
-        <Row style={{ flexWrap: "wrap" }}>
-          <Button
-            title="Previous transfer"
-            variant="secondary"
-            disabled={page === 1 || transfers.isFetching}
-            onPress={() => setPage((value) => value - 1)}
-          />
-          <Body>Page {page}</Body>
-          <Button
-            title="Next transfer"
-            variant="secondary"
-            disabled={!transfers.data.has_more || transfers.isFetching}
-            onPress={() => setPage((value) => value + 1)}
-          />
-        </Row>
+        <PageNumber page={page} pages={Math.ceil(transfers.data.total/30)} onChange={setPage} busy={transfers.isFetching}/>
       )}
       <Sheet
         visible={!!selected}

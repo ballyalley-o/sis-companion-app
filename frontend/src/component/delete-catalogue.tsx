@@ -25,8 +25,8 @@ export function DeleteCatalogue({
     <>
       <Button
         testID={`delete-${kind}-open`}
-        title={`Delete ${kind}`}
-        icon="delete-outline"
+        title={`Archive ${kind}`}
+        icon="archive-outline"
         variant="danger"
         onPress={() => setOpen(true)}
       />
@@ -37,7 +37,7 @@ export function DeleteCatalogue({
           if (!busy) setOpen(false)
         }}
       >
-        <H3>Delete {name}?</H3>
+        <H3>Archive {name}?</H3>
         <Body>
           This removes the {kind} from the active catalogue. Historical transactions and audit
           records remain.{" "}
@@ -47,7 +47,7 @@ export function DeleteCatalogue({
         </Body>
         <Button
           testID={`delete-${kind}-confirm`}
-          title="Confirm delete"
+          title="Confirm archive"
           variant="danger"
           loading={busy}
           onPress={async () => {
@@ -60,9 +60,9 @@ export function DeleteCatalogue({
               await query.invalidateQueries()
               setOpen(false)
               onDeleted()
-              toast("Removed from catalogue")
+              toast("Archived in Settings")
             } catch (error) {
-              toast(error instanceof Error ? error.message : "Could not delete", "error")
+              toast(error instanceof Error ? error.message : "Could not archive", "error")
             } finally {
               setBusy(false)
             }

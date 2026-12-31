@@ -1,6 +1,8 @@
 import { sortRows, type Sort } from "component/table/sort"
 
 export type Tool = {
+  created_at?: string
+  updated_at?: string
   tool_id: string
   name: string
   code: string
@@ -23,7 +25,9 @@ export const EMPTY_TOOLS: Tool[] = []
 export function indexTools(tools: Tool[]) {
   return tools.map((item) => ({
     item,
-    text: `${item.name} ${item.code} ${(item.aliases || []).join(" ")} ${item.category || ""}`.toLowerCase(),
+    text: `${item.name} ${item.code} ${(item.aliases || []).join(" ")} ${
+      item.category || ""
+    }`.toLowerCase(),
   }))
 }
 export function selectTools(
@@ -31,7 +35,7 @@ export function selectTools(
   search: string,
   kind: string,
   availability: string,
-  sort: Sort,
+  sort: Sort
 ) {
   const term = search.trim().toLowerCase()
   return sortRows(
@@ -45,7 +49,7 @@ export function selectTools(
               item.quantity_recorded !== false &&
               item.available_quantity <= item.minimum_quantity) ||
             (availability === "unrecorded" && item.quantity_recorded === false)) &&
-          text.includes(term),
+          text.includes(term)
       )
       .map((row) => row.item),
     sort,
@@ -53,7 +57,7 @@ export function selectTools(
       ["warehouse_quantity", "all_rig_quantity", "total_quantity"].includes(key) &&
       item.quantity_recorded === false
         ? null
-        : (item[key as keyof Tool] as string | number),
+        : (item[key as keyof Tool] as string | number)
   )
 }
 export function toolPage(items: Tool[], page: number) {
@@ -67,4 +71,34 @@ export function toolPage(items: Tool[], page: number) {
     from: items.length ? start + 1 : 0,
     to: Math.min(items.length, start + TOOL_PAGE_SIZE),
   }
+}
+
+export function possibleDuplicates(tools: Tool[], name: string, code: string, aliases: string[]) {
+  const normal = (value: string) =>
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+  const names = [name, ...aliases].map(normal).filter(Boolean)
+  const key = normal(code)
+  return tools
+    .map((item) => {
+      const exact = !!key && normal(item.code) === key
+      let rank = exact ? 2 : 0
+      for (const candidate of [item.name, ...(item.aliases || [])].map(normal)) {
+        for (const term of names) {
+          if (candidate.replaceAll(" ", "") === term.replaceAll(" ", "")) rank = Math.max(rank, 1)
+          else {
+            const tokens = new Set(term.split(" "))
+            const words = new Set(candidate.split(" "))
+            const matches = [...words].filter((word) => tokens.has(word)).length
+            rank = Math.max(rank, (2 * matches) / (words.size + tokens.size))
+          }
+        }
+      }
+      return { item, rank, exact }
+    })
+    .filter((match) => match.rank >= 0.74)
+    .sort((a, b) => b.rank - a.rank)
+    .slice(0, 5)
 }

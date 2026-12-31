@@ -1,5 +1,6 @@
+import {PageNumber} from "component/table/page-number"
 import { ScrollView, View } from "react-native"
-import { Body, Button, Card, Field, H3, Label, Row } from "component/ui"
+import { Body, Card, Field, H3, Label, Row } from "component/ui"
 import { spacing, useTheme } from "design/theme"
 import type { Detail } from "feature/usage/model/type"
 import { usageNumber as number } from "feature/usage/model/format"
@@ -70,28 +71,7 @@ export function UsageDetail({ detail, detailSearch, onSearch, page, onPage }: Pr
           ))}
         </ScrollView>
       </ScrollView>
-      <Row
-        style={{
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-        }}
-      >
-        <Button
-          title="Previous"
-          variant="secondary"
-          disabled={page === 1}
-          onPress={() => onPage(page - 1)}
-        />
-        <Body>
-          Page {page} · {detail.length} lines
-        </Body>
-        <Button
-          title="Next"
-          variant="secondary"
-          disabled={page * 30 >= detail.length}
-          onPress={() => onPage(page + 1)}
-        />
-      </Row>
+      <PageNumber page={page} pages={Math.ceil(detail.length/30)} onChange={onPage}/>
     </Card>
   )
 }

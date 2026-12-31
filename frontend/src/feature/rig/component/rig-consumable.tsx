@@ -60,6 +60,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
     query = useQueryClient(),
     toast = useToast()
   const desktop = useWindowDimensions().width >= 900
+  const [includeEmpty,setIncludeEmpty]=useState(false)
   const [filter, setFilter] = useState("")
   const [sort, setSort] = useState<Sort>({ key: "name", direction: "asc" })
   const q = useApi<Summary>(`/rig-accounts/${id}/consumables`)
@@ -150,7 +151,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
     }
   }
   const items = sortRows(
-    (q.data?.items || []).filter((item) =>
+    (q.data?.items || []).filter((item) => (includeEmpty || item.quantity>0)&&
       `${item.name} ${item.sku} ${item.locations.map((row) => row.bin_code).join(" ")}`
         .toLowerCase()
         .includes(filter.trim().toLowerCase())
@@ -269,6 +270,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
       ) : (
         <>
           {!q.data?.items.length && <Body>No current consumable balance recorded.</Body>}
+          {q.data?.items.some(row=>row.quantity===0)&&<Button compact variant="secondary" title={includeEmpty?"Hide zero balances":"Show zero balances"} onPress={()=>setIncludeEmpty(!includeEmpty)}/>}
           <Field
             label="Find consumable"
             testID="rig-consumable-filter"
@@ -284,7 +286,7 @@ export function RigConsumable({ id, warehouse }: { id: string; warehouse: string
               prefix="rig-consumable"
               value={sort}
               onChange={setSort}
-              options={[
+              options={[{value:"created_at",label:"Recently added"},
                 { value: "name", label: "Product" },
                 { value: "sku", label: "SKU" },
                 { value: "quantity", label: "With rig" },

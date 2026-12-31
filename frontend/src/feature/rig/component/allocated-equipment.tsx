@@ -59,7 +59,7 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
             prefix="rig-equipment"
             value={sort}
             onChange={setSort}
-            options={[
+            options={[{value:"created_at",label:"Recently added"},
               { value: "name", label: "Equipment" },
               { value: "code", label: "Kit ID" },
               { value: "serial_number", label: "Serial no." },

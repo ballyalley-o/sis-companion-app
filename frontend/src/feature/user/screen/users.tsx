@@ -1,3 +1,4 @@
+import {AccessPolicy} from "feature/user/component/access-policy"
 import { warehouseIds } from "config/warehouse"
 import { RigAssignment, AssignmentRig } from "feature/user/component/rig-assignment"
 import {
@@ -444,6 +445,7 @@ export default function Users() {
         {editing?.id === currentUser?.id && (
           <Body>Another administrator must deactivate your account.</Body>
         )}
+        {editing&&editing.role!=="admin"&&<AccessPolicy key={editing.id} id={editing.id}/>}
         <Label>Role</Label>
         <Row style={{ gap: spacing.sm, flexWrap: "wrap" }}>
           {accountRoles.map((role) => (

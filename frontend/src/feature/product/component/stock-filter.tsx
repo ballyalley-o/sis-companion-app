@@ -41,10 +41,10 @@ export function StockFilter({
             inset={0}
             testIDPrefix="stock-sort"
             value={value.sort}
-            onChange={(sort) => onChange({ ...value, sort })}
+            onChange={(sort) => onChange({ ...value, sort,direction:sort==="created_at"?"desc":"asc" })}
             options={[
               { value: "name", label: "Product name" },
-              { value: "sku", label: "SKU" },
+              {value:"created_at",label:"Recently added"},{ value: "sku", label: "SKU" },
               { value: "location", label: "Location" },
               { value: "status", label: "Status" },
               { value: "quantity", label: "Quantity" },

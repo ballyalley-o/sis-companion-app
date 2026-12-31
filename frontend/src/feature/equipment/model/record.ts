@@ -79,7 +79,7 @@ export type RecordRow = {
   collector_signed?: boolean
   recorded_by?: string
 }
-export type Result = { items: RecordRow[]; total: number; page: number; has_more: boolean }
+export type Result = { actions?:string[]; items: RecordRow[]; total: number; page: number; has_more: boolean }
 export type Column = {
   sortKey?: string
   label: string
