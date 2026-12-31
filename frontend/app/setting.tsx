@@ -1,3 +1,4 @@
+import {CatalogueArchive} from "component/catalogue-archive"
 import { TabStrip } from "component/tab-strip"
 import { PresetSetting } from "feature/preset/component/preset-setting"
 import { DepartmentSetting } from "feature/directory/component/department-setting"
@@ -68,11 +69,13 @@ export default function Setting() {
                   { value: "preset", label: "Supplier & freight" },
                   { value: "department", label: "Department" },
                   { value: "equipment", label: "Equipment" },
+                  {value:"archive",label:"Archive"},
                   { value: "feature", label: "App features" },
                 ]
               : []),
           ]}
         />
+        {user?.role==="admin"&&sectionTab==="archive"&&<CatalogueArchive/>}
         {sectionTab === "appearance" && <AppearanceSetting />}
         {user?.role === "admin" && sectionTab === "preset" && <PresetSetting />}
         {user?.role === "admin" && sectionTab === "department" && <DepartmentSetting />}

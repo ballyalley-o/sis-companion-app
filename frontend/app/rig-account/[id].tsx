@@ -51,6 +51,7 @@ export default function RigAccount() {
   const staff = isStaff(user)
   const q = useApi<any>(`/rig-accounts/${id}`)
   const supervisors = useApi<any[]>(staff ? "/rig-supervisors" : null)
+  const [pastLoans,setPastLoans]=useState(false)
   const [tab, setTab] = useState("overview")
   const [edit, setEdit] = useState(false)
   const [transfer, setTransfer] = useState(false)
@@ -277,8 +278,9 @@ export default function RigAccount() {
                   <>
                     {staff && <RigEquipmentAction id={id} rig={d.rig} />}
                     <AllocatedEquipment assets={d.allocated_equipment || []} />
-                    <H3>Equipment loan history</H3>
-                    <EquipmentLoanTable loans={d.loans} />
+                    <H3>{pastLoans?"Equipment loan history":"Currently on loan"}</H3>
+                    <Button compact variant="secondary" title={pastLoans?"Show current loans":"Include returned equipment"} onPress={()=>setPastLoans(!pastLoans)}/>
+                    <EquipmentLoanTable loans={pastLoans?d.loans:d.loans.filter((loan:any)=>["out","import_pending"].includes(loan.status))} />
                   </>
                 )}
                 {tab === "request" && (

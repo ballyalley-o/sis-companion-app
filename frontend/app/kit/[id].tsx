@@ -73,11 +73,12 @@ function KitEditor() {
     }
   }
 
+  const [confirmArchive,setConfirmArchive]=useState(false)
   const remove = async () => {
     try {
       await api(`/kits/${id}`, { method: "DELETE" })
       qc.invalidateQueries()
-      toast("Kit deleted", "info")
+      toast("Kit archived", "info")
       router.back()
     } catch (e: any) {
       toast(e.message, "error")
@@ -89,7 +90,9 @@ function KitEditor() {
   return (
     <View style={s.root} testID="kit-editor-screen">
       <Header title={isNew ? "New rig kit" : "Edit kit"} subtitle={rig ? `${rig} · ${wh}` : wh}
-        right={!isNew ? <IconButton testID="kit-delete-button" icon="trash-can-outline" onPress={remove} /> : undefined} />
+        right={!isNew ? <IconButton testID="kit-delete-button" icon="archive-outline" onPress={()=>setConfirmArchive(true)} /> : undefined} />
+      {confirmArchive&&<Card><Body>Archive this rig kit? An administrator can restore it in Settings.</Body>
+      <Button title="Confirm archive" onPress={remove}/><Button variant="ghost" title="Cancel" onPress={()=>setConfirmArchive(false)}/></Card>}
       <KeyboardAwareScrollView bottomOffset={120} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl }}>
         {user?.role === "admin" && (
           <View style={{ gap: spacing.sm }}>

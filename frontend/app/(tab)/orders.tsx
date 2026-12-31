@@ -1,3 +1,4 @@
+import {PageNumber} from "component/table/page-number"
 import { HelpLink } from "component/help-link"
 import { TabStrip } from "component/tab-strip"
 import type { Sort } from "component/table/sort"
@@ -160,7 +161,7 @@ export default function OrderScreen() {
                   { value: "dispatch_type", label: "Dispatch" },
                   { value: "status", label: "Status" },
                   { value: "total_item", label: "Item quantity" },
-                  { value: "created_at", label: "Created" },
+                  { value: "created_at", label: "Recently added" },
                 ]}
               />
               <Label>Order count: {q.data?.total || 0}</Label>
@@ -240,21 +241,7 @@ export default function OrderScreen() {
           </Card>
         )}
         ListFooterComponent={
-          <Row style={{ justifyContent: "space-between", paddingVertical: spacing.lg }}>
-            <Button
-              title="Previous"
-              disabled={page <= 1 || q.isFetching}
-              variant="ghost"
-              onPress={() => setPage((value) => value - 1)}
-            />
-            <Label>Page {page}</Label>
-            <Button
-              title="Next"
-              disabled={!q.data?.has_more || q.isFetching}
-              variant="ghost"
-              onPress={() => setPage((value) => value + 1)}
-            />
-          </Row>
+          <PageNumber page={page} pages={Math.ceil((q.data?.total||0)/50)} busy={q.isFetching} onChange={setPage}/>
         }
       />
     </View>
