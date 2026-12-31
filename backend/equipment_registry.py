@@ -92,6 +92,7 @@ class RegistryField(BaseModel):
 
 
 class RegistryIn(RegistryField):
+    code_reason: str = Field(default="",max_length=240)
     code: str | None = Field(default=None, min_length=1, max_length=100)
     expected_code: str | None = Field(default=None, max_length=100)
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -158,7 +159,16 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
             raise HTTPException(409, "Finish the pending stock sign-out before editing equipment")
         serial = resolve_serial(body.generate_serial, body.serial_number, body.serial_reference_token, user["id"], serial_secret)
         code = body.code.upper() if body.code is not None else equipment["code"]
+        legion = body.legion_id if "legion_id" in body.model_fields_set else equipment.get("legion_id","")
+        if code != equipment["code"] or legion != equipment.get("legion_id",""):
+            from domain.asset_code import check, confirm_legion
+            await check(db,code,legion=legion)
+            confirm_legion(code,body.equipment_type,body.name,body.identifier)
+            if code.startswith("LGN"):
+                body.legion_id = code
         if code != equipment["code"]:
+            if not body.code_reason:
+                raise HTTPException(422,"Enter a reason for changing the Kit ID")
             if body.expected_code != equipment["code"]:
                 raise HTTPException(409, "Kit ID changed; refresh before saving")
             conflict = await db.equipment.find_one({"code": code})
@@ -228,10 +238,10 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         changed={key:value for key,value in changes.items() if key not in ('updated_at','kit_updated_at') and value!=equipment.get(key)}
         event=await registry_event(db,{**equipment,**changes},'Registry updated',user,changes['updated_at'],before={key:equipment.get(key) for key in changed},after=changed,reason='Updated: '+', '.join(changed)) if changed else None
         try:
-            result = await db.equipment.update_one({"stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id"), **version_guard}, {"$set": changes, "$inc":{"registry_version":1}, **({"$push":{"registry_events":event}} if event else {})})
+            result = await db.equipment.update_one({"stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id"), **version_guard}, {"$set": changes, **({"$addToSet":{"previous_codes":equipment["code"]}} if code != equipment["code"] else {}), "$inc":{"registry_version":1}, **({"$push":{"registry_events":event}} if event else {})})
         except DuplicateKeyError:
             raise HTTPException(409, "This Kit ID is already used by another equipment record")
         if not result.matched_count:
             raise HTTPException(409, "Equipment changed; refresh before saving")
-        await audit(user, "equipment.registry_update", "equipment", eid, {"fields": list(changes), "previous_code": equipment["code"], "code": code, **({"kit_before": equipment.get("kit_items") or equipment.get("kit_contents"), "kit_after": changes["kit_items"]} if "kit_items" in changes else {})})
+        await audit(user, "equipment.registry_update", "equipment", eid, {"fields": list(changes), "code_reason":body.code_reason, "previous_code": equipment["code"], "code": code, **({"kit_before": equipment.get("kit_items") or equipment.get("kit_contents"), "kit_after": changes["kit_items"]} if "kit_items" in changes else {})})
         return {"ok": True}

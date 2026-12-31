@@ -1,7 +1,7 @@
 import { mismatchedCode, toolSequence } from "feature/tool/model/code-sequence"
 import { useQueryClient } from "@tanstack/react-query"
 import { CatalogueSuggestion } from "component/catalogue-choice"
-import { GeneratedCodeField } from "component/generated-code-field"
+import { AssetCode } from "component/asset-code"
 import { TabStrip } from "component/tab-strip"
 import { PageNumber } from "component/table/page-number"
 import type { Sort } from "component/table/sort"
@@ -196,7 +196,7 @@ export function ToolInventoryScreen() {
   const wrongSequence = editor?.mode === "add" && mismatchedCode(code, codeFamily)
   const valid =
     editor?.mode === "edit"
-      ? !!name.trim() &&
+      ? (code === editor.tool?.code || !!note.trim()) && !!name.trim() &&
         !!code.trim() &&
         !!unit.trim() &&
         Number.isFinite(Number(minimum)) &&
@@ -207,7 +207,7 @@ export function ToolInventoryScreen() {
         (editor?.mode === "add"
           ? !wrongSequence &&
             !!name.trim() &&
-            !!code.trim() &&
+            !!code.trim() && !code.endsWith("-") &&
             !!unit.trim() &&
             Number.isFinite(Number(minimum)) &&
             Number(minimum) >= 0
@@ -237,7 +237,7 @@ export function ToolInventoryScreen() {
       else if (editor.mode === "edit")
         await api(`/tools/${editor.tool!.tool_id}`, {
           method: "PUT",
-          body: { name, code, unit, kind, category, aliases, minimum_quantity: Number(minimum) },
+          body: { name, code, code_reason: note.trim(), unit, kind, category, aliases, minimum_quantity: Number(minimum) },
         })
       else
         await api(`/tools/${editor.tool!.tool_id}/count`, {
@@ -647,33 +647,22 @@ export function ToolInventoryScreen() {
                             }}
                             options={toolSequence}
                           />
-                          <GeneratedCodeField
-                            label="Tool code"
-                            value={code}
-                            onChangeText={setCode}
-                            autoCapitalize="characters"
-                            generateLabel="Generate tool code"
-                            generationKey={codeFamily}
-                            generateCode={async () =>
-                              (
-                                await api<{ code: string }>(
-                                  `/tool-code/generate?family=${codeFamily}`
-                                )
-                              ).code
-                            }
-                          />
+                          <AssetCode key={codeFamily} name={name} family={codeFamily} value={code} onChangeText={setCode} />
                           {wrongSequence && (
                             <Body>Code does not match the selected sequence. Generate a new code or change the sequence.</Body>
                           )}
                         </>
                       ) : (
                         <Field
+                          editable={user?.role==="admin"}
                           label="Tool code"
                           value={code}
                           onChangeText={setCode}
                           autoCapitalize="characters"
                         />
                       )}
+                      {editor.mode==="edit" && code.trim().toUpperCase()!==editor.tool?.code &&
+                        <Field label="Reason for changing tool code" value={note} onChangeText={setNote} maxLength={240}/>}
                       <Field label="Unit" value={unit} onChangeText={setUnit} />
                       {editor.mode === "edit" && (
                         <Body>Changing the unit label does not convert existing quantities.</Body>

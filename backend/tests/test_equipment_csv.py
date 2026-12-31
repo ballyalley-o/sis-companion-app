@@ -21,7 +21,7 @@ def source(*rows):
     writer = csv.writer(stream)
     writer.writerow(HEADER)
     for changes in rows:
-        row = {'Kit ID': 'KIT-01', 'Home Base': 'QLD', 'Serial no.': '00073', 'Equipment Type': 'Satellite Internet Kit', 'Equipment Name': 'Satellite kit', 'Status': 'Active', 'Attachments': '0', **changes}
+        row = {'Kit ID': 'EQ-SAT-001', 'Home Base': 'QLD', 'Serial no.': '00073', 'Equipment Type': 'Satellite Internet Kit', 'Equipment Name': 'Satellite kit', 'Status': 'Active', 'Attachments': '0', **changes}
         writer.writerow([row.get(key, '') for key in HEADER])
     return stream.getvalue()
 
@@ -40,12 +40,12 @@ class CsvTest(unittest.TestCase):
             rows, errors = parse_registry_csv(source(changes))
             self.assertEqual(rows, [])
             self.assertEqual(len(errors), 1)
-        _, errors = parse_registry_csv(source({}, {'Kit ID': 'kit-01'}))
+        _, errors = parse_registry_csv(source({}, {'Kit ID': 'eq-sat-001'}))
         self.assertIn('repeated', errors[0]['message'])
         with self.assertRaises(ValueError): parse_registry_csv('Kit ID,Kit ID\nx,x')
         with self.assertRaises(ValueError): parse_registry_csv(','.join(HEADER))
     def test_csv_export_roundtrip_and_formula_guard(self):
-        text = registry_csv([{'id': 'e', 'code': 'KIT-01', 'name': '=HYPERLINK("bad")', 'legion_id': 'LGN1', 'warehouse_id': 'NSW', 'serial_number': '00073', 'equipment_type': 'Tool', 'make_model': 'Brand\nModel', 'asset_status': 'Inactive', 'storage_location_text': 'Yard', 'registration_number': 'ABC123', 'csv_attachment_count': 1, 'last_serviced': '2026-12-02'}], []).decode('utf-8-sig')
+        text = registry_csv([{'id': 'e', 'code': 'EQ-SAT-001', 'name': '=HYPERLINK("bad")', 'legion_id': 'LGN1', 'warehouse_id': 'NSW', 'serial_number': '00073', 'equipment_type': 'Tool', 'make_model': 'Brand\nModel', 'asset_status': 'Inactive', 'storage_location_text': 'Yard', 'registration_number': 'ABC123', 'csv_attachment_count': 1, 'last_serviced': '2026-12-02'}], []).decode('utf-8-sig')
         header, row = list(csv.reader(io.StringIO(text)))
         self.assertEqual(header, HEADER)
         self.assertTrue(row[6].startswith("'="), 'CSV must not evaluate user text as a spreadsheet formula')
@@ -98,13 +98,13 @@ class CsvMongoTest(unittest.IsolatedAsyncioTestCase):
         preview = await self.service.preview(body, self.user)
         return body.model_copy(update={'preview_hash': preview['preview_hash']}), preview
     async def test_preview_import_skip_and_locations(self):
-        body, preview = await self.body_and_preview(source({'Storage Location': 'SEC1-L1-B1', 'Attachments': '1'}, {'Kit ID': 'TR-2', 'Home Base': 'NSW', 'Status': 'Inactive', 'Storage Location': 'Carpark 2'}))
+        body, preview = await self.body_and_preview(source({'Storage Location': 'SEC1-L1-B1', 'Attachments': '1'}, {'Kit ID': 'EQ-TRL-002', 'Home Base': 'NSW', 'Status': 'Inactive', 'Storage Location': 'Carpark 2'}))
         self.assertEqual(await self.db.equipment.count_documents({}), 0, 'Preview must not write equipment')
         self.assertEqual(preview['create_count'], 2)
         result = await self.service.commit(body, self.user)
-        self.assertEqual(result['created'], ['KIT-01', 'TR-2'])
-        active = await self.db.equipment.find_one({'code': 'KIT-01'})
-        inactive = await self.db.equipment.find_one({'code': 'TR-2'})
+        self.assertEqual(result['created'], ['EQ-SAT-001', 'EQ-TRL-002'])
+        active = await self.db.equipment.find_one({'code': 'EQ-SAT-001'})
+        inactive = await self.db.equipment.find_one({'code': 'EQ-TRL-002'})
         self.assertEqual(active['status'], 'available')
         self.assertEqual(active['home_bin_id'], 'b1')
         self.assertNotIn('photo_path', active, 'An attachment count is not a photo')
@@ -116,25 +116,25 @@ class CsvMongoTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(preview['skip_count'], 2)
         self.assertEqual((await self.service.commit(body, self.user))['created'], [])
     async def test_existing_active_loan_and_photo_untouched(self):
-        existing = {'id': 'existing', 'code': 'KIT-01', 'name': 'Keep this', 'status': 'checked_out', 'current_loan_id': 'loan', 'photo_path': 'private/photo.jpg', 'warehouse_id': 'QLD'}
+        existing = {'id': 'existing', 'code': 'EQ-SAT-001', 'name': 'Keep this', 'status': 'checked_out', 'current_loan_id': 'loan', 'photo_path': 'private/photo.jpg', 'warehouse_id': 'QLD'}
         await self.db.equipment.insert_one(dict(existing))
         before = await self.db.equipment.find_one({'id': 'existing'})
         body, _ = await self.body_and_preview(source({'Equipment Name': 'Do not overwrite'}))
         result = await self.service.commit(body, self.user)
-        self.assertEqual(result['skipped'], ['KIT-01'])
+        self.assertEqual(result['skipped'], ['EQ-SAT-001'])
         self.assertEqual(await self.db.equipment.find_one({'id': 'existing'}), before)
     async def test_validation_and_stale_preview_do_not_write(self):
         body, _ = await self.body_and_preview(source({}, {'Kit ID': 'BAD', 'Home Base': 'Other'}))
         with self.assertRaises(HTTPException): await self.service.commit(body, self.user)
         self.assertEqual(await self.db.equipment.count_documents({}), 0)
         body, _ = await self.body_and_preview(source({}))
-        await self.db.equipment.insert_one({'id': 'changed', 'code': 'KIT-01'})
+        await self.db.equipment.insert_one({'id': 'changed', 'code': 'EQ-SAT-001'})
         with self.assertRaises(HTTPException) as error: await self.service.commit(body, self.user)
         self.assertEqual(error.exception.status_code, 409)
         self.assertEqual(await self.db.equipment.count_documents({}), 1)
     async def test_concurrent_import_cannot_duplicate_kit_id(self):
         body, _ = await self.body_and_preview(source({}))
         await asyncio.gather(self.service.commit(body, self.user), self.service.commit(body, self.user), return_exceptions=True)
-        self.assertEqual(await self.db.equipment.count_documents({'code': 'KIT-01'}), 1)
+        self.assertEqual(await self.db.equipment.count_documents({'code': 'EQ-SAT-001'}), 1)
 
 if __name__ == '__main__': unittest.main()

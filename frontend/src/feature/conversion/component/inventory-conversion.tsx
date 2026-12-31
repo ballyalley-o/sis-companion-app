@@ -1,3 +1,4 @@
+import { AssetCode } from "component/asset-code"
 import { useQueryClient } from "@tanstack/react-query"
 import { Body, Button, Card, ChipRow, Field, H3, Label, Sheet, useToast } from "component/ui"
 import { warehouseOptions } from "config/warehouse"
@@ -462,17 +463,8 @@ export function InventoryConversion({
                   onChangeText={setName}
                   maxLength={160}
                 />
-                <Field
-                  label={
-                    targetKind === "equipment"
-                      ? "First Kit ID · optional"
-                      : "New code / SKU · optional"
-                  }
-                  value={code}
-                  onChangeText={setCode}
-                  maxLength={80}
-                  autoCapitalize="characters"
-                />
+                {targetKind==="stock"?<Field label="New code / SKU · optional" value={code} onChangeText={setCode} maxLength={80} autoCapitalize="characters"/>:
+                  <AssetCode key={targetKind+toolFamily} name={name} family={targetKind==="tool"?toolFamily:undefined} category={equipmentType} value={code} onChangeText={setCode}/>}
                 <Body>
                   Leave the code blank to suggest an unused code.
                   {targetKind === "equipment" &&
@@ -498,7 +490,7 @@ export function InventoryConversion({
               <ChipRow
                 testIDPrefix="conversion-tool-family"
                 value={toolFamily}
-                onChange={setToolFamily}
+                onChange={v=>{setToolFamily(v);setCode("")}}
                 options={[
                   { value: "general", label: "General" },
                   { value: "sonic", label: "Sonic" },

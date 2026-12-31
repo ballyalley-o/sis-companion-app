@@ -15,7 +15,7 @@ export function equipmentCreatePayload(
     track_service: profile.service,
     generate_serial: draft.generate_serial === "yes",
     serial_reference_token: draft.serial_reference_token || null,
-    legion_id: draft.legion_id || "",
+    legion_id: draft.legion_id?.trim().toUpperCase() || "",
     registration_number: draft.registration_number || "",
     storage_location_text: draft.storage_location_text || "",
     last_serviced: draft.last_serviced || "",

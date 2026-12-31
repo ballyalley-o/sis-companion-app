@@ -2,7 +2,7 @@
 
 Open the main **Tool** tab. It has a separate tool catalogue and warehouse quantities, independent of product **Stock** and the **Equipment Register**. Existing product records and free-text rig lists are not imported or converted automatically. Past product-linked tool allocations, if any were made locally, are preserved as legacy records; reconcile them before entering opening tool balances to avoid double-counting.
 
-Choose the warehouse, then **Add tool**. Enter a unique tool code, name, unit, minimum available quantity, storage bin and opening quantity. Review and confirm. **Edit** changes its name/minimum; its code and unit remain stable. **Quantity** records a warehouse receipt or physical count with a reason. This updates only warehouse tools and leaves rig holdings intact. Low availability is flagged against the tool's minimum quantity.
+Choose the warehouse, then **Add tool**. Enter a unique tool code, name, unit, minimum available quantity, storage bin and opening quantity. Review and confirm. **Edit** updates the tool details. **Quantity** records a warehouse receipt or physical count with a reason. This updates only warehouse tools and leaves rig holdings intact. Low availability is flagged against the tool's minimum quantity.
 
 For allocations and returns, open **Tool → Rig allocation & return**, select the rig, then choose a tool. The same view is available under **Rig accounts → Tool**. Authorised operational staff choose a source bin, quantity and condition/reason note, review and confirm physical handover. Warehouse tool quantities decrease and rig tool holdings increase equally. Partial returns reverse this movement into the original bin. Product stock is never changed. To change the return storage location, return first, then reconcile the warehouse tool counts with explanatory notes for both bins.
 
@@ -155,7 +155,7 @@ In **Rig accounts → Tool**, searches stay within the rig’s holdings. Choose 
 
 ### Generate the next tool code
 
-When adding a tool, choose its **Tool code sequence** (General, Sonic or Geotech) and select **Generate tool code**. Sonic continues the existing `PK-SNC-` sequence; Geotech continues `PK-GEO-`. General starts at `PK-GEN-001` and continues above the highest numbered `TL-` or `PK-GEN-` code. Existing codes stay unchanged. Codes remain editable; archived and previously reserved identities are not reused. Generating a suggestion creates no stock or rig allocation, and saving still validates uniqueness.
+Choose General, Sonic or Geotech, then a code type and up to two approved attributes. Select **Generate tool code** before saving. For example, `PK-GEO-SPT-1500-001` identifies a Geotech 1500 mm SPT rod. Each combination has an independent 001–999 sequence. Existing codes remain valid. Only administrators may change codes or add abbreviations in **Settings → Identification**.
 
 
 ### Convert an item between inventory modules

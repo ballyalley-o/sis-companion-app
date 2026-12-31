@@ -12,6 +12,7 @@ const options=[{key:'zoho_purchase_orders',label:'Zoho purchase orders'},{key:'s
 function load(file){
  const output={}
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:output,require:name=>{
+  if(name==='component/asset-code')return {AssetSetting:'AssetSetting'}
   if(name==='feature/preset/component/preset-setting')return {PresetSetting:'PresetSetting'}
   if(name==='component/help-link')return {HelpLink:'HelpLink'}
  if(name==='config/warehouse')return require('./support/source.cjs').source('src/config/warehouse.ts')
@@ -28,6 +29,7 @@ function load(file){
   if(name==='component/ui')return new Proxy({}, {get:(_,key)=>key==='useToast'?()=>()=>{}:key})
   if(name==='component/appearance-shortcut')return {AppearanceShortcut:'AppearanceShortcut'}
   if(name==='component/tab-strip')return {TabStrip:'TabStrip'}
+  if(name==='component/asset-code')return {AssetSetting:'AssetSetting'}
   if(name==='feature/preset/component/preset-setting')return {PresetSetting:'PresetSetting'}
   if(name==='component/appearance-setting')return {AppearanceSetting:'AppearanceSetting'}
   if(name==='component/version-info')return {VersionInfo:'VersionInfo'}

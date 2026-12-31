@@ -2024,11 +2024,14 @@ class EquipmentIn(RegistryField):
     home_bin_id: Optional[str] = None
 
 
+from domain.asset_code import register_dictionary, check as check_asset_code
+register_dictionary(api, db, roles)
+
 @api.get("/equipment-code/generate")
-async def suggest_equipment_code(name: str = Query(min_length=1, max_length=160), category: str = Query(default="", max_length=100), identifier: str = Query(default="", max_length=100), user=Depends(roles("admin", "manager"))):
+async def suggest_equipment_code(stem: str = "", legion: str = "", name: str = Query(min_length=1, max_length=160), category: str = Query(default="", max_length=100), identifier: str = Query(default="", max_length=100), user=Depends(roles("admin", "manager"))):
     from equipment_identity import generate_equipment_code
     from fastapi.responses import JSONResponse
-    return JSONResponse(await generate_equipment_code(db, name, category, identifier), headers={"Cache-Control": "no-store"})
+    return JSONResponse(await generate_equipment_code(db, name, category, identifier, stem, legion), headers={"Cache-Control": "no-store"})
 
 
 @api.post("/equipment")
@@ -2046,7 +2049,10 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
         from equipment_identity import generate_equipment_code
         if body.category and await db.equipment_options.find_one({"_id": "type:" + body.category.strip().casefold(), "deleted": True}):
             raise HTTPException(422, "This equipment type was removed. Select another type.")
-        code = body.code.strip().upper() or (await generate_equipment_code(db, body.name, body.category, body.identifier))["code"]
+        code = body.code.strip().upper() or (await generate_equipment_code(db, body.name, body.category, body.identifier, legion=body.legion_id))["code"]
+        await check_asset_code(db,code,legion=body.legion_id)
+        from domain.asset_code import confirm_legion
+        confirm_legion(code,body.category,body.name,body.identifier)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     if not code or not body.name.strip():

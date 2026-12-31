@@ -31,7 +31,7 @@ class RegistryTest(unittest.TestCase):
         numbers=patch('equipment_handover.next_record_number',AsyncMock(side_effect=lambda *args:str(next(sequence)).zfill(4)))
         numbers.start();self.addCleanup(numbers.stop)
         self.user = {'id': 'a', 'name': 'Administrator', 'role': 'admin'}
-        self.db = SimpleNamespace(equipment=EditableCollection([{'id': 'e', 'code': 'KIT1', 'name': 'Kit', 'status': 'available', 'current_loan_id': None, 'warehouse_id': 'QLD', 'home_bin_id': 'b', 'category': 'Legacy type'}]), equipment_options=EditableCollection(), equipment_loans=Collection(), bins=Collection([{'id': 'b', 'code': 'SEC1-L1-B1', 'warehouse_id': 'QLD', 'active': True}]))
+        self.db = SimpleNamespace(asset_dictionary=Collection(),equipment=EditableCollection([{'id': 'e', 'code': 'KIT1', 'name': 'Kit', 'status': 'available', 'current_loan_id': None, 'warehouse_id': 'QLD', 'home_bin_id': 'b', 'category': 'Legacy type'}]), equipment_options=EditableCollection(), equipment_loans=Collection(), bins=Collection([{'id': 'b', 'code': 'SEC1-L1-B1', 'warehouse_id': 'QLD', 'active': True}]))
         app = FastAPI()
         api = APIRouter()
         async def user(): return self.user
@@ -44,7 +44,7 @@ class RegistryTest(unittest.TestCase):
         app.include_router(api)
         self.client = TestClient(app)
     def edit(self, **changes):
-        return self.client.patch('/equipment/e/registry', json={'name': 'Updated kit', 'serial_number': 'S1', 'equipment_type': 'Legacy type', 'make_model': 'Brand / Model', 'warehouse_id': 'QLD', 'home_bin_id': 'b', 'registry_status': 'Available', **changes})
+        return self.client.patch('/equipment/e/registry', json={'code_reason':'New standard','name': 'Updated kit', 'serial_number': 'S1', 'equipment_type': 'Legacy type', 'make_model': 'Brand / Model', 'warehouse_id': 'QLD', 'home_bin_id': 'b', 'registry_status': 'Available', **changes})
     def test_edit_logs_changed_fields_without_signed_handover(self):
         self.assertEqual(self.edit().status_code, 200)
         asset = self.db.equipment.rows[0]
@@ -87,7 +87,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.edit(registry_status='Signed out').status_code, 200)
         self.assertEqual(self.db.equipment.rows[0]['status'], 'checked_out')
     def test_lifecycle_status_and_extended_registry_fields(self):
-        result = self.edit(asset_status='Inactive', legion_id='LGN304', registration_number='455UMN', storage_location_text='Carpark 2', last_serviced='2026-12-02')
+        result = self.edit(code='LGN304',expected_code='KIT1',asset_status='Inactive', legion_id='LGN304', registration_number='455UMN', storage_location_text='Carpark 2', last_serviced='2026-12-02')
         self.assertEqual(result.status_code, 200)
         kit = self.db.equipment.rows[0]
         self.assertEqual(kit['status'], 'maintenance')
@@ -113,15 +113,15 @@ class RegistryTest(unittest.TestCase):
 
 
     def test_admin_renames_kit_id_and_preserves_record(self):
-        self.assertEqual(self.edit(code=' trailer-01 ', expected_code='KIT1').status_code,200)
-        self.assertEqual(self.db.equipment.rows[0]['code'],'TRAILER-01')
+        self.assertEqual(self.edit(code=' eq-trl-001 ', expected_code='KIT1').status_code,200)
+        self.assertEqual(self.db.equipment.rows[0]['code'],'EQ-TRL-001')
         self.assertEqual(self.db.equipment.rows[0]['id'],'e')
-        self.assertEqual(self.edit(code='TRAILER-02',expected_code='KIT1').status_code,409)
-        self.assertEqual(self.db.equipment.rows[0]['code'],'TRAILER-01')
+        self.assertEqual(self.edit(code='EQ-TRL-002',expected_code='KIT1').status_code,409)
+        self.assertEqual(self.db.equipment.rows[0]['code'],'EQ-TRL-001')
 
     def test_kit_id_duplicate_blank_and_non_admin_rejected(self):
-        self.db.equipment.rows.append({'id':'other','code':'TRAILER-01'})
-        self.assertEqual(self.edit(code='trailer-01',expected_code='KIT1').status_code,409)
+        self.db.equipment.rows.append({'id':'other','code':'EQ-TRL-001'})
+        self.assertEqual(self.edit(code='eq-trl-001',expected_code='KIT1').status_code,409)
         self.assertEqual(self.edit(code='  ',expected_code='KIT1').status_code,422)
         self.user['role']='manager'
         self.assertEqual(self.edit(code='NEW-ID',expected_code='KIT1').status_code,403)

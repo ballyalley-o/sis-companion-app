@@ -3,6 +3,7 @@ const {source}=require('./support/source.cjs')
 let state=[],cursor=0,role='admin',calls=[],lost=false,closed=0
 const targets=[1,2,3].map(n=>({id:'e'+n,kind:'equipment',code:'PUMP-'+n,name:'Pump'}))
 const component=source('src/feature/conversion/component/inventory-conversion.tsx',{
+ 'component/generated-code-field':{GeneratedCodeField:'GeneratedCodeField'},
  react:{useState(initial){const i=cursor++;if(!(i in state))state[i]=initial;return[state[i],value=>state[i]=typeof value==='function'?value(state[i]):value]}},
  'react-native':{View:'View'},'expo-router':{useRouter:()=>({push(){},replace(){}})},'@tanstack/react-query':{useQueryClient:()=>({invalidateQueries:async()=>{}})},
  'component/ui':new Proxy({},{get:(_,key)=>key==='useToast'?()=>()=>{}:key}),

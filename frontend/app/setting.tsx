@@ -1,3 +1,4 @@
+import { AssetSetting } from "component/asset-code"
 import {CatalogueArchive} from "component/catalogue-archive"
 import { TabStrip } from "component/tab-strip"
 import { PresetSetting } from "feature/preset/component/preset-setting"
@@ -66,6 +67,7 @@ export default function Setting() {
             { value: "appearance", label: "Appearance" },
             ...(user?.role === "admin"
               ? [
+                  { value: "identity", label: "Identification" },
                   { value: "preset", label: "Supplier & freight" },
                   { value: "department", label: "Department" },
                   { value: "equipment", label: "Equipment" },
@@ -77,6 +79,7 @@ export default function Setting() {
         />
         {user?.role==="admin"&&sectionTab==="archive"&&<CatalogueArchive/>}
         {sectionTab === "appearance" && <AppearanceSetting />}
+        {user?.role === "admin" && sectionTab === "identity" && <AssetSetting />}
         {user?.role === "admin" && sectionTab === "preset" && <PresetSetting />}
         {user?.role === "admin" && sectionTab === "department" && <DepartmentSetting />}
         {user?.role === "admin" && sectionTab === "equipment" && <EquipmentChoice />}

@@ -110,7 +110,7 @@ class ToolInventoryTest(RigContentsTest):
         self.assertEqual((row['warehouse_quantity'],row['rig_quantity'],row['total_quantity']),(9,1,10))
 
     async def test_tool_catalogue_is_separate_and_counts_preserve_holdings(self):
-        body={'code':'tl02','name':'Spanner','unit':'ea','minimum_quantity':2,'warehouse_id':'QLD','bin_id':'b','quantity':5,'client_ref':uuid4().hex}
+        body={'code':'pk-gen-spn-002','name':'Spanner','unit':'ea','minimum_quantity':2,'warehouse_id':'QLD','bin_id':'b','quantity':5,'client_ref':uuid4().hex}
         first=await self.client.post('/api/tools',json=body)
         self.assertEqual(first.status_code,200,first.text)
         tid=first.json()['id']
@@ -168,16 +168,16 @@ class ToolInventoryTest(RigContentsTest):
         before_stock = await self.db.tool_stock.find({}).to_list(None)
         before_history = await self.db.tool_movements.find({}).to_list(None)
         original = await self.db.tools.find_one({'id':'t'})
-        body = {'name':'Shovel','code':' tl-new ','unit':' m ','category':'Measuring','minimum_quantity':3.5}
+        body = {'name':'Shovel','code':' pk-gen-shv-001 ','code_reason':'New standard','unit':' m ','category':'Measuring','minimum_quantity':3.5}
         response = await self.client.put('/api/tools/t',json=body)
         self.assertEqual(response.status_code,200,response.text)
         updated = await self.db.tools.find_one({'id':'t'})
-        self.assertEqual((updated['code'],updated['unit'],updated['category'],updated['minimum_quantity']),('TL-NEW','m','Measuring',3.5))
+        self.assertEqual((updated['code'],updated['unit'],updated['category'],updated['minimum_quantity']),('PK-GEN-SHV-001','m','Measuring',3.5))
         self.assertEqual(updated['_id'],original['_id'])
         self.assertEqual(await self.db.tool_stock.find({}).to_list(None),before_stock)
         self.assertEqual(await self.db.tool_movements.find({}).to_list(None),before_history)
-        await self.db.tools.insert_one({'id':'other','code':'DUPLICATE'})
-        response = await self.client.put('/api/tools/t',json={**body,'code':'duplicate'})
+        await self.db.tools.insert_one({'id':'other','code':'PK-GEN-SHV-002'})
+        response = await self.client.put('/api/tools/t',json={**body,'code':'pk-gen-shv-002'})
         self.assertEqual(response.status_code,409,response.text)
         for invalid in ({'code':' '},{'unit':''},{'minimum_quantity':-1},{'unit':None}):
             response = await self.client.put('/api/tools/t',json={**body,**invalid})
@@ -186,7 +186,7 @@ class ToolInventoryTest(RigContentsTest):
         response = await self.client.put('/api/tools/t',json={'name':'Updated shovel','category':'General','minimum_quantity':0})
         self.assertEqual(response.status_code,200,response.text)
         updated = await self.db.tools.find_one({'id':'t'})
-        self.assertEqual((updated['code'],updated['unit']),('TL-NEW','m'))
+        self.assertEqual((updated['code'],updated['unit']),('PK-GEN-SHV-001','m'))
         self.actor.update(role='driller',warehouse_id='QLD',rig_id='r21')
         self.assertEqual((await self.client.put('/api/tools/t',json=body)).status_code,403)
 
