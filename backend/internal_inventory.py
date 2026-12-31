@@ -59,6 +59,8 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
             conflict = await db.products.find_one({"sku": sku, "id": {"$ne": pid}})
             if conflict:
                 raise HTTPException(409, sku_conflict(conflict))
+            if await db.products.find_one({"previous_skus":sku}):
+                raise HTTPException(409,"This SKU belongs to a previous label. Choose another SKU.")
             values["sku"] = sku
         values["updated_at"] = iso()
         try:
