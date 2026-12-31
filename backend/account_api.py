@@ -298,14 +298,19 @@ def register_account_routes(api, db, current_user, roles, public_user, audit, ma
 
         trips = await db.trips.find(history_query("start_date"), {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", -1).to_list(100)
         upcoming = await db.trips.find({**history_query("start_date"), "end_date": {"$gte": iso()[:10]}, "status": {"$nin": ["cancelled", "rejected"]}}, {"_id": 0, "id": 1, "number": 1, "site": 1, "start_date": 1, "end_date": 1, "status": 1, "driller_id": 1}).sort("start_date", 1).to_list(100)
-        loans = await db.equipment_loans.find(history_query("checkout_at"), {"_id": 0, "id": 1, "equipment_id": 1, "equipment_code": 1, "equipment_name": 1, "driller_name": 1, "status": 1, "checkout_at": 1, "due_at": 1, "return_at": 1}).sort("checkout_at", -1).to_list(100)
+        loan_fields = {"_id": 0, "id": 1, "equipment_id": 1, "equipment_code": 1, "equipment_name": 1, "driller_name": 1, "status": 1, "checkout_at": 1, "due_at": 1, "return_at": 1}
+        loan_scope = history_query("checkout_at")
+        # Keep all open loans visible even when newer returns fill the history page.
+        active = await db.equipment_loans.find({**loan_scope, "status": {"$in": ["out", "import_pending"]}}, loan_fields).sort("checkout_at", -1).to_list(None)
+        recent = await db.equipment_loans.find(loan_scope, loan_fields).sort("checkout_at", -1).to_list(100)
+        loans = list({loan["id"]: loan for loan in [*recent, *active]}.values())
         requests = await db.stock_requests.find(history_query("created_at"), {"_id": 0, "id": 1, "number": 1, "type": 1, "status": 1, "created_at": 1, "submitted_by_id": 1}).sort("created_at", -1).to_list(100)
         movements = await db.movements.find(history_query("at"), {"_id": 0, "id": 1, "at": 1, "type": 1, "sku": 1, "bin_code": 1, "delta": 1}).sort("at", -1).to_list(100)
         pallets = await db.pallet_allocations.find({"rig_id": rig_id}, NOPROJ).sort("updated_at", -1).to_list(200)
         crew = await db.users.find({"$or": [{"rig_id": rig_id}, {"rig_ids": rig_id}], "role": {"$in": list(RIG_ROLES)}, "active": True, "warehouse_id": rig.get("warehouse_id")}, {"_id": 0, "id": 1, "name": 1, "role": 1}).sort("name", 1).to_list(200)
         history = await db.audit_logs.find({"entity": "rig", "entity_id": rig_id}, {"_id": 0, "id": 1, "at": 1, "action": 1, "user_name": 1}).sort("at", -1).to_list(100)
         history = sorted([*history, *transfers], key=lambda entry: entry.get("at", ""), reverse=True)[:100]
-        allocated = await db.equipment.find({"allocation.kind": "rig", "allocation.rig_id": rig_id, "archived": {"$ne": True}}, {"_id": 0, "id": 1, "code": 1, "name": 1, "allocation": 1, "serial_number": 1, "created_at": 1, "updated_at": 1, "allocation_version": 1, "status": 1, "asset_status": 1, "registry_status": 1, "current_loan_id": 1, "stock_operation_id": 1}).sort("code", 1).to_list(500)
+        allocated = await db.equipment.find({"allocation.kind": "rig", "allocation.rig_id": rig_id, "archived": {"$ne": True}}, {"_id": 0, "id": 1, "code": 1, "name": 1, "allocation": 1, "serial_number": 1, "created_at": 1, "updated_at": 1, "allocation_version": 1, "status": 1, "asset_status": 1, "registry_status": 1, "current_loan_id": 1, "stock_operation_id": 1}).sort("code", 1).to_list(None)
         return {"allocated_equipment": allocated, "rig": rig, "number_history": numbers, "supervisor": await supervisor_for(rig), "crew": crew, "trips": trips, "upcoming": upcoming, "loans": loans, "requests": requests, "movements": movements, "pallets": pallets, "history": history}
 
     @api.post("/rig-accounts/{rig_id}/pallet")

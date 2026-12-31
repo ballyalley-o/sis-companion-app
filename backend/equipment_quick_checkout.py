@@ -1,5 +1,7 @@
-"""Audited, replay-safe admin custody confirmation for permanently allocated rigs."""
+"""Audited, replay-safe admin custody confirmation for allocated rigs."""
 import hashlib
+from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo
 from typing import Literal
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -31,8 +33,8 @@ async def quick_checkout(db, eid, body, user, ensure_access, iso):
         loan = replay
     else:
         allocation = asset.get('allocation') or {}
-        if allocation.get('kind') != 'rig' or allocation.get('tenure', 'permanent') != 'permanent':
-            raise HTTPException(422, 'Quick sign-out requires a permanent allocation to a rig')
+        if allocation.get('kind') != 'rig' or allocation.get('tenure', 'permanent') not in ('permanent', 'temporary'):
+            raise HTTPException(422, 'Quick sign-out requires an allocation to a rig')
         if asset.get('allocation_version', 0) != body.expected_allocation_version:
             raise HTTPException(409, 'Allocation changed; refresh before signing out')
         if asset.get('status') != 'available' or asset.get('current_loan_id') or asset.get('stock_operation_id') or (asset.get('asset_status') or 'Active') != 'Active' or (asset.get('registry_status') or 'Available') != 'Available':
@@ -44,12 +46,20 @@ async def quick_checkout(db, eid, body, user, ensure_access, iso):
             raise HTTPException(422, 'The allocated rig is unavailable; update the allocation first')
         ensure_access(user, rig['warehouse_id'])
         at = iso()
+        due = None
+        if allocation.get('tenure') == 'temporary' and allocation.get('until'):
+            zone = ZoneInfo('Australia/Sydney' if rig['warehouse_id'] == 'NSW' else 'Australia/Brisbane')
+            end = datetime.fromisoformat(allocation['until']).date()
+            deadline = datetime.combine(end, time.max, zone).astimezone(timezone.utc)
+            if deadline < datetime.fromisoformat(at):
+                raise HTTPException(409, 'Update the expired allocation before signing out')
+            due = deadline.isoformat()
         note = 'Admin custody confirmation. No collector signature obtained. Equipment and kit contents were not checked; condition and missing items are to be determined. No stock has been issued. ' + body.reason
         number = await next_record_number(db, identity + ':Sign out', eid)
         loan = {'id': identity, 'equipment_id': eid, 'equipment_code': asset['code'],
                 'equipment_name': asset['name'], 'warehouse_id': asset['warehouse_id'],
                 'driller_id': None, 'driller_name': 'Rig ' + rig['number'], 'rig_number': rig['number'], 'rig_id': rig['id'],
-                'status': 'out', 'checkout_at': at, 'due_at': None, 'indefinite': True,
+                'status': 'out', 'checkout_at': at, 'due_at': due, 'indefinite': due is None,
                 'checkout_condition': 'To be determined', 'checkout_notes': note, 'checkout_photos': [],
                 'reference_photos_at_checkout': reference_paths(asset), 'return_at': None,
                 'return_condition': None, 'return_notes': None, 'return_photos': [],
@@ -76,7 +86,7 @@ async def quick_checkout(db, eid, body, user, ensure_access, iso):
     await db.audit_logs.update_one({'_id': identity}, {'$setOnInsert': {'id': identity, 'at': loan['checkout_at'],
         'user_id': user['id'], 'user_name': user['name'], 'role': user['role'], 'action': 'equipment.quick_checkout',
         'entity': 'equipment', 'entity_id': eid, 'details': {'loan_id': identity, 'rig_id': loan['rig_id'],
-        'reason': body.reason, 'signature_waived': True, 'verification_status': 'Not checked', 'due_at': None}}}, upsert=True)
+        'reason': body.reason, 'signature_waived': True, 'verification_status': 'Not checked', 'due_at': loan['due_at']}}}, upsert=True)
     return await db.equipment_loans.find_one({'id': identity}, {'_id': 0})
 
 def register_quick_checkout(api, db, roles, ensure_access, iso):

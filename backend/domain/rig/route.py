@@ -50,7 +50,7 @@ def register_rig_content(api,db,current_user,roles,ensure_wh_access,audit,iso):
         raw=await db.movements.aggregate(pipeline,allowDiskUse=True).to_list(20001)
         if len(raw)>20000:raise HTTPException(422,'Rig history is too large for this view; contact an administrator')
         report=summarise_usage(raw,rigs,equipment,{},period='year',start=date(1970,1,1),end=end,warehouse=rig.get('warehouse_id'),rig_id=identity)
-        return {'products':report['detail'],'loans':await db.equipment_loans.find({'$and':[scope,{'warehouse_id':rig.get('warehouse_id'),'status':'out'}]},{'_id':0,'id':1,'equipment_code':1,'equipment_name':1,'driller_name':1,'status':1,'due_at':1}).to_list(1000),'tools':await db.rig_contents.find({'rig_id':identity},{'_id':0,'creation_fingerprint':0}).sort('name',1).to_list(1000),'pickup':await db.rig_pickups.find({'rig_id':identity},{'_id':0,'request':0}).sort('created_at',-1).to_list(1000)}
+        return {'products':report['detail'],'loans':await db.equipment_loans.find({'$and':[scope,{'warehouse_id':rig.get('warehouse_id'),'status':'out'}]},{'_id':0,'id':1,'equipment_id':1,'equipment_code':1,'equipment_name':1,'driller_name':1,'status':1,'due_at':1}).to_list(1000),'tools':await db.rig_contents.find({'rig_id':identity},{'_id':0,'creation_fingerprint':0}).sort('name',1).to_list(1000),'pickup':await db.rig_pickups.find({'rig_id':identity},{'_id':0,'request':0}).sort('created_at',-1).to_list(1000)}
 
     @api.post('/rig-accounts/{identity}/pickup')
     async def allocate(identity:str,body:PickupIn,user=Depends(roles('manager','admin'))):
