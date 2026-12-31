@@ -13,9 +13,9 @@ type Asset = {
   registry_status?: string
   stock_operation_id?: string
   asset_status?: string
-  current_loan_id?: string
+  current_loan_id?: string | null
   allocation_version?: number
-  allocation?: { kind: string; tenure?: string; label?: string; rig_id?: string }
+  allocation?: { kind: string; tenure?: string; until?: string | null; label?: string; rig_id?: string }
 }
 export function QuickSignOut({
   asset,
@@ -42,7 +42,7 @@ export function QuickSignOut({
     !asset.stock_operation_id &&
     (asset.registry_status || "Available") === "Available" &&
     asset.allocation?.kind === "rig" &&
-    (asset.allocation.tenure || "permanent") === "permanent" &&
+    ["permanent", "temporary"].includes(asset.allocation.tenure || "permanent") &&
     (asset.asset_status || "Active") === "Active"
   if (!eligible) return null
   const start = () => {
@@ -95,7 +95,9 @@ export function QuickSignOut({
           <H3>Confirm admin sign-out{asset.code ? " · " + asset.code : ""}</H3>
           <Body>Allocated rig: {asset.allocation?.label}. The rig cannot be changed here.</Body>
           <Body>
-            Indefinite return date. No collector signature will be obtained. Equipment condition,
+            {asset.allocation?.tenure === "temporary" && asset.allocation.until
+              ? "Return due by the end of " + asset.allocation.until + " (rig local time)."
+              : "Indefinite return date."} No collector signature will be obtained. Equipment condition,
             kit contents and missing items will be recorded as not checked / to be determined. This
             does not issue any product stock.
           </Body>

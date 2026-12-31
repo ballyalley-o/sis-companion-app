@@ -81,8 +81,8 @@ export function ToolListEditor({ rigId, tools }: { rigId: string; tools: ToolCho
   return (
     <>
       <Button
-        testID="rig-tool-list-open"
-        title={rows.length ? `Resume tool list (${rows.length})` : "Add multiple tools"}
+        compact testID="rig-tool-list-open"
+        title={rows.length ? `Resume tool list (${rows.length})` : "Add multiple items"}
         icon="playlist-plus"
         variant="secondary"
         onPress={() => {

@@ -1,3 +1,4 @@
+import { compareAudit } from "component/table/sort"
 import { ProductRecord } from "feature/product/model/type"
 
 export type StockProduct = ProductRecord & { created_at?:string; updated_at?:string; totals: Record<string, number> }
@@ -44,8 +45,8 @@ export function selectStock(products: StockProduct[], warehouse: string, filter:
     .sort((a, b) => {
       const tie =
         a.name.localeCompare(b.name, undefined, { numeric: true }) || a.sku.localeCompare(b.sku)
-      if(filter.sort==="created_at"&&(!a.created_at||!b.created_at))return Number(!a.created_at)-Number(!b.created_at)||tie
-      const comparison = filter.sort==="created_at"?(a.created_at||"").localeCompare(b.created_at||"")||tie:
+      if (filter.sort === "created_at") return compareAudit(a.created_at, b.created_at, filter.direction) || tie
+      const comparison =
         filter.sort === "quantity"
           ? quantity(a) - quantity(b) || tie
           : filter.sort === "location"

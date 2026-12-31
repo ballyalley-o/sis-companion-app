@@ -93,7 +93,7 @@ export function ToolInventoryScreen() {
   const [kindFilter, setKindFilter] = useState("all")
   const [filterOpen, setFilterOpen] = useState(false)
   const [availability, setAvailability] = useState("all")
-  const [sort, setSort] = useState<Sort>({ key: "name", direction: "asc" })
+  const [sort, setSort] = useState<Sort>({ key: "created_at", direction: "desc" })
   const [name, setName] = useState(""),
     [code, setCode] = useState(""),
     [unit, setUnit] = useState("ea"),
@@ -251,7 +251,11 @@ export function ToolInventoryScreen() {
             client_ref: editor.ref,
           },
         })
-      if (editor.mode === "add") saved.clear()
+      if (editor.mode === "add") {
+        saved.clear()
+        setSort({ key: "created_at", direction: "desc" })
+        setPagination({ scope, page: 1 })
+      }
       setEditor(null)
       void query.invalidateQueries()
       toast("Tool inventory updated")
@@ -426,7 +430,10 @@ export function ToolInventoryScreen() {
               unrestricted={unrestricted}
               warehouse={warehouse}
               sort={sort}
-              onSort={setSort}
+              onSort={(next) => {
+                setPagination({ scope, page: 1 })
+                setSort(next)
+              }}
               open={open}
             />
             <PageNumber
@@ -498,7 +505,7 @@ export function ToolInventoryScreen() {
             onPress={() => {
               setAvailability("all")
               setKindFilter("all")
-              setSort({ key: "name", direction: "asc" })
+              setSort({ key: "created_at", direction: "desc" })
               setSearch("")
             }}
           />

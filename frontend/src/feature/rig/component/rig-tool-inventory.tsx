@@ -186,14 +186,16 @@ export function RigToolInventory({ id }: { id: string }) {
   return (
     <View style={{ gap: 16 }}>
       <H3>{browse?"Warehouse tool catalogue":"Tools with this rig"}</H3>
-      <Body>
-        Recorded warehouse quantities and rig holdings in {q.data?.warehouse_id}. Record with rig is
-        for previously unrecorded items already carried; it does not deduct warehouse inventory.
-      </Body>
       {staff && (
-        <Button
+        <Card style={{ gap: 8, flexDirection: desktop ? "row" : "column", alignItems: desktop ? "center" : "stretch" }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, gap: 3 }}>
+            <H3>Already on the rig</H3>
+            <Body>Enter only unrecorded quantities. Choose From warehouse to transfer stock instead.</Body>
+          </View>
+          <Row style={{ flexWrap: "wrap", gap: 8 }}>
+        <Button compact variant="secondary"
           testID="rig-tool-add"
-          title="Add tool"
+          title="Add one item"
           icon="plus"
           disabled={!q.data?.warehouse_id}
           onPress={() => {
@@ -203,8 +205,10 @@ export function RigToolInventory({ id }: { id: string }) {
             setSelecting(true)
           }}
         />
+            <ToolListEditor key={id} rigId={id} tools={q.data?.items || []} />
+          </Row>
+        </Card>
       )}
-      {staff && <ToolListEditor key={id} rigId={id} tools={q.data?.items || []} />}
       <Field
         label={browse?"Search whole catalogue":"Find tool on this rig"}
         value={search}
@@ -458,7 +462,7 @@ export function RigToolInventory({ id }: { id: string }) {
               <Button
                 key={item.tool_id}
                 testID={`rig-tool-add-select-${item.tool_id}`}
-                title={`${item.name} · ${item.code}${pickerSource === "allocate" ? ` · ${item.available_quantity} ${item.unit} available` : ""}`}
+                title={`${item.name} · ${item.code}${pickerSource === "allocate" ? ` · ${item.available_quantity} ${item.unit} available` : ` · With rig: ${item.rig_quantity || 0} ${item.unit}`}`}
                 variant="secondary"
                 disabled={pickerSource === "allocate" && item.available_quantity <= 0}
                 onPress={() => start(item, pickerSource)}
@@ -483,6 +487,8 @@ export function RigToolInventory({ id }: { id: string }) {
             </Body>
             <Label>
               Currently with this rig: {action.item.rig_quantity} {action.item.unit}
+              {action.kind === "existing" && Number(quantity) > 0 &&
+                ` · After adding: ${(action.item.rig_quantity || 0) + Number(quantity)} ${action.item.unit}`}
             </Label>
             {!!action.item.note && <Body>{action.item.note}</Body>}
             <Body>

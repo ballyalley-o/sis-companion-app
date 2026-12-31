@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.37.27",
+    "date": "2026-12-31",
+    "title": "Rig balances and equipment custody",
+    "notes": [
+      "Tool opens newest first. Use Add one item or Add multiple items to record rig tools.",
+      "Rig equipment shows allocations, current loans and outstanding sign-outs. Admins can quickly sign out temporary rig allocations.",
+      "The register shows the next service or registration date and a compact Accessories column."
+    ]
+  },
+  {
+    "version": "1.37.26",
+    "date": "2026-12-31",
+    "title": "More precise inventory sorting",
+    "notes": ["Audit dates now show local time to the second. Adding a tool opens the first page in newest-first order and keeps your filters."]
+  },
+  {
     "version": "1.37.25",
     "date": "2026-12-31",
     "title": "Independent tool code sequences",

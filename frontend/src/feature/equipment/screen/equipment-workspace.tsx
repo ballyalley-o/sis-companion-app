@@ -175,7 +175,6 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           </Body>
           {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
         </Pressable>
-        {desktop && column.label === "Equipment Name" && <KitHighlight row={row} />}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
@@ -188,10 +187,10 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
       ) : (
         <MaintenanceStatus status={row.maintenance_status} overdue={row.service_overdue} />
       )
-    ) : column.label === "Rego expiry" && row.registration_expired ? (
+    ) : column.label === "Next due" ? (
       <View>
-        <Body style={{ fontSize: 12 }}>{row.registration_expiry}</Body>
-        <StatusPill status="overdue" label="Expired" />
+        <Body style={{ fontSize: 12 }}>{column.value(row)}</Body>
+        {row.registration_expired && row.registration_expiry && <StatusPill status="overdue" label="Rego expired" />}
       </View>
     ) : column.label === "Loan status" ? (
       <StatusPill status={tone(row.display_status)} label={row.display_status} />
@@ -522,12 +521,17 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                       Identifier: 96,
                       "Home Base": 88,
                       Maintenance: 180,
-                      "Rego expiry": 120,
+                      "Next due": 168,
                       "Loan status": 128,
                     } as Record<string, number>
                   )[column.label] || 170,
                 render: (row: RecordRow) => cell(row, column),
               })),
+              ...(view === "registry" ? [{
+                label: "Accessories",
+                width: 142,
+                render: (row: RecordRow) => <KitHighlight row={row} compact />,
+              }] : []),
               {
                 label: view === "handover" ? "View record" : "Action",
                 width: 128,

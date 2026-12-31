@@ -173,3 +173,9 @@ Conversions stay within the selected warehouse/state. Complete the normal dispat
 ### Reuse a category
 
 In Add tool or Edit tool, type part of a category and select a suggestion, or enter a new category. Administrators can open **Equipment choices → Reassign or delete choices → Tool category** to review and replace a category across warehouses. Confirm deletion separately once the count reaches zero.
+
+## Finding a new tool
+
+After adding a tool, the list returns to page one with **Recently added** selected. Clear any filters that exclude the new tool. Admins can show **Audit dates** to see creation and update times in local time, including seconds. Editing a tool does not change its creation time.
+
+Tool opens newest first. In **Rig accounts → Tool**, select **Add one item** or **Add multiple items**. Check the current and resulting quantities. Already with rig leaves warehouse stock unchanged. From warehouse transfers quantities from a selected bin.

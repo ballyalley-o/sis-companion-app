@@ -12,6 +12,8 @@ export type AllocatedAsset = {
   id: string
   code: string
   name: string
+  status?: string
+  current_loan_id?: string | null
   serial_number?: string | null
   allocation?: {
     kind: string
@@ -21,7 +23,19 @@ export type AllocatedAsset = {
     until?: string | null
   }
 }
-export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
+type Loan = { id: string; equipment_id?: string; status: string; return_at?: string | null }
+export function currentLoans(loans: Loan[]) {
+  return loans.filter((loan) => loan.status === "out" && !loan.return_at)
+}
+
+export function AllocatedEquipment({ assets, loans = [] }: { assets: AllocatedAsset[]; loans?: Loan[] }) {
+  const active = currentLoans(loans)
+  const held = new Set(active.map((loan) => loan.equipment_id || loan.id))
+  const custody = (asset: AllocatedAsset) =>
+    held.has(asset.id) ? "Signed out to rig" :
+    asset.current_loan_id || asset.status === "checked_out" ? "On loan elsewhere" : "Not signed out"
+  const [pendingOnly, setPendingOnly] = useState(false)
+  const pending = assets.filter((asset) => custody(asset) === "Not signed out")
   const router = useRouter()
   const desktop = useWindowDimensions().width >= 900
   const [filter, setFilter] = useState("")
@@ -33,7 +47,7 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
       ? asset.allocation?.until
       : asset[key as "name" | "code" | "serial_number"]
   const items = sortRows(
-    assets.filter((asset) =>
+    (pendingOnly ? pending : assets).filter((asset) =>
       `${asset.name} ${asset.code} ${asset.serial_number || ""}`
         .toLowerCase()
         .includes(filter.trim().toLowerCase()),
@@ -45,7 +59,14 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
     router.push({ pathname: PATH.EQUIPMENT_DETAIL, params: { id: asset.id } })
   return (
     <View style={{ gap: spacing.md }} testID="rig-allocated-equipment">
-      <H3>Allocated equipment · {assets.length}</H3>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+        <H3>Allocated equipment · {assets.length}</H3>
+        <H3>On loan to rig · {held.size}</H3>
+        <Button compact variant={pendingOnly ? "primary" : "secondary"}
+          title={pendingOnly ? "Show all allocations" : `Not signed out · ${pending.length}`}
+          onPress={() => { setFilter(""); setPendingOnly(!pendingOnly) }} />
+      </View>
+      {pendingOnly && !pending.length && <Body>No outstanding sign-outs.</Body>}
       {!assets.length && <Body>No permanent or temporary equipment allocations recorded.</Body>}
       {!!assets.length && (
         <>
@@ -85,6 +106,11 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
               render: (asset) => (
                 <Body style={{ fontSize: 13, fontWeight: "700" }}>{asset.name}</Body>
               ),
+            },
+            {
+              label: "Custody",
+              width: 170,
+              render: (asset) => <Body style={{ fontSize: 12 }}>{custody(asset)}</Body>,
             },
             {
               label: "Kit ID",
@@ -139,7 +165,7 @@ export function AllocatedEquipment({ assets }: { assets: AllocatedAsset[] }) {
           <View key={asset.id} testID={`rig-allocated-${asset.id}`} style={{ gap: spacing.xs }}>
             <Body style={{ fontWeight: "700" }}>{asset.name}</Body>
             <Label>
-              {asset.code} · {asset.allocation?.tenure || "Permanent"}
+              {asset.code} · {asset.allocation?.tenure || "Permanent"} · {custody(asset)}
             </Label>
             <Body>Serial: {asset.serial_number || "Not recorded"}</Body>
             {!!asset.allocation?.until && <Label>Until {asset.allocation.until}</Label>}
