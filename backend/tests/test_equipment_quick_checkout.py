@@ -51,13 +51,26 @@ class QuickCheckoutTest(unittest.IsolatedAsyncioTestCase):
     async def test_manager_temporary_state_and_stale_allocation_rejected(self):
         with self.assertRaises(HTTPException) as error:await self.checkout(user={**self.user,'role':'manager'})
         self.assertEqual(error.exception.status_code,403)
-        await self.db.equipment.update_one({'id':self.e['id']},{'$set':{'allocation.tenure':'temporary'}})
+        await self.db.equipment.update_one({'id':self.e['id']},{'$set':{'allocation.tenure':'temporary','allocation.until':'2001-01-01'}})
         with self.assertRaises(HTTPException):await self.checkout()
         await self.db.equipment.update_one({'id':self.e['id']},{'$set':{'allocation':{'kind':'state','tenure':'permanent','group':'QLD'}}})
         with self.assertRaises(HTTPException):await self.checkout()
         await self.db.equipment.update_one({'id':self.e['id']},{'$set':{'allocation':self.allocation,'allocation_version':2}})
         with self.assertRaises(HTTPException):await self.checkout()
         self.assertEqual(await self.db.equipment_loans.count_documents({}),0)
+    async def test_temporary_deadline(self):
+        await self.db.equipment.update_one({'id':self.e['id']},{'$set':{'allocation.tenure':'temporary','allocation.until':'2099-01-01'}})
+        loan = await self.checkout()
+        self.assertFalse(loan['indefinite'])
+        audit = await self.db.audit_logs.find_one({'id':loan['id']})
+        self.assertEqual(audit['details']['due_at'], loan['due_at'])
+        self.assertEqual(loan['due_at'], '2099-01-01T13:59:59.999999+00:00')
+        self.assertTrue(loan['signature_waived'])
+
+    async def test_temporary_open(self):
+        await self.db.equipment.update_one({'id':self.e['id']},{'$set':{'allocation.tenure':'temporary'}})
+        self.assertTrue((await self.checkout())['indefinite'])
+
     async def test_interruption_after_custody_recovers_same_loan(self):
         collection_type=type(self.db.equipment_loans)
         original=collection_type.update_one
