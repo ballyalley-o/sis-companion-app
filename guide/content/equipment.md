@@ -2,6 +2,8 @@
 
 ## Equipment IDs
 
+Search by description or abbreviation. If the ID type is missing, an administrator can choose **Add ID type**, enter three unused letters and a description, then choose **Add and select type**. Select **Generate Kit ID** before saving. This creates a permanent abbreviation even if you discard the equipment draft. To add attributes, go to **Settings → Identification → Attribute**. The equipment category is managed separately under **Settings → Equipment**.
+
 The Kit ID also supplies the Legion ID. Use the existing LGN code for fleet assets. For a new CSV row, leave Legion ID blank or match the Kit ID. You can search for a previous Kit ID after renumbering.
 
 ## Personal columns
