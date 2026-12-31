@@ -202,7 +202,7 @@ export default function RigAccount() {
                     </Card>
                     <Card style={{ gap: spacing.sm }}>
                       {staff && <RigEquipmentAction id={id} rig={d.rig} />}
-                    <AllocatedEquipment assets={d.allocated_equipment || []} />
+                    <AllocatedEquipment assets={d.allocated_equipment || []} loans={d.loans} />
                       <H3>Equipment on loan</H3>
                       {d.loans
                         .filter((loan: any) => ["out", "import_pending"].includes(loan.status))
@@ -277,10 +277,10 @@ export default function RigAccount() {
                 {tab === "loan" && (
                   <>
                     {staff && <RigEquipmentAction id={id} rig={d.rig} />}
-                    <AllocatedEquipment assets={d.allocated_equipment || []} />
+                    <AllocatedEquipment assets={d.allocated_equipment || []} loans={d.loans} />
                     <H3>{pastLoans?"Equipment loan history":"Currently on loan"}</H3>
                     <Button compact variant="secondary" title={pastLoans?"Show current loans":"Include returned equipment"} onPress={()=>setPastLoans(!pastLoans)}/>
-                    <EquipmentLoanTable loans={pastLoans?d.loans:d.loans.filter((loan:any)=>["out","import_pending"].includes(loan.status))} />
+                    <EquipmentLoanTable loans={pastLoans?d.loans:d.loans.filter((loan:any)=>loan.status === "out" && !loan.return_at)} />
                   </>
                 )}
                 {tab === "request" && (
