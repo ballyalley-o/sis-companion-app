@@ -84,6 +84,8 @@ class ProductCreation:
                 doc["opening_locations"] = raw["opening_locations"]
             if reference:
                 doc.update({"creation_ref": reference, "creation_fingerprint": fingerprint})
+            if await self.db.products.find_one({"previous_skus":raw["sku"]}):
+                raise HTTPException(409,"This SKU belongs to a previous label. Choose another SKU.")
             try:
                 await self.db.products.insert_one(dict(doc))
             except DuplicateKeyError:

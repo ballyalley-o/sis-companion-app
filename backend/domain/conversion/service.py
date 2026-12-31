@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 from datetime import datetime, timezone
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError, OperationFailure
-from domain.identity import name_identity
+from domain.product.sku import generate_sku
 from domain.asset_code import asset_class, check, generate, confirm_legion
 from domain.transfer.stock import available_filter, available_quantity
 from equipment_handover import EquipmentHandover
@@ -124,7 +124,12 @@ class InventoryConversion:
         identity = digest([user['id'], body.client_ref])
         targets = []
         family = body.tool_family if body.target_kind == 'tool' else ''
-        base = body.code.upper() if body.code else name_identity(body.name)
+        base = body.code.upper() if body.code else ''
+        if not target and body.target_kind == 'stock':
+            if not base:
+                base = (await generate_sku(self.db,body.name,session=session))['sku']
+            elif await self.db.products.find_one({'previous_skus':base},session=session):
+                raise HTTPException(409,'This SKU belongs to a previous label. Choose another SKU.')
         if not target and body.target_kind != 'stock' and not body.code:
             base = await generate(self.db,body.name,family,category=body.equipment_type or '',session=session)
         field = 'sku' if body.target_kind == 'stock' else 'code'

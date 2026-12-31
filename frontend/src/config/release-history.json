@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.31",
+    "date": "2026-12-31",
+    "title": "Short stock codes",
+    "notes": ["Generate a SKU of up to 10 characters. Find migrated products by their earlier labels. Existing M-series SKUs stay unchanged."]
+  },
+  {
     "version": "1.37.30",
     "date": "2026-12-31",
     "title": "Equipment and tool identification",
