@@ -9,6 +9,7 @@ export type Tool = {
   unit: string
   kind?: "tool" | "equipment"
   category?: string
+  previous_codes?: string[]
   aliases?: string[]
   quantity_recorded?: boolean
   home_warehouse_id: string
@@ -25,7 +26,7 @@ export const EMPTY_TOOLS: Tool[] = []
 export function indexTools(tools: Tool[]) {
   return tools.map((item) => ({
     item,
-    text: `${item.name} ${item.code} ${(item.aliases || []).join(" ")} ${
+    text: `${item.name} ${item.code} ${(item.previous_codes || []).join(" ")} ${(item.aliases || []).join(" ")} ${
       item.category || ""
     }`.toLowerCase(),
   }))

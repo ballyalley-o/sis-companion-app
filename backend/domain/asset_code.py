@@ -79,7 +79,7 @@ def validate(data, code, family='', legion=''):
         if not legion or legion == code:
             return
     prefix = PREFIX[family] if family else 'EQ-'
-    if legion or not code.startswith(prefix) or len(code)>24:
+    if (legion and legion != code) or not code.startswith(prefix) or len(code)>24:
         raise HTTPException(422,'Use the matching Legion ID or an approved '+prefix+' code up to 24 characters')
     parts = code[len(prefix):].split('-')
     kind, attrs, seq = parts[0], parts[1:-1], parts[-1]

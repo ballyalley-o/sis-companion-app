@@ -128,8 +128,7 @@ class EquipmentCsvService:
                 try:
                     await check(self.db,row["code"],legion=row.get("legion_id",""))
                     confirm_legion(row["code"],row.get("equipment_type",""),row["name"])
-                    if row["code"].startswith("LGN"):
-                        row["legion_id"] = row["code"]
+                    row["legion_id"] = row["code"]
                 except HTTPException as exc:
                     errors.append({"row":row["row"],"kit_id":row["code"],"message":exc.detail})
                     continue

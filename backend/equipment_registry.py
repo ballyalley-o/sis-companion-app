@@ -162,10 +162,11 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         legion = body.legion_id if "legion_id" in body.model_fields_set else equipment.get("legion_id","")
         if code != equipment["code"] or legion != equipment.get("legion_id",""):
             from domain.asset_code import check, confirm_legion
+            if legion == equipment.get("legion_id"):
+                legion = code
             await check(db,code,legion=legion)
             confirm_legion(code,body.equipment_type,body.name,body.identifier)
-            if code.startswith("LGN"):
-                body.legion_id = code
+            body.legion_id = code
         if code != equipment["code"]:
             if not body.code_reason:
                 raise HTTPException(422,"Enter a reason for changing the Kit ID")

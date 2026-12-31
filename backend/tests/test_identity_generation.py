@@ -13,6 +13,14 @@ class IdentityGenerationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await generate_equipment_code(db,'Packer testing unit'),{'code':'EQ-PTU-002'})
         self.assertEqual(await generate_equipment_code(db,'Drilling rig','Plant and equipment','21'),{'code':'LGN021'})
 
+    def test_matching_equipment_ids(self):
+        from domain.asset_code import validate, DEFAULT
+        from fastapi import HTTPException
+        for code in ('EQ-SAT-001', 'LGN157'):
+            validate(DEFAULT, code, legion=code)
+            with self.assertRaises(HTTPException):
+                validate(DEFAULT, code, legion='LGN158')
+
     async def test_attributes_and_boundaries(self):
         from domain.asset_code import validate, DEFAULT, generate
         from fastapi import HTTPException

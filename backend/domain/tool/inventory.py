@@ -87,7 +87,7 @@ class ToolInventory:
         tools={tool['id']:tool for tool in await self.db.tools.find({},{'_id':0}).to_list(None)}
         bins={b['id']:b for b in await self.db.bins.find({},{'_id':0}).to_list(None)}
         def empty(tool):
-            return {'created_at':tool.get('created_at'),'updated_at':tool.get('updated_at'),'tool_id':tool['id'],'name':tool['name'],'code':tool['code'],'unit':tool.get('unit','ea'),'kind':tool.get('kind','tool'),'category':tool.get('category',''),'aliases':tool.get('aliases',[]),'source_sections':tool.get('source_sections',[]),'suggested_quantity':tool.get('suggested_quantity'),'note':tool.get('note',''),'quantity_recorded':False,'home_warehouse_id':tool.get('warehouse_id'),'minimum_quantity':tool.get('minimum_quantity',0),'warehouse_quantity':0,'available_quantity':0,'rig_quantity':0,'all_rig_quantity':0,'total_quantity':0,'locations':[]}
+            return {'created_at':tool.get('created_at'),'updated_at':tool.get('updated_at'),'tool_id':tool['id'],'name':tool['name'],'code':tool['code'],'unit':tool.get('unit','ea'),'kind':tool.get('kind','tool'),'category':tool.get('category',''),'previous_codes':tool.get('previous_codes',[]),'aliases':tool.get('aliases',[]),'source_sections':tool.get('source_sections',[]),'suggested_quantity':tool.get('suggested_quantity'),'note':tool.get('note',''),'quantity_recorded':False,'home_warehouse_id':tool.get('warehouse_id'),'minimum_quantity':tool.get('minimum_quantity',0),'warehouse_quantity':0,'available_quantity':0,'rig_quantity':0,'all_rig_quantity':0,'total_quantity':0,'locations':[]}
         totals={tool['id']:empty(tool) for tool in tools.values() if not tool.get('archived')}
         for row in stock:
             tool=tools.get(row['tool_id'])
