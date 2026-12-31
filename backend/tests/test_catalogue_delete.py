@@ -29,7 +29,7 @@ class Collection(EditableCollection):
 class DeleteTest(unittest.TestCase):
     def setUp(self):
         self.user = {'id': 'admin', 'name': 'Admin', 'role': 'admin'}
-        self.db = SimpleNamespace(**{key: Collection() for key in ('products', 'equipment', 'stock', 'stock_requests', 'trips', 'orders', 'warehouse_transfers')})
+        self.db = SimpleNamespace(**{key: Collection() for key in ('products', 'equipment', 'stock', 'rig_consumable_opening', 'stock_requests', 'trips', 'orders', 'warehouse_transfers')})
         self.db.products.rows = [{'id': 'p', 'sku': 'SKU'}]
         self.db.equipment.rows = [{'id': 'e', 'code': 'KIT', 'status': 'available', 'current_loan_id': None}]
         self.audit = AsyncMock()

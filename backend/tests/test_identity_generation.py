@@ -25,6 +25,27 @@ class IdentityGenerationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await generate_tool_code(db,'geotech'))['code'],'PK-GEO-100')
         self.assertEqual((await generate_tool_code(db,'general'))['code'],'PK-GEN-006')
 
+    async def test_wrong_family_cannot_redirect_a_sequence(self):
+        rows = [
+            {'code':'PK-GEO-043', 'code_family':'general'},
+            {'code':'PK-GEN-888', 'code_family':'geotech', 'category':'Geotech'},
+            {'code':'CUSTOM-999', 'code_family':'sonic'},
+            {'code':'renamed', '_id':'PK-SNC-008', 'archived':True},
+        ]
+        db = SimpleNamespace(tools=SimpleNamespace(find=lambda *args:SimpleNamespace(to_list=AsyncMock(return_value=rows))))
+        for family, expected in [('general','PK-GEN-889'), ('geotech','PK-GEO-044'), ('sonic','PK-SNC-009')]:
+            self.assertEqual((await generate_tool_code(db, family))['code'], expected)
+
+    async def test_reject_cross_family_save_before_insert(self):
+        from domain.tool.route import ToolCatalogue, ToolCreate
+        from fastapi import HTTPException
+        body = ToolCreate(code='pk-gen-123', code_family='geotech', name='Hammer',
+                          warehouse_id='QLD', bin_id='a', quantity=1, client_ref='test-1234')
+        with self.assertRaises(HTTPException) as result:
+            await ToolCatalogue(None, None).create(body, {})
+        self.assertEqual(result.exception.status_code, 422)
+        self.assertIn('PK-GEO-', result.exception.detail)
+
     async def test_empty_tool_family_starts_from_one(self):
         db = SimpleNamespace(tools=SimpleNamespace(find=lambda *args:SimpleNamespace(to_list=AsyncMock(return_value=[]))))
         self.assertEqual((await generate_tool_code(db,'sonic'))['code'],'PK-SNC-001')

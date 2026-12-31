@@ -35,3 +35,17 @@ class ActivityTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await service.list(warehouse='NSW'))['total'],0)
         self.assertEqual((await service.get(event['id'],'QLD'))['id'],event['id'])
         with self.assertRaises(HTTPException):await service.get(event['id'],'NSW')
+
+    async def test_action_applies_before_paging(self):
+        await self.db.equipment_handovers.insert_many([
+            {"id":str(i), "record_number":str(i+1).zfill(4), "action":action, "warehouse_id":"QLD", "event_time":str(i)}
+            for i, action in enumerate(["Registered","Allocated","Registry updated"])
+        ])
+        service = EquipmentHandover(self.db)
+        result = await service.list(warehouse="QLD", action="Registered", size=1)
+        self.assertEqual(result["items"][0]["action"], "Registered")
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(len(result["actions"]), 3)
+        result = await service.list(warehouse="QLD", hide_registry=True, size=1)
+        self.assertEqual(result["total"], 2)
+        self.assertNotIn("Registry updated", result["actions"])
