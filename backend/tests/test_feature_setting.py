@@ -42,6 +42,7 @@ class FeatureTest(unittest.TestCase):
             response=await feature_response(self.db,request,current)
             return response if response is not None else await next(request)
         @api.api_route('/purchase-orders/{id}/receive', methods=['GET','POST'])
+        @api.api_route('/products', methods=['GET','POST'])
         @api.get('/counts')
         @api.get('/kits')
         async def module(user=Depends(current)):
@@ -84,3 +85,14 @@ class FeatureTest(unittest.TestCase):
         self.assertEqual(feature_for_path('/api/counts/id/complete'),'stocktake')
         for path in ['/api/requests/r/purchase','/api/rig-accounts','/api/countsheet','/api/feature-settings','/api/products','/api/equipment']:
             self.assertIsNone(feature_for_path(path))
+
+    def test_creation_only_and_admin_history(self):
+        self.assertEqual(self.save(add_product=False,add_tool=False,add_equipment=False,new_order=False).status_code,200)
+        headers={'x-role':'admin'}
+        for path in ('products','tools','equipment','orders'):
+            self.assertEqual(self.client.post('/api/'+path,headers=headers).status_code,403)
+        self.assertEqual(self.client.get('/api/products',headers=headers).status_code,200)
+        self.assertEqual(self.client.get('/api/admin/backup',headers={'x-role':'administrator_2'}).status_code,403)
+        with unittest.mock.patch.dict('os.environ', {'BACKUP_ACTIONS_READ_TOKEN':'','RESEND_API_KEY':''}):
+            self.assertFalse(self.client.get('/api/admin/backup',headers=headers).json()['connected'])
+            self.assertEqual(self.save(revision=1,email_verification=True).status_code,422)

@@ -126,7 +126,7 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Label>Tool</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="equipment">
-          <NativeTabs.Trigger.Icon sf="wrench.and.screwdriver.fill" />
+          <NativeTabs.Trigger.Icon sf="truck.box.fill" />
           <NativeTabs.Trigger.Label>Equipment</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         {isStaff(user) && <NativeTabs.Trigger name="orders">
@@ -160,7 +160,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Home", tabBarButtonTestID: "tab-home", tabBarIcon: ({ color }) => <Icon name="view-dashboard" size={desktop ? 20 : 22} color={color} /> }} />
       <Tabs.Screen name="stock" options={{ title: "Stock", tabBarButtonTestID: "tab-stock", tabBarIcon: ({ color }) => <Icon name="package-variant-closed" size={desktop ? 20 : 22} color={color} /> }} />
       <Tabs.Screen name="tool" options={{ title: "Tool", tabBarButtonTestID: "tab-tool", tabBarIcon: ({ color }) => <Icon name="hammer-wrench" size={desktop ? 20 : 22} color={color} /> }} />
-      <Tabs.Screen name="equipment" options={{ title: "Equipment", tabBarButtonTestID: "tab-equipment", tabBarIcon: ({ color }) => <Icon name="tools" size={desktop ? 20 : 22} color={color} /> }} />
+      <Tabs.Screen name="equipment" options={{ title: "Equipment", tabBarButtonTestID: "tab-equipment", tabBarIcon: ({ color }) => <Icon name="excavator" size={desktop ? 20 : 22} color={color} /> }} />
       <Tabs.Screen name="orders" options={{ title: "Order", href: isStaff(user) ? PATH.TAB_ORDER : null, tabBarButtonTestID: "tab-orders", tabBarIcon: ({ color }) => <Icon name="clipboard-list-outline" size={desktop ? 20 : 22} color={color} /> }} />
       <Tabs.Screen name="more" options={{ title: "More", tabBarButtonTestID: "tab-more", tabBarIcon: ({ color }) => <Icon name="menu" size={desktop ? 20 : 22} color={color} /> }} />
     </Tabs>

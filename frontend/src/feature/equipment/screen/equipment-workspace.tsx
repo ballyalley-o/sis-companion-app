@@ -1,3 +1,4 @@
+import { useFeatures } from "lib/feature"
 import { RegisterColumns, registerColumns, useRegisterColumns } from "feature/equipment/component/register-columns"
 import { useQueryClient } from "@tanstack/react-query"
 import { TabStrip } from "component/tab-strip"
@@ -54,6 +55,7 @@ import { PATH } from "route/path"
 import { isRegionalManager, useAuth } from "state/auth"
 
 export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: string }) {
+  const features = useFeatures()
   const { colors } = useTheme()
   const { user } = useAuth()
   const insets = useSafeAreaInsets()
@@ -348,11 +350,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           <View style={{ flexGrow: 1 }}>
             <H1>Equipment</H1>
           </View>
-          <Button
+          {features.enabled("add_equipment") && (<Button
             title={width < 360 ? "Add kit" : "Add equipment"}
             icon={width >= 360 ? "plus" : undefined}
             onPress={() => creation.setCreating(true)}
-          />
+          />)}
           {desktop ? (
             <Button
               title="Scan QR"

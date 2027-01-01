@@ -1,4 +1,5 @@
 name: Database and photo backup
+run-name: SIS · ${{ inputs.action || 'backup' }}
 on:
   schedule:
     - cron: '0 16 * * *' # 02:00 Australia/Brisbane (UTC+10), no daylight-saving shift
