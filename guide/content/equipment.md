@@ -1,14 +1,24 @@
 # Equipment Register, Loan Tracker and Handover Log
 
-## Permanent attachments
+## Equipment attachments
 
-**Attached to LGN137** identifies a permanent attachment. The current holder includes the rig on the parent’s active loan. **Optional for LGN137** means the item is on the kit list and can still be loaned separately. Its own loan determines its holder.
+Open the ute or trailer and choose **Edit equipment → Kit contents**. Edit the existing pod row, or choose **Add from equipment** if it is missing. Verify the Kit ID and select a mode.
 
-Open the parent (for example a trailer or ute), choose **Edit equipment → Kit contents → Add from equipment**, select the fuel pod and choose **Permanently attached**. Save the row and equipment. Select an available asset from the same warehouse with no checklist or existing parent. Existing links remain optional.
+- **Attached until return** means the pod is fitted now. It travels with the parent. Return the pod alone to leave the ute out, or return both together. Either return removes the pod from the kit and logs the detachment.
+- **Permanently attached** keeps the link after a joint return.
+- **Checklist only** lets you choose the item at sign-out. Existing optional entries stay in this mode until you confirm a physical attachment.
 
-Check attached equipment physically before signing out or returning the parent. Attached items share the handover and keep independent ownership and service records. If the parent is already out, an administrator must confirm physical possession. The new loan starts now without reusing the earlier signature.
+Save the row and equipment. For LGN137, check the pod ID before saving. If the ute is out, an administrator must confirm the pod is with the current holder. The new loan starts now without copying a signature. **Attached to LGN137** shows the parent and its current rig when recorded. Overdue loans still show a warning. Ownership stays separate.
 
-To transfer a pod, return the kit first, remove the pod from the parent's contents, choose **Confirm detachment** and save. Attach it to the new parent. Choosing **Optional accessory** instead leaves the item on the checklist for separate selection.
+If there is no active loan, remove the row from the parent, confirm detachment and save. Check the handover log before fitting the pod elsewhere.
+
+## Prepare for Microsoft Lists
+
+1. Export the Equipment Excel workbook at cutover and keep a private backup. Pause new transactions while reconciling. Export each warehouse separately if a table exceeds 5,000 rows.
+2. Stage the Register, Handover Log and Loan Tracker tables. Keep Kit ID and record number as text to preserve leading zeros. Include Attached in tracker choices and Attached and Detached in log actions.
+3. Join SIS Equipment Links to the register by Kit ID. Retain Asset key as unique text. Resolve Parent asset key to a lookup in the same register after all assets exist. Keep attachment mode, current rig, holder and allocation separate. Empty parent fields mean no physical attachment.
+4. Resolve the tracker and log equipment lookups and latest record number. Check totals, duplicate keys, missing parents and active loans. Verify a joint return and an individual return against the log before switching systems.
+5. Migrate photos, signatures and permissions separately. The workbook is a snapshot and does not create live automation, transfer files or recreate lookup fields.
 
 ## Equipment IDs
 
