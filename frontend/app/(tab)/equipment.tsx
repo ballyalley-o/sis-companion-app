@@ -29,7 +29,7 @@ import {
 } from "component/ui"
 import { makeStyles, spacing, useTheme } from "design/theme"
 
-type F = "all" | "available" | "out" | "overdue" | "mine"
+type F = "all" | "available" | "attached" | "out" | "overdue" | "mine"
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
@@ -88,6 +88,7 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
           onChange={setF}
           options={[
             { label: "All", value: "all" },
+            { label: "Attached", value: "attached" },
             { label: "Available", value: "available" },
             { label: "Signed out", value: "out" },
             { label: "Overdue", value: "overdue" },
@@ -153,15 +154,10 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                       )}
                     </View>
                     <StatusPill
-                      status={e.overdue ? "overdue" : e.status}
-                      label={
-                        e.status === "checked_out"
-                          ? e.overdue
-                            ? "Overdue"
-                            : "Signed out"
-                          : e.display_status || e.registry_status
-                      }
+                      status={e.attached_to ? "on_hold" : e.overdue ? "overdue" : e.status}
+                      label={e.display_status || e.registry_status}
                     />
+                    {e.attached_to && e.overdue && <StatusPill status="overdue" label="Overdue" />}
                     {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
                     {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
                   </Row>
@@ -206,15 +202,10 @@ function EquipmentList({ initialFilter }: { initialFilter: F }) {
                   <NicknameChip equipment={e} />
                   <View style={{ alignItems: "flex-start" }}>
                     <StatusPill
-                      status={e.overdue ? "overdue" : e.status}
-                      label={
-                        e.status === "checked_out"
-                          ? e.overdue
-                            ? "Overdue"
-                            : "Signed out"
-                          : e.display_status || e.registry_status
-                      }
+                      status={e.attached_to ? "on_hold" : e.overdue ? "overdue" : e.status}
+                      label={e.display_status || e.registry_status}
                     />
+                    {e.attached_to && e.overdue && <StatusPill status="overdue" label="Overdue" />}
                     {e.service_overdue && <StatusPill status="overdue" label="Service overdue" />}
                     {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
                   </View>

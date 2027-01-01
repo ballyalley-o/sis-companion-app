@@ -11,6 +11,7 @@ import { useMemo, useState } from "react"
 import { Linking, Pressable, View } from "react-native"
 import { Image } from "expo-image"
 import * as ImagePicker from "expo-image-picker"
+import { PATH } from "route/path"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller"
@@ -286,6 +287,20 @@ export default function EquipmentAction() {
       </View>
     )
   const e = eq.data
+  if (e?.attached_to && (checkout || !e.attached_to.removable)) {
+    const parent = e.attached_to
+    return (
+      <View style={s.root}>
+        <Header title={e.code} />
+        <View style={{ padding: spacing.lg, gap: spacing.md }}>
+          <Body>Attached to {parent.code}. {checkout ? "Sign out the parent to take this equipment." : "Return this equipment with its parent."}</Body>
+          <Button title={`Open ${parent.code}`} onPress={() => router.replace({
+            pathname: PATH.EQUIPMENT_DETAIL, params: { id: parent.id },
+          })} />
+        </View>
+      </View>
+    )
+  }
 
   return (
     <View style={s.root} testID="equipment-action-screen">
