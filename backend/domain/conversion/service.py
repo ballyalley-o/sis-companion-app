@@ -218,7 +218,7 @@ class InventoryConversion:
                 if result.matched_count != 1:
                     raise HTTPException(409, 'Source quantity changed; preview again')
             if body.source_kind == 'equipment':
-                changed = await self.db.equipment.update_one({'id': source['id'], 'attached_to': None, 'kit_items.permanent': {'$ne': True}, 'archived': {'$ne': True}, 'current_loan_id': None, 'status': source['status']}, {'$set': {'archived': True, 'converted_at': at, 'converted_by': user['name'], 'conversion_id': identity}}, **kwargs)
+                changed = await self.db.equipment.update_one({'id': source['id'], 'attached_to': None, 'kit_items.permanent': {'$ne': True}, 'kit_items.removable': {'$ne': True}, 'archived': {'$ne': True}, 'current_loan_id': None, 'status': source['status']}, {'$set': {'archived': True, 'converted_at': at, 'converted_by': user['name'], 'conversion_id': identity}}, **kwargs)
                 if not changed.matched_count:
                     raise HTTPException(409, 'Equipment changed; preview again')
             number_map = await self.record_numbers([(identity + ':' + str(index), item['id']) for index, item in enumerate(plan['targets'])] if body.target_kind == 'equipment' else [(identity + ':source', source['id'])] if body.source_kind == 'equipment' else [], session)
