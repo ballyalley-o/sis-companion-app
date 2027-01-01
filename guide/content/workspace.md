@@ -193,3 +193,13 @@ The right-aligned chip shows the current quantity followed by the reorder level.
 Use the page numbers to jump through results. Choose **Recently added** to see newer records first on dated lists. Administrators can toggle **Audit dates** on supported tables. Dates on rig catalogue items refer to the item record. Handover and loan rows use event and collection dates. A dash means no date was recorded.
 
 In **Settings → Archive**, administrators can filter by catalogue, search by name or code, and sort by archive date, name or type. The newest archives appear first. Check the entry and confirm **Restore** to bring it back under the original ID. Restoration preserves history and does not reverse stock movements. Converted assets and replaced SKUs are for review only. Resolve conflicting identifiers and restore a rig kit’s products first.
+
+## App features and email verification
+
+Administrators can open **Settings → App features**, change the Stock, Tool, Equipment or Order creation switches and select **Save feature settings**. Changes apply to every warehouse. Existing records remain accessible. Imports and conversions have separate permissions.
+
+To require email verification, configure a verified Resend sender in VERIFICATION_FROM and a sending key in RESEND_API_KEY on the backend. Enable **Verify new email addresses** before creating or approving accounts. New users must first sign in with their password and enter the six-digit email code. Codes expire after ten minutes or five attempts. Wait one minute before requesting a replacement. Turning the setting off affects future accounts only. Keep the sender active for pending accounts.
+
+## Backups
+
+Administrators can open **Settings → Backups** to review the combined database and photo backup workflow. For in-app history give the backend BACKUP_ACTIONS_READ_TOKEN with read-only Actions access to this repository. Select **Open backup workflow** and use **Run workflow** in GitHub to run a backup or check repository integrity. Only use initialize for a brand-new repository. The nightly schedule requires BACKUP_ENABLED set to true in GitHub. Verify successful backup runs separately from checks and skipped jobs. Spreadsheet exports are for reporting and exclude the photo files.
