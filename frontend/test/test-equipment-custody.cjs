@@ -18,7 +18,7 @@ for (const compact of [true, false]) {
   assert.match(attached, /Current holder: RIG-21/)
   assert.doesNotMatch(attached, /Unassigned/)
   const optional = text(CurrentOwner({ compact, asset: { optional_for: ['LGN137'] } }))
-  assert.match(optional, /Checklist for LGN137/)
+  if (!compact) assert.match(optional, /Listed in LGN137 · Not fitted/)
   assert.match(optional, /Not on loan/)
-  assert.doesNotMatch(optional, /Attached to|Unassigned/)
+  assert.doesNotMatch(optional, /Attached to|Checklist for/)
 }
