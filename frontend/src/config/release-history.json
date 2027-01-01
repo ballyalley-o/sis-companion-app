@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.37",
+    "date": "2027-01-01",
+    "title": "Find attached equipment",
+    "notes": ["Filter by Attached to see fitted equipment. Both temporary and permanent attachments keep this status while out with a parent. Overdue warnings remain visible separately."]
+  },
+  {
     "version": "1.37.36",
     "date": "2027-01-01",
     "title": "Removable equipment attachments",

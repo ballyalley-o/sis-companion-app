@@ -114,13 +114,14 @@ export function AssetSummary({
           <Row style={{ flexWrap: "wrap", gap: spacing.sm }}>
             <StatusPill
               testID="equipment-detail-status"
-              status={e.overdue ? "overdue" : e.status}
+              status={status === "Attached" ? "on_hold" : e.overdue ? "overdue" : e.status}
               label={status}
             />
             <StatusPill
               status={(e.asset_status || "Active") === "Active" ? "available" : "cancelled"}
               label={e.asset_status || "Active"}
             />
+            {status === "Attached" && e.overdue && <StatusPill status="overdue" label="Overdue" />}
             {e.kit_incomplete && <StatusPill status="maintenance" label="Incomplete kit" />}
             {e.registration_expired && <StatusPill status="overdue" label="Rego expired" />}
           </Row>

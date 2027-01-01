@@ -21,11 +21,7 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
   const parent = asset.attached_to
   const optional = asset.optional_for || []
   const assigned = name !== "Unassigned"
-  const relationship = parent
-    ? "Attached to " + parent.code
-    : optional.length
-      ? "Checklist for " + (compact && optional.length > 1 ? optional[0] + " +" + (optional.length - 1) : optional.join(", "))
-      : ""
+  const relationship = parent ? "Attached to " + parent.code : ""
   const rig = parent?.rig_number || asset.current_loan?.rig_number || asset.current_holder_rig
   const holder = asset.current_loan?.driller_name || asset.current_holder
   const rigName = rig ? ownerLabel(rig, "rig") : ""
@@ -65,8 +61,11 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
           {relationship || name}
         </Body>
         <Body style={{ fontSize: compact ? 11 : 13 }}>
-          {custody ? "Current holder: " + custody : asset.current_loan ? "Holder not recorded" : "Not on loan"}
+          {custody ? "Current holder: " + custody : asset.current_loan ? "Holder not recorded" : parent ? "Unavailable for separate sign-out" : "Not on loan"}
         </Body>
+        {!parent && optional.length > 0 && !compact && (
+          <Body style={{ fontSize: 13 }}>{`Listed in ${optional.join(", ")} · Not fitted`}</Body>
+        )}
         {!!relationship && assigned && (
           <Body style={{ fontSize: compact ? 11 : 13 }}>
             {asset.allocation?.tenure === "temporary" ? "Temporary allocation" : "Permanent allocation"}: {name}

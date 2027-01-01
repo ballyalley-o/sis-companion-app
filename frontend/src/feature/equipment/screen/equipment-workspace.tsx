@@ -194,6 +194,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
         <Body style={{ fontSize: 12 }}>{column.value(row)}</Body>
         {row.registration_expired && row.registration_expiry && <StatusPill status="overdue" label="Rego expired" />}
       </View>
+    ) : row.attached_to && (column.label === "Loan status" || (view === "loan" && column.label === "Status")) ? (
+      <View style={{ gap: 4, alignItems: "flex-start" }}>
+        <StatusPill status="on_hold" label="Attached" />
+        {row.overdue && <StatusPill status="overdue" label="Overdue" />}
+      </View>
     ) : column.label === "Loan status" ? (
       <StatusPill status={tone(row.display_status)} label={row.display_status} />
     ) : column.label === "Status" ? (
@@ -609,6 +614,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                         <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
                       )}
                       <StatusPill status={tone(status)} label={status} />
+                      {row.attached_to && row.overdue && <StatusPill status="overdue" label="Overdue" />}
                       {row.service_overdue && !isExpanded && (
                         <StatusPill status="overdue" label="Service overdue" />
                       )}
@@ -708,6 +714,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
                 options={[
                   { value: "all", label: "All" },
                   { value: "available", label: "Available" },
+                  { value: "attached", label: "Attached" },
                   { value: "allocated", label: "Allocated" },
                   { value: "out", label: "Signed out" },
                   { value: "overdue", label: "Overdue" },

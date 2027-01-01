@@ -12,6 +12,7 @@ type Asset = {
   code: string
   name: string
   status: string
+  attached_to?: { code: string }
   display_status: string
   current_loan_id?: string
   registry_status?: string
@@ -88,9 +89,9 @@ function EquipmentPicker({ id, rig, close }: { id: string; rig: Rig; close: () =
               {asset.code} · {asset.name}
             </H3>
             <Body>
-              {asset.display_status || asset.status} · {asset.allocation_label || "Unassigned"}
+              {asset.attached_to ? "Attached to " + asset.attached_to.code : [asset.display_status || asset.status, asset.allocation_label || "Unassigned"].join(" · ")}
             </Body>
-            {asset.status === "available" &&
+            {!asset.attached_to && asset.status === "available" &&
             !asset.current_loan_id &&
             (!asset.asset_status || asset.asset_status === "Active") &&
             (!asset.registry_status || asset.registry_status === "Available") ? (

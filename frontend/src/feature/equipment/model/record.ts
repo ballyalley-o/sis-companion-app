@@ -31,6 +31,7 @@ export type RecordRow = {
   maintenance_status?: string
   track_service?: boolean
   track_registration?: boolean
+  overdue?: boolean
   service_overdue?: boolean
   registration_expired?: boolean
   legion_id?: string
@@ -165,6 +166,7 @@ export const tone = (value?: string) =>
     Available: "available",
     Reserved: "on_hold",
     Allocated: "on_hold",
+    Attached: "on_hold",
     "Signed out": "checked_out",
     Overdue: "overdue",
     "In transit": "dispatched",
