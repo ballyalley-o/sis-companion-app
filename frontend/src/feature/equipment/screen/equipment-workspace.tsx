@@ -315,7 +315,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }
           />
         )}
-        {view !== "handover" && !row.attached_to && row.status === "checked_out" && (
+        {view !== "handover" && (!row.attached_to || row.attached_to.removable) && row.status === "checked_out" && (
           <Button
             title="Return kit"
             onPress={() =>

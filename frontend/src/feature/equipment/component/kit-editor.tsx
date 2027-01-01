@@ -41,7 +41,7 @@ export function KitEditor({
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <View style={{ flex: 1, minWidth: 150 }}>
                 <Body style={{ fontWeight: "700" }}>{item.name}</Body>
-                {item.equipment_id && <Body>{item.permanent ? "Permanently attached" : "Optional accessory"}</Body>}
+                {item.equipment_id && <Body>{item.removable ? "Attached until return" : item.permanent ? "Permanently attached" : "Checklist only"}</Body>}
                 {!!item.stock_sku && <Body>{item.stock_sku} · Stock reference</Body>}
                 <Body>
                   {kitAmount(
@@ -85,11 +85,11 @@ export function KitEditor({
             {item.equipment_id && (
               <>
                 <ChipRow testIDPrefix={`attachment-${index}`} inset={0}
-                  options={[{value:"optional", label:"Optional accessory"}, {value:"fixed", label:"Permanently attached"}]}
-                  value={item.permanent ? "fixed" : "optional"}
-                  onChange={mode => onChange(items.map((row,i) => i === index ? {...row, permanent:mode === "fixed"} : row))}
+                  options={[{value:"removable", label:"Attached until return"}, {value:"optional", label:"Checklist only"}, {value:"fixed", label:"Permanently attached"}]}
+                  value={item.removable ? "removable" : item.permanent ? "fixed" : "optional"}
+                  onChange={mode => onChange(items.map((row,i) => i === index ? {...row, removable:mode === "removable", permanent:mode === "fixed"} : row))}
                 />
-                <Body>{item.permanent ? "Always goes out and returns with this parent. Detach before lending separately." : "Choose at sign-out. Can be returned separately."}</Body>
+                <Body>{item.removable ? "Currently fitted. Return this item separately or with the parent to unlink it." : item.permanent ? "Always goes out and returns with this parent. Detach before lending separately." : "Choose at sign-out. Can be returned separately."}</Body>
               </>
             )}
             {!item.equipment_id && (
@@ -272,7 +272,7 @@ export function KitEditor({
         onSelect={(product, source) => {
           const link =
             source === "equipment"
-              ? { equipment_id: product.id }
+              ? { equipment_id: product.id, removable: true }
               : source === "tool"
               ? { tool_id: product.id }
               : { stock_product_id: product.id, stock_sku: product.sku }

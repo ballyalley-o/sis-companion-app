@@ -24,7 +24,7 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
   const relationship = parent
     ? "Attached to " + parent.code
     : optional.length
-      ? "Optional for " + (compact && optional.length > 1 ? optional[0] + " +" + (optional.length - 1) : optional.join(", "))
+      ? "Checklist for " + (compact && optional.length > 1 ? optional[0] + " +" + (optional.length - 1) : optional.join(", "))
       : ""
   const rig = parent?.rig_number || asset.current_loan?.rig_number || asset.current_holder_rig
   const holder = asset.current_loan?.driller_name || asset.current_holder

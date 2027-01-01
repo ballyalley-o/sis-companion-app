@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.36",
+    "date": "2027-01-01",
+    "title": "Removable equipment attachments",
+    "notes": ["Choose Attached until return for fitted equipment. Returning it separately or with its parent records the detachment.", "Equipment exports include links for Microsoft Lists migration."]
+  },
+  {
     "version": "1.37.35",
     "date": "2027-01-01",
     "title": "See which equipment carries an attachment",
