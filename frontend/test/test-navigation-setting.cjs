@@ -39,6 +39,7 @@ function load(file){
   if(name==='design/theme')return {fonts:{},radius:{},spacing:{sm:8,md:12,lg:16,xl:24},makeStyles:()=>()=>({}),useTheme:()=>({colors:{}})}
   if(name==='feature/directory/component/department-setting')return {DepartmentSetting:'DepartmentSetting'}
   if(name==='feature/equipment/component/equipment-choice')return {EquipmentChoice:'EquipmentChoice'}
+  if(name==='component/backup-panel')return {BackupPanel:'BackupPanel'}
   if(name==='component/catalogue-archive')return {CatalogueArchive:'CatalogueArchive'}
   throw Error(name)
  }})
@@ -70,6 +71,8 @@ async function main(){
  tree=render(settings)
  assert.ok(nodes(tree).some(n=>n.type==='AppearanceSetting'))
  assert.ok(!byID(tree,'feature-zoho_purchase_orders'),'Only the selected Settings section should be shown')
+ nodes(tree).find(n=>n.type==='TabStrip').props.onChange('backup')
+ assert.ok(nodes(render(settings)).some(n=>n.type==='BackupPanel'))
  nodes(tree).find(n=>n.type==='TabStrip').props.onChange('feature')
  tree=render(settings)
  byID(tree,'feature-zoho_purchase_orders').onValueChange(false)

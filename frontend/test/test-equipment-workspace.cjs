@@ -40,6 +40,7 @@ function dependency(name) {
         recordUrl = url
         data = { items: [url.includes('view=handover') ? event : url.includes('view=loan') ? { ...kit, status: 'checked_out', tracker_status: 'Signed out', latest_record_number: '0001', latest_handover_id: 'event1', current_holder: 'Rig 05' } : kit], total: 51, page: 1, has_more: true }
       } else if (url?.startsWith('/bins')) data = [{ id: 'b1', code: 'SEC1-L1-B1' }]
+      else if (url === '/feature-settings') data = { flags: { add_equipment: true } }
       else if (url) data = { type: ['Satellite communications'] }
       return { data, refetch: async () => {}, isLoading: false, isFetching: false, isError: false }
     } }
