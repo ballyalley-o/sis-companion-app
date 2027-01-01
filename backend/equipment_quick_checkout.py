@@ -37,7 +37,7 @@ async def quick_checkout(db, eid, body, user, ensure_access, iso):
             raise HTTPException(422, 'Quick sign-out requires an allocation to a rig')
         if asset.get('allocation_version', 0) != body.expected_allocation_version:
             raise HTTPException(409, 'Allocation changed; refresh before signing out')
-        if asset.get('status') != 'available' or asset.get('current_loan_id') or asset.get('stock_operation_id') or (asset.get('asset_status') or 'Active') != 'Active' or (asset.get('registry_status') or 'Available') != 'Available':
+        if asset.get('attached_to') or asset.get('status') != 'available' or asset.get('current_loan_id') or asset.get('stock_operation_id') or (asset.get('asset_status') or 'Active') != 'Active' or (asset.get('registry_status') or 'Available') != 'Available':
             raise HTTPException(409, 'Equipment is already on loan or held out of service')
         if await db.equipment_loans.find_one({'equipment_id': eid, 'status': 'out'}):
             raise HTTPException(409, 'An existing loan must be returned before signing out again')
@@ -72,10 +72,16 @@ async def quick_checkout(db, eid, body, user, ensure_access, iso):
                 'quick_checkout_request': request, 'allocation_version_at_checkout': body.expected_allocation_version}
         # Persist recovery intent together with custody. A retry completes the
         # same loan after interruption, without creating another handover.
-        guard = {'id': eid, 'status': 'available', 'current_loan_id': None, 'stock_operation_id': None,
+        guard = {'id': eid, 'attached_to': None, 'kit_items': asset.get('kit_items'), 'status': 'available', 'current_loan_id': None, 'stock_operation_id': None,
                  'allocation': allocation, 'archived': {'$ne': True}, 'asset_status': asset.get('asset_status'),
                  'registry_status': asset.get('registry_status')}
         guard.update({'allocation_version': body.expected_allocation_version} if body.expected_allocation_version else {'$or': [{'allocation_version': 0}, {'allocation_version': {'$exists': False}}]})
+        from equipment_attachment import permanent
+        if permanent(asset):
+            from equipment_group import group_checkout
+            from types import SimpleNamespace
+            selection = SimpleNamespace(kit_equipment_ids=sorted(permanent(asset)), stock_takes=[], allocation_guard=guard)
+            return await group_checkout(db, selection, user, asset, loan, None)
         result = await db.equipment.update_one(guard, {'$set': {'status': 'checked_out', 'current_loan_id': identity, 'quick_checkout': {'id': identity, 'loan': loan}}})
         if not result.matched_count:
             current = await db.equipment.find_one({'id': eid, 'quick_checkout.id': identity})

@@ -39,7 +39,7 @@ class CheckoutStockTest(unittest.IsolatedAsyncioTestCase):
     async def create(self, second=False):
         rows=[{'name':'Hose','quantity':3,'stock_product_id':'p','stock_sku':'H1'}]
         if second: rows.append({'name':'Clamp','quantity':2,'stock_product_id':'q','stock_sku':'C1'})
-        return await server.create_equipment(server.EquipmentIn(code='KIT-'+uuid.uuid4().hex[:8],name='Kit',category='Plant and equipment',warehouse_id='QLD',kit_items=rows),self.user)
+        return await server.create_equipment(server.EquipmentIn(name='Kit',category='Plant and equipment',warehouse_id='QLD',kit_items=rows),self.user)
     def body(self,takes=None,equipment=None):
         e=equipment or self.e
         return server.CheckoutIn(contents_confirmed=True,kit_checklist=[{'name':row['name'],'expected_quantity':row['quantity'],'counted_quantity':row['quantity'],'status':'present','reviewed':True,**({key:row[key] for key in ('quantity_mode','measurement_unit') if key in row})} for row in e['kit_items']],collector_signature=[[(1,1),(20,20)]],driller_name='Collector',rig_number='R21',condition='good',**({'client_ref':uuid.uuid4().hex,'stock_takes_confirmed':True,'stock_takes':takes} if takes is not None else {}))
@@ -56,6 +56,77 @@ class CheckoutStockTest(unittest.IsolatedAsyncioTestCase):
         await self.db.stock.update_one({"product_id":"p"}, {"$inc":{"qty":-1}})
         self.assertTrue((await server.product_with_stock({"id":"p"}))["locations"][0]["used_review"])
         self.assertEqual(await self.db.movements.count_documents({}), 0)
+
+    async def test_ute_quick_attachment(self):
+        if not (await self.client.admin.command("hello")).get("setName"):
+            self.skipTest("Requires replica set")
+        from equipment_quick_checkout import quick_checkout, QuickCheckoutIn
+        await self.db.rigs.insert_one(dict(id="r", number="21", warehouse_id="QLD"))
+        await self.db.equipment.insert_one(dict(id="pod", code="EQ-PMP-001", name="Fuel pod",
+            warehouse_id="QLD", status="available"))
+        row = dict(equipment_id="pod", name="Fuel pod", quantity=1, permanent=True)
+        async def create(code):
+            return await server.create_equipment(server.EquipmentIn(code=code,name="Ute",category="Vehicle",
+                warehouse_id="QLD",kit_items=[row],home_bin_id="b"), self.user)
+        ute = await create("LGN137")
+        with self.assertRaises(HTTPException):
+            await create("LGN138")
+        self.assertIsNone(await self.db.equipment.find_one({"code":"LGN138"}))
+        await self.db.equipment.update_one({"id":ute["id"]},{"$set":{"allocation":{"kind":"rig","rig_id":"r"}}})
+        request = QuickCheckoutIn(expected_allocation_version=0, reason="Rig confirmation",
+            confirm_unchecked=True,client_ref="test-ute-pod")
+        loan = await quick_checkout(self.db,ute["id"],request,self.user,server.ensure_wh_access,server.iso)
+        self.assertTrue(loan["kit_loans"][0]["permanent"])
+        self.assertEqual(await self.db.equipment_loans.count_documents({"rig_id":"r","status":"out"}),2)
+        await server.return_equipment(ute["id"],server.ReturnIn(condition="good",contents_confirmed=True,
+            expected_loan_id=loan["id"],kit_equipment_ids=["pod"]),self.user)
+        from equipment_attachment import show_parent_locations
+        pod = await self.db.equipment.find_one({"id":"pod"})
+        await show_parent_locations(self.db,[pod])
+        self.assertEqual(pod["storage_location"], "LGN137 · SEC4-L2-B06")
+
+    async def test_trailer_attachment(self):
+        if not (await self.client.admin.command("hello")).get("setName"):
+            self.skipTest("Requires replica set")
+        router = APIRouter()
+        register_equipment_registry(router,self.db,server.current_user,server.roles,AsyncMock(),server.iso,server.nid,server.JWT_SECRET)
+        edit = next(route.endpoint for route in router.routes if route.path=='/equipment/{eid}/registry')
+        pod = dict(id="pod", code="EQ-PMP-001", name="Fuel pod", warehouse_id="QLD", status="available")
+        await self.db.equipment.insert_one(pod)
+        eid = self.e["id"]
+        row = dict(equipment_id="pod", name="Fuel pod", quantity=1, permanent=True)
+        async def save(attached, status="Available", confirmed=None):
+            await edit(eid, RegistryIn(name="Trailer", equipment_type="Plant and equipment",
+                warehouse_id="QLD", registry_status=status, confirmed_attachment_loan=confirmed,
+                confirmed_detach=[] if attached else ["pod"],
+                kit_items=self.e["kit_items"] + ([row] if attached else [])), self.user)
+        await save(True)
+        with self.assertRaises(HTTPException):
+            await server.checkout("pod", self.body(), self.user)
+        body = self.body()
+        with self.assertRaises(HTTPException):
+            await server.checkout(eid, body, self.user)
+        body.kit_equipment_ids = ["pod"]
+        loan = await server.checkout(eid, body, self.user)
+        self.assertTrue(loan["kit_loans"][0]["permanent"])
+        back = server.ReturnIn(condition="good", contents_confirmed=True,
+            kit_checklist=body.kit_checklist, expected_loan_id=loan["id"])
+        with self.assertRaises(HTTPException):
+            await server.return_equipment(eid, back, self.user)
+        back.kit_equipment_ids = ["pod"]
+        await server.return_equipment(eid, back, self.user)
+        child = await self.db.equipment.find_one({"id":"pod"})
+        self.assertEqual(child["attached_to"]["id"],eid)
+        self.assertIsNone(child["current_loan_id"])
+        await save(False)
+        self.assertIsNone((await self.db.equipment.find_one({"id":"pod"}))["attached_to"])
+        active = await server.checkout(eid, self.body(), self.user)
+        with self.assertRaises(HTTPException):
+            await save(True, "Signed out")
+        await save(True, "Signed out", active["id"])
+        joined = await self.db.equipment_loans.find_one({"equipment_id":"pod","status":"out"})
+        self.assertEqual(joined["parent_loan_id"], active["id"])
+        self.assertEqual(joined["collector_signature"], [])
 
     async def test_partial_group_checkout_and_return(self):
         if not (await self.client.admin.command("hello")).get("setName"):

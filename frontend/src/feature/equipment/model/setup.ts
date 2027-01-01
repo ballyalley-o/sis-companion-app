@@ -16,6 +16,7 @@ export const kitAmount = (item: Measurement, amount: number) =>
     : `${amount}${measurementLabel(item)}`
 export type KitDraft = {
   tool_id?: string
+  permanent?: boolean
   equipment_id?: string
   stock_product_id?: string
   stock_sku?: string
@@ -34,6 +35,7 @@ export type KitDraft = {
 }
 export type KitContent = Measurement & {
   tool_id?: string
+  permanent?: boolean
   equipment_id?: string
   stock_product_id?: string
   stock_sku?: string
@@ -53,6 +55,7 @@ export function kitDraft(e: { kit_items?: KitContent[]; kit_contents?: string[] 
       name: item.name,
       tool_id: item.tool_id,
       equipment_id: item.equipment_id,
+      permanent: item.permanent,
       stock_product_id: item.stock_product_id,
       stock_sku: item.stock_sku,
       stock_bin_id: item.stock_bin_id,
@@ -101,7 +104,7 @@ export const kitPayload = (items: KitDraft[]) =>
     name: item.name.trim(),
     ...(item.register_state ? { register_state: item.register_state } : {}),
     ...(item.tool_id ? { tool_id: item.tool_id } : {}),
-    ...(item.equipment_id ? { equipment_id: item.equipment_id } : {}),
+    ...(item.equipment_id ? { equipment_id: item.equipment_id, ...(item.permanent ? { permanent: true } : {}) } : {}),
     ...(item.stock_product_id
       ? { stock_product_id: item.stock_product_id, stock_sku: item.stock_sku || "" }
       : {}),

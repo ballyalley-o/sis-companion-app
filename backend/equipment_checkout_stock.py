@@ -87,7 +87,7 @@ class EquipmentCheckoutStock:
             if doc['state']=='cancelled': raise HTTPException(409,{'message':doc['error'],'stock_take_cancelled':True})
             previous=doc.get('previous')
             if previous and doc['state']=='applying':
-                locked=await self.db.equipment.update_one({'id':previous['id'],'archived':{'$ne':True},'kit_items':previous.get('kit_items'),'kit_contents':previous.get('kit_contents'),'code':previous['code'],'status':previous.get('status'),'current_loan_id':None,'stock_operation_id':{'$in':[None,identity]}},{'$set':{'stock_operation_id':identity}}, **self.options)
+                locked=await self.db.equipment.update_one({'id':previous['id'],'attached_to':None,'archived':{'$ne':True},'kit_items':previous.get('kit_items'),'kit_contents':previous.get('kit_contents'),'code':previous['code'],'status':previous.get('status'),'current_loan_id':None,'stock_operation_id':{'$in':[None,identity]}},{'$set':{'stock_operation_id':identity}}, **self.options)
                 if not locked.matched_count:
                     await self.fail(doc,'Equipment changed or is signed out. Reload before taking stock')
             if doc['state']=='rolling_back': return await self.rollback(doc)

@@ -30,7 +30,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
         else:
             query = {"archived": {"$ne": True}, **wh_filter}
             if q.strip():
-                query["$or"] = [{key: search} for key in ("code", "previous_codes", "name", "nickname", "nicknames", "kit_items.name", "kit_contents", "serial_number", "equipment_type", "category", "make_model", "legion_id", "registration_number", "storage_location_text", "identifier", "maintenance_status", "allocation_label")]
+                query["$or"] = [{key: search} for key in ("code", "previous_codes", "attached_to.code", "name", "nickname", "nicknames", "kit_items.name", "kit_contents", "serial_number", "equipment_type", "category", "make_model", "legion_id", "registration_number", "storage_location_text", "identifier", "maintenance_status", "allocation_label")]
             if location.strip():
                 location_search = {"$regex": re.escape(location.strip()), "$options": "i"}
                 locations = await db.bins.find({**wh_filter, "$or": [{field: location_search} for field in ("code", "name", "aliases", "nicknames", "zone", "description")]}, {"id": 1}).to_list(10000)
@@ -45,7 +45,7 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
                 history_ids = await db.equipment_loans.distinct("equipment_id", wh_filter)
                 query.setdefault("$and", []).append({"$or": [{"loan_tracker": {"$exists": True}}, {"registry_events.0":{"$exists":True}}, {"id": {"$in": history_ids}}, permanent_allocation_query()]})
             if status in ("available","allocated"):
-                query.update({'status':'available','asset_status':{'$in':[None,'Active']},'registry_status':{'$in':[None,'Available']},'current_loan_id':None})
+                query.update({'attached_to':None,'status':'available','asset_status':{'$in':[None,'Active']},'registry_status':{'$in':[None,'Available']},'current_loan_id':None})
                 query.setdefault('$and',[]).append(permanent_allocation_query() if status=='allocated' else {'$nor':[permanent_allocation_query()]})
             elif status == "out":
                 query["status"] = "checked_out"
@@ -68,6 +68,8 @@ def register_equipment_record(api, db, roles, scope_wh, iso, current_user=None):
             bins = {b["id"]: b for b in await db.bins.find({"id": {"$in": [e.get("home_bin_id") for e in equipment]}, **wh_filter}, NOPROJ).to_list(size)}
             recent = await latest_loans(db, ids)
             rows = [{**e, **kit_shortage(e, current.get(e.get("current_loan_id")) or recent.get(e["id"])), **compliance_indicator(e), **tracker_row(e, recent.get(e["id"]), iso()), "display_status": equipment_status(e, current.get(e.get("current_loan_id")), iso()), "current_loan": current.get(e.get("current_loan_id")), "last_holder": holders.get(e["id"], ""), "storage_location": bins.get(e.get("home_bin_id"), {}).get("code") or e.get("storage_location_text", "")} for e in equipment]
+        from equipment_attachment import show_parent_locations
+        await show_parent_locations(db, rows)
         return {"items": rows, "total": total, "page": page, "has_more": offset + len(rows) < total}
 
     @api.get("/equipment-handover/{identifier}")

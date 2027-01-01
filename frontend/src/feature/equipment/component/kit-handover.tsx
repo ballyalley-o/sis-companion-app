@@ -1,7 +1,7 @@
 import { Body, Button, Card, H3, Row } from "component/ui"
 import { View } from "react-native"
 
-type Choice = { id: string; name: string; serial?: string; reason?: string }
+type Choice = { permanent?: boolean; id: string; name: string; serial?: string; reason?: string }
 export function KitHandover({
   choices,
   selected,
@@ -14,11 +14,12 @@ export function KitHandover({
   onChange: (ids: string[]) => void
 }) {
   if (!choices?.length) return null
-  const eligible = choices.filter((item) => !item.reason)
+  const eligible = choices.filter((item) => !item.reason && !item.permanent)
   const all = eligible.length > 0 && eligible.every((item) => selected.includes(item.id))
   return (
     <Card style={{ gap: 10 }}>
       <H3>{checkout ? "Equipment going with this kit" : "Equipment coming back"}</H3>
+      {choices.some(item => item.permanent) && <Body>Permanently attached equipment is included automatically. Verify it is present before confirming.</Body>}
       <Body>
         {checkout
           ? "Select only the assets leaving with this kit. One signature covers the selected assets."
@@ -51,10 +52,10 @@ export function KitHandover({
             </View>
             <Button
               compact
-              disabled={!!item.reason}
+              disabled={!!item.reason || item.permanent}
               variant={checked ? "primary" : "secondary"}
               icon={checked ? "checkbox-marked" : "checkbox-blank-outline"}
-              title={checked ? "Selected" : checkout ? "Take" : "Return"}
+              title={item.permanent ? "Attached" : checked ? "Selected" : checkout ? "Take" : "Return"}
               onPress={() =>
                 onChange(checked ? selected.filter((id) => id !== item.id) : [...selected, item.id])
               }

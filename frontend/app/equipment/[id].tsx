@@ -180,6 +180,8 @@ export default function EquipmentDetail() {
       maintenance_status   : e.maintenance_status || "",
       asset_status         : e.asset_status || "Active",
     })
+    setConfirmedAttachment("")
+    setConfirmedDetach("")
     setKitContents(kitDraft(e))
     setNicknames(equipmentNicknames(e))
     const profile = equipmentProfile(e)
@@ -211,7 +213,23 @@ export default function EquipmentDetail() {
     }
   }, [edit, canEdit, id, beginEdit, router])
 
+  const [confirmedAttachment, setConfirmedAttachment] = useState("")
+  const addedAttachments = kitContents.filter(item => item.permanent &&
+    !e?.kit_items?.some((old: KitDraft) => old.permanent && old.equipment_id === item.equipment_id))
+  const attachmentKey = loan && addedAttachments.length ? JSON.stringify([loan.id, ...addedAttachments.map(item => item.equipment_id)]) : ""
+  const removedAttachments = (e?.kit_items || []).filter((old: KitDraft) => old.permanent &&
+    !kitContents.some(item => item.permanent && item.equipment_id === old.equipment_id))
+  const detachKey = JSON.stringify(removedAttachments.map((item: KitDraft) => item.equipment_id))
+  const [confirmedDetach, setConfirmedDetach] = useState("")
   async function saveDetails() {
+    if (removedAttachments.length && confirmedDetach !== detachKey) {
+      toast(loan ? "Return this kit before detaching equipment" : "Confirm the equipment to detach", "error")
+      return
+    }
+    if (attachmentKey && confirmedAttachment !== attachmentKey) {
+      toast("Confirm that the new attachments are with the current holder", "error")
+      return
+    }
     if (
       !name.trim() ||
       !kitId.trim() ||
@@ -229,6 +247,8 @@ export default function EquipmentDetail() {
           ...registry,
           nicknames,
           kit_items             : kitPayload(kitContents),
+          ...(attachmentKey ? {confirmed_attachment_loan: loan.id} : {}),
+          ...(removedAttachments.length ? {confirmed_detach: removedAttachments.map((item: KitDraft) => item.equipment_id)} : {}),
           track_registration    : trackRegistration,
           track_service         : trackService,
           generate_serial       : generateSerial,
@@ -435,7 +455,9 @@ export default function EquipmentDetail() {
               style={{ gap: spacing.sm, alignItems: desktop ? "flex-start" : "stretch" }}
               testID="equipment-loan-action"
             >
-              {e.status === "available" && (
+              {e.attached_to && <Button title={`Attached to ${e.attached_to.code} · Open parent`} variant="secondary"
+                onPress={() => router.push({pathname: PATH.EQUIPMENT_DETAIL, params:{id:e.attached_to.id}})} />}
+              {!e.attached_to && e.status === "available" && (
                 <Button
                   testID="equipment-checkout-button"
                   title="Sign out"
@@ -448,7 +470,7 @@ export default function EquipmentDetail() {
                   }
                 />
               )}
-              {e.status === "checked_out" && (
+              {!e.attached_to && e.status === "checked_out" && (
                 <Button
                   testID="equipment-return-button"
                   title="Sign back in"
@@ -645,6 +667,17 @@ export default function EquipmentDetail() {
                         items={kitContents}
                         onChange={setKitContents}
                       />
+                      {!!removedAttachments.length && <Card>
+                        <Body>Detach from {e.code} on save · {removedAttachments.map((item: KitDraft) => item.name).join(", ")}</Body>
+                        {loan ? <Body>Return this kit before detaching equipment.</Body> :
+                          <Button title={confirmedDetach === detachKey ? "Detachment confirmed · Undo" : "Confirm detachment"}
+                            onPress={() => setConfirmedDetach(confirmedDetach === detachKey ? "" : detachKey)} />}
+                      </Card>}
+                      {!!attachmentKey && <Card>
+                        <Body>Already signed out to {loan.driller_name}. Saving will sign out {addedAttachments.map(item => item.name).join(", ")} to this holder now without a new signature.</Body>
+                        <Button title={confirmedAttachment === attachmentKey ? "Confirmed · Undo" : "Confirm physically with holder"}
+                          onPress={() => setConfirmedAttachment(confirmedAttachment === attachmentKey ? "" : attachmentKey)} />
+                      </Card>}
                       <AssetCode name={name} category={equipmentType} identifier={registry.identifier}
                         value={kitId} onChangeText={setKitId} />
                       {kitId.trim().toUpperCase() !== e.code && <Field label="Reason for changing Kit ID" value={codeReason} onChangeText={setCodeReason} maxLength={240} />}
@@ -833,7 +866,7 @@ export default function EquipmentDetail() {
                         <Body key={item.name}>
                           • {item.name}
                           {" — "}
-                          {kitAmount(item, item.quantity)}
+                          {kitAmount(item, item.quantity)}{"permanent" in item && item.permanent ? " · Attached" : ""}
                           {!item.missing_quantity && item.register_state === "unchecked" && " · Unchecked"}
                           {item.missing_quantity
                             ? ` — ${kitAmount(item, item.missing_quantity)} missing: ${item.missing_note || "Review required"}`

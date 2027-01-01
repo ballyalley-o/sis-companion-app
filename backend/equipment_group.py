@@ -41,9 +41,9 @@ async def choices(db, parent, current):
         reason = ""
         if not asset:
             reason = "Unavailable in this warehouse"
-        elif not current and not eligible(asset):
+        elif not current and (not eligible(asset) or (asset.get("attached_to") or {}).get("id") not in (None, parent["id"])):
             reason = "Has its own checklist — sign out separately" if configured_contents(asset) else "Unavailable"
-        result.append({"id": link["equipment_id"], "name": link["name"] if not asset else f"{asset['code']} · {asset['name']}",
+        result.append({"permanent": bool(link.get("permanent")), "id": link["equipment_id"], "name": link["name"] if not asset else f"{asset['code']} · {asset['name']}",
                        "serial": (asset or {}).get("serial_number"), "reason": reason})
     return result
 
@@ -60,7 +60,11 @@ async def log(db, session, user, asset, parent, event, at):
 
 
 async def group_checkout(db, body, user, parent, loan, stock_service):
+    from equipment_attachment import permanent
+    required = permanent(parent)
     ids = body.kit_equipment_ids
+    if not required.issubset(ids) or parent.get("attached_to"):
+        raise HTTPException(409, "Sign out the complete parent kit")
     validate_selection(ids, {row.get("equipment_id") for row in parent.get("kit_items") or []} - {parent["id"]})
     children = []
     for eid in ids:
@@ -73,7 +77,7 @@ async def group_checkout(db, body, user, parent, loan, stock_service):
             asset = await db.equipment.find_one_and_update(
                 {"id": eid, "warehouse_id": parent["warehouse_id"], "archived": {"$ne": True}},
                 {"$set": {"current_loan_id": child_id, "status": "checked_out"}}, session=session)
-            if not asset or not eligible(asset):
+            if not asset or not eligible(asset) or (asset.get("attached_to") or {}).get("id") != (parent["id"] if eid in required else None):
                 raise HTTPException(409, "A selected asset is unavailable or needs its own checklist. Refresh and retry.")
             child = {**loan, "id": child_id, "equipment_id": eid, "equipment_code": asset["code"],
                      "equipment_name": asset["name"], "checkout_record_number": rn,
@@ -83,11 +87,11 @@ async def group_checkout(db, body, user, parent, loan, stock_service):
                      "reference_photos_at_checkout": reference_paths(asset)}
             await db.equipment_loans.insert_one(child, session=session)
             await log(db, session, user, eid, loan["id"], "checkout", loan["checkout_at"])
-            links.append({"equipment_id": eid, "loan_id": child_id, "name": asset["code"] + " · " + asset["name"]})
+            links.append({"permanent": eid in required, "equipment_id": eid, "loan_id": child_id, "name": asset["code"] + " · " + asset["name"]})
         grouped = {**loan, "kit_loans": links}
         if body.stock_takes:
             return await stock_service(db, session).save(body, user, parent, grouped)
-        result = await db.equipment.update_one({"id": parent["id"], "warehouse_id": parent["warehouse_id"],
+        result = await db.equipment.update_one({"id": parent["id"], "attached_to": None, **getattr(body, "allocation_guard", {}), "warehouse_id": parent["warehouse_id"],
             "status": "available", "stock_operation_id": None, "current_loan_id": None,
             "archived": {"$ne": True}, "asset_status": {"$in": [None, "Active"]},
             "kit_items": parent.get("kit_items"), "kit_contents": parent.get("kit_contents")},
@@ -103,6 +107,8 @@ async def group_checkout(db, body, user, parent, loan, stock_service):
 async def group_return(db, body, user, parent, current, fields, parent_status):
     links = {item["equipment_id"]: item["loan_id"] for item in current["kit_loans"]}
     validate_selection(body.kit_equipment_ids, links)
+    if any(r.get("permanent") and r["equipment_id"] not in body.kit_equipment_ids for r in current["kit_loans"]):
+        raise HTTPException(409, "Return all permanent attachments together")
     numbers = {eid: await next_record_number(db, f"{links[eid]}:Return", eid) for eid in body.kit_equipment_ids}
 
     async def save(session):
@@ -112,7 +118,7 @@ async def group_return(db, body, user, parent, current, fields, parent_status):
                 **fields, "return_record_number": numbers[eid], "return_kit_checklist": [],
                 "return_accessory_check": "With " + parent["code"], "return_missing_items_damage": "See kit handover " + fields["return_record_number"]}
             result = await db.equipment_loans.update_one({"id": lid, "equipment_id": eid, "status": "out",
-                **({} if root else {"parent_loan_id": current["id"]})}, {"$set": values}, session=session)
+                **({"kit_loans": current["kit_loans"]} if root else {"parent_loan_id": current["id"]})}, {"$set": values}, session=session)
             if not result.matched_count:
                 raise HTTPException(409, "Loan changed. Refresh and review the return.")
             status = parent_status if root else ("maintenance" if body.condition == "damaged" else "available")

@@ -42,11 +42,13 @@ def register_delete_routes(api, db, roles, audit, iso):
         equipment = await db.equipment.find_one({"id": eid, "archived": {"$ne": True}})
         if not equipment:
             raise HTTPException(404, "Equipment not found")
+        if equipment.get("attached_to") or any(r.get("permanent") for r in equipment.get("kit_items") or []):
+            raise HTTPException(409, "Detach linked equipment before archiving")
         if equipment.get("stock_operation_id"):
             raise HTTPException(409, "Finish the pending stock sign-out before deleting equipment")
         if equipment.get("current_loan_id") or equipment.get("status") == "checked_out":
             raise HTTPException(409, "Return the equipment before deleting it")
-        result = await db.equipment.update_one({"stock_operation_id": None, "id": eid, "status": {"$ne": "checked_out"}, "current_loan_id": None}, {"$set": {"archived": True, "deleted_at": iso(), "deleted_by": user["id"]}})
+        result = await db.equipment.update_one({"attached_to":None,"kit_items.permanent":{"$ne":True},"stock_operation_id": None, "id": eid, "status": {"$ne": "checked_out"}, "current_loan_id": None}, {"$set": {"archived": True, "deleted_at": iso(), "deleted_by": user["id"]}})
         if not result.matched_count:
             raise HTTPException(409, "Equipment changed; refresh before deleting")
         await audit(user, "equipment.delete", "equipment", eid, {"code": equipment["code"], "history_preserved": True})

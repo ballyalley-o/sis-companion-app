@@ -31,6 +31,7 @@ class KitMeasurement(BaseModel):
 
 
 class KitContent(KitMeasurement):
+    permanent: Literal[True] | None = None
     register_state: Literal["present", "unchecked"] | None = None
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     tool_id: str | None = Field(default=None, min_length=1, max_length=100)
@@ -47,12 +48,14 @@ class KitContent(KitMeasurement):
     missing_note: str = Field(default="", max_length=1000)
 
     def record(self):
-        return {**self.model_dump(include={"tool_id", "equipment_id", "register_state"}, exclude_none=True), "name": self.name, "quantity": self.quantity, **({"stock_product_id": self.stock_product_id, "stock_sku": self.stock_sku, **{key: getattr(self,key) for key in ("stock_bin_id","stock_bin_code","stock_unit","stock_issued_quantity") if getattr(self,key) is not None}} if self.stock_product_id else {}), **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
+        return {**self.model_dump(include={"permanent", "tool_id", "equipment_id", "register_state"}, exclude_none=True), "name": self.name, "quantity": self.quantity, **({"stock_product_id": self.stock_product_id, "stock_sku": self.stock_sku, **{key: getattr(self,key) for key in ("stock_bin_id","stock_bin_code","stock_unit","stock_issued_quantity") if getattr(self,key) is not None}} if self.stock_product_id else {}), **self.measurement_record(), **({"missing_quantity": self.missing_quantity, "missing_note": self.missing_note} if self.missing_quantity else {})}
 
     @model_validator(mode="after")
     def shortage(self):
         if sum(bool(key) for key in (self.tool_id, self.equipment_id, self.stock_product_id)) > 1:
             raise ValueError("Choose one catalogue source per kit item")
+        if self.permanent and (not self.equipment_id or self.missing_quantity):
+            raise ValueError("Attach only equipment physically present")
         if self.equipment_id and (self.quantity != 1 or self.measurement_unit):
             raise ValueError("Each equipment ID represents one asset")
         if self.quantity_mode != "measurement" and (self.quantity > 10000 or not float(self.quantity).is_integer() or not float(self.missing_quantity).is_integer()):

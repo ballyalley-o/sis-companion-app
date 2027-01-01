@@ -1,5 +1,13 @@
 # Equipment Register, Loan Tracker and Handover Log
 
+## Permanent attachments
+
+Open the parent (for example a trailer or ute), choose **Edit equipment → Kit contents → Add from equipment**, select the fuel pod and choose **Permanently attached**. Save the row and equipment. Select an available asset from the same warehouse with no checklist or existing parent. Existing links remain optional.
+
+Check attached equipment physically before signing out or returning the parent. Attached items share the handover and keep independent ownership and service records. If the parent is already out, an administrator must confirm physical possession. The new loan starts now without reusing the earlier signature.
+
+To transfer a pod, return the kit first, remove the pod from the parent's contents, choose **Confirm detachment** and save. Attach it to the new parent. Choosing **Optional accessory** instead leaves the item on the checklist for separate selection.
+
 ## Equipment IDs
 
 Search by description or abbreviation. If the ID type is missing, an administrator can choose **Add ID type**, enter three unused letters and a description, then choose **Add and select type**. Select **Generate Kit ID** before saving. This creates a permanent abbreviation even if you discard the equipment draft. To add attributes, go to **Settings → Identification → Attribute**. The equipment category is managed separately under **Settings → Equipment**.

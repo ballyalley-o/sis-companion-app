@@ -177,6 +177,9 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           </Body>
           {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
         </Pressable>
+        {column.label === "Equipment Name" && row.attached_to && (
+          <Body style={{fontSize: 12}}>Attached to {row.storage_location || row.attached_to.code}</Body>
+        )}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
@@ -304,7 +307,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           variant="secondary"
           onPress={() => (view === "handover" ? openRecord(row) : open(row))}
         />
-        {view !== "handover" && row.status === "available" && (
+        {view !== "handover" && !row.attached_to && row.status === "available" && (
           <Button
             title="Sign out"
             onPress={() =>
@@ -315,7 +318,7 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
             }
           />
         )}
-        {view !== "handover" && row.status === "checked_out" && (
+        {view !== "handover" && !row.attached_to && row.status === "checked_out" && (
           <Button
             title="Return kit"
             onPress={() =>

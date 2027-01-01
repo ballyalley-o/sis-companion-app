@@ -57,7 +57,7 @@ class InventoryConversion:
         if body.source_kind == 'equipment':
             if source['warehouse_id'] != body.source_warehouse:
                 raise HTTPException(409, 'Equipment home base changed; refresh before converting')
-            if source.get('current_loan_id') or source.get('status') == 'checked_out' or source.get('stock_operation_id') or await self.read('equipment_loans', {'equipment_id': source['id'], 'status': 'out'}, session):
+            if source.get('attached_to') or any(r.get('permanent') for r in source.get('kit_items') or []) or source.get('current_loan_id') or source.get('status') == 'checked_out' or source.get('stock_operation_id') or await self.read('equipment_loans', {'equipment_id': source['id'], 'status': 'out'}, session):
                 raise HTTPException(409, 'Return the active loan and finish any stock issue before converting equipment')
         elif source.get('unit', 'ea').lower().strip() not in COUNT_UNITS:
             raise HTTPException(422, 'Only whole countable units can be converted')
@@ -218,7 +218,7 @@ class InventoryConversion:
                 if result.matched_count != 1:
                     raise HTTPException(409, 'Source quantity changed; preview again')
             if body.source_kind == 'equipment':
-                changed = await self.db.equipment.update_one({'id': source['id'], 'archived': {'$ne': True}, 'current_loan_id': None, 'status': source['status']}, {'$set': {'archived': True, 'converted_at': at, 'converted_by': user['name'], 'conversion_id': identity}}, **kwargs)
+                changed = await self.db.equipment.update_one({'id': source['id'], 'attached_to': None, 'kit_items.permanent': {'$ne': True}, 'archived': {'$ne': True}, 'current_loan_id': None, 'status': source['status']}, {'$set': {'archived': True, 'converted_at': at, 'converted_by': user['name'], 'conversion_id': identity}}, **kwargs)
                 if not changed.matched_count:
                     raise HTTPException(409, 'Equipment changed; preview again')
             number_map = await self.record_numbers([(identity + ':' + str(index), item['id']) for index, item in enumerate(plan['targets'])] if body.target_kind == 'equipment' else [(identity + ':source', source['id'])] if body.source_kind == 'equipment' else [], session)
