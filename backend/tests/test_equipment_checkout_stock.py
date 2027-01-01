@@ -85,6 +85,51 @@ class CheckoutStockTest(unittest.IsolatedAsyncioTestCase):
         await show_parent_locations(self.db,[pod])
         self.assertEqual(pod["storage_location"], "LGN137 · SEC4-L2-B06")
 
+    async def test_removable_attachment(self):
+        if not (await self.client.admin.command("hello")).get("setName"):
+            self.skipTest("Requires replica set")
+        router = APIRouter()
+        register_equipment_registry(router,self.db,server.current_user,server.roles,AsyncMock(),server.iso,server.nid,server.JWT_SECRET)
+        edit = next(route.endpoint for route in router.routes if route.path=='/equipment/{eid}/registry')
+        pod = dict(id="pod", code="EQ-PMP-001", name="Fuel pod", warehouse_id="QLD", status="available")
+        await self.db.equipment.insert_one(pod)
+        eid = self.e["id"]
+        row = dict(equipment_id="pod", name="Fuel pod", quantity=1, removable=True)
+        async def save(attached, status="Available", confirmed=None):
+            await edit(eid, RegistryIn(name="Trailer", equipment_type="Plant and equipment",
+                warehouse_id="QLD", registry_status=status, confirmed_attachment_loan=confirmed,
+                confirmed_detach=[] if attached else ["pod"],
+                kit_items=self.e["kit_items"] + ([row] if attached else [])), self.user)
+        await save(True)
+        with self.assertRaises(HTTPException):
+            await server.checkout("pod", self.body(), self.user)
+        body = self.body()
+        with self.assertRaises(HTTPException):
+            await server.checkout(eid, body, self.user)
+        body.kit_equipment_ids = ["pod"]
+        loan = await server.checkout(eid, body, self.user)
+        from equipment_handover import tracker_row
+        child = await self.db.equipment.find_one({"id":"pod"})
+        current = await self.db.equipment_loans.find_one({"id":child["current_loan_id"]})
+        self.assertEqual(tracker_row(child, current, server.iso())["tracker_status"], "Attached")
+        await edit("pod", RegistryIn(name="Fuel pod", equipment_type="Plant and equipment",
+            warehouse_id="QLD", registry_status="Attached"), self.user)
+        back = server.ReturnIn(condition="good", contents_confirmed=True, expected_loan_id=current["id"])
+        await server.return_equipment("pod", back, self.user)
+        root = await self.db.equipment.find_one({"id":eid})
+        self.assertEqual(root["current_loan_id"],loan["id"])
+        self.assertEqual(root["kit_items"],self.e["kit_items"])
+        self.assertEqual((await self.db.equipment_loans.find_one({"id":loan["id"]}))["kit_loans"], [])
+        await save(True, "Signed out", loan["id"])
+        back.expected_loan_id = loan["id"]
+        back.kit_checklist = body.kit_checklist
+        back.kit_equipment_ids = ["pod"]
+        await server.return_equipment(eid, back, self.user)
+        child = await self.db.equipment.find_one({"id":"pod"})
+        self.assertIsNone(child["attached_to"])
+        self.assertIsNone(child["current_loan_id"])
+        self.assertEqual([e["action"] for e in child["registry_events"] if e["action"] != "Registry updated"], ["Attached","Detached"] * 2)
+
     async def test_trailer_attachment(self):
         if not (await self.client.admin.command("hello")).get("setName"):
             self.skipTest("Requires replica set")

@@ -57,7 +57,7 @@ class InternalTest(unittest.TestCase):
         for kind, sheets in {
             "tool": ["Tool", "Tool by bin", "Tool by rig"],
             "stock": ["Stock", "Product", "Stock Movement"],
-            "equipment": ["SIS Equipment Register", "SIS Equipment Loan Tracker", "SIS Equipment Handover Log"],
+            "equipment": ["SIS Equipment Register", "SIS Equipment Loan Tracker", "SIS Equipment Handover Log", "SIS Equipment Links"],
         }.items():
             response = self.client.get("/api/export/workbook?kind=" + kind)
             self.assertEqual(response.status_code, 200)
@@ -123,6 +123,15 @@ class InternalTest(unittest.TestCase):
         self.assertEqual(book['SIS Equipment Loan Tracker']['B2'].value, 'Overdue')
         self.assertEqual(book['SIS Equipment Handover Log'].max_column, 15)
         self.assertEqual(book['SIS Equipment Handover Log']['N2'].value, 'private/path.jpg')
+    def test_attachment_migration(self):
+        pod = dict(id="p", code="POD", name="Pod", warehouse_id="QLD", status="checked_out",
+                   current_loan_id="loan", attached_to=dict(id="u", code="LGN137", removable=True))
+        loan = dict(id="loan", equipment_id="p", status="out", rig_number="R11", driller_name="Tester")
+        book = load_workbook(io.BytesIO(build_workbook([pod], [loan], [], [], [], [], AT,
+                                                     trackers=[], handovers=[], kind="equipment")))
+        self.assertEqual(list(book["SIS Equipment Links"].values)[1][3:9],
+                         ("LGN137", "u", "Until return", "Attached", "R11", "Tester"))
+
     def test_return_creates_second_event(self):
         loan = [{"id": "l", "equipment_id": "e", "checkout_at": "2026-11-01", "return_at": "2026-11-03", "status": "returned"}]
         book = load_workbook(io.BytesIO(build_workbook([], loan, [], [], [], [], AT)))
