@@ -98,7 +98,7 @@ export default function EquipmentAction() {
   const [missingItems, setMissingItems] = useState("")
   const [emptyConfirmed, setEmptyConfirmed] = useState(false)
   const [optional, setLinked] = useState<string[]>([])
-  const fixed = (eq.data?.kit_choices || []).filter((item: { permanent?: boolean }) => item.permanent).map((item: { id: string }) => item.id)
+  const fixed = (eq.data?.kit_choices || []).filter((item: { permanent?: boolean; removable?: boolean }) => item.permanent || item.removable).map((item: { id: string }) => item.id)
   const linked = [...new Set<string>([...fixed, ...optional])]
   const configured: KitItem[] =
     eq.data?.kit_items?.filter((item: KitContent) => !item.equipment_id).map((item: KitContent) => ({
@@ -435,6 +435,7 @@ export default function EquipmentAction() {
             <Body>Verify the physical quantities below before confirming this handover.</Body>
           </Card>
         )}
+        {!checkout && eq.data?.attached_to?.removable && <Body>Returning this item detaches it from {eq.data.attached_to.code}. The parent remains signed out.</Body>}
         <KitHandover
           choices={e.kit_choices}
           checkout={checkout}

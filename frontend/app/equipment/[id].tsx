@@ -214,11 +214,11 @@ export default function EquipmentDetail() {
   }, [edit, canEdit, id, beginEdit, router])
 
   const [confirmedAttachment, setConfirmedAttachment] = useState("")
-  const addedAttachments = kitContents.filter(item => item.permanent &&
-    !e?.kit_items?.some((old: KitDraft) => old.permanent && old.equipment_id === item.equipment_id))
+  const addedAttachments = kitContents.filter(item => (item.permanent || item.removable) &&
+    !e?.kit_items?.some((old: KitDraft) => (old.permanent || old.removable) && old.equipment_id === item.equipment_id))
   const attachmentKey = loan && addedAttachments.length ? JSON.stringify([loan.id, ...addedAttachments.map(item => item.equipment_id)]) : ""
-  const removedAttachments = (e?.kit_items || []).filter((old: KitDraft) => old.permanent &&
-    !kitContents.some(item => item.permanent && item.equipment_id === old.equipment_id))
+  const removedAttachments = (e?.kit_items || []).filter((old: KitDraft) => (old.permanent || old.removable) &&
+    !kitContents.some(item => (item.permanent || item.removable) && item.equipment_id === old.equipment_id))
   const detachKey = JSON.stringify(removedAttachments.map((item: KitDraft) => item.equipment_id))
   const [confirmedDetach, setConfirmedDetach] = useState("")
   async function saveDetails() {
@@ -470,7 +470,7 @@ export default function EquipmentDetail() {
                   }
                 />
               )}
-              {!e.attached_to && e.status === "checked_out" && (
+              {(!e.attached_to || e.attached_to.removable) && e.status === "checked_out" && (
                 <Button
                   testID="equipment-return-button"
                   title="Sign back in"
@@ -866,7 +866,7 @@ export default function EquipmentDetail() {
                         <Body key={item.name}>
                           • {item.name}
                           {" — "}
-                          {kitAmount(item, item.quantity)}{"permanent" in item && item.permanent ? " · Attached" : ""}
+                          {kitAmount(item, item.quantity)}{"removable" in item && item.removable ? " · Attached until return" : "permanent" in item && item.permanent ? " · Attached" : ""}
                           {!item.missing_quantity && item.register_state === "unchecked" && " · Unchecked"}
                           {item.missing_quantity
                             ? ` — ${kitAmount(item, item.missing_quantity)} missing: ${item.missing_note || "Review required"}`
