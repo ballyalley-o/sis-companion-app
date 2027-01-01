@@ -92,6 +92,8 @@ class RegistryField(BaseModel):
 
 
 class RegistryIn(RegistryField):
+    confirmed_detach: list[str] = Field(default_factory=list, max_length=100)
+    confirmed_attachment_loan: str | None = None
     code_reason: str = Field(default="",max_length=240)
     code: str | None = Field(default=None, min_length=1, max_length=100)
     expected_code: str | None = Field(default=None, max_length=100)
@@ -239,7 +241,12 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         changed={key:value for key,value in changes.items() if key not in ('updated_at','kit_updated_at') and value!=equipment.get(key)}
         event=await registry_event(db,{**equipment,**changes},'Registry updated',user,changes['updated_at'],before={key:equipment.get(key) for key in changed},after=changed,reason='Updated: '+', '.join(changed)) if changed else None
         try:
-            result = await db.equipment.update_one({"stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id"), **version_guard}, {"$set": changes, **({"$addToSet":{"previous_codes":equipment["code"]}} if code != equipment["code"] else {}), "$inc":{"registry_version":1}, **({"$push":{"registry_events":event}} if event else {})})
+            from equipment_attachment import permanent, save_links
+            if permanent(equipment) - permanent({**equipment, **changes}) != set(body.confirmed_detach):
+                raise HTTPException(409, "Refresh and confirm the equipment being detached")
+            async def persist(**options):
+                return await db.equipment.update_one({"archived":{"$ne":True}, "stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id"), **version_guard}, {"$set": changes, **({"$addToSet":{"previous_codes":equipment["code"]}} if code != equipment["code"] else {}), "$inc":{"registry_version":1}, **({"$push":{"registry_events":event}} if event else {})}, **options)
+            result = await save_links(db, equipment, {**equipment, **changes}, user, changes["updated_at"], persist, body.confirmed_attachment_loan)
         except DuplicateKeyError:
             raise HTTPException(409, "This Kit ID is already used by another equipment record")
         if not result.matched_count:

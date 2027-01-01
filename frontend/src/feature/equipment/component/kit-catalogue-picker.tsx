@@ -102,7 +102,7 @@ export function KitCataloguePicker({
               ? "Choose what to take at sign-out. Saving the checklist does not deduct stock."
               : source === "tool"
               ? "Set the expected quantity here. Record any movement separately in Tool."
-              : "Each Kit ID counts as one asset. Allocate or sign it out separately when handed over."}
+              : "Choose a permanent attachment or optional accessory after selecting an asset."}
           </Body>
           <Field
             label={`Find ${source}`}

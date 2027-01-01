@@ -2079,7 +2079,9 @@ async def create_equipment(body: EquipmentIn, user=Depends(roles("admin", "manag
     from equipment_events import registry_event
     doc["registry_events"]=[await registry_event(db,doc,"Registered",user,doc["created_at"],after={"code":code,"name":doc["name"],"warehouse_id":doc["warehouse_id"]},identity=doc["id"]+":registered")]
     try:
-        await db.equipment.insert_one(dict(doc))
+        from equipment_attachment import save_links
+        await save_links(db, {}, doc, user, doc["created_at"],
+                         lambda **options: db.equipment.insert_one(dict(doc), **options))
     except DuplicateKeyError:
         raise HTTPException(409, "Equipment ID already exists")
     await audit(user, "equipment.create", "equipment", doc["id"], {"code": code, **({"duplicated_from": body.duplicate_source_id} if body.duplicate_source_id else {})})
@@ -2102,7 +2104,10 @@ async def get_equipment(eid: str, loan_id: Optional[str] = None, user=Depends(cu
     location = await db.bins.find_one({"id": e.get("home_bin_id")}, NOPROJ) if e.get("home_bin_id") else None
     handovers = await EquipmentHandover(db).list(equipment_id=eid, warehouse=scope_wh(user, None), size=100)
     e["kit_choices"] = await equipment_group.choices(db, e, loan)
-    return {**e, **kit_shortage(e, loan or latest_loan), **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("status")=="out" and equipment_overdue(loan,iso())), "history": hist}
+    result = {**e, **kit_shortage(e, loan or latest_loan), **equipment_profile(e), **compliance_indicator(e), "qr_payload": f"{PUBLIC_APP_URL}/equipment/{e['id']}" if PUBLIC_APP_URL else e["code"], "handovers": handovers["items"], "display_status": equipment_status(e, loan, iso()), "storage_location": (location or {}).get("code") or e.get("storage_location_text", ""), "current_loan": loan, "overdue": bool(loan and loan.get("status")=="out" and equipment_overdue(loan,iso())), "history": hist}
+    from equipment_attachment import show_parent_locations
+    await show_parent_locations(db, [result])
+    return result
 
 
 class EquipmentDetailsIn(BaseModel):
@@ -2210,6 +2215,11 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     if not candidate:
         raise HTTPException(409, "Equipment is not available")
     ensure_wh_access(user, candidate["warehouse_id"])
+    from equipment_attachment import permanent
+    if candidate.get("attached_to"):
+        raise HTTPException(409, "Sign out through the parent equipment")
+    if not permanent(candidate).issubset(body.kit_equipment_ids):
+        raise HTTPException(409, "Include all permanent attachments. Refresh and review.")
     if not body.contents_confirmed:
         raise HTTPException(422, "Confirm the equipment contents checklist before signing out")
     accessory_summary, missing_note = check_contents([row for row in configured_contents(candidate) if isinstance(row,str) or not row.get("equipment_id")], body.kit_checklist, body.missing_items_damage)
@@ -2226,7 +2236,7 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
             lambda database, session: EquipmentCheckoutStock(database, iso, session))
     if body.stock_takes:
         return await stock_service.save(body, user, candidate, loan)
-    e = await db.equipment.find_one_and_update({"stock_operation_id": None, "id": eid, "kit_contents": candidate.get("kit_contents"), "kit_items": candidate.get("kit_items"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
+    e = await db.equipment.find_one_and_update({"attached_to": None, "stock_operation_id": None, "id": eid, "kit_contents": candidate.get("kit_contents"), "kit_items": candidate.get("kit_items"), "status": "available", "asset_status": {"$in": [None, "Active"]}, "archived": {"$ne": True}},
                                                {"$set": {"status": "checked_out", "current_loan_id": loan_id}})
     if not e:
         raise HTTPException(409, "Equipment is not available")
@@ -2256,6 +2266,8 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     if not e:
         raise HTTPException(409, "Equipment is not checked out")
     ensure_wh_access(user, e["warehouse_id"])
+    if e.get("attached_to"):
+        raise HTTPException(409, "Return through the parent equipment")
     current = await db.equipment_loans.find_one({"id": e["current_loan_id"], "status": "out"}, NOPROJ)
     if not current:
         raise HTTPException(409, "Loan already closed")
@@ -2278,7 +2290,7 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     else:
         if body.kit_equipment_ids:
             raise HTTPException(409, "No linked assets on this loan")
-        loan = await db.equipment_loans.find_one_and_update({"id": current["id"], "status": "out"}, {"$set": fields})
+        loan = await db.equipment_loans.find_one_and_update({"id": current["id"], "status": "out", "kit_loans": current.get("kit_loans")}, {"$set": fields})
         if not loan:
             raise HTTPException(409, "Loan already closed")
         await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if needs_inspection else "Available", "current_loan_id": None}})

@@ -41,6 +41,7 @@ export function KitEditor({
             <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <View style={{ flex: 1, minWidth: 150 }}>
                 <Body style={{ fontWeight: "700" }}>{item.name}</Body>
+                {item.equipment_id && <Body>{item.permanent ? "Permanently attached" : "Optional accessory"}</Body>}
                 {!!item.stock_sku && <Body>{item.stock_sku} · Stock reference</Body>}
                 <Body>
                   {kitAmount(
@@ -81,6 +82,16 @@ export function KitEditor({
           </View>
         ) : (
           <View key={index} style={{ gap: spacing.sm }}>
+            {item.equipment_id && (
+              <>
+                <ChipRow testIDPrefix={`attachment-${index}`} inset={0}
+                  options={[{value:"optional", label:"Optional accessory"}, {value:"fixed", label:"Permanently attached"}]}
+                  value={item.permanent ? "fixed" : "optional"}
+                  onChange={mode => onChange(items.map((row,i) => i === index ? {...row, permanent:mode === "fixed"} : row))}
+                />
+                <Body>{item.permanent ? "Always goes out and returns with this parent. Detach before lending separately." : "Choose at sign-out. Can be returned separately."}</Body>
+              </>
+            )}
             {!item.equipment_id && (
               <ChipRow
                 testIDPrefix={`kit-content-mode-${index}`}

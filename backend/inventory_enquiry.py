@@ -117,13 +117,14 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving, include_rigs=Fa
         "_id": 0, **{field: 1 for field in (
             "id", "code", "name", "warehouse_id", "serial_number", "nickname", "nicknames", "identifier",
             "registration_number", "allocation", "allocation_label", "home_bin_id", "storage_location_text",
-            "status", "registry_status", "asset_status", "current_loan_id",
+            "attached_to", "status", "registry_status", "asset_status", "current_loan_id",
         )},
     }).to_list(None)
     loans = await db.equipment_loans.find({"status": "out", "equipment_id": {"$in": [e["id"] for e in equipment]}},
         {"equipment_id": 1, "checkout_at": 1, "rig_id": 1, "checkout_destination": 1, "rig_number": 1, "driller_name": 1, "due_at": 1, "status": 1}
     ).sort("checkout_at", 1).to_list(None)
     current = {loan["equipment_id"]: loan for loan in loans}
+    equipment_by_id = {row["id"]: row for row in equipment}
     for item in equipment:
         loan = current.get(item["id"])
         status = equipment_status(item, loan, at)
@@ -144,6 +145,10 @@ async def inventory_enquiry(db, user, warehouse, iso, reserving, include_rigs=Fa
             place = " · ".join(filter(None, [loan.get("checkout_destination"), loan.get("rig_number"), loan.get("driller_name")]))
             if status == "Available":
                 status = "Check loan"
+        elif item.get("attached_to"):
+            parent = equipment_by_id.get(item["attached_to"]["id"], {})
+            place = " · ".join(filter(None, [item["attached_to"]["code"],
+                bin_label(bins.get(parent.get("home_bin_id"), {})) or parent.get("storage_location_text")]))
         elif status == "Allocated" or rig_event:
             place = (item.get("allocation") or {}).get("label") or item.get("allocation_label")
         elif status == "In transit":

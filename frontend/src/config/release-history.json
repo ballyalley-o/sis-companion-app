@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.34",
+    "date": "2027-01-01",
+    "title": "Permanent equipment attachments",
+    "notes": ["Attach equipment to a trailer, vehicle or kit. Permanent attachments follow the parent at sign-out and return. Optional accessories remain selectable."]
+  },
+  {
     "version": "1.37.33",
     "date": "2027-01-01",
     "title": "Add ID types while entering equipment",

@@ -7,6 +7,7 @@ import { PATH } from "route/path"
 import { useAuth } from "state/auth"
 
 type Asset = {
+  attached_to?: unknown
   id: string
   status?: string
   code?: string
@@ -37,7 +38,7 @@ export function QuickSignOut({
   const [reference, setReference] = useState("")
   const [busy, setBusy] = useState(false)
   const eligible =
-    asset.status === "available" &&
+    !asset.attached_to && asset.status === "available" &&
     !asset.current_loan_id &&
     !asset.stock_operation_id &&
     (asset.registry_status || "Available") === "Available" &&

@@ -97,7 +97,9 @@ export default function EquipmentAction() {
   const [destination, setDestination] = useState("")
   const [missingItems, setMissingItems] = useState("")
   const [emptyConfirmed, setEmptyConfirmed] = useState(false)
-  const [linked, setLinked] = useState<string[]>([])
+  const [optional, setLinked] = useState<string[]>([])
+  const fixed = (eq.data?.kit_choices || []).filter((item: { permanent?: boolean }) => item.permanent).map((item: { id: string }) => item.id)
+  const linked = [...new Set<string>([...fixed, ...optional])]
   const configured: KitItem[] =
     eq.data?.kit_items?.filter((item: KitContent) => !item.equipment_id).map((item: KitContent) => ({
       name: item.name,
@@ -438,7 +440,7 @@ export default function EquipmentAction() {
           checkout={checkout}
           selected={linked}
           onChange={(ids) => {
-            setLinked(ids)
+            setLinked(ids.filter(id => !fixed.includes(id)))
             setEmptyConfirmed(false)
             setSignature([])
           }}
