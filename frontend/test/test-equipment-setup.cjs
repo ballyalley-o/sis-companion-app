@@ -65,3 +65,7 @@ assert.equal(hammer.name, 'Rubber hammer')
 assert.equal(hammer.detail, 'PK-GEN-012 · Unchecked · × 1')
 assert.equal(accessoryInfo('Cable', {stock_sku:'M007'}).detail, 'M007 · Unchecked · × 1')
 assert.equal(accessoryInfo('LGN112 · Ute', {equipment_id:'id'}).detail, 'LGN112 · Unchecked · × 1')
+
+const pod = {name:'Pod', quantity:1, equipment_id:'pod', removable:true}
+assert.equal(kitPayload(kitDraft({kit_items:[pod]}))[0].removable,true)
+assert.equal(kitPayload(kitDraft({kit_items:[pod]}))[0].permanent,undefined)
