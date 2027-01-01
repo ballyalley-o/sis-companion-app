@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.38",
+    "date": "2027-01-01",
+    "title": "Module controls and account verification",
+    "notes": ["Administrators can switch off individual creation forms and require email verification for new accounts.", "Find database and photo backup runs and spreadsheet exports in Settings. Look for the excavator icon for Equipment."]
+  },
+  {
     "version": "1.37.37",
     "date": "2027-01-01",
     "title": "Find attached equipment",

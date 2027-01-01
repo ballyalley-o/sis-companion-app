@@ -1,3 +1,4 @@
+import { useFeatures } from "lib/feature"
 import { mismatchedCode, toolSequence } from "feature/tool/model/code-sequence"
 import { useQueryClient } from "@tanstack/react-query"
 import { CatalogueSuggestion } from "component/catalogue-choice"
@@ -63,6 +64,7 @@ type Summary = {
   }[]
 }
 export function ToolInventoryScreen() {
+  const features = useFeatures()
   const { user } = useAuth(),
     { colors } = useTheme(),
     insets = useSafeAreaInsets()
@@ -351,7 +353,7 @@ export function ToolInventoryScreen() {
         ) : (
           <>
             <Row style={{ flexWrap: "wrap" }}>
-              {staff && (
+              {staff && features.enabled("add_tool") && (
                 <Button
                   title="Add tool"
                   icon="plus"

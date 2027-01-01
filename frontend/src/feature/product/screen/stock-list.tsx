@@ -1,3 +1,4 @@
+import { useFeatures } from "lib/feature"
 import {PageNumber} from "component/table/page-number"
 import { DetailDrawer } from "component/detail-drawer"
 import { ProductDetail } from "feature/product/screen/product-detail"
@@ -81,6 +82,7 @@ const useStyles = makeStyles((c, d) => ({
 }))
 
 export default function Stock({ management = false }: { management?: boolean } = {}) {
+  const features = useFeatures()
   const s = useStyles()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -206,7 +208,7 @@ export default function Stock({ management = false }: { management?: boolean } =
                   />
                 </>
               )}
-              <Button
+              {features.enabled("add_product") && (<Button
                 title="Add product"
                 icon={width >= 360 ? "plus" : undefined}
                 onPress={() =>
@@ -215,7 +217,7 @@ export default function Stock({ management = false }: { management?: boolean } =
                     params: { wh: effWh || user?.warehouse_id || "QLD" },
                   })
                 }
-              />
+              />)}
               {!mobile && (
                 <Button
                   title="Export Excel"

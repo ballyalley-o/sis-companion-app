@@ -10,7 +10,7 @@ export type User = { id: string; email: string; name: string; role: Role; wareho
 type Ctx = {
     user: User | null
     ready: boolean
-    login: (email: string, password: string) => Promise<void>
+    login: (email: string, password: string, verification_code?: string) => Promise<void>
     loginWithGoogle: (credential: string) => Promise<void>
     loginWithMicrosoft: (challengeId: string, idToken: string) => Promise<void>
     logout: () => Promise<void>
@@ -54,8 +54,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(res.user)
     }, [])
 
-    const login = useCallback(async (email: string, password: string) => {
-        const res = await api<{ access_token: string; user: User }>("/auth/login", { method: "POST", body: { email, password } })
+    const login = useCallback(async (email: string, password: string, verification_code?: string) => {
+        const res = await api<{ access_token: string; user: User }>("/auth/login", { method: "POST", body: { email, password, verification_code } })
         await setToken(res.access_token)
         setUser(res.user)
     }, [])
