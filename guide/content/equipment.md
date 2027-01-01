@@ -2,6 +2,8 @@
 
 ## Equipment attachments
 
+Use the **Attached** filter in the register or loan tracker to find equipment fitted to another asset. Both removable and permanent fittings show **Attached** and the parent Kit ID. Sign them out with the parent. When the parent is out, the current holder and any overdue warning appear separately. A checklist entry alone does not reserve equipment.
+
 Open the ute or trailer and choose **Edit equipment → Kit contents**. Edit the existing pod row, or choose **Add from equipment** if it is missing. Verify the Kit ID and select a mode.
 
 - **Attached until return** means the pod is fitted now. It travels with the parent. Return the pod alone to leave the ute out, or return both together. Either return removes the pod from the kit and logs the detachment.
