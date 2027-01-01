@@ -27,3 +27,15 @@ class EquipmentCirculationTest(unittest.TestCase):
         self.assertEqual(equipment_status({**item,'registry_status':'Needs inspection'},None,at),'Needs inspection')
         self.assertEqual(loan_status({**loan,'due_at':'2026-12-24'},at),'Signed out')
         self.assertEqual(loan_status({**loan,'due_at':at},at),'Signed out')
+
+    def test_attachment_blocks_independent_loan_even_when_parent_is_out(self):
+        at = "2027-01-01"
+        for removable in (False, True):
+            asset = {"id":"pod", "status":"available", "attached_to":{"id":"ute","code":"LGN137","removable":removable}}
+            self.assertEqual(equipment_status(asset, None, at), "Attached")
+            for due, late in (("2027-01-02", False), ("2026-12-31", True)):
+                loan = {"id":"l", "equipment_id":"pod", "status":"out", "due_at":due, "rig_number":"R21", "checkout_at":"2026-12-30"}
+                row = tracker_row(dict(asset, status="checked_out"), loan, at)
+                self.assertEqual(row["tracker_status"], "Attached")
+                self.assertEqual(row["overdue"], late)
+                self.assertEqual(row["current_holder_rig"], "R21")

@@ -84,7 +84,7 @@ class EquipmentRecordTest(unittest.TestCase):
         app.include_router(api)
         self.client_context = TestClient(app)
         self.client = self.client_context.__enter__()
-    def test_parent_rig_is_only_inherited_by_permanent_attachments(self):
+    def test_only_fitted_equipment_inherits_parent_rig(self):
         for parent in ('e1', 'e3', 'e4'):
             self.db.equipment.update_one({'id': parent}, {'$set': {'kit_items': [{'equipment_id': 'e2'}]}})
         def child():
@@ -98,6 +98,12 @@ class EquipmentRecordTest(unittest.TestCase):
         attached = child()
         self.assertEqual(attached['attached_to'], {'id': 'e1', 'code': 'KIT-01', 'rig_number': 'R2'})
         self.assertNotIn('optional_for', attached)
+        self.assertEqual(attached["display_status"], "Attached")
+        for view in ("registry", "loan"):
+            filtered = self.records(view=view, status="attached").json()["items"]
+            self.assertEqual([r["id"] for r in filtered], ["e2"])
+            self.assertEqual(filtered[0]["tracker_status"], "Attached")
+            self.assertEqual(self.records(view=view, status="available", q="KIT-02").json()["total"], 0)
         self.db.equipment_loans.update_one({'id': 'l1'}, {'$set': {'status': 'returned'}})
         self.assertIsNone(child()['attached_to']['rig_number'])
 
