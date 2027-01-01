@@ -98,14 +98,20 @@ export default function Login() {
     }
   }, [googleClientId, loginWithGoogle, toast])
 
-  const submit = async () => {
+  const [verify, setVerify] = useState(false)
+  const [code, setCode] = useState("")
+  const submit = async (resend: unknown = false) => {
     if (!email || !pw) return toast("Enter email and password", "error")
     setBusy(true)
     try {
-      await login(email.trim(), pw)
+      await login(email.trim(), pw, verify && resend !== true ? code : undefined)
       router.replace(destination as any)
     } catch (e: any) {
-      toast(e.message, "error")
+      if (e.status === 403 && e.detail?.code === "email_verification_required") {
+        setVerify(true)
+        setCode("")
+        toast(e.message)
+      } else toast(e.message, "error")
     } finally {
       setBusy(false)
     }
@@ -126,9 +132,18 @@ export default function Login() {
         </View>
         <View testID="login-form-panel" style={desktop ? s.desktopPanel : { alignItems: "center" }}>
         <View style={[s.form, desktop ? s.desktopForm : { width: "100%", maxWidth: 520 }]}>
-          <Field testID="login-email-input" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@company.com" autoComplete="email" editable={!busy} />
+          <Field testID="login-email-input" label="Email" value={email} onChangeText={(value) => {
+            setEmail(value)
+            setVerify(false)
+            setCode("")
+          }} autoCapitalize="none" keyboardType="email-address" placeholder="you@company.com" autoComplete="email" editable={!busy} />
           <Field testID="login-password-input" passwordToggleTestID="login-toggle-password" label="Password" value={pw} onChangeText={setPw} secureTextEntry placeholder="Enter your password" autoComplete="current-password" editable={!busy} onSubmitEditing={submit} />
-          <Button testID="login-submit-button" title="Sign in" icon="login" large={!desktop} loading={busy} onPress={submit} />
+          {verify && <>
+            <Body>Enter the six-digit code sent to {email}. It expires in 10 minutes.</Body>
+            <Field label="Verification code" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
+            <Button title="Resend code" variant="ghost" disabled={busy} onPress={() => submit(true)} />
+          </>}
+          <Button testID="login-submit-button" disabled={verify && code.length !== 6} title={verify ? "Verify and sign in" : "Sign in"} icon="login" large={!desktop} loading={busy} onPress={submit} />
           <MicrosoftSignIn />
           {joinUrl && (
             <View style={{ gap: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>

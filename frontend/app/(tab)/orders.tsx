@@ -89,7 +89,7 @@ export default function OrderScreen() {
                   <HelpLink />
                 </Row>
               </View>
-              <Button title="New order" icon="plus" onPress={() => router.push(PATH.ORDER_NEW)} />
+              {features.enabled("new_order") && <Button title="New order" icon="plus" onPress={() => router.push(PATH.ORDER_NEW)} />}
             </Row>
             <View
               style={{

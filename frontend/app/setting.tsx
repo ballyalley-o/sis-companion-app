@@ -1,3 +1,4 @@
+import { BackupPanel } from "component/backup-panel"
 import { AssetSetting } from "component/asset-code"
 import {CatalogueArchive} from "component/catalogue-archive"
 import { TabStrip } from "component/tab-strip"
@@ -67,6 +68,7 @@ export default function Setting() {
             { value: "appearance", label: "Appearance" },
             ...(user?.role === "admin"
               ? [
+                  { value: "backup", label: "Backups" },
                   { value: "identity", label: "Identification" },
                   { value: "preset", label: "Supplier & freight" },
                   { value: "department", label: "Department" },
@@ -77,6 +79,7 @@ export default function Setting() {
               : []),
           ]}
         />
+        {user?.role === "admin" && sectionTab === "backup" && <BackupPanel />}
         {user?.role==="admin"&&sectionTab==="archive"&&<CatalogueArchive/>}
         {sectionTab === "appearance" && <AppearanceSetting />}
         {user?.role === "admin" && sectionTab === "identity" && <AssetSetting />}
@@ -87,8 +90,7 @@ export default function Setting() {
           <Card style={{ gap: spacing.lg }}>
             <H3>App features</H3>
             <Body>
-              These switches apply to all users and warehouses. Disabling a feature hides it and
-              blocks its actions. Existing records are retained.
+              Changes apply across all warehouses. Creation switches control the individual forms. Imports and conversions are separate. Existing records are retained.
             </Body>
             {features.isLoading ? (
               <Loading />
