@@ -6,7 +6,8 @@ from count_extra import register_count_extra
 from common_item import register_common_items, preferred_products
 from domain.product.location import visible_stock
 from domain.product.route import register_product_routes
-from feature_setting import register_feature_setting, feature_response
+from feature_setting import register_feature_setting, feature_response, read_features
+from email_verification import verify
 import hashlib
 import logging
 from account_policy import REGIONAL_ROLES, STATE_ROLES, FIELD_ROLES, RIG_ROLES, Role, account_assignment, role_allowed, session_current
@@ -118,6 +119,8 @@ def iso():
 
 # ---------------------------------------------------------------- auth
 def make_token(user):
+    if user.get("verification_required"):
+        raise HTTPException(403, "Verify your email using password sign-in first")
     payload = {"sub": user["id"], "role": user["role"], "version": user.get("token_version", 0), "iat": now(), "exp": now() + timedelta(days=7)}
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
@@ -136,7 +139,7 @@ async def current_user(request: Request):
     except jwt.InvalidTokenError:
         raise HTTPException(401, "Invalid or expired token")
     user = await db.users.find_one({"id": payload.get("sub"), "active": True}, NOPROJ)
-    if not user or not session_current(payload, user):
+    if not user or user.get("verification_required") or not session_current(payload, user):
         raise HTTPException(401, "Invalid or expired token")
     enforce_policy(request, user)
     return user
@@ -167,6 +170,7 @@ def ensure_wh_access(user, warehouse_id):
 
 
 class LoginIn(BaseModel):
+    verification_code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
     email: str
     password: str
 
@@ -177,6 +181,7 @@ async def login(body: LoginIn):
     ok = user and user.get("password_hash") and bcrypt.checkpw(body.password.encode(), user["password_hash"].encode())
     if not ok or not user.get("active"):
         raise HTTPException(401, "Incorrect email or password")
+    await verify(db.users, user, body.verification_code, JWT_SECRET)
     await audit(user, "auth.login", "user", user["id"], {})
     return {"access_token": make_token(user), "user": public_user(user)}
 
@@ -388,6 +393,8 @@ async def create_user(body: UserIn, user=Depends(roles("admin"))):
     affiliation = await assignment_values(db, body)
     doc = {"id": nid(), "email": email, "password_hash": bcrypt.hashpw(body.password.encode(), bcrypt.gensalt()).decode(),
            "name": body.name.strip(), **{key: affiliation[key] for key in ("role", "warehouse_id", "rig_id", "rig_ids", "department")}, "active": True, "created_at": iso()}
+    if (await read_features(db))["flags"]["email_verification"]:
+        doc["verification_required"] = True
     await db.users.insert_one(dict(doc))
     await audit(user, "user.create", "user", doc["id"], {"email": email, "role": body.role})
     return public_user(doc)
