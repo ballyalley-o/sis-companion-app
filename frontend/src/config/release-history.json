@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.37.35",
+    "date": "2027-01-01",
+    "title": "See which equipment carries an attachment",
+    "notes": ["The register and equipment details show the parent and current rig for permanent attachments. Optional accessories show their kit links separately from custody."]
+  },
+  {
     "version": "1.37.34",
     "date": "2027-01-01",
     "title": "Permanent equipment attachments",

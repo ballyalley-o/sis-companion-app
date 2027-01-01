@@ -11,3 +11,14 @@ const assigned=text(CurrentOwner({asset:{allocation:asset.allocation}}))
 assert.ok(assigned.includes('Not on loan'))
 assert.ok(assigned.includes('RIG-11'))
 console.log('Permanent allocation and current loan holder are labelled separately; assigned equipment without a loan is not shown as borrowed.')
+
+for (const compact of [true, false]) {
+  const attached = text(CurrentOwner({ compact, asset: { attached_to: { code: 'LGN137', rig_number: 'R21' } } }))
+  assert.match(attached, /Attached to LGN137/)
+  assert.match(attached, /Current holder: RIG-21/)
+  assert.doesNotMatch(attached, /Unassigned/)
+  const optional = text(CurrentOwner({ compact, asset: { optional_for: ['LGN137'] } }))
+  assert.match(optional, /Optional for LGN137/)
+  assert.match(optional, /Not on loan/)
+  assert.doesNotMatch(optional, /Attached to|Unassigned/)
+}

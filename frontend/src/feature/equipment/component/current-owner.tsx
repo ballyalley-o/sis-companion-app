@@ -4,6 +4,8 @@ import { Body, Label } from "component/ui"
 import { useTheme } from "design/theme"
 
 type OwnerAsset = {
+  attached_to?: { code: string; rig_number?: string | null }
+  optional_for?: string[]
   current_loan?: { driller_name?: string; rig_number?: string } | null
   current_holder?: string
   current_holder_rig?: string
@@ -16,7 +18,18 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
     asset.allocation?.label || asset.allocation_label || "Unassigned",
     asset.allocation?.kind,
   )
+  const parent = asset.attached_to
+  const optional = asset.optional_for || []
   const assigned = name !== "Unassigned"
+  const relationship = parent
+    ? "Attached to " + parent.code
+    : optional.length
+      ? "Optional for " + (compact && optional.length > 1 ? optional[0] + " +" + (optional.length - 1) : optional.join(", "))
+      : ""
+  const rig = parent?.rig_number || asset.current_loan?.rig_number || asset.current_holder_rig
+  const holder = asset.current_loan?.driller_name || asset.current_holder
+  const rigName = rig ? ownerLabel(rig, "rig") : ""
+  const custody = [holder && ownerLabel(holder) !== rigName ? holder : "", rigName].filter(Boolean).join(" · ")
   return (
     <View
       testID="equipment-current-owner"
@@ -27,7 +40,7 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
         paddingHorizontal: compact ? 5 : 12,
         paddingVertical: compact ? 2 : 10,
         borderLeftWidth: 3,
-        borderLeftColor: assigned ? colors.info : colors.border,
+        borderLeftColor: assigned || relationship ? colors.info : colors.border,
         backgroundColor: compact ? "transparent" : colors.surfaceTertiary,
         maxWidth: "100%",
         alignSelf: "flex-start",
@@ -36,7 +49,7 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
       <View style={{ flexShrink: 1, minWidth: 0, gap: 2 }}>
         {!compact && (
           <Label>
-            {asset.allocation?.tenure === "temporary"
+            {relationship ? "Equipment link" : asset.allocation?.tenure === "temporary"
               ? "Temporary allocation"
               : "Permanent allocation"}
           </Label>
@@ -49,28 +62,14 @@ export function CurrentOwner({ asset, compact = false }: { asset: OwnerAsset; co
             color: colors.onSurface,
           }}
         >
-          {name}
+          {relationship || name}
         </Body>
         <Body style={{ fontSize: compact ? 11 : 13 }}>
-          {(!compact || asset.current_loan || asset.current_holder) && "Current holder: "}
-          {asset.current_loan
-            ? [
-                asset.current_loan.driller_name,
-                asset.current_loan.rig_number
-                  ? ownerLabel(asset.current_loan.rig_number, "rig")
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(" · ") || "Not recorded"
-            : asset.current_holder
-              ? [asset.current_holder, asset.current_holder_rig].filter(Boolean).join(" · ")
-              : "Not on loan"}
+          {custody ? "Current holder: " + custody : asset.current_loan ? "Holder not recorded" : "Not on loan"}
         </Body>
-        {!compact && asset.allocation?.tenure && (
-          <Body style={{ fontSize: 12 }}>
-            {asset.allocation.tenure === "temporary"
-              ? "Temporary allocation"
-              : "Permanent allocation"}
+        {!!relationship && assigned && (
+          <Body style={{ fontSize: compact ? 11 : 13 }}>
+            {asset.allocation?.tenure === "temporary" ? "Temporary allocation" : "Permanent allocation"}: {name}
           </Body>
         )}
       </View>

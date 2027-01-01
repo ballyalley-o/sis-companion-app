@@ -3,7 +3,8 @@ import { recordDate } from "lib/type/equipment-handover"
 
 export type ViewKind = "registry" | "loan" | "handover"
 export type RecordRow = {
-  attached_to?: {id: string; code: string}
+  attached_to?: {id: string; code: string; rig_number?: string | null}
+  optional_for?: string[]
   id: string
   permanent_allocation_label?: string
   allocation_label?: string

@@ -83,18 +83,38 @@ async def join_loan(db, session, parent, asset, user, at, lid, number):
 
 async def show_parent_locations(db, rows):
     """Resolve live parent locations without changing the child's saved home bin."""
+    if not rows:
+        return
     ids = {r['attached_to']['id'] for r in rows if r.get('attached_to')}
+    children = {(r['warehouse_id'], r['id']): r for r in rows}
+    query = {'archived': {'$ne': True}, 'warehouse_id': {'$in': list({r['warehouse_id'] for r in rows})},
+             '$or': [{'id': {'$in': list(ids)}}, {'kit_items.equipment_id': {'$in': [r['id'] for r in rows]}}]}
+    fields = ('id', 'warehouse_id', 'home_bin_id', 'storage_location_text', 'code',
+              'current_loan_id', 'kit_items.equipment_id', 'kit_items.permanent')
+    parents = {r['id']: r async for r in db.equipment.find(query, dict.fromkeys(fields, 1))}
+    if not parents:
+        return
+    loan_ids = [p['current_loan_id'] for p in parents.values() if p.get('current_loan_id')]
+    loans = {l['id']: l async for l in db.equipment_loans.find(
+        {'id': {'$in': loan_ids}, 'status': 'out'},
+        {'id': 1, 'equipment_id': 1, 'rig_number': 1, 'checkout_destination': 1, 'driller_name': 1})} if loan_ids else {}
+    for parent in sorted(parents.values(), key=lambda p: p['code']):
+        for item in parent.get('kit_items') or []:
+            child = children.get((parent['warehouse_id'], item.get('equipment_id')))
+            if child and not item.get('permanent'):
+                child.setdefault('optional_for', []).append(parent['code'])
     if not ids:
         return
-    parents = {r['id']: r async for r in db.equipment.find({'id': {'$in': list(ids)}},
-        {'id': 1, 'warehouse_id': 1, 'home_bin_id': 1, 'storage_location_text': 1, 'code': 1})}
     bins = [p['home_bin_id'] for p in parents.values() if p.get('home_bin_id')]
     codes = {b['id']: b['code'] async for b in db.bins.find({'id': {'$in': bins}}, {'id': 1, 'code': 1})}
     for row in rows:
         parent = parents.get((row.get('attached_to') or {}).get('id'))
         if not parent or parent['warehouse_id'] != row['warehouse_id']:
             continue
-        loan = row.get('current_loan') or {}
+        loan = loans.get(parent.get('current_loan_id'), {})
+        if loan.get('equipment_id') != parent['id']:
+            loan = {}
+        row['attached_to'] = {'id': parent['id'], 'code': parent['code'], 'rig_number': loan.get('rig_number')}
         place = (loan.get('checkout_destination') or loan.get('rig_number') or loan.get('driller_name')
                  or codes.get(parent.get('home_bin_id')) or parent.get('storage_location_text'))
         row['storage_location'] = ' · '.join(filter(None, [parent['code'], place]))

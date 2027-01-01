@@ -2,6 +2,8 @@
 
 ## Permanent attachments
 
+**Attached to LGN137** identifies a permanent attachment. The current holder includes the rig on the parent’s active loan. **Optional for LGN137** means the item is on the kit list and can still be loaned separately. Its own loan determines its holder.
+
 Open the parent (for example a trailer or ute), choose **Edit equipment → Kit contents → Add from equipment**, select the fuel pod and choose **Permanently attached**. Save the row and equipment. Select an available asset from the same warehouse with no checklist or existing parent. Existing links remain optional.
 
 Check attached equipment physically before signing out or returning the parent. Attached items share the handover and keep independent ownership and service records. If the parent is already out, an administrator must confirm physical possession. The new loan starts now without reusing the earlier signature.
