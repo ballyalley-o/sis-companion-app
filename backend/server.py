@@ -1989,7 +1989,9 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
             continue
         if status == "allocated" and e["display_status"] != "Allocated":
             continue
-        if status == "out" and e["display_status"] not in ("Signed out","Overdue"):
+        if status == "attached" and not e.get("attached_to"):
+            continue
+        if status == "out" and e.get("status") != "checked_out":
             continue
         if status == "overdue" and not e["overdue"]:
             continue
@@ -1998,6 +2000,8 @@ async def list_equipment(status: Optional[str] = None, warehouse_id: Optional[st
         e.update(compliance_indicator(e))
         e.update(kit_shortage(e, loan or recent.get(e["id"])))
         out.append(e)
+    from equipment_attachment import show_parent_locations
+    await show_parent_locations(db, out)
     return out
 
 

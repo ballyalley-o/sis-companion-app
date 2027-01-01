@@ -22,11 +22,10 @@ def loan_status(loan,at):
     if loan.get('status')=='out':return 'Overdue' if overdue(loan,at) else 'Signed out'
     return 'Returned'
 def equipment_status(item,loan,at):
-    if (item.get('attached_to') or {}).get('removable') and not (loan and loan.get('status')=='out' and overdue(loan,at)):
+    if item.get('attached_to'):
         return 'Attached'
     if loan and loan.get('status')=='out':return loan_status(loan,at)
     if item.get('status')=='checked_out':return 'Signed out'
     if (item.get('asset_status') or 'Active')!='Active':return item['asset_status']
     status=item.get('registry_status') or STATUS.get(item.get('status'),item.get('status',''))
-    if status=='Available' and item.get('attached_to'):return 'Attached'
     return 'Allocated' if status=='Available' and permanent_allocation(item) else status

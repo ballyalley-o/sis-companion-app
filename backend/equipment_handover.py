@@ -119,6 +119,9 @@ def tracker_row(equipment, loan, at):
         row['due_back']=''
         row['last_confirmed_location_raw']=(latest.get('destination_raw') if transactions else '') or equipment.get('storage_location_text') or row.get('last_confirmed_location_raw','')
     row["last_confirmed_location"] = location_label(row.get("last_confirmed_location_raw") or row.get("last_confirmed_location"))
+    if equipment.get("attached_to"):
+        row["tracker_status"] = "Attached"
+    row["overdue"] = bool(loan and loan.get("status") == "out" and loan_status(loan, at) == "Overdue")
     return row
 
 

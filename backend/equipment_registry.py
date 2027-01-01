@@ -180,7 +180,7 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         types = await option_list("type")
         statuses = await option_list("status")
         derived_attachment = (body.registry_status == "Attached" and equipment.get("current_loan_id")
-                              and (equipment.get("attached_to") or {}).get("removable"))
+                              and equipment.get("attached_to"))
         if body.equipment_type not in types or (body.registry_status not in statuses and not derived_attachment):
             raise HTTPException(422, "Choose an existing option, or add it first")
         if body.maintenance_status and body.maintenance_status not in await option_list("maintenance"):
