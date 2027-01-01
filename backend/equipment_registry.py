@@ -179,7 +179,9 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
                 raise HTTPException(409, "This Kit ID is already used by another equipment record")
         types = await option_list("type")
         statuses = await option_list("status")
-        if body.equipment_type not in types or body.registry_status not in statuses:
+        derived_attachment = (body.registry_status == "Attached" and equipment.get("current_loan_id")
+                              and (equipment.get("attached_to") or {}).get("removable"))
+        if body.equipment_type not in types or (body.registry_status not in statuses and not derived_attachment):
             raise HTTPException(422, "Choose an existing option, or add it first")
         if body.maintenance_status and body.maintenance_status not in await option_list("maintenance"):
             raise HTTPException(422, "Choose a maintenance status, or add it first")
@@ -241,8 +243,8 @@ def register_equipment_registry(api, db, current_user, roles, audit, iso, nid, s
         changed={key:value for key,value in changes.items() if key not in ('updated_at','kit_updated_at') and value!=equipment.get(key)}
         event=await registry_event(db,{**equipment,**changes},'Registry updated',user,changes['updated_at'],before={key:equipment.get(key) for key in changed},after=changed,reason='Updated: '+', '.join(changed)) if changed else None
         try:
-            from equipment_attachment import permanent, save_links
-            if permanent(equipment) - permanent({**equipment, **changes}) != set(body.confirmed_detach):
+            from equipment_attachment import attached_ids, save_links
+            if attached_ids(equipment) - attached_ids({**equipment, **changes}) != set(body.confirmed_detach):
                 raise HTTPException(409, "Refresh and confirm the equipment being detached")
             async def persist(**options):
                 return await db.equipment.update_one({"archived":{"$ne":True}, "stock_operation_id": None, "id": eid, "code": equipment["code"], "status": equipment.get("status"), "current_loan_id": equipment.get("current_loan_id"), **version_guard}, {"$set": changes, **({"$addToSet":{"previous_codes":equipment["code"]}} if code != equipment["code"] else {}), "$inc":{"registry_version":1}, **({"$push":{"registry_events":event}} if event else {})}, **options)

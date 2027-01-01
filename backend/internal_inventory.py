@@ -151,7 +151,7 @@ def register_inventory_routes(api, db, current_user, roles, scope_wh, ensure_wh_
             if linked["total"] > 5000:
                 raise HTTPException(413, "Too many handover records; choose a warehouse")
             recent = await latest_loans(db, [e["id"] for e in equipment])
-            trackers = [{**e, **tracker_row(e, recent.get(e["id"]), iso())} for e in equipment if e.get("loan_tracker") or e["id"] in recent]
+            trackers = [{**e, **tracker_row(e, recent.get(e["id"]), iso())} for e in equipment if e.get("loan_tracker") or e.get("registry_events") or e.get("attached_to") or e["id"] in recent]
             handovers = linked["items"]
         try:
             content = build_workbook(equipment, loans, products, stock, bins, movements, iso(), trackers=trackers, handovers=handovers, kind=kind, tools=tools, holdings=holdings)

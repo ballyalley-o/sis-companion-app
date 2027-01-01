@@ -98,7 +98,7 @@ def tracker_row(equipment, loan, at):
     elif row.get("tracker_status") == "Signed out" and row.get("due_back") and row["due_back"] < (at[:10] if len(row["due_back"]) == 10 else at):
         row["tracker_status"] = "Overdue"
     if loan and loan.get('status')=='out':
-        row['tracker_status']=loan_status(loan,at)
+        row['tracker_status']=equipment_status(equipment,loan,at)
         row['current_holder']=loan.get('driller_name') or loan.get('rig_number') or 'Not recorded'
     elif row.get('tracker_status') in ('Available','Returned','Allocated'):
         row['tracker_status']=equipment_status(equipment,None,at)

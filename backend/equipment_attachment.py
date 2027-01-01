@@ -7,16 +7,23 @@ from equipment_handover import next_record_number
 from equipment_setup import configured_contents
 
 
-def permanent(asset):
-    return {r['equipment_id'] for r in asset.get('kit_items') or [] if r.get('permanent')}
+def attached_ids(asset):
+    return {r['equipment_id'] for r in asset.get('kit_items') or [] if r.get('permanent') or r.get('removable')}
+
+
+def removable_ids(asset):
+    return {r['equipment_id'] for r in asset.get('kit_items') or [] if r.get('removable')}
 
 
 async def save_links(db, before, parent, user, at, persist, confirmed=None):
-    old, new = permanent(before), permanent(parent)
+    old, new = attached_ids(before), attached_ids(parent)
     moved = before and parent['warehouse_id'] != before['warehouse_id']
     if (before.get('attached_to') and (configured_contents(parent) or moved)) or (old and moved):
         raise HTTPException(409, 'Detach equipment before changing warehouse or nesting kits')
     renamed = before and before['code'] != parent['code']
+    removable = removable_ids(parent)
+    if old & new & (removable ^ removable_ids(before)):
+        raise HTTPException(409, "Detach and save before changing an attachment mode")
     if old == new and not (new and renamed):
         return await persist()
     loan = before.get('current_loan_id')
@@ -50,7 +57,7 @@ async def save_links(db, before, parent, user, at, persist, confirmed=None):
                 raise HTTPException(409, 'Attachment changed. Refresh before saving.')
             if eid not in old and (owner or not eligible(asset) or eid == parent['id']):
                 raise HTTPException(409, 'Choose available equipment without a parent or its own checklist')
-            values = {'attached_to': {'id': parent['id'], 'code': parent['code']} if eid in new else None}
+            values = {'attached_to': {'id': parent['id'], 'code': parent['code'], **({'removable': True} if eid in removable else {})} if eid in new else None}
             if eid in loans:
                 lid, number = loans[eid]
                 await join_loan(db, session, parent, asset, user, at, lid, number)
@@ -64,7 +71,7 @@ async def save_links(db, before, parent, user, at, persist, confirmed=None):
 
 
 async def join_loan(db, session, parent, asset, user, at, lid, number):
-    link = {'equipment_id': asset['id'], 'loan_id': lid, 'permanent': True,
+    link = {'equipment_id': asset['id'], 'loan_id': lid, **({'removable': True} if asset['id'] in removable_ids(parent) else {'permanent': True}),
             'name': asset['code'] + ' · ' + asset['name']}
     current = await db.equipment_loans.find_one_and_update(
         {'id': parent['current_loan_id'], 'equipment_id': parent['id'], 'status': 'out'},
@@ -90,7 +97,7 @@ async def show_parent_locations(db, rows):
     query = {'archived': {'$ne': True}, 'warehouse_id': {'$in': list({r['warehouse_id'] for r in rows})},
              '$or': [{'id': {'$in': list(ids)}}, {'kit_items.equipment_id': {'$in': [r['id'] for r in rows]}}]}
     fields = ('id', 'warehouse_id', 'home_bin_id', 'storage_location_text', 'code',
-              'current_loan_id', 'kit_items.equipment_id', 'kit_items.permanent')
+              'current_loan_id', 'kit_items.equipment_id', 'kit_items.permanent', 'kit_items.removable')
     parents = {r['id']: r async for r in db.equipment.find(query, dict.fromkeys(fields, 1))}
     if not parents:
         return
@@ -101,7 +108,7 @@ async def show_parent_locations(db, rows):
     for parent in sorted(parents.values(), key=lambda p: p['code']):
         for item in parent.get('kit_items') or []:
             child = children.get((parent['warehouse_id'], item.get('equipment_id')))
-            if child and not item.get('permanent'):
+            if child and not (item.get("permanent") or item.get("removable")):
                 child.setdefault('optional_for', []).append(parent['code'])
     if not ids:
         return
@@ -114,7 +121,7 @@ async def show_parent_locations(db, rows):
         loan = loans.get(parent.get('current_loan_id'), {})
         if loan.get('equipment_id') != parent['id']:
             loan = {}
-        row['attached_to'] = {'id': parent['id'], 'code': parent['code'], 'rig_number': loan.get('rig_number')}
+        row['attached_to'] = {**row['attached_to'], 'id': parent['id'], 'code': parent['code'], 'rig_number': loan.get('rig_number')}
         place = (loan.get('checkout_destination') or loan.get('rig_number') or loan.get('driller_name')
                  or codes.get(parent.get('home_bin_id')) or parent.get('storage_location_text'))
         row['storage_location'] = ' · '.join(filter(None, [parent['code'], place]))

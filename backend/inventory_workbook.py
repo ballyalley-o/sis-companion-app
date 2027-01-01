@@ -81,6 +81,21 @@ def build_workbook(equipment, loans, products, stock, bins, movements, at, track
                 handovers = [event for equipment_row in equipment for event in equipment_row.get("registry_events", [])] + [event for loan in loans for returned in (False, True) if (event := native_event(loan, returned))]
         table("SIS Equipment Loan Tracker", TRACKER_HEADER, [tracker_values(row) for row in trackers])
         table("SIS Equipment Handover Log", HANDOVER_HEADER, [handover_values(row) for row in handovers])
+        links = []
+        for asset in equipment:
+            if asset.get("archived"):
+                continue
+            parent = asset.get("attached_to") or {}
+            loan = by_loan.get(asset.get("current_loan_id")) or {}
+            mode = ("Until return" if parent.get("removable") else "Permanent") if parent else ""
+            links.append([asset["code"], asset["id"], asset.get("previous_codes") or [],
+                          parent.get("code"), parent.get("id"), mode,
+                          equipment_status(asset, loan, at), loan.get("rig_number"), loan.get("driller_name"),
+                          (asset.get("allocation") or {}).get("label") or asset.get("allocation_label"),
+                          asset.get("warehouse_id"), at])
+        table("SIS Equipment Links", ["Kit ID", "Asset key", "Previous codes", "Parent Kit ID",
+              "Parent asset key", "Attachment mode", "Status", "Current rig", "Current holder",
+              "Allocation", "Home warehouse", "Snapshot UTC"], links)
     if kind in ("stock", "combined"):
         table("Stock", ["Title", "Product ID", "Name", "Description", "Unit", "Reorder level", "Warehouse", "Bin ID", "Bin location", "Quantity"], [
             [by_product.get(s["product_id"], {}).get("sku", ""), s["product_id"], by_product.get(s["product_id"], {}).get("name", ""), by_product.get(s["product_id"], {}).get("description", ""), by_product.get(s["product_id"], {}).get("unit", ""), by_product.get(s["product_id"], {}).get("reorder_level", 0), s["warehouse_id"], s["bin_id"], by_bin.get(s["bin_id"], {}).get("code", ""), s["qty"]] for s in stock if s["product_id"] in by_product])
@@ -88,7 +103,7 @@ def build_workbook(equipment, loans, products, stock, bins, movements, at, track
         table("Stock Movement", ["Title", "Date and time", "SKU", "Product name", "Warehouse", "Bin location", "Quantity change", "Type", "Recorded by", "Reason", "Rig", "Department"], [[m["id"], m.get("at"), m.get("sku"), m.get("product_name"), m.get("warehouse_id"), m.get("bin_code"), m.get("delta"), m.get("type"), m.get("user_name"), m.get("note"), m.get("rig_number"), m.get("department")] for m in movements])
     if kind == "combined":
         guide = book.create_sheet("Read me")
-        for line in ["SIS Companion export", f"Generated at {at} (UTC)", "Each data sheet is a named Excel table. Select the appropriate table in Microsoft Lists > New list > From Excel.", "This file creates staging lists; it does not update existing lists or recreate Lookup/Person columns automatically.", "Kit id is the stable equipment code in the Equipment Register. The tracker links each Kit ID to its latest Record no. (RN) in the handover log.", "Equipment Register uses the 12 supplied CSV headings. Active/Inactive is lifecycle status; loan availability is in the Loan Tracker. Loan Tracker and Handover Log use the supplied 9 and 15 column headings.", "Attachments is the reported CSV count (or at least one when a photo is stored in the app). CSV counts do not import photo files. Photo files and signature drawings are not embedded.", "Created by remains app audit metadata and is not a column in the supplied registry CSV schema.", "Custom registry statuses are non-loanable until set to Available. Signed out/Overdue are derived from the active loan.", "Collector signatures, when supplied, are visible in app handover details; drawings are not embedded in these supplied CSV/Excel schemas. Return signatures are not captured by the current workflow.", "Storage bin is the home bin; a signed-out kit is with its holder/rig. It is not physically at the home bin.", "Reserved and In transit can be registry labels. They do not create a reservation, transfer record or receipt confirmation.", "Keep this workbook private: it contains staff names and equipment activity."]:
+        for line in ["SIS Companion export", f"Generated at {at} (UTC)", "Each data sheet is a named Excel table. Select the appropriate table in Microsoft Lists > New list > From Excel.", "This file creates staging lists; it does not update existing lists or recreate Lookup/Person columns automatically.", "Use SIS Equipment Links to match Kit ID to stable Asset key. Resolve Parent asset key against the same register. The tracker links each Kit ID to its latest Record no. (RN) in the handover log.", "Equipment Register uses the 12 supplied CSV headings. Active/Inactive is lifecycle status; loan availability is in the Loan Tracker. Loan Tracker and Handover Log use the supplied 9 and 15 column headings.", "Attachments is the reported CSV count (or at least one when a photo is stored in the app). CSV counts do not import photo files. Photo files and signature drawings are not embedded.", "Created by remains app audit metadata and is not a column in the supplied registry CSV schema.", "Custom registry statuses are non-loanable until set to Available. Signed out/Overdue are derived from the active loan.", "Collector signatures, when supplied, are visible in app handover details; drawings are not embedded in these supplied CSV/Excel schemas. Return signatures are not captured by the current workflow.", "Storage bin is the home bin; a signed-out kit is with its holder/rig. It is not physically at the home bin.", "Reserved and In transit can be registry labels. They do not create a reservation, transfer record or receipt confirmation.", "Keep this workbook private: it contains staff names and equipment activity."]:
             guide.append([line])
         guide.column_dimensions["A"].width = 110
         for row in guide:

@@ -2215,11 +2215,11 @@ async def checkout(eid: str, body: CheckoutIn, user=Depends(current_user)):
     if not candidate:
         raise HTTPException(409, "Equipment is not available")
     ensure_wh_access(user, candidate["warehouse_id"])
-    from equipment_attachment import permanent
+    from equipment_attachment import attached_ids
     if candidate.get("attached_to"):
         raise HTTPException(409, "Sign out through the parent equipment")
-    if not permanent(candidate).issubset(body.kit_equipment_ids):
-        raise HTTPException(409, "Include all permanent attachments. Refresh and review.")
+    if not attached_ids(candidate).issubset(body.kit_equipment_ids):
+        raise HTTPException(409, "Include all current attachments. Refresh and review.")
     if not body.contents_confirmed:
         raise HTTPException(422, "Confirm the equipment contents checklist before signing out")
     accessory_summary, missing_note = check_contents([row for row in configured_contents(candidate) if isinstance(row,str) or not row.get("equipment_id")], body.kit_checklist, body.missing_items_damage)
@@ -2266,7 +2266,7 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
     if not e:
         raise HTTPException(409, "Equipment is not checked out")
     ensure_wh_access(user, e["warehouse_id"])
-    if e.get("attached_to"):
+    if e.get("attached_to") and not e["attached_to"].get("removable"):
         raise HTTPException(409, "Return through the parent equipment")
     current = await db.equipment_loans.find_one({"id": e["current_loan_id"], "status": "out"}, NOPROJ)
     if not current:
@@ -2283,7 +2283,11 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
         "status": "returned", "return_at": iso(), "return_condition": body.condition, "return_notes": body.notes,
         "return_photos": body.photos, "returned_by": user["name"], "return_record_number": rn, "return_handed_over_by": body.handed_over_by or "", "return_received_by": body.received_by or user["name"], "return_destination": body.destination, "return_contents_confirmed": True, "return_kit_checklist": [item.model_dump(exclude_none=True) for item in body.kit_checklist], "return_accessory_check": accessory_summary or "No separate kit contents", "return_missing_items_damage": missing_note}
     new_status = "maintenance" if needs_inspection or e.get("asset_status", "Active") != "Active" else "available"
-    if current.get("kit_loans"):
+    if e.get("attached_to"):
+        if body.kit_equipment_ids or body.expected_loan_id != current["id"]:
+            raise HTTPException(409, "Refresh to confirm the attachment return.")
+        await equipment_group.return_attachment(db, user, e, current, fields, new_status)
+    elif current.get("kit_loans"):
         if body.expected_loan_id != current["id"]:
             raise HTTPException(409, "Refresh to select equipment being returned.")
         await equipment_group.group_return(db, body, user, e, current, fields, new_status)
@@ -2296,7 +2300,7 @@ async def return_equipment(eid: str, body: ReturnIn, user=Depends(current_user))
         await db.equipment.update_one({"id": eid}, {"$set": {"status": new_status, "registry_status": "Needs inspection" if needs_inspection else "Available", "current_loan_id": None}})
         await audit(user, "equipment.return", "equipment", eid, {"code": e["code"], "condition": body.condition})
     if body.condition == "damaged":
-        await notify(f"{e['code']} returned damaged", f"{e['name']} returned by {loan['driller_name']}: {body.notes or 'no notes'}",
+        await notify(f"{e['code']} returned damaged", f"{e['name']} returned by {current['driller_name']}: {body.notes or 'no notes'}",
                      kind="error", roles_=["manager", "admin"], warehouse_id=e["warehouse_id"], ref={"type": "equipment", "id": eid})
     return await db.equipment_loans.find_one({"id": current["id"]}, NOPROJ)
 

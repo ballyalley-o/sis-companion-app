@@ -76,11 +76,11 @@ async def quick_checkout(db, eid, body, user, ensure_access, iso):
                  'allocation': allocation, 'archived': {'$ne': True}, 'asset_status': asset.get('asset_status'),
                  'registry_status': asset.get('registry_status')}
         guard.update({'allocation_version': body.expected_allocation_version} if body.expected_allocation_version else {'$or': [{'allocation_version': 0}, {'allocation_version': {'$exists': False}}]})
-        from equipment_attachment import permanent
-        if permanent(asset):
+        from equipment_attachment import attached_ids
+        if attached_ids(asset):
             from equipment_group import group_checkout
             from types import SimpleNamespace
-            selection = SimpleNamespace(kit_equipment_ids=sorted(permanent(asset)), stock_takes=[], allocation_guard=guard)
+            selection = SimpleNamespace(kit_equipment_ids=sorted(attached_ids(asset)), stock_takes=[], allocation_guard=guard)
             return await group_checkout(db, selection, user, asset, loan, None)
         result = await db.equipment.update_one(guard, {'$set': {'status': 'checked_out', 'current_loan_id': identity, 'quick_checkout': {'id': identity, 'loan': loan}}})
         if not result.matched_count:
