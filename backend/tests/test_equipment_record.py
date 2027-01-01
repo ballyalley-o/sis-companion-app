@@ -84,6 +84,23 @@ class EquipmentRecordTest(unittest.TestCase):
         app.include_router(api)
         self.client_context = TestClient(app)
         self.client = self.client_context.__enter__()
+    def test_parent_rig_is_only_inherited_by_permanent_attachments(self):
+        for parent in ('e1', 'e3', 'e4'):
+            self.db.equipment.update_one({'id': parent}, {'$set': {'kit_items': [{'equipment_id': 'e2'}]}})
+        def child():
+            return self.records(q='KIT-02').json()['items'][0]
+        optional = child()
+        self.assertEqual(optional['optional_for'], ['KIT-01'])
+        self.assertEqual(optional['display_status'], 'Available')
+        self.assertNotIn('attached_to', optional)
+        self.db.equipment.update_one({'id': 'e1'}, {'$set': {'kit_items.0.permanent': True}})
+        self.db.equipment.update_one({'id': 'e2'}, {'$set': {'attached_to': {'id': 'e1', 'code': 'OLD'}}})
+        attached = child()
+        self.assertEqual(attached['attached_to'], {'id': 'e1', 'code': 'KIT-01', 'rig_number': 'R2'})
+        self.assertNotIn('optional_for', attached)
+        self.db.equipment_loans.update_one({'id': 'l1'}, {'$set': {'status': 'returned'}})
+        self.assertIsNone(child()['attached_to']['rig_number'])
+
     def test_column_sort_is_global_before_pagination(self):
         self.db.equipment.insert_many([{'id': f'sort-{n:03}', 'code': f'SORT-{n:03}', 'name':'SortProbe', 'serial_number':f'S{n:03}', 'warehouse_id':'QLD', 'status':'available'} for n in range(55)])
         first = self.records(q='SortProbe', sort='serial_number', direction='desc').json()

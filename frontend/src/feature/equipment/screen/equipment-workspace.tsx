@@ -177,14 +177,11 @@ export function EquipmentWorkspace({ initialFilter = "all" }: { initialFilter?: 
           </Body>
           {column.label === "Equipment Name" && <NicknameChip equipment={row} compact />}
         </Pressable>
-        {column.label === "Equipment Name" && row.attached_to && (
-          <Body style={{fontSize: 12}}>Attached to {row.storage_location || row.attached_to.code}</Body>
-        )}
         {column.label === "Equipment Name" && row.kit_incomplete && (
           <Body style={{ fontSize: 12, color: colors.error }}>Incomplete kit</Body>
         )}
       </View>
-    ) : column.label === "Permanent allocation" && view === "registry" ? (
+    ) : column.label === "Permanent allocation" && (view === "registry" || row.attached_to || row.optional_for?.length) ? (
       <CurrentOwner asset={row} compact />
     ) : column.label === "Maintenance" ? (
       row.track_service === false ? (
